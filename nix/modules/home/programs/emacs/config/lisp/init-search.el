@@ -10,8 +10,7 @@
 
 (declare-function embark-completing-read-prompter "embark")
 
-(use-package
-	vertico
+(use-package vertico
 	:init (vertico-mode 1)
 	:custom
 	(vertico-scroll-margin 0)
@@ -24,7 +23,8 @@
 	(require 'vertico-multiform)
 	(add-to-list 'vertico-multiform-categories
 		'(embark-keybinding grid))
-	(vertico-multiform-mode 1))
+	(vertico-multiform-mode 1)
+	(vertico-mouse-mode 1))
 
 (use-package  vertico-buffer
 	:ensure nil
@@ -34,8 +34,7 @@
 
 (use-package marginalia :init (marginalia-mode 1))
 
-(use-package
-	consult
+(use-package consult
 	:config
 	(setq
 		xref-show-xrefs-function #'consult-xref
@@ -186,8 +185,7 @@
           my/consult-buffer-source-project-files
           my/consult-source-consult-dir)))
 
-(use-package
-	orderless
+(use-package orderless
 	:custom
 	(completion-styles '(orderless flex basic))
 	(completion-category-defaults nil)
@@ -196,11 +194,10 @@
 													 ;(completion-pcm-leading-wildcard t)
 	)
 
-(use-package
-	embark
+(use-package embark
 	:bind
 	(("S-<return>" . embark-act)
-		("C-;" . embark-dwim)
+		;; ("C-;" . embark-dwim)
 		("C-h B" . embark-bindings))
 	:init (setopt prefix-help-command #'embark-prefix-help-command)
 	:config
@@ -261,13 +258,11 @@
 
 (use-package consult-eglot :after (consult eglot))
 
-(use-package
-	consult-eglot-embark
+(use-package consult-eglot-embark
 	:after (embark consult-eglot)
 	:config (consult-eglot-embark-mode 1))
 
-(use-package
-	corfu
+(use-package corfu
 	:custom
 	(corfu-auto t)
 	(corfu-auto-prefix 1)
@@ -287,13 +282,11 @@
 	(corfu-popupinfo-mode)
 	:config (keymap-unset corfu-map "RET"))
 
-(use-package
-	nerd-icons-corfu
+(use-package nerd-icons-corfu
 	:config
 	(add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
 
-(use-package
-	cape
+(use-package cape
 	:init
 	(add-hook 'completion-at-point-functions #'cape-file)
 	(add-hook 'completion-at-point-functions #'cape-dabbrev)

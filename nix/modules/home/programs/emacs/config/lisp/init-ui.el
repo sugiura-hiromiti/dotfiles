@@ -74,6 +74,7 @@
 			#'my/auto-dark-on-first-gui-frame)))
 
 (use-package doom-modeline
+	:after nyan-mode
 	:init
 	(doom-modeline-mode 1)
 	:custom
@@ -92,8 +93,13 @@
 						(doom-modeline-spc)
 						(mapconcat #'identity items " › ")
 						(doom-modeline-spc))))))
+	(doom-modeline-def-segment my-nyan
+		"Display nyan-mode indicator."
+		(when (and (doom-modeline--active)
+					(bound-and-true-p nyan-mode))
+			(concat (doom-modeline-spc) (nyan-create))))
 	(doom-modeline-def-modeline 'my-main
-		'(bar my-breadcrumbs)
+		'(bar my-breadcrumbs my-nyan)
 		'(major-mode vcs check))
 	(doom-modeline-set-modeline 'my-main t))
 
@@ -154,12 +160,18 @@
 	(flyover-show-virtual-line t)
 	(flyover-use-theme-colors t)
 	(flyover-wrap-messages t)
-	(flyover-display-mode 'always)
-	(flyover-show-at-eol t))
+	(flyover-display-mode 'always))
 
 (use-package eldoc-box
 	:hook
 	(eldoc-mode . eldoc-box-hover-mode))
 
+(setq isearch-lazy-count t)
+
+(use-package nyan-mode
+	:init
+	:config
+	(nyan-mode 1)
+	(nyan-start-animation))
 (provide 'init-ui)
 ;;; init-ui.el ends here

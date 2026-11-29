@@ -56,6 +56,7 @@ in
         enable = true;
         enableMcpIntegration = true;
         settings = {
+          autoCompactWindow = 300000;
           env = {
             CLAUDE_CODE_EFFORT_LEVEL = "max";
           };

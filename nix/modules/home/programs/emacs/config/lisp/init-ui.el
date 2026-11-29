@@ -174,4 +174,5 @@
 	(nyan-mode 1)
 	(nyan-start-animation))
 (provide 'init-ui)
+
 ;;; init-ui.el ends here

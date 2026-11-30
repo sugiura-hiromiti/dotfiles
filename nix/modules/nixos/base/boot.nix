@@ -77,6 +77,11 @@ in
         };
 
         zramSwap.enable = lib.mkDefault true;
+        services = {
+          bootvine = {
+            enable = true;
+          };
+        };
       }
 
       (lib.mkIf cfg.noGuiSpecialisation.enable {

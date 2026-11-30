@@ -37,21 +37,21 @@
 
 (use-package pretty-hydra
 	:config
-	(pretty-hydra-define meta-navigation
-		(:color pink :quit-key "<escape>")
-		("window/swap"
-			(("H" windmove-swap-states-left "swap left")
-				("J" windmove-swap-states-down "swap down")
-				("K" windmove-swap-states-up "swap up")
-				("L" windmove-swap-states-right "swap right"))
-			;; "window/resize"
-			;; (("-" my/shrink-window-vertically "lower")
-			;; 	("+" enlarge-window "higher")
-			;; 	(";" shrink-window-horizontally "shrink")
-			;; 	("'" enlarge-window-horizontally "enlarge"))
-			;; "tab mod"
-			;; (("m" my/switch-to-buffer-other-tab "buffer switch"))
-			))
+	;; (pretty-hydra-define meta-navigation
+	;; 	(:color pink :quit-key "<escape>")
+	;; 	("window/swap"
+	;; 		(("H" windmove-swap-states-left "swap left")
+	;; 			("J" windmove-swap-states-down "swap down")
+	;; 			("K" windmove-swap-states-up "swap up")
+	;; 			("L" windmove-swap-states-right "swap right"))
+	;; 		;; "window/resize"
+	;; 		;; (("-" my/shrink-window-vertically "lower")
+	;; 		;; 	("+" enlarge-window "higher")
+	;; 		;; 	(";" shrink-window-horizontally "shrink")
+	;; 		;; 	("'" enlarge-window-horizontally "enlarge"))
+	;; 		;; "tab mod"
+	;; 		;; (("m" my/switch-to-buffer-other-tab "buffer switch"))
+	;; 		))
 
 	(pretty-hydra-define command-palette
 		(:color blue)

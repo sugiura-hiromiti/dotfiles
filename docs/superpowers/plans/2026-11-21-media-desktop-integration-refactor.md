@@ -149,7 +149,7 @@ assert !(builtins.tryEval (evaluate { browser.provider = "unknown"; } { }).home.
 
 **Files:**
 
-- Modify: `nix/modules/home/features/desktop-integration/portal.nix`（Provider に共通する処理に置き換える。旧 `portal.enable`・`defaultBackends`・`accessBackend`・`notificationBackend`・`secretBackend`・`configName` は宣言ごと削除し、上流 `xdg.portal` は使わない）
+- Modify: `nix/modules/home/features/desktop-integration/portal.nix`（Provider に共通する処理に置き換える。旧 `portal.enable`・`portal.fileChooser.backend`・`defaultBackends`・`accessBackend`・`notificationBackend`・`secretBackend`・`configName` は宣言ごと削除し、旧オプションへ案内する `mkRemovedOptionModule`（`portal.fileChooserBackend`・`termfilechooser.enable`）も外す。上流 `xdg.portal` は使わない）
 - Modify: `nix/modules/home/features/desktop-integration/termfilechooser.nix`（最初の Provider にする）
 - Create: `nix/tests/home/stub-portal-provider.nix`（テスト用。本番には混ぜない）
 - Modify: `nix/tests/home/desktop-integration.nix`、`nix/tests/home/desktop-integration-wrapper.nix`
@@ -187,6 +187,7 @@ assert lib.any (lib.hasInfix "extraPortals") (failures stubDoubleProvided);
 assert lib.any (lib.hasPrefix ".custom-config/xdg-desktop-portal/") (lib.attrNames customDirs.home.file);  # Review Focus 2
 assert !(builtins.tryEval (evaluate { fileChooser.provider = "unknown"; } { }).home.activationPackage.drvPath).success;
 assert !(builtins.tryEval (evaluate { portal.defaultBackends = [ "gtk" ]; } { }).home.activationPackage.drvPath).success;
+assert !(builtins.tryEval (evaluate { portal.fileChooser.backend = "gtk"; } { }).home.activationPackage.drvPath).success;
 ```
 
 ビルド時（`pkgs.testers.testBuildFailure'` で `home-files` の失敗を確認。スタブは `runCommand` なので unit を最初から `share/systemd/user` に置く）:

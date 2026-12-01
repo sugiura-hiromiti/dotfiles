@@ -1,99 +1,122 @@
-{
-  lib,
+args@{
   config,
+  lib,
   pkgs,
   ...
 }:
 let
   cfg = config.dotfiles.features.desktopIntegration;
-  backend = cfg.portal.fileChooser.backend;
-  backendPackage =
-    if backend == "termfilechooser" then cfg.termfilechooser.package else pkgs.xdg-desktop-portal-gtk;
-  chooser = "org.freedesktop.impl.portal.FileChooser";
-  policyConfig = {
-    default = cfg.portal.defaultBackends;
-    "org.freedesktop.impl.portal.Access" = cfg.portal.accessBackend;
-    "org.freedesktop.impl.portal.Notification" = cfg.portal.notificationBackend;
-    "org.freedesktop.impl.portal.Secret" = cfg.portal.secretBackend;
+  providers = config.dotfiles.portalProviders;
+  session = config.dotfiles.features.sessionGui;
+  # The portal interface each selection option chooses a backend for.
+  interfaces = {
+    fileChooser = "org.freedesktop.impl.portal.FileChooser";
   };
-  policyOptions = {
-    default = "defaultBackends";
-    "org.freedesktop.impl.portal.Access" = "accessBackend";
-    "org.freedesktop.impl.portal.Notification" = "notificationBackend";
-    "org.freedesktop.impl.portal.Secret" = "secretBackend";
-  };
-  portalConfig =
-    policyConfig
-    // lib.optionalAttrs (backend != null) {
-      ${chooser} = backend;
-    };
+  # Selection options with a provider while desktop integration is enabled.
+  choices = lib.optionalAttrs cfg.enable (
+    lib.filterAttrs (option: _: cfg.${option}.provider != null) interfaces
+  );
+  selected = cfg.portal.selectedProviders;
+  listed = lib.concatStringsSep ", " selected;
+  # A Home embedded in NixOS can compare with the system portal configuration.
+  system = if (args.osClass or null) == "nixos" then args.osConfig else null;
+
+  # Home Manager links missing targets without complaint, so the registration
+  # files are checked here at build time and linked into one tree.
+  registration = pkgs.runCommandLocal "portal-providers" { } ''
+    fail() {
+      echo "portal provider $1: $2" >&2
+      exit 1
+    }
+    # Providers that share a package share its D-Bus service and unit.
+    link() {
+      if [ "$(readlink "$2" || true)" != "$1" ]; then
+        ln -s "$1" "$2"
+      fi
+    }
+    register() {
+      local name=$1 package=$2 bus service file unit
+      local portal=$package/share/xdg-desktop-portal/portals/$name.portal
+      [ -f "$portal" ] || fail "$name" "missing .portal"
+      bus=$(sed -n 's/^DBusName=//p' "$portal")
+      service=
+      for file in "$package"/share/dbus-1/services/*.service; do
+        if [ -f "$file" ] && [ "$(sed -n 's/^Name=//p' "$file")" = "$bus" ]; then
+          service=$file
+        fi
+      done
+      [ -n "$service" ] || fail "$name" "missing D-Bus service"
+      unit=$(sed -n 's/^SystemdService=//p' "$service")
+      [ -n "$unit" ] && [ -f "$package/share/systemd/user/$unit" ] ||
+        fail "$name" "missing systemd unit"
+      link "$portal" "$out/share/xdg-desktop-portal/portals/$name.portal"
+      link "$service" "$out/share/dbus-1/services/''${service##*/}"
+      link "$package/share/systemd/user/$unit" "$out/share/systemd/user/$unit"
+    }
+    mkdir -p "$out/share/xdg-desktop-portal/portals" "$out/share/dbus-1/services" \
+      "$out/share/systemd/user"
+    ${lib.concatMapStrings (name: ''
+      register ${lib.escapeShellArg name} ${providers.${name}.package}
+    '') selected}
+  '';
 in
 {
-  imports = [
-    (lib.mkRemovedOptionModule
-      [ "dotfiles" "features" "desktopIntegration" "portal" "fileChooserBackend" ]
-      "Use dotfiles.features.desktopIntegration.portal.fileChooser.backend (termfilechooser, gtk, or null)."
-    )
-    (lib.mkRemovedOptionModule [ "dotfiles" "features" "desktopIntegration" "termfilechooser" "enable" ]
-      "Select dotfiles.features.desktopIntegration.portal.fileChooser.backend; use null to stop this feature's FileChooser contribution."
-    )
-  ];
-
   options = {
     dotfiles = {
+      portalProviders = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule {
+            options = {
+              package = lib.mkOption {
+                type = lib.types.package;
+                description = ''
+                  Package providing share/xdg-desktop-portal/portals/<name>.portal,
+                  the D-Bus service named by its DBusName, and the systemd user
+                  unit named by that service's SystemdService.
+                '';
+              };
+            };
+          }
+        );
+        default = { };
+        description = ''
+          Portal Providers: user portal backends that this Home can register,
+          named after their .portal file. Each Provider registers itself here
+          and adds its name to the selection options it implements, such as
+          dotfiles.features.desktopIntegration.fileChooser.provider.
+        '';
+      };
       features = {
         desktopIntegration = {
-          portal = {
-            enable = lib.mkOption {
-              type = lib.types.bool;
-              default = true;
-              description = "Whether to configure the user XDG desktop portal.";
-            };
-            configName = lib.mkOption {
-              type = lib.types.str;
-              default = "niri";
-              description = "Portal desktop configuration name matching the session desktop, or common for portals.conf.";
-            };
-            defaultBackends = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [
-                "gnome"
-                "gtk"
-              ];
-              description = "Default backend selection policy; implementations must be supplied by the session/system.";
-            };
-            accessBackend = lib.mkOption {
-              type = lib.types.str;
-              default = "gtk";
-              description = "Access backend selection policy; the session/system supplies its implementation.";
-            };
-            fileChooser.backend = lib.mkOption {
-              type = lib.types.nullOr (
-                lib.types.enum [
-                  "termfilechooser"
-                  "gtk"
-                ]
-              );
-              default = "termfilechooser";
+          fileChooser = {
+            provider = lib.mkOption {
+              # Each Portal Provider adds its name by re-declaring only the type.
+              type = lib.types.nullOr (lib.types.enum [ ]);
+              default = null;
               description = ''
-                Managed FileChooser backend to install, select and configure.
-                null stops this feature's FileChooser contribution; shared
-                portal defaults may still provide a chooser. Other interfaces
-                use backends supplied by the session/system. Standalone Home
-                Manager users must provide those services separately.
+                FileChooser Portal Provider that this Home registers and selects.
+                null leaves the FileChooser to the OS or session and adds no
+                chooser registration, wrapper or selection key. A Provider is
+                Linux-only and needs dotfiles.features.sessionGui.enable, whose
+                session names the selection file
+                $XDG_CONFIG_HOME/xdg-desktop-portal/<session>-portals.conf.
+
+                A Home embedded in NixOS uses the system portal service. A
+                standalone Home relies on the host for the xdg-desktop-portal
+                service, the systemd user and D-Bus startup, the standard
+                backends, and an xdg-desktop-portal that searches the user data
+                directory for .portal files (1.22.1 does). If XDG_DATA_HOME is
+                not the default, give the systemd user environment the same value.
               '';
             };
-            notificationBackend = lib.mkOption {
-              type = lib.types.str;
-              default = "gtk";
-              description = "Notification backend selection policy; the session/system supplies its implementation.";
-            };
-            secretBackend = lib.mkOption {
-              type = lib.types.str;
-              default = "gnome-keyring";
+          };
+          portal = {
+            selectedProviders = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              readOnly = true;
               description = ''
-                Secret backend selection policy. The session/system supplies
-                its implementation; this does not install, start or unlock a keyring.
+                Portal Providers that the selection options select while desktop
+                integration is enabled; empty otherwise.
               '';
             };
           };
@@ -101,35 +124,71 @@ in
       };
     };
   };
-  config = lib.mkIf (cfg.enable && cfg.portal.enable) {
-    assertions = [
-      {
-        assertion = config.xdg.portal.enable;
-        message = "dotfiles.features.desktopIntegration.portal requires final xdg.portal.enable = true; disable portal.enable to stop its contribution.";
-      }
-    ]
-    ++ lib.mapAttrsToList (interface: value: {
-      assertion =
-        (config.xdg.portal.config.${cfg.portal.configName}.${interface} or null)
-        == (if lib.isList value then lib.concatStringsSep ";" value else value);
-      message = "dotfiles.features.desktopIntegration.portal.${policyOptions.${interface}} conflicts with final xdg.portal.config.${cfg.portal.configName}.${interface}; configure the public selection policy instead.";
-    }) policyConfig
-    ++ lib.optionals (backend != null) [
-      {
-        assertion = lib.elem (toString backendPackage) (map toString config.xdg.portal.extraPortals);
-        message = "dotfiles.features.desktopIntegration.portal.fileChooser.backend requires its selected package in final xdg.portal.extraPortals.";
-      }
-      {
-        assertion = (config.xdg.portal.config.${cfg.portal.configName}.${chooser} or null) == backend;
-        message = "dotfiles.features.desktopIntegration.portal.fileChooser.backend conflicts with the final FileChooser setting for ${cfg.portal.configName}; use backend = null to manage it externally.";
-      }
-    ];
-    xdg = {
-      portal = {
-        enable = lib.mkDefault true;
-        extraPortals = lib.optional (backend != null) backendPackage;
-        config.${cfg.portal.configName} = portalConfig;
+
+  config = lib.mkMerge [
+    {
+      dotfiles.features.desktopIntegration.portal.selectedProviders = lib.unique (
+        lib.mapAttrsToList (option: _: cfg.${option}.provider) choices
+      );
+    }
+    (lib.mkIf (selected != [ ]) {
+      assertions =
+        lib.mapAttrsToList (option: _: {
+          assertion = pkgs.stdenv.hostPlatform.isLinux;
+          message = ''dotfiles.features.desktopIntegration.${option}.provider = "${cfg.${option}.provider}" selects a Portal Provider, which is Linux-only; set it to null to keep the OS default.'';
+        }) choices
+        ++ [
+          {
+            assertion = session.enable;
+            message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) are selected in the session's portal configuration and require dotfiles.features.sessionGui.enable; set the provider to null without a managed session.";
+          }
+          {
+            assertion = !config.xdg.portal.enable;
+            message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) require xdg.portal.enable = false; Home Manager's portal module would add a second portal service and portals.conf.";
+          }
+          {
+            assertion = config.xdg.portal.config == { };
+            message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) require an empty xdg.portal.config, which Home Manager writes only with its portal enabled; set the portal policy on the Host.";
+          }
+        ]
+        ++ lib.optionals (system != null) (
+          map (name: {
+            assertion =
+              !lib.elem (toString providers.${name}.package) (map toString system.xdg.portal.extraPortals);
+            message = "dotfiles.features.desktopIntegration Portal Provider ${name} is registered by this Home and also listed in osConfig.xdg.portal.extraPortals; provide it from one layer only.";
+          }) selected
+        );
+
+      dbus.packages = [ registration ];
+      xdg = {
+        dataFile = lib.listToAttrs (
+          map (
+            name:
+            lib.nameValuePair "xdg-desktop-portal/portals/${name}.portal" {
+              source = "${registration}/share/xdg-desktop-portal/portals/${name}.portal";
+            }
+          ) selected
+        );
+        configFile = {
+          # Unit names come from the package, so the checked directory is linked
+          # as a whole. systemd searches ~/.config/systemd/user before
+          # /etc/systemd/user (NixOS systemd.packages); Home Manager's
+          # systemd.user.packages uses ~/.local/share/systemd/user, searched after it.
+          "systemd/user" = {
+            source = "${registration}/share/systemd/user";
+            recursive = true;
+          };
+          # Only the selection keys: a default line here would outrank the
+          # session's per-interface choices.
+          "xdg-desktop-portal/${session.session}-portals.conf" = lib.mkIf session.enable {
+            text = lib.generators.toINI { } {
+              preferred = lib.mapAttrs' (
+                option: interface: lib.nameValuePair interface cfg.${option}.provider
+              ) choices;
+            };
+          };
+        };
       };
-    };
-  };
+    })
+  ];
 }

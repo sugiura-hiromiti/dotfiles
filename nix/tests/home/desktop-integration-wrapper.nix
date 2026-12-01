@@ -13,6 +13,25 @@ let
       catppuccin
       ;
   };
+  # The managed Niri session that receives the FileChooser selection key.
+  session = {
+    imports = [
+      ../../modules/home/base/paths.nix
+      ../../modules/home/features/session-gui.nix
+      ../../modules/home/programs/niri
+    ];
+    dotfiles.features.sessionGui.enable = true;
+  };
+  chooser = {
+    enable = true;
+    fileChooser.provider = "termfilechooser";
+    termfilechooser = {
+      package = chooserPackage;
+      fileManager.package = fileManagerPackage;
+    };
+  };
+  # Without a FileChooser selection there is no wrapper.
+  unselected = evaluate (removeAttrs chooser [ "fileChooser" ]) { imports = [ session ]; };
   # Exercise the pinned upstream wrapper, replacing only the GUI processes.
   chooserPackage = pkgs.runCommandLocal "desktop-test-chooser" { } ''
     mkdir -p "$out/share/xdg-desktop-portal-termfilechooser"
@@ -44,36 +63,28 @@ let
       printf '%s\n' "$SELECTED_PATH" > "$chooser"
     fi
   '';
-  configured =
-    evaluate
-      {
-        enable = true;
-        termfilechooser = {
-          package = chooserPackage;
-          fileManager.package = fileManagerPackage;
-        };
-      }
-      {
-        options.dotfiles.programs.recording.enable = lib.mkEnableOption "test terminal";
-        config = {
-          programs.yazi.enable = false;
-          dotfiles.features.terminal.provider = "recording";
-          dotfiles.terminalProviders.recording = {
-            package = terminalPackage;
-            appId = "test.terminal";
-            mkCommand =
-              {
-                wait ? false,
-                ...
-              }:
-              lib.escapeShellArgs [
-                "selected-terminal"
-                (if wait then "--wait" else "--no-wait")
-                "title with 'quotes' and $literal"
-              ];
-          };
-        };
+  configured = evaluate chooser {
+    imports = [ session ];
+    options.dotfiles.programs.recording.enable = lib.mkEnableOption "test terminal";
+    config = {
+      programs.yazi.enable = false;
+      dotfiles.features.terminal.provider = "recording";
+      dotfiles.terminalProviders.recording = {
+        package = terminalPackage;
+        appId = "test.terminal";
+        mkCommand =
+          {
+            wait ? false,
+            ...
+          }:
+          lib.escapeShellArgs [
+            "selected-terminal"
+            (if wait then "--wait" else "--no-wait")
+            "title with 'quotes' and $literal"
+          ];
       };
+    };
+  };
   configFile =
     pkgs.writeText "termfilechooser-config"
       configured.xdg.configFile."xdg-desktop-portal-termfilechooser/config".text;
@@ -109,22 +120,15 @@ let
   # command builders that accidentally keep using the original package.
   builtinConfigs = lib.mapAttrs (
     name: _:
-    evaluate
-      {
-        enable = true;
-        termfilechooser = {
-          package = chooserPackage;
-          fileManager.package = fileManagerPackage;
-        };
-      }
-      {
-        imports = [
-          ../../modules/home/programs/alacritty
-          ../../modules/home/programs/wezterm
-        ];
-        dotfiles.features.terminal.provider = name;
-        dotfiles.terminalProviders.${name}.package = lib.mkForce builtinPackages.${name};
-      }
+    evaluate chooser {
+      imports = [
+        session
+        ../../modules/home/programs/alacritty
+        ../../modules/home/programs/wezterm
+      ];
+      dotfiles.features.terminal.provider = name;
+      dotfiles.terminalProviders.${name}.package = lib.mkForce builtinPackages.${name};
+    }
   ) builtinPackages;
 in
 assert lib.all (entry: entry.assertion) configured.assertions;
@@ -144,6 +148,8 @@ assert lib.all
     "wezterm"
   ];
 assert !configured.programs.yazi.enable;
+assert lib.all (entry: entry.assertion) unselected.assertions;
+assert !(unselected.xdg.configFile ? "xdg-desktop-portal-termfilechooser/config");
 pkgs.runCommandLocal "desktop-integration-wrapper-test" { nativeBuildInputs = [ pkgs.gnused ]; } ''
   wrapper=$(sed -n 's/^cmd=//p' ${configFile})
   export TERMINAL_LOG="$PWD/terminal-args"

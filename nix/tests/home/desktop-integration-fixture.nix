@@ -3,6 +3,9 @@
   pkgs,
   home-manager,
   catppuccin,
+  # The NixOS configuration a Home embedded in NixOS receives; null evaluates
+  # a standalone Home.
+  osConfig ? null,
 }:
 let
   hmLib = import "${home-manager}/modules/lib/stdlib-extended.nix" lib;
@@ -19,6 +22,11 @@ feature: extra:
     modulesPath = "${home-manager}/modules";
     # Kitty reads the theme the host profiles pass; Catppuccin stays disabled.
     theme = "dark";
+  }
+  # Home Manager's NixOS module passes these two arguments.
+  // lib.optionalAttrs (osConfig != null) {
+    inherit osConfig;
+    osClass = "nixos";
   };
   modules = hmModules ++ [
     catppuccin.homeModules.catppuccin

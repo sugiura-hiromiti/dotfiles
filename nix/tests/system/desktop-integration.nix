@@ -103,21 +103,25 @@ let
       files = config.xdg.configFile;
       defaults = config.xdg.mimeApps.defaultApplications;
     in
-    checkPortal name gui config [ "xdg-desktop-portal-termfilechooser" ]
-    && expect "${name}: Portal and chooser files follow GUI selection" (
-      builtins.hasAttr homePortal files == gui && builtins.hasAttr chooserConfig files == gui
+    expect "${name}: Feature follows GUI policy" (
+      config.dotfiles.features.desktopIntegration.enable == gui
     )
-    && expect "${name}: user Portal file has the selected policy" (
-      !gui
-      || (
-        files.${homePortal}.text == lib.generators.toINI { } { preferred = portalPolicy; }
-        &&
-          "${config.home.homeDirectory}/${files.${homePortal}.target}"
-          == "${config.xdg.configHome}/${homePortal}"
-        && lib.hasInfix "[filechooser]" files.${chooserConfig}.text
-        && lib.hasInfix "cmd=/nix/store/" files.${chooserConfig}.text
-      )
+    # Home leaves the upstream Home Manager portal unused.
+    && expect "${name}: upstream Home portal stays off" (
+      !config.xdg.portal.enable
+      && config.xdg.portal.config == { }
+      && config.xdg.portal.extraPortals == [ ]
     )
+    # The variant selects no FileChooser yet, so Home writes no portal files.
+    && expect "${name}: no Portal Provider is selected" (
+      config.dotfiles.features.desktopIntegration.portal.selectedProviders == [ ]
+    )
+    && expect "${name}: Home has no Portal policy or chooser files" (
+      !(builtins.hasAttr homePortal files)
+      && !(builtins.hasAttr "xdg-desktop-portal/portals.conf" files)
+      && !(builtins.hasAttr chooserConfig files)
+    )
+    && assertContracts name config
     && expect "${name}: Org Protocol entry follows Feature distribution" (
       builtins.hasAttr "org-protocol" config.xdg.desktopEntries == gui
       && (
@@ -168,14 +172,12 @@ let
       builtins.hasAttr systemPortal etc == gui
     )
     && checkHome "${name} embedded Home" case home
-    && expect "${name}: system and Home policies coexist at distinct locations" (
+    # Until the FileChooser moves to Home, only the system writes the policy.
+    && expect "${name}: only the system writes the Portal policy" (
       !gui
       || (
-        etc.${systemPortal}.text == home.xdg.configFile.${homePortal}.text
-        && "/etc/${etc.${systemPortal}.target}" == "/etc/xdg/${homePortal}"
-        &&
-          "/etc/${etc.${systemPortal}.target}"
-          != "${home.home.homeDirectory}/${home.xdg.configFile.${homePortal}.target}"
+        "/etc/${etc.${systemPortal}.target}" == "/etc/xdg/${homePortal}"
+        && !(builtins.hasAttr homePortal home.xdg.configFile)
       )
     );
 in

@@ -19,7 +19,6 @@ let
       (
         {
           enable = true;
-          portal.enable = false;
           mimeApps.enable = true;
           # Let the production option default follow final programs.emacs.enable.
           orgProtocol.enable = lib.mkOverride 1600 false;

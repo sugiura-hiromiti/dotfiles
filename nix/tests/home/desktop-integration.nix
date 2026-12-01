@@ -1,13 +1,13 @@
 {
   lib,
   pkgs,
+  nixpkgs,
   home-manager,
   catppuccin,
   glide,
 }:
 let
-  # Keep negative cases observable without HM's assertion-throwing wrapper.
-  evaluate = import ./desktop-integration-fixture.nix {
+  fixtureArgs = {
     inherit
       lib
       pkgs
@@ -15,31 +15,190 @@ let
       catppuccin
       ;
   };
+  # Keep negative cases observable without HM's assertion-throwing wrapper.
+  evaluate = import ./desktop-integration-fixture.nix fixtureArgs;
+  # A Home embedded in NixOS, which reads the given system configuration.
+  integrated =
+    osConfig: import ./desktop-integration-fixture.nix (fixtureArgs // { inherit osConfig; });
+  darwin = import ./desktop-integration-fixture.nix (
+    fixtureArgs // { pkgs = nixpkgs.legacyPackages.aarch64-darwin; }
+  );
 
-  chooser = "org.freedesktop.impl.portal.FileChooser";
   chooserConfig = "xdg-desktop-portal-termfilechooser/config";
+  selectionKey = "xdg-desktop-portal/niri-portals.conf";
   contains = package: packages: lib.elem (toString package) (map toString packages);
-  failures = config: map (entry: if entry.assertion then null else entry.message) config.assertions;
-  valid =
-    config: builtins.deepSeq (failures config) (lib.all (message: message == null) (failures config));
+  # The messages of the failed assertions only.
+  failures =
+    config: map (entry: entry.message) (lib.filter (entry: !entry.assertion) config.assertions);
+  valid = config: failures config == [ ];
   failsWith =
     fragment: config:
+    # Force every message, including those after the expected failure.
     builtins.deepSeq (failures config) (
       lib.any (
         message:
-        message != null
-        && lib.hasInfix "dotfiles.features.desktopIntegration" message
-        && lib.hasInfix fragment message
+        lib.hasInfix "dotfiles.features.desktopIntegration" message && lib.hasInfix fragment message
       ) (failures config)
     );
+  targets = config: map (file: file.target) (lib.attrValues config.home.file);
 
-  # Disabling the portal used to leave a terminal chooser wrapper deployed.
-  portalOff = evaluate {
+  # The managed Niri session, which names the selection key file.
+  session = {
+    imports = [
+      ../../modules/home/base/paths.nix
+      ../../modules/home/features/session-gui.nix
+      ../../modules/home/programs/niri
+    ];
+    dotfiles.features.sessionGui.enable = lib.mkDefault true;
+  };
+  stubProvider = import ./stub-portal-provider.nix { inherit lib pkgs; };
+  stubPackage = (stubProvider "valid").package;
+  selectingStub = {
     enable = true;
-    portal.enable = false;
-  } { };
-  enabled = evaluate { enable = true; } { };
-  disabled = evaluate { } { };
+    fileChooser.provider = "stub";
+  };
+  stubVariant =
+    variant:
+    evaluate selectingStub {
+      imports = [
+        session
+        (stubProvider variant).module
+      ];
+    };
+  stubWith =
+    extra:
+    evaluate selectingStub {
+      imports = [
+        session
+        (stubProvider "valid").module
+        extra
+      ];
+    };
+  stub = stubVariant "valid";
+  # The derivation that checks the registration files before Home links them.
+  registration = config: lib.head config.dbus.packages;
+  brokenRegistration =
+    variant: problem:
+    pkgs.testers.testBuildFailure' {
+      drv = registration (stubVariant variant);
+      expectedBuilderLogEntries = [ "portal provider stub: ${problem}" ];
+    };
+  registrationFailures = [
+    (brokenRegistration "wrong-portal-name" "missing .portal")
+    (brokenRegistration "no-dbus" "missing D-Bus service")
+    # The D-Bus definition must carry the .portal's DBusName.
+    (brokenRegistration "dbus-name-mismatch" "missing D-Bus service")
+    (brokenRegistration "no-unit" "missing systemd unit")
+  ];
+  # A Provider is registered whether or not it is selected.
+  chooserNone = evaluate { enable = true; } {
+    imports = [
+      session
+      (stubProvider "valid").module
+    ];
+  };
+  # With desktopIntegration off nothing is selected, whatever provider says.
+  stubOff =
+    evaluate
+      {
+        enable = false;
+        fileChooser.provider = "stub";
+      }
+      {
+        imports = [
+          session
+          (stubProvider "valid").module
+        ];
+      };
+  # The upstream Niri portal brings GNOME only; a null provider asks for nothing else.
+  noneGnomeOnly = integrated {
+    xdg.portal = {
+      enable = true;
+      extraPortals = [ pkgs.xdg-desktop-portal-gnome ];
+    };
+  } { enable = true; } { imports = [ session ]; };
+  stubNoSession = stubWith { dotfiles.features.sessionGui.enable = false; };
+  darwinStub = darwin selectingStub {
+    imports = [
+      session
+      (import ./stub-portal-provider.nix {
+        inherit lib;
+        pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+      } "valid").module
+    ];
+  };
+  stubWithUpstreamPortal = stubWith { xdg.portal.enable = true; };
+  stubWithUpstreamPolicy = stubWith { xdg.portal.config.niri.default = "gtk"; };
+  stubDoubleProvided =
+    integrated
+      {
+        xdg.portal = {
+          enable = true;
+          extraPortals = [ stubPackage ];
+        };
+      }
+      selectingStub
+      {
+        imports = [
+          session
+          (stubProvider "valid").module
+        ];
+      };
+  customDirs = stubWith {
+    xdg = {
+      configHome = "/home/desktop-integration-test/.custom-config";
+      dataHome = "/home/desktop-integration-test/.custom-data";
+    };
+  };
+  unknownChooser =
+    builtins.tryEval
+      (evaluate {
+        enable = true;
+        fileChooser.provider = "unknown";
+      } { imports = [ session ]; }).home.activationPackage.drvPath;
+  # Removed options are gone, not redirected.
+  removed =
+    feature: !(builtins.tryEval (evaluate feature { }).home.activationPackage.drvPath).success;
+
+  selectingTermfilechooser = {
+    enable = true;
+    fileChooser.provider = "termfilechooser";
+  };
+  termfilechooser =
+    extra:
+    evaluate selectingTermfilechooser {
+      imports = [
+        session
+        extra
+      ];
+    };
+  integratedTermfilechooser =
+    portal: integrated { xdg.portal = portal; } selectingTermfilechooser { imports = [ session ]; };
+  tfc = termfilechooser { };
+  tfcNoTerminal = termfilechooser { dotfiles.features.terminal.enable = false; };
+  tfcNoFileManager = termfilechooser { programs.yazi.package = null; };
+  tfcIntegrated = integratedTermfilechooser {
+    enable = true;
+    extraPortals = [
+      pkgs.xdg-desktop-portal-gnome
+      pkgs.xdg-desktop-portal-gtk
+    ];
+  };
+  tfcIntegratedPortalOff = integratedTermfilechooser {
+    enable = false;
+    extraPortals = [ ];
+  };
+  tfcDoubleProvided = integratedTermfilechooser {
+    enable = true;
+    extraPortals = [ pkgs.xdg-desktop-portal-termfilechooser ];
+  };
+  customPackage = pkgs.xdg-desktop-portal-termfilechooser.overrideAttrs {
+    pname = "desktop-test-termfilechooser";
+  };
+  tfcCustom = termfilechooser {
+    dotfiles.features.desktopIntegration.termfilechooser.package = customPackage;
+  };
+  # An unselected chooser evaluates none of its dependencies.
   inactiveDependencies = {
     dotfiles.features = {
       terminal.enable = false;
@@ -49,88 +208,32 @@ let
       };
     };
   };
-  gtk = evaluate {
-    enable = true;
-    portal.fileChooser.backend = "gtk";
-  } inactiveDependencies;
-  unmanaged =
-    evaluate
-      {
-        enable = true;
-        portal.fileChooser.backend = null;
-      }
-      {
-        imports = [ inactiveDependencies ];
-        # null leaves backend provision to the session/other consumers.
-        xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gnome ];
-        xdg.portal.config.niri.${chooser} = "external";
-      };
-  inactive = evaluate {
-    enable = true;
-    portal.enable = false;
-  } inactiveDependencies;
+  unselected = evaluate { enable = true; } {
+    imports = [
+      session
+      inactiveDependencies
+    ];
+  };
+  otherSelected = stubWith inactiveDependencies;
   disabledWithUnusedDependencies = evaluate { } inactiveDependencies;
+  enabled = evaluate { enable = true; } { };
+  disabled = evaluate { } { };
+  # Without a selection the Feature leaves Home Manager's portal to the Host.
+  upstreamPortalWithoutSelection = evaluate { enable = true; } {
+    imports = [ session ];
+    xdg.portal = {
+      enable = true;
+      extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+      config.niri.default = "gtk";
+    };
+  };
   sharedPortal = evaluate { } {
     xdg.portal = {
       enable = true;
       extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
-      config.other.${chooser} = "gtk";
+      config.other."org.freedesktop.impl.portal.FileChooser" = "gtk";
     };
   };
-  customPackage = pkgs.xdg-desktop-portal-termfilechooser.overrideAttrs {
-    pname = "desktop-test-termfilechooser";
-  };
-  customized = evaluate {
-    enable = true;
-    portal.configName = "other";
-    termfilechooser.package = customPackage;
-  } { };
-  blockedEngine = evaluate { enable = true; } { xdg.portal.enable = false; };
-  missingTerminal = evaluate { enable = true; } { dotfiles.features.terminal.enable = false; };
-  missingBackend = evaluate { enable = true; } { xdg.portal.extraPortals = lib.mkForce [ ]; };
-  wrongBackend = evaluate { enable = true; } {
-    xdg.portal.config.niri.${chooser} = lib.mkForce "gtk";
-  };
-  unsupportedBackend =
-    builtins.tryEval
-      (evaluate {
-        enable = true;
-        portal.fileChooser.backend = "unknown";
-      } { }).dotfiles.features.desktopIntegration.portal.fileChooser.backend;
-  removedBackend = evaluate {
-    portal.fileChooserBackend = "gtk";
-  } { };
-  removedToggle = evaluate {
-    termfilechooser.enable = false;
-  } { };
-  customPolicy = evaluate {
-    enable = true;
-    portal = {
-      configName = "common";
-      fileChooser.backend = null;
-      defaultBackends = [
-        "external"
-        "gtk"
-      ];
-      accessBackend = "external-access";
-      notificationBackend = "external-notification";
-      secretBackend = "external-secret";
-    };
-  } { xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ]; };
-  contradictoryPolicies =
-    map
-      (
-        key:
-        evaluate {
-          enable = true;
-        } { xdg.portal.config.niri.${key} = lib.mkForce "wrong"; }
-      )
-      [
-        "default"
-        "org.freedesktop.impl.portal.Access"
-        "org.freedesktop.impl.portal.Notification"
-        "org.freedesktop.impl.portal.Secret"
-      ];
   sharedKeyring =
     map
       (
@@ -141,10 +244,7 @@ let
       )
       [
         { }
-        {
-          enable = true;
-          portal.enable = false;
-        }
+        { enable = true; }
       ];
 
   # Load the real Browser Programs and Niri. Niri's Terminal integration is off,
@@ -219,67 +319,100 @@ let
   niriConfig = config: lib.escapeShellArg "${config.xdg.configFile.niri.source}/config.kdl";
   qutebrowserStartup = ''spawn-at-startup "sh" "-lc" "${fakeQutebrowser}/bin/qutebrowser"'';
   quotedStartup = ''spawn-at-startup "sh" "-lc" "test-browser --title \"a b\" 'c\\d'"'';
+  stubBus = "org.freedesktop.impl.portal.desktop.stub";
+  stubKey = "[preferred]\norg.freedesktop.impl.portal.FileChooser=stub\n";
 in
-assert lib.assertMsg (
-  !(portalOff.xdg.configFile ? ${chooserConfig})
-) "portal.enable=false still deploys the termfilechooser wrapper";
 assert lib.all valid [
+  chooserNone
+  stubOff
+  noneGnomeOnly
+  stub
+  customDirs
+  tfc
+  tfcIntegrated
+  tfcCustom
+  unselected
+  otherSelected
+  disabledWithUnusedDependencies
   enabled
   disabled
-  portalOff
-  gtk
-  unmanaged
-  inactive
-  disabledWithUnusedDependencies
   sharedPortal
-  customized
-  customPolicy
+  upstreamPortalWithoutSelection
+  # Without a FileChooser selection a Terminal OFF asks for nothing.
+  (evaluate { } { dotfiles.features.terminal.enable = false; })
+  (evaluate { enable = true; } {
+    imports = [ session ];
+    dotfiles.features.terminal.enable = false;
+  })
 ];
-assert enabled.xdg.portal.enable;
-assert enabled.xdg.portal.config.niri.${chooser} == "termfilechooser";
-assert enabled.xdg.portal.extraPortals == [ pkgs.xdg-desktop-portal-termfilechooser ];
-assert contains pkgs.xdg-desktop-portal-termfilechooser enabled.home.packages;
-assert enabled.xdg.configFile ? ${chooserConfig};
-assert !disabled.xdg.portal.enable;
-assert disabled.xdg.portal.extraPortals == [ ];
-assert disabled.xdg.portal.config == { };
-assert !(disabled.xdg.configFile ? ${chooserConfig});
-assert !portalOff.xdg.portal.enable;
-assert portalOff.xdg.portal.extraPortals == [ ];
-assert portalOff.xdg.portal.config == { };
-assert gtk.xdg.portal.config.niri.${chooser} == "gtk";
-assert gtk.xdg.portal.extraPortals == [ pkgs.xdg-desktop-portal-gtk ];
-assert contains pkgs.xdg-desktop-portal-gtk gtk.home.packages;
-assert !(contains pkgs.xdg-desktop-portal-termfilechooser gtk.home.packages);
-assert !(gtk.xdg.configFile ? ${chooserConfig});
-assert unmanaged.xdg.portal.extraPortals == [ pkgs.xdg-desktop-portal-gnome ];
-assert unmanaged.xdg.portal.config.niri.${chooser} == "external";
-assert !(unmanaged.xdg.configFile ? ${chooserConfig});
-assert !(inactive.xdg.configFile ? ${chooserConfig});
+assert chooserNone.dotfiles.features.desktopIntegration.portal.selectedProviders == [ ];
+assert !(chooserNone.xdg.configFile ? ${selectionKey});
+assert chooserNone.dbus.packages == [ ];
+assert failures noneGnomeOnly == [ ];
+assert stub.dotfiles.features.desktopIntegration.portal.selectedProviders == [ "stub" ];
+assert stub.xdg.configFile.${selectionKey}.text == stubKey;
+assert !(stub.xdg.configFile ? "xdg-desktop-portal/portals.conf");
+assert stub.xdg.dataFile ? "xdg-desktop-portal/portals/stub.portal";
+assert lib.length stub.dbus.packages == 1;
+assert !(contains stubPackage stub.home.packages);
+# Home Manager's own portal module stays off.
+assert !stub.xdg.portal.enable;
+assert stubOff.dotfiles.features.desktopIntegration.portal.selectedProviders == [ ];
+assert !(stubOff.xdg.configFile ? ${selectionKey});
+assert stubOff.dbus.packages == [ ];
+assert failsWith "sessionGui.enable" stubNoSession;
+assert !(stubNoSession.xdg.configFile ? ${selectionKey});
+assert failsWith "fileChooser.provider" darwinStub;
+assert failsWith "xdg.portal.enable" stubWithUpstreamPortal;
+assert failsWith "xdg.portal.config" stubWithUpstreamPolicy;
+assert failsWith "extraPortals" stubDoubleProvided;
+# Every registration file and the selection key follow the XDG base directories.
+assert lib.all (target: lib.elem target (targets customDirs)) [
+  ".custom-data/xdg-desktop-portal/portals/stub.portal"
+  ".custom-data/dbus-1/services"
+  ".custom-config/systemd/user"
+  ".custom-config/xdg-desktop-portal/niri-portals.conf"
+];
+# A registered provider evaluates, so the unknown one fails on its type.
+assert (builtins.tryEval stub.home.activationPackage.drvPath).success;
+assert !unknownChooser.success;
+assert lib.all removed [
+  { portal.enable = true; }
+  { portal.configName = "niri"; }
+  { portal.defaultBackends = [ "gtk" ]; }
+  { portal.accessBackend = "gtk"; }
+  { portal.notificationBackend = "gtk"; }
+  { portal.secretBackend = "gnome-keyring"; }
+  { portal.fileChooser.backend = "gtk"; }
+  { portal.fileChooserBackend = "gtk"; }
+  { termfilechooser.enable = false; }
+];
+assert tfc.dotfiles.features.desktopIntegration.portal.selectedProviders == [ "termfilechooser" ];
+assert tfc.xdg.configFile ? ${chooserConfig};
+assert
+  tfc.xdg.configFile.${selectionKey}.text
+  == "[preferred]\norg.freedesktop.impl.portal.FileChooser=termfilechooser\n";
+assert !(contains pkgs.xdg-desktop-portal-termfilechooser tfc.home.packages);
+assert !tfc.xdg.portal.enable;
+assert lib.assertMsg (failsWith "terminal.enable" tfcNoTerminal)
+  "termfilechooser must diagnose a disabled terminal before evaluating terminal.selected";
+assert !(tfcNoTerminal.xdg.configFile ? ${chooserConfig});
+assert failsWith "fileManager.package" tfcNoFileManager;
+assert !(tfcNoFileManager.xdg.configFile ? ${chooserConfig});
+assert failsWith "xdg.portal.enable" tfcIntegratedPortalOff;
+assert failsWith "extraPortals" tfcDoubleProvided;
+assert contains customPackage [ tfcCustom.dotfiles.portalProviders.termfilechooser.package ];
+assert tfcCustom.xdg.configFile.${chooserConfig}.text != tfc.xdg.configFile.${chooserConfig}.text;
+assert !(unselected.xdg.configFile ? ${chooserConfig});
+assert !(otherSelected.xdg.configFile ? ${chooserConfig});
 assert !(disabledWithUnusedDependencies.xdg.configFile ? ${chooserConfig});
+assert (builtins.tryEval unselected.home.activationPackage.drvPath).success;
+assert !disabled.xdg.portal.enable;
 assert sharedPortal.xdg.portal.enable;
 assert sharedPortal.xdg.portal.extraPortals == [ pkgs.xdg-desktop-portal-gtk ];
-assert sharedPortal.xdg.portal.config.other.${chooser} == "gtk";
-assert customized.xdg.portal.config.other.${chooser} == "termfilechooser";
-assert !(customized.xdg.portal.config ? niri);
-assert customized.xdg.portal.extraPortals == [ customPackage ];
-assert
-  customized.xdg.configFile.${chooserConfig}.text != enabled.xdg.configFile.${chooserConfig}.text;
-assert failsWith "xdg.portal.enable" blockedEngine;
-assert lib.assertMsg (failsWith "terminal.enable" missingTerminal)
-  "termfilechooser must diagnose a disabled terminal before evaluating terminal.selected";
-assert !(missingTerminal.xdg.configFile ? ${chooserConfig});
-assert failsWith "xdg.portal.extraPortals" missingBackend;
-assert failsWith "portal.fileChooser.backend" wrongBackend;
-assert !unsupportedBackend.success;
-assert failsWith "portal.fileChooserBackend" removedBackend;
-assert failsWith "termfilechooser.enable" removedToggle;
+assert sharedPortal.xdg.portal.config.other."org.freedesktop.impl.portal.FileChooser" == "gtk";
 assert !enabled.services.gnome-keyring.enable;
 assert lib.all (config: config.services.gnome-keyring.enable && valid config) sharedKeyring;
-assert customPolicy.xdg.portal.config.common.default == "external;gtk";
-assert lib.hasInfix "org.freedesktop.impl.portal.Secret=external-secret"
-  customPolicy.xdg.configFile."xdg-desktop-portal/portals.conf".text;
-assert lib.all (failsWith "portal.") contradictoryPolicies;
 assert enabled.dotfiles.features.desktopIntegration.browser.selected == null;
 assert lib.all valid [
   q
@@ -327,6 +460,37 @@ pkgs.runCommandLocal "desktop-integration-home-eval-test" { nativeBuildInputs = 
   export HOME="$TMPDIR"
   for config in ${niriConfig q} ${niriConfig quoted}; do
     niri validate -c "$config"
+  done
+
+  # Home links each registration file through the checked derivation to the
+  # Provider package, and writes the selection key without portals.conf.
+  home=${stub.home-files}
+  data="$home/.local/share"
+  expect "stub .portal link" "$(readlink "$data/xdg-desktop-portal/portals/stub.portal")" \
+    ${registration stub}/share/xdg-desktop-portal/portals/stub.portal
+  expect "stub .portal" "$(readlink -f "$data/xdg-desktop-portal/portals/stub.portal")" \
+    ${stubPackage}/share/xdg-desktop-portal/portals/stub.portal
+  expect "stub D-Bus service" "$(readlink -f "$data/dbus-1/services/${stubBus}.service")" \
+    ${stubPackage}/share/dbus-1/services/${stubBus}.service
+  expect "stub systemd unit" "$(readlink -f "$home/.config/systemd/user/stub-portal.service")" \
+    ${stubPackage}/share/systemd/user/stub-portal.service
+  if [ -e "$home/.config/xdg-desktop-portal/portals.conf" ]; then
+    echo "Home writes portals.conf" >&2
+    exit 1
+  fi
+  printf '%s' ${lib.escapeShellArg stubKey} > expected-selection
+  cmp expected-selection "$home/.config/xdg-desktop-portal/niri-portals.conf"
+
+  # The real termfilechooser package passes the registration check.
+  for file in xdg-desktop-portal/portals/termfilechooser.portal \
+    dbus-1/services/org.freedesktop.impl.portal.desktop.termfilechooser.service \
+    systemd/user/xdg-desktop-portal-termfilechooser.service; do
+    test -e ${registration tfc}/share/"$file"
+  done
+
+  # Each broken registration fails the build with the problem it names.
+  for check in ${lib.escapeShellArgs registrationFailures}; do
+    test -e "$check"
   done
   touch "$out"
 ''

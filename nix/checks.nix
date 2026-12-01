@@ -107,6 +107,7 @@ let
       inherit
         lib
         pkgs
+        nixpkgs
         home-manager
         catppuccin
         ;

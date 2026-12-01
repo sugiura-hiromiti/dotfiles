@@ -112,6 +112,10 @@ let
     && expect "${name}: Xwayland Satellite follows GUI policy" (
       hasPackage "xwayland-satellite" config.home.packages == gui
     )
+    # GUI defaults request Glide (Browser) and Krita (Media); TTY gets neither.
+    && expect "${name}: Glide and Krita follow GUI policy" (
+      programs.glide.enable == gui && programs.krita.enable == gui
+    )
     && expect "${name}: Ironbar is an independent opt-in" (
       !programs.ironbar.enable && !hasFile "ironbar" config
     )

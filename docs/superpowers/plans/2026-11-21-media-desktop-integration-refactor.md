@@ -67,7 +67,7 @@
 - Produces: `dotfiles.programs.mpv.enable : bool`（既定 false）。有効なら `programs.mpv.enable = true` とし、現在の `media.mpv.settings` の既定値（`autofit-larger = "80%x80%"` を含む）を `programs.mpv.config` に `lib.mkDefault` で入れる。`programs.mpv.scripts` は足さない（上流は scripts とカスタム package の併用を assertion で拒否するため）。
 - Produces: `dotfiles.features.media.mpv.enable`（既定 true）は `dotfiles.programs.mpv.enable = lib.mkDefault true` を要求する。
 
-- [ ] **Step 1: テストを書く**（`media-home`。`home-manager.lib.homeManagerConfiguration` で mpv Program と Media だけを読み込む）
+- [ ] **Step 1: テストを書く**（`media-home`。Task 1 の Fixture の `extra` で mpv Program と Media を読み込む。`homeManagerConfiguration` は失敗した assertion があると `config` を読んだ時点で throw し、Task 6 の負例を `failures` で読めないため使わない）
 
 ```nix
 assert on.programs.mpv.config.autofit-larger == "80%x80%";
@@ -153,6 +153,7 @@ assert !(builtins.tryEval (evaluate { browser.provider = "unknown"; } { }).home.
 - Modify: `nix/modules/home/features/desktop-integration/termfilechooser.nix`（最初の Provider にする）
 - Create: `nix/tests/home/stub-portal-provider.nix`（テスト用。本番には混ぜない）
 - Modify: `nix/tests/home/desktop-integration.nix`、`nix/tests/home/desktop-integration-wrapper.nix`
+- Modify: `nix/tests/system/desktop-integration.nix`（この Task で消える Home 側の出力の期待値だけを直す。NixOS 側は Task 7）
 
 **Interfaces:**
 
@@ -210,7 +211,9 @@ assert failures (evaluate { } { dotfiles.features.terminal.enable = false; }) ==
 
 `desktop-integration-wrapper` を新しい API に移し、Kitty / Alacritty / WezTerm と Yazi、互換 `fileManager.package` の実行経路を今どおり確認する。provider null ではラッパーを生成しない。
 
-- [ ] **Step 3:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-{home,wrapper}` — Expected: FAIL（`fileChooser.provider` が存在しない）
+`desktop-integration-hosts` の Home 側を、variant を切り替える前（provider null）の状態に合わせる。Home は上流 `xdg.portal` を使わず（`enable` が false、`config` と `extraPortals` が空）、`portal.selectedProviders == [ ]` で、`niri-portals.conf`・`portals.conf`・chooser の設定を持たない。system と Home のポリシーを比べる確認は、Home にそのファイルがないことの確認に置き換える。NixOS 側の比較は Task 7 まで今のまま残す。
+
+- [ ] **Step 3:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-{home,wrapper,hosts}` — Expected: FAIL（`fileChooser.provider` と `portal.selectedProviders` が存在しない）
 - [ ] **Step 4: 実装する**
 - [ ] **Step 5:** 同じコマンド — Expected: PASS
 - [ ] **Step 6: Commit** `jj commit -m "feat(desktop-integration): add portal providers and move termfilechooser"`
@@ -231,7 +234,7 @@ assert failures (evaluate { } { dotfiles.features.terminal.enable = false; }) ==
 - [ ] **Step 1: テストを書く**
 
 ```nix
-# media-home（Darwin は nixpkgs.system = "aarch64-darwin"。nix/tests/home/dtm.nix と同形）
+# media-home（Darwin は Fixture の pkgs に nixpkgs.legacyPackages.aarch64-darwin を渡す）
 assert lib.any (m: lib.hasInfix "dotfiles.features.media.programs" m && lib.hasInfix "media.graphics.krita.enable" m)
   (failures linuxExplicit);   # 通常定義・mkDefault・既定値と同じ値の3通り
 assert failures linuxDefault == [ ];
@@ -265,7 +268,7 @@ Home の Provider と NixOS の termfilechooser は二重提供の assertion で
 
 - [ ] **Step 1: テストを移して書く**
   - `session-gui-nixos`: Niri OFF の独立 NixOS で、`xdg.portal.extraPortals` に termfilechooser がない。旧 `dotfiles.features.desktopIntegration.enable` の明示は評価が失敗する（`builtins.tryEval`）。
-  - `desktop-integration-hosts`: NixOS 側の `desktopIntegration.enable` の比較（L84・L90）を外し、`xdg.portal.enable` の確認は残す。gui の Linux Home は `portal.selectedProviders == [ "termfilechooser" ]`、NixOS の `extraPortals` に termfilechooser がない。`useNautilus = false` かつ provider null の Home では Home に `niri-portals.conf` がなく、システムの `/etc/xdg/xdg-desktop-portal/niri-portals.conf` が `FileChooser=gtk` を持つ。
+  - `desktop-integration-hosts`: NixOS 側の `desktopIntegration.enable` の比較を外し、`xdg.portal.enable` の確認は残す。gui の Linux Home は `portal.selectedProviders == [ "termfilechooser" ]`（Task 5 の `[ ]` から変える）、NixOS の `extraPortals` に termfilechooser がない。`useNautilus = false` かつ provider null の Home では Home に `niri-portals.conf` がなく、システムの `/etc/xdg/xdg-desktop-portal/niri-portals.conf` が `FileChooser=gtk` を持つ。
 - [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-nixos,desktop-integration-hosts}` — Expected: FAIL
 - [ ] **Step 3: 切り替えて削除する**（Files のとおり）
 - [ ] **Step 4:** 同じコマンド — Expected: PASS

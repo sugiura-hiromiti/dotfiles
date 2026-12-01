@@ -9,6 +9,7 @@ let
 in
 {
   imports = [
+    ./desktop-integration/browser.nix
     ./desktop-integration/termfilechooser.nix
     ./desktop-integration/portal.nix
     ./desktop-integration/org-protocol.nix

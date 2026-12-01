@@ -1,5 +1,6 @@
 {
   catppuccin,
+  glide,
   home-manager,
   reaper-flake,
   lib,
@@ -31,6 +32,7 @@
       checks = import ../checks.nix {
         inherit
           catppuccin
+          glide
           home-manager
           reaper-flake
           nixosTargetEntries

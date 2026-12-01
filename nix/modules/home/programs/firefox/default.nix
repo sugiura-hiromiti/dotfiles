@@ -56,32 +56,44 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    programs.firefox = {
-      enable = true;
-      inherit (shared) policies;
-      profiles.dflt = {
-        isDefault = true;
-        extensions.force = cfg.addons.force;
-        extensions.packages = cfg.addons.packages;
-        settings = shared.settings // {
-          "browser.startup.page" = 3;
-          "browser.startup.homepage" = "https://www.google.com";
-          "browser.toolbars.bookmarks.visibility" = "never";
-          "browser.bookmarks.restore_default_bookmarks" = false;
-          "browser.bookmarks.showMobileBookmarks" = false;
-          "browser.crashReports.unsubmittedCheck.autoSubmit2" = true;
-          "browser.search.region" = "US";
-          "browser.toolbarbuttons.introduced.sidebar-button" = false;
-          "sidebar.main.tools" = "syncedtabs,bookmarks,passwords";
-          "sidebar.verticalTabs" = false;
-          "sidebar.visibility" = "hide-sidebar";
-          "widget.use-xdg-desktop-portal.file-picker" = 1;
-          "widget.use-xdg-desktop-portal.mime-handler" = 1;
-          "widget.use-xdg-desktop-portal.settings" = 1;
-          "widget.use-xdg-desktop-portal.open-url" = 1;
+  # Adds Firefox to the Browser choices declared by desktopIntegration.
+  options.dotfiles.features.desktopIntegration.browser.provider = lib.mkOption {
+    type = lib.types.nullOr (lib.types.enum [ "firefox" ]);
+  };
+
+  config = lib.mkMerge [
+    {
+      dotfiles.browserProviders.firefox.command = lib.escapeShellArg (
+        lib.getExe config.programs.firefox.finalPackage
+      );
+    }
+    (lib.mkIf cfg.enable {
+      programs.firefox = {
+        enable = true;
+        inherit (shared) policies;
+        profiles.dflt = {
+          isDefault = true;
+          extensions.force = cfg.addons.force;
+          extensions.packages = cfg.addons.packages;
+          settings = shared.settings // {
+            "browser.startup.page" = 3;
+            "browser.startup.homepage" = "https://www.google.com";
+            "browser.toolbars.bookmarks.visibility" = "never";
+            "browser.bookmarks.restore_default_bookmarks" = false;
+            "browser.bookmarks.showMobileBookmarks" = false;
+            "browser.crashReports.unsubmittedCheck.autoSubmit2" = true;
+            "browser.search.region" = "US";
+            "browser.toolbarbuttons.introduced.sidebar-button" = false;
+            "sidebar.main.tools" = "syncedtabs,bookmarks,passwords";
+            "sidebar.verticalTabs" = false;
+            "sidebar.visibility" = "hide-sidebar";
+            "widget.use-xdg-desktop-portal.file-picker" = 1;
+            "widget.use-xdg-desktop-portal.mime-handler" = 1;
+            "widget.use-xdg-desktop-portal.settings" = 1;
+            "widget.use-xdg-desktop-portal.open-url" = 1;
+          };
         };
       };
-    };
-  };
+    })
+  ];
 }

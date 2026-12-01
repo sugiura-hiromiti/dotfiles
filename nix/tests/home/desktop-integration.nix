@@ -3,6 +3,7 @@
   pkgs,
   home-manager,
   catppuccin,
+  glide,
 }:
 let
   # Keep negative cases observable without HM's assertion-throwing wrapper.
@@ -145,6 +146,79 @@ let
           portal.enable = false;
         }
       ];
+
+  # Load the real Browser Programs and Niri. Niri's Terminal integration is off,
+  # so every spawn-at-startup line in these configs comes from the Browser.
+  browsing =
+    feature: extra:
+    evaluate feature {
+      imports = [
+        glide.homeModules.default
+        ../../modules/home/base/paths.nix
+        ../../modules/home/programs/firefox
+        ../../modules/home/programs/glide
+        ../../modules/home/programs/niri
+        ../../modules/home/programs/qutebrowser
+        extra
+      ];
+      dotfiles.programs.niri = {
+        enable = true;
+        terminal.enable = false;
+      };
+    };
+  # Each Browser Program registers itself, and selecting it requests the Program.
+  selects =
+    name:
+    let
+      config = browsing {
+        enable = true;
+        browser.provider = name;
+      } { };
+    in
+    config.dotfiles.features.desktopIntegration.browser.selected == name
+    && config.dotfiles.programs.${name}.enable
+    && config.dotfiles.browserProviders ? ${name};
+  fakeQutebrowser = pkgs.writeShellScriptBin "qutebrowser" "exit 0";
+  q = browsing {
+    enable = true;
+    browser.provider = "qutebrowser";
+  } { programs.qutebrowser.package = fakeQutebrowser; };
+  # With desktopIntegration off there is no selection, whatever provider says.
+  off = browsing {
+    enable = false;
+    browser.provider = "glide";
+  } { };
+  none = browsing { enable = true; } { };
+  hostFalse = browsing {
+    enable = true;
+    browser.provider = "qutebrowser";
+  } { dotfiles.programs.qutebrowser.enable = false; };
+  unknown =
+    builtins.tryEval
+      (browsing {
+        enable = true;
+        browser.provider = "unknown";
+      } { }).home.activationPackage.drvPath;
+  # Any module can register a provider; its command must reach sh -lc as one
+  # argument even with spaces, quotes and backslashes.
+  quoted =
+    browsing
+      {
+        enable = true;
+        browser.provider = "quoted";
+      }
+      {
+        options.dotfiles = {
+          features.desktopIntegration.browser.provider = lib.mkOption {
+            type = lib.types.nullOr (lib.types.enum [ "quoted" ]);
+          };
+          programs.quoted.enable = lib.mkEnableOption "test Browser with a quoted command";
+        };
+        config.dotfiles.browserProviders.quoted.command = "test-browser --title \"a b\" 'c\\d'";
+      };
+  niriConfig = config: lib.escapeShellArg "${config.xdg.configFile.niri.source}/config.kdl";
+  qutebrowserStartup = ''spawn-at-startup "sh" "-lc" "${fakeQutebrowser}/bin/qutebrowser"'';
+  quotedStartup = ''spawn-at-startup "sh" "-lc" "test-browser --title \"a b\" 'c\\d'"'';
 in
 assert lib.assertMsg (
   !(portalOff.xdg.configFile ? ${chooserConfig})
@@ -206,4 +280,53 @@ assert customPolicy.xdg.portal.config.common.default == "external;gtk";
 assert lib.hasInfix "org.freedesktop.impl.portal.Secret=external-secret"
   customPolicy.xdg.configFile."xdg-desktop-portal/portals.conf".text;
 assert lib.all (failsWith "portal.") contradictoryPolicies;
-pkgs.runCommandLocal "desktop-integration-home-eval-test" { } ''touch "$out"''
+assert enabled.dotfiles.features.desktopIntegration.browser.selected == null;
+assert lib.all valid [
+  q
+  off
+  none
+  quoted
+];
+assert lib.all selects [
+  "firefox"
+  "glide"
+  "qutebrowser"
+];
+assert q.dotfiles.features.desktopIntegration.browser.selected == "qutebrowser";
+assert q.programs.qutebrowser.enable;
+assert off.dotfiles.features.desktopIntegration.browser.selected == null;
+assert !off.dotfiles.programs.glide.enable;
+assert none.dotfiles.features.desktopIntegration.browser.selected == null;
+# The Host's false wins over the selection's request and is reported.
+assert failsWith "dotfiles.programs.qutebrowser.enable" hostFalse;
+assert !hostFalse.programs.qutebrowser.enable;
+# A registered provider evaluates, so the unknown one fails on its type.
+assert (builtins.tryEval q.home.activationPackage.drvPath).success;
+assert !unknown.success;
+pkgs.runCommandLocal "desktop-integration-home-eval-test" { nativeBuildInputs = [ pkgs.niri ]; } ''
+  lines() { grep -Fxc -- "$1" "$2" || true; }
+  startups() { grep -c '^spawn-at-startup' "$1" || true; }
+  mentions() { grep -Fc -- "$1" "$2" || true; }
+  expect() {
+    if [ "$2" != "$3" ]; then
+      echo "$1: expected $3, found $2" >&2
+      exit 1
+    fi
+  }
+
+  expect "Qutebrowser startup line" "$(lines ${lib.escapeShellArg qutebrowserStartup} ${niriConfig q})" 1
+  expect "startup lines with Qutebrowser" "$(startups ${niriConfig q})" 1
+  expect "Glide mentions with Qutebrowser" "$(mentions glide ${niriConfig q})" 0
+  expect "startup lines with desktopIntegration off" "$(startups ${niriConfig off})" 0
+  expect "Glide mentions with desktopIntegration off" "$(mentions glide ${niriConfig off})" 0
+  expect "startup lines without a provider" "$(startups ${niriConfig none})" 0
+  expect "quoted startup line" "$(lines ${lib.escapeShellArg quotedStartup} ${niriConfig quoted})" 1
+  expect "startup lines with the quoted provider" "$(startups ${niriConfig quoted})" 1
+
+  # Niri itself parses the generated lines, so the quoting is valid KDL.
+  export HOME="$TMPDIR"
+  for config in ${niriConfig q} ${niriConfig quoted}; do
+    niri validate -c "$config"
+  done
+  touch "$out"
+''

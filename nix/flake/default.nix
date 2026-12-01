@@ -96,6 +96,7 @@ in
       inherit (inputs)
         catppuccin
         disko
+        glide
         preservation
         home-manager
         nixpkgs

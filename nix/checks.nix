@@ -1,5 +1,6 @@
 {
   catppuccin,
+  glide,
   home-manager,
   reaper-flake,
   lib,
@@ -120,6 +121,7 @@ let
         pkgs
         home-manager
         catppuccin
+        glide
         ;
     };
     desktop-integration-nixos = import ./tests/nixos/desktop-integration.nix { inherit lib pkgs; };

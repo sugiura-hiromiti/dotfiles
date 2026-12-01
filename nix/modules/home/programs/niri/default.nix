@@ -16,6 +16,10 @@ let
   kdlString = builtins.toJSON;
   regexFor = value: "^${lib.escapeRegex value}$";
   shellSpawnArgs = command: ''"sh" "-lc" ${kdlString command}'';
+  browser = config.dotfiles.features.desktopIntegration.browser.selected;
+  browserStartup =
+    lib.optionalString (browser != null)
+      "spawn-at-startup ${shellSpawnArgs config.dotfiles.browserProviders.${browser}.command}";
   terminalStartup = lib.optionalString (
     terminalCfg.enable && terminalCfg.startup.enable
   ) "spawn-at-startup ${shellSpawnArgs tiledCommand}";
@@ -57,6 +61,7 @@ let
       {
         inherit
           absoluteInputConfig
+          browserStartup
           terminalKeybind
           terminalStartup
           floatingTerminalWindowRule
@@ -70,6 +75,7 @@ let
         chmod -R u+w "$out"
         substituteInPlace "$out/config.kdl" \
           --replace-fail "~/Downloads/media/screenshots" "${paths.screenshotDirectory}" \
+          --replace-fail "@browserStartup@" "$browserStartup" \
           --replace-fail "@terminalStartup@" "$terminalStartup" \
           --replace-fail "@floatingTerminalWindowRule@" "$floatingTerminalWindowRule" \
           --replace-fail "@terminalKeybind@" "$terminalKeybind" \

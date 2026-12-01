@@ -1,4 +1,5 @@
 {
+  catppuccin,
   home-manager,
   reaper-flake,
   lib,
@@ -29,6 +30,7 @@
 
       checks = import ../checks.nix {
         inherit
+          catppuccin
           home-manager
           reaper-flake
           nixosTargetEntries

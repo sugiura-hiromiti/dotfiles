@@ -2,6 +2,7 @@
   lib,
   pkgs,
   home-manager,
+  catppuccin,
 }:
 let
   hmLib = import "${home-manager}/modules/lib/stdlib-extended.nix" lib;
@@ -14,8 +15,13 @@ in
 feature: extra:
 (hmLib.evalModules {
   class = "homeManager";
-  specialArgs.modulesPath = "${home-manager}/modules";
+  specialArgs = {
+    modulesPath = "${home-manager}/modules";
+    # Kitty reads the theme the host profiles pass; Catppuccin stays disabled.
+    theme = "dark";
+  };
   modules = hmModules ++ [
+    catppuccin.homeModules.catppuccin
     ../../modules/home/features/desktop-integration.nix
     ../../modules/home/features/terminal.nix
     ../../modules/home/programs/kitty

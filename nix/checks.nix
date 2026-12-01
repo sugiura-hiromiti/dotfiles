@@ -1,4 +1,5 @@
 {
+  catppuccin,
   home-manager,
   reaper-flake,
   lib,
@@ -106,14 +107,29 @@ let
     session-gui-home = import ./tests/home/session-gui.nix { inherit lib pkgs home-manager; };
     session-gui-hosts = import ./tests/system/session-gui.nix { inherit lib pkgs self; };
     desktop-integration-home = import ./tests/home/desktop-integration.nix {
-      inherit lib pkgs home-manager;
+      inherit
+        lib
+        pkgs
+        home-manager
+        catppuccin
+        ;
     };
     desktop-integration-nixos = import ./tests/nixos/desktop-integration.nix { inherit lib pkgs; };
     desktop-integration-wrapper = import ./tests/home/desktop-integration-wrapper.nix {
-      inherit lib pkgs home-manager;
+      inherit
+        lib
+        pkgs
+        home-manager
+        catppuccin
+        ;
     };
     desktop-integration-mime = import ./tests/home/desktop-integration-mime.nix {
-      inherit lib pkgs home-manager;
+      inherit
+        lib
+        pkgs
+        home-manager
+        catppuccin
+        ;
     };
     desktop-integration-hosts = import ./tests/system/desktop-integration.nix {
       inherit lib pkgs self;

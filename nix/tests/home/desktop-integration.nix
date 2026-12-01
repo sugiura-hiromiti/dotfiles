@@ -2,10 +2,18 @@
   lib,
   pkgs,
   home-manager,
+  catppuccin,
 }:
 let
   # Keep negative cases observable without HM's assertion-throwing wrapper.
-  evaluate = import ./desktop-integration-fixture.nix { inherit lib pkgs home-manager; };
+  evaluate = import ./desktop-integration-fixture.nix {
+    inherit
+      lib
+      pkgs
+      home-manager
+      catppuccin
+      ;
+  };
 
   chooser = "org.freedesktop.impl.portal.FileChooser";
   chooserConfig = "xdg-desktop-portal-termfilechooser/config";

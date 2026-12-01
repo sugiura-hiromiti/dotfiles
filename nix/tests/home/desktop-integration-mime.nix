@@ -2,9 +2,17 @@
   lib,
   pkgs,
   home-manager,
+  catppuccin,
 }:
 let
-  fixture = import ./desktop-integration-fixture.nix { inherit lib pkgs home-manager; };
+  fixture = import ./desktop-integration-fixture.nix {
+    inherit
+      lib
+      pkgs
+      home-manager
+      catppuccin
+      ;
+  };
   evaluate =
     feature: extra:
     fixture

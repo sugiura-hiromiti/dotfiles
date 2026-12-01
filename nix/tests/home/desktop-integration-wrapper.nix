@@ -2,9 +2,17 @@
   lib,
   pkgs,
   home-manager,
+  catppuccin,
 }:
 let
-  evaluate = import ./desktop-integration-fixture.nix { inherit lib pkgs home-manager; };
+  evaluate = import ./desktop-integration-fixture.nix {
+    inherit
+      lib
+      pkgs
+      home-manager
+      catppuccin
+      ;
+  };
   # Exercise the pinned upstream wrapper, replacing only the GUI processes.
   chooserPackage = pkgs.runCommandLocal "desktop-test-chooser" { } ''
     mkdir -p "$out/share/xdg-desktop-portal-termfilechooser"

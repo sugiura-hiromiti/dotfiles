@@ -94,6 +94,7 @@ in
         darwin
         ;
       inherit (inputs)
+        catppuccin
         disko
         preservation
         home-manager

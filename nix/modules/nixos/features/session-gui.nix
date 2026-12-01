@@ -73,19 +73,23 @@ in
             message = "dotfiles.features.sessionGui is Linux-only.";
           }
           {
-            assertion =
-              config.programs.niri.enable
-              && lib.any (
-                package:
-                toString package == toString config.programs.niri.package
-                && lib.elem selectedSession.desktopName package.providedSessions
-              ) config.services.displayManager.sessionPackages;
+            assertion = config.programs.niri.enable;
+            message = "dotfiles.features.sessionGui.session = niri requires programs.niri.enable.";
+          }
+          {
+            assertion = lib.any (
+              package:
+              toString package == toString config.programs.niri.package
+              && lib.elem selectedSession.desktopName package.providedSessions
+            ) config.services.displayManager.sessionPackages;
             message = "dotfiles.features.sessionGui.session requires the selected Niri package and its niri session entry to remain enabled.";
           }
         ];
 
         programs.niri = {
-          enable = true;
+          # Request Niri so a Host's normal-priority false wins and the
+          # assertion above reports it instead of a definition conflict.
+          enable = lib.mkDefault true;
           useNautilus = false;
         };
       }

@@ -86,6 +86,10 @@ let
   disabledNiri = evaluate { enable = true; } {
     programs.niri.enable = lib.mkForce false;
   };
+  # The Feature requests Niri with mkDefault, so a Host's normal false wins.
+  hostDisabledNiri = evaluate { enable = true; } {
+    programs.niri.enable = false;
+  };
   missingSession =
     evaluate
       {
@@ -200,6 +204,9 @@ assert externalGreeter.services.greetd.enable;
 assert externalGreeter.services.greetd.settings.default_session.command == "external-greeter";
 assert externalGreeter.programs.xwayland.enable;
 assert failsAssertion "dotfiles.features.sessionGui.session" disabledNiri;
+assert !hostDisabledNiri.programs.niri.enable;
+assert failsAssertion "programs.niri.enable" hostDisabledNiri;
+assert failsAssertion "programs.niri.enable" disabledNiri;
 assert failsAssertion "dotfiles.features.sessionGui.session" missingSession;
 assert failsAssertion "dotfiles.features.sessionGui.greeter" disabledNoctalia;
 assert failsAssertion "dotfiles.features.sessionGui.greeter" disabledGreetd;

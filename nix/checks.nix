@@ -102,6 +102,14 @@ let
     };
     dtm-nixos = import ./tests/nixos/dtm.nix { inherit lib pkgs; };
     game-home = import ./tests/home/game.nix { inherit lib pkgs home-manager; };
+    media-home = import ./tests/home/media.nix {
+      inherit
+        lib
+        pkgs
+        home-manager
+        catppuccin
+        ;
+    };
     game-nixos = import ./tests/nixos/game.nix { inherit lib pkgs preservation; };
     session-gui-nixos = import ./tests/nixos/session-gui.nix { inherit lib pkgs; };
     session-gui-home = import ./tests/home/session-gui.nix { inherit lib pkgs home-manager; };

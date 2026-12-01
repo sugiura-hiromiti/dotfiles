@@ -21,26 +21,13 @@ in
       description = "Repository program modules enabled with the media feature.";
     };
 
-    mpv = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Whether to configure mpv.";
-      };
-      settings = lib.mkOption {
-        type = lib.types.attrsOf lib.types.anything;
-        default = {
-          ytdl = true;
-          ytdl-format = "bestvideo+bestaudio/best";
-          hwdec = "auto-safe";
-          force-window = "yes";
-          save-position-on-quit = "yes";
-          keepaspect-window = "yes";
-          auto-window-resize = "yes";
-          autofit-larger = "80%x80%";
-        };
-        description = "mpv configuration values.";
-      };
+    mpv.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Whether Media requests the mpv program (`dotfiles.programs.mpv.enable`).
+        Adjust mpv settings through `programs.mpv.config`.
+      '';
     };
 
     cli = {
@@ -111,10 +98,14 @@ in
       })
 
       (lib.mkIf cfg.mpv.enable {
-        programs.mpv = {
-          enable = true;
-          config = cfg.mpv.settings;
-        };
+        assertions = [
+          {
+            assertion = config.dotfiles.programs.mpv.enable;
+            message = "dotfiles.features.media.mpv.enable requires dotfiles.programs.mpv.enable; set dotfiles.features.media.mpv.enable = false to use Media without mpv.";
+          }
+        ];
+
+        dotfiles.programs.mpv.enable = lib.mkDefault true;
       })
 
       (lib.mkIf cfg.firefoxIntegration.enable {

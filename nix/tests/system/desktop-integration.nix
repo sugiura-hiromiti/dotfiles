@@ -80,6 +80,7 @@ let
       position != null
       && lib.any (source: lib.hasSuffix source position.file) [
         "/nix/modules/home/features/desktop-integration.nix"
+        "/nix/modules/home/features/desktop-integration/browser.nix"
         "/nix/modules/home/features/desktop-integration/portal.nix"
         "/nix/modules/home/features/desktop-integration/termfilechooser.nix"
         "/nix/modules/home/features/desktop-integration/org-protocol.nix"

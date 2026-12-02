@@ -90,7 +90,9 @@ in
           # Request Niri so a Host's normal-priority false wins and the
           # assertion above reports it instead of a definition conflict.
           enable = lib.mkDefault true;
-          useNautilus = false;
+          # A default, so a Host's normal-priority value wins instead of
+          # conflicting with it.
+          useNautilus = lib.mkDefault false;
         };
       }
 

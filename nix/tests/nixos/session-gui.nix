@@ -113,6 +113,10 @@ let
   hostDisabledNiri = evaluate { enable = true; } {
     programs.niri.enable = false;
   };
+  # The Feature only defaults useNautilus off, so a Host's normal value wins.
+  hostNautilus = evaluate { enable = true; } {
+    programs.niri.useNautilus = true;
+  };
   missingSession =
     evaluate
       {
@@ -189,6 +193,7 @@ assert lib.all passesAssertions [
   customized
   externallyEnabled
   externalGreeter
+  hostNautilus
 ];
 assert !disabled.programs.niri.enable;
 assert !disabled.services.greetd.enable;
@@ -234,6 +239,8 @@ assert externalGreeter.services.greetd.enable;
 assert externalGreeter.services.greetd.settings.default_session.command == "external-greeter";
 assert externalGreeter.programs.xwayland.enable;
 assert failsAssertion "dotfiles.features.sessionGui.session" disabledNiri;
+assert !enabled.programs.niri.useNautilus;
+assert hostNautilus.programs.niri.useNautilus;
 assert !hostDisabledNiri.programs.niri.enable;
 assert failsAssertion "programs.niri.enable" hostDisabledNiri;
 assert failsAssertion "programs.niri.enable" disabledNiri;

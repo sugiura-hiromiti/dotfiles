@@ -42,14 +42,14 @@ Media を有効にするかは Host が決める。gui セッションの Home �
 
 ## Browser と Web Playback
 
-- 選択 Provider の最終値から実体・起動コマンドを導出する。Media 単独では Browser を要求しない。desktopIntegration OFF または provider = null なら実効 Browser 選択なし。独立 Browser Program と fileAssociations の明示選択は維持する。Niri の自動起動は実効選択がある場合だけ寄与する。
+- 選択 Provider の最終値から実体・起動コマンドを導出する。Media 単独では Browser を要求しない。desktopIntegration OFF または provider = null なら実効 Browser 選択なし。独立 Browser Program と fileAssociations の明示選択は維持する。実効選択がある場合だけ、セッションの起動項目 `browser` を寄与する。Host は `dotfiles.session.startup.browser.enable = false` で、選択を残したまま自動起動だけを止められる（[セッションへの寄与の設計](./2026-12-02-session-contributions-design.md)）。
 - Web Playback の既定 ON は GUI・実効 Browser・対応 adapter・実効 mpv が揃う場合のみ。明示 ON で依存不足なら理由付きエラー。Media の mpv 要求が OFF でも独立 mpv を利用できる。URL はスクリプトを含む `programs.mpv.finalPackage` の実行ファイルへ渡す。
 - Firefox 系の新規プロファイルで ff2mpv が実際に有効になり、Browser 操作から URL を転送できること。Qutebrowser の `,m` は Linux / Darwin とも同じ最終 mpv を利用する。OFF / Browser 切替後は Media 由来の拡張・native host・キー割り当てを残さない。
 - Program 提供・Web Playback・既定アプリの対応可否は独立して判定する。固定版 Darwin Qutebrowser は .app の文書型・URL スキーム登録情報が不足するため、既定 Browser 関連付けのみ未対応（後述）。
 
 ## Session Provider と Portal
 
-`sessionGui` は管理対象 GUI セッションの構成を所有する。Niri 固有 Program は維持し、既存の NixOS `sessions.niri` と Home の Niri 要求を内部 Provider にまとめる。今回は Niri のみ対応する。
+`sessionGui` は管理対象 GUI セッションの構成を所有する。Niri 固有 Program は維持し、既存の NixOS `sessions.niri` と Home の Niri 要求を内部 Provider にまとめる。今回は Niri のみ対応する。GUI セッションへの寄与（自動起動・キー割り当て・window rule）は、各 Feature が `dotfiles.session` の表に足し、Niri Program が描く（[セッションへの寄与の設計](./2026-12-02-session-contributions-design.md)）。
 
 | 内部 Provider | 持つ情報                                                                                                                                   |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

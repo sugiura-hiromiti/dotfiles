@@ -28,6 +28,12 @@ Terminal Feature は、選んだ Provider の Program を通常の優先度の `
 
 **受入条件:** Host の通常の false が勝ち、assertion が理由を示す（`terminal-home`）。全構成の drvPath が変更前と一致する（端末の Program を定義するのは各 Program と Terminal Feature だけ）。
 
+### セッションへの寄与（自動起動・キー割り当て・window rule）
+
+Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 で Browser の選択が既定ブラウザにも使われる前に、自動起動を選択から切り離す。あわせて、Niri が Terminal・desktopIntegration・Noctalia を直接読む結合と、Niri の連携ごとのオプション（`niri/default.nix` の TODO）を片付ける。
+
+設計は [セッションへの寄与の設計](../specs/2026-12-02-session-contributions-design.md)、手順は [実装計画](./2026-12-02-session-contributions.md) に置く。
+
 ## Phase 3 — 独立 fileAssociations Feature と Linux adapters
 
 **対象:** `nix/modules/home/features/media.nix`、`nix/modules/home/features/file-associations/`（新規、内部 Linux adapter 含む）、`desktop-integration/{mime-apps,portal,termfilechooser}.nix`、Feature の import / variant 構成、Browser 共通設定、関連テスト、`nix/modules/home/programs/{yazi,mpv}/default.nix`、`nix/modules/home/features/terminal.nix` と Terminal Provider。
@@ -37,12 +43,17 @@ Terminal Feature は、選んだ Provider の Program を通常の優先度の `
 - fileAssociations と Linux adapter を追加し、gui セッションの Linux Home の既定として独立に mkDefault 有効化する（置き場所の variant は着手時に決める。Darwin では有効化しない）。旧 media.mimeApps / desktopIntegration.mimeApps と管理対象 Host の利用者向け直接指定を一括移行。詳細 API 型を確定し、設計の合成順と提供条件を適用する。
 - mpv Program に画像 MIME 追加登録を実装し、固定版 Desktop Entry・表示確認に基づく有限の対応型集合を明示・自動双方に使用。
 - `fileAssociations.handlers` と `autoDefaults.enable` の description に、明示 handler が Program を要求し、その Program の提供で他カテゴリの自動既定にも波及すること（止めるには autoDefaults OFF）を明記する。
-- Terminal の読み取り専用の `selected` を、無効時に未定義ではなく null にする（`browser.selected` や `portal.selectedProviders` と揃える）。Terminal Provider の Desktop ID を xdg.terminal-exec に渡し、Yazi Provider の enable 要求を mkDefault にする。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
+- Terminal と FileChooser の選択 API を、[契約の設計書](../specs/2026-11-10-feature-capability-provider-contract-design.md) の「Provider の選択 API」（Browser の形）に揃える。
+  - Terminal は、`provider` を `str` から、各 Terminal Program が名前を足す enum にする（`null` は許さない）。`selected` は Provider の属性セットから名前に変え、無効時は `null` にする。Provider の情報は `terminalProviders.${selected}` で引くように、利用側（`termfilechooser.nix`、Terminal Feature のセッションへの寄与、テスト）を書き換える。
+  - FileChooser は、読み取り専用の `fileChooser.selected` を足す。`portal.selectedProviders` は Portal 用のまとめとして残す。
+- Terminal Provider の Desktop ID を xdg.terminal-exec に渡し、Yazi Provider の enable 要求を mkDefault にする。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
 - Browser 別 Web Playback adapter を実装し、Linux の旧 media.firefoxIntegration を移行。Darwin 旧経路は Phase 4 まで維持。
 
 ### 受入条件
 
 **独立構成:** Media-only（TTY / Terminal OFF 含む）、desktopIntegration-only、fileAssociations-only、gui セッションの既定、個別 Program ON/OFF の評価で依存循環・暗黙の他 Feature 要求がないこと。desktopIntegration OFF で provider=glide が残っても Browser 由来の自動4種・Web Playback が停止し、独立 Glide と明示 Browser handler は成立。Browser null も確認。明示 `handlers.browser` が `browser.provider` と異なる場合（例: provider=glide、handlers.browser=qutebrowser）は、明示 handler がその Program を mkDefault で要求して既定 Browser になり、Host の通常 false では理由付き assertion に到達すること。
+
+**選択 API:** Terminal・Browser・FileChooser の `provider` / `selected` が契約の形（enum・名前・無効時 `null`）になっていること。Terminal の知らない名前は型エラーで止まり、Terminal OFF で `selected` が `null` になる。`fileChooser.selected` は desktopIntegration OFF または provider = null で `null` になる。
 
 **mpv:** Linux GUI・自動既定 ON・競合なしの Fixture を共通前提とする。
 

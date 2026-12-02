@@ -18,8 +18,20 @@
 - 無効化時、他の Feature が共有する Program を不必要に壊さないか。
 - Feature が権限を制御する場合、どの権限を管理するかと、`false` の保証範囲が明示されているか。
 
+## Provider の選択 API
+
+Feature が利用者に Provider を選ばせる場合は、選択 API を次の形に揃える。基準は desktopIntegration の Browser とする。
+
+- **`provider`:** 各 Provider が自分の名前を足していく enum にする。宣言側は `enum [ ]` とし、各 Provider は型だけを再宣言して名前を足す。知らない名前は型エラーで止まる。
+- **`selected`:** 読み取り専用の名前にする。Feature が無効なら `null` になる。
+- **Provider の情報:** `dotfiles.<種類>Providers.<名前>` に登録し、利用側は `selected` で引く。Provider が Program なら、名前を `dotfiles.programs.<名前>` と一致させる。
+- **Program の要求:** 選んだ Provider の Program は `lib.mkDefault true` で要求する。Host が通常の優先度で `false` と書いたら、選択・必要な Program・回避策を示す理由付き assertion で止める。
+- **`null`:** `provider` に `null` を許すかは Feature ごとに決める。Feature の一部として選ぶもの（Browser・FileChooser）は、`null` で「選ばない」を表す。自分の `enable` を持つ Feature（Terminal）は `null` を許さない。`enable = true` のまま `null` を許しても、`enable = false` と同じ意味にしかならないため。
+
+既存の Terminal と FileChooser は Phase 3 でこの形に揃える（[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md)）。
+
 ## この文書で決めないこと
 
-共通 Provider Framework、全 Program の単一所有者、全 Feature の API 形状、ターゲット間の設定同期方式、具体的な移行順序は決めない。Home Manager と NixOS は別々に評価されるため、同名オプションを持つことだけで同期されるとはみなさない。
+共通 Provider Framework、全 Program の単一所有者、全 Feature の API 形状（上の「Provider の選択 API」を除く）、ターゲット間の設定同期方式、具体的な移行順序は決めない。Home Manager と NixOS は別々に評価されるため、同名オプションを持つことだけで同期されるとはみなさない。
 
 この文書は**設計判断の基準**であり、既存 Nix コードの変更や一律の移行手順を指示するものではない。

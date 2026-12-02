@@ -60,7 +60,16 @@ in
         }
       ];
 
-      dotfiles.programs.${selected}.enable = lib.mkDefault true;
+      dotfiles = {
+        programs.${selected}.enable = lib.mkDefault true;
+        # The session starts the selected Browser. A Host turns off only this
+        # with dotfiles.session.startup.browser.enable = false.
+        session.startup.browser.command = lib.mkDefault [
+          "sh"
+          "-lc"
+          config.dotfiles.browserProviders.${selected}.command
+        ];
+      };
     })
   ];
 }

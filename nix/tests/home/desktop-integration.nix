@@ -281,6 +281,17 @@ let
     enable = true;
     browser.provider = "qutebrowser";
   } { programs.qutebrowser.package = fakeQutebrowser; };
+  # The Host keeps the selection and turns off only its autostart.
+  noAutostart =
+    browsing
+      {
+        enable = true;
+        browser.provider = "qutebrowser";
+      }
+      {
+        programs.qutebrowser.package = fakeQutebrowser;
+        dotfiles.session.startup.browser.enable = false;
+      };
   # With desktopIntegration off there is no selection, whatever provider says.
   off = browsing {
     enable = false;
@@ -425,6 +436,8 @@ assert lib.all selects [
 ];
 assert q.dotfiles.features.desktopIntegration.browser.selected == "qutebrowser";
 assert q.programs.qutebrowser.enable;
+assert noAutostart.dotfiles.features.desktopIntegration.browser.selected == "qutebrowser";
+assert noAutostart.dotfiles.programs.qutebrowser.enable;
 assert off.dotfiles.features.desktopIntegration.browser.selected == null;
 assert !off.dotfiles.programs.glide.enable;
 assert none.dotfiles.features.desktopIntegration.browser.selected == null;
@@ -448,6 +461,7 @@ pkgs.runCommandLocal "desktop-integration-home-eval-test" { nativeBuildInputs = 
   expect "Qutebrowser startup line" "$(lines ${lib.escapeShellArg qutebrowserStartup} ${niriConfig q})" 1
   expect "startup lines with Qutebrowser" "$(startups ${niriConfig q})" 1
   expect "Glide mentions with Qutebrowser" "$(mentions glide ${niriConfig q})" 0
+  expect "startup lines with the autostart off" "$(startups ${niriConfig noAutostart})" 0
   expect "startup lines with desktopIntegration off" "$(startups ${niriConfig off})" 0
   expect "Glide mentions with desktopIntegration off" "$(mentions glide ${niriConfig off})" 0
   expect "startup lines without a provider" "$(startups ${niriConfig none})" 0

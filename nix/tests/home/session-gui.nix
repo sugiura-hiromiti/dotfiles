@@ -12,8 +12,6 @@ let
       modules = [
         ../../modules/home/base/paths.nix
         ../../modules/home/base/session.nix
-        # Niri reads the effective Browser selection from desktopIntegration.
-        ../../modules/home/features/desktop-integration.nix
         ../../modules/home/features/session-gui.nix
         ../../modules/home/features/noctalia-shell.nix
         ../../modules/home/features/osk.nix

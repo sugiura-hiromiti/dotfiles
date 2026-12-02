@@ -335,7 +335,6 @@ layout {
 // This line starts waybar, a commonly used bar for Wayland compositors.
 @browserStartup@
 @noctaliaStartup@
-@terminalStartup@
 @sessionStartup@
 
 hotkey-overlay {
@@ -400,7 +399,6 @@ window-rule {
 	opacity 1.0
 }
 
-@floatingTerminalWindowRule@
 @sessionWindowRules@
 
 // Indicate screencasted windows with red colors.
@@ -495,7 +493,6 @@ binds {
     // `niri msg action do-something`.
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
-@terminalKeybind@
 @noctaliaKeybinds@
 @sessionBinds@
     // Mod+M { spawn "kitten" "quick-access-terminal"; }

@@ -247,7 +247,7 @@ let
         { enable = true; }
       ];
 
-  # Load the real Browser Programs and Niri. Niri's Terminal integration is off,
+  # Load the real Browser Programs and Niri. The Terminal's startup item is off,
   # so every spawn-at-startup line in these configs comes from the Browser.
   browsing =
     feature: extra:
@@ -261,10 +261,8 @@ let
         ../../modules/home/programs/qutebrowser
         extra
       ];
-      dotfiles.programs.niri = {
-        enable = true;
-        terminal.enable = false;
-      };
+      dotfiles.programs.niri.enable = true;
+      dotfiles.session.startup.terminal.enable = false;
     };
   # Each Browser Program registers itself, and selecting it requests the Program.
   selects =

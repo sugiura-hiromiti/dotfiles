@@ -6,11 +6,7 @@
 }:
 let
   cfg = config.dotfiles.programs.niri;
-  terminal = config.dotfiles.features.terminal;
-  provider = terminal.selected;
-  tiledCommand = provider.mkCommand { inherit (terminal.role.tiled) appId; };
   paths = config.dotfiles.paths;
-  terminalCfg = cfg.terminal;
   noctalia = config.programs.noctalia;
   noctaliaCfg = cfg.noctalia;
   kdlString = builtins.toJSON;
@@ -20,27 +16,6 @@ let
   browserStartup =
     lib.optionalString (browser != null)
       "spawn-at-startup ${shellSpawnArgs config.dotfiles.browserProviders.${browser}.command}";
-  terminalStartup = lib.optionalString (
-    terminalCfg.enable && terminalCfg.startup.enable
-  ) "spawn-at-startup ${shellSpawnArgs tiledCommand}";
-  floatingTerminalWindowRule =
-    lib.optionalString
-      (
-        terminalCfg.enable && terminalCfg.floatingWindowRule.enable && terminal.role.floating.appId != null
-      )
-      (
-        lib.concatStringsSep "\n" [
-          "window-rule {"
-          "    match app-id=${kdlString (regexFor terminal.role.floating.appId)}"
-          "    open-floating true"
-          "    default-column-width { proportion 0.8; }"
-          "    default-window-height { proportion 0.6; }"
-          "}"
-        ]
-      );
-  terminalKeybind = lib.optionalString (
-    terminalCfg.enable && terminalCfg.keybind.enable
-  ) "    Mod+T hotkey-overlay-title=\"Open a Terminal\" { spawn ${shellSpawnArgs tiledCommand}; }";
   noctaliaStartup = lib.optionalString (
     noctaliaCfg.enable && noctalia.enable && noctaliaCfg.startup.enable && !noctalia.systemd.enable
   ) ''spawn-at-startup "noctalia"'';
@@ -103,9 +78,6 @@ let
         inherit
           absoluteInputConfig
           browserStartup
-          terminalKeybind
-          terminalStartup
-          floatingTerminalWindowRule
           noctaliaStartup
           noctaliaKeybinds
           sessionStartup
@@ -120,9 +92,6 @@ let
         substituteInPlace "$out/config.kdl" \
           --replace-fail "~/Downloads/media/screenshots" "${paths.screenshotDirectory}" \
           --replace-fail "@browserStartup@" "$browserStartup" \
-          --replace-fail "@terminalStartup@" "$terminalStartup" \
-          --replace-fail "@floatingTerminalWindowRule@" "$floatingTerminalWindowRule" \
-          --replace-fail "@terminalKeybind@" "$terminalKeybind" \
           --replace-fail "@noctaliaStartup@" "$noctaliaStartup" \
           --replace-fail "@noctaliaKeybinds@" "$noctaliaKeybinds" \
           --replace-fail "@sessionStartup@" "$sessionStartup" \
@@ -164,33 +133,6 @@ in
         type = lib.types.bool;
         default = noctaliaCfg.enable && !noctalia.systemd.enable;
         description = "Whether Niri starts Noctalia when its upstream systemd service is disabled.";
-      };
-    };
-
-    # TODO: このへん色々なくせそう
-    terminal = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = terminal.enable;
-        description = "Whether to generate niri integration for the configured terminal provider.";
-      };
-
-      startup.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = terminalCfg.enable;
-        description = "Whether niri opens the configured terminal at startup.";
-      };
-
-      floatingWindowRule.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = terminalCfg.enable;
-        description = "Whether niri applies terminal-specific window rules.";
-      };
-
-      keybind.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = terminalCfg.enable;
-        description = "Whether niri binds a key to open the configured terminal.";
       };
     };
   };

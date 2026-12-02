@@ -81,12 +81,37 @@ let
       provider = "alacritty";
     };
   };
+  # The Terminal Feature is off unless a case enables it.
   shellWithoutTerminal = evaluate {
-    dotfiles.programs.niri = {
-      enable = true;
-      terminal.enable = false;
-    };
+    dotfiles.programs.niri.enable = true;
     programs.noctalia.enable = true;
+  };
+  terminalStartupOptOut = evaluate {
+    dotfiles = {
+      programs.niri.enable = true;
+      features.terminal.enable = true;
+      session.startup.terminal.enable = false;
+    };
+  };
+  terminalOptOut = evaluate {
+    dotfiles = {
+      programs.niri.enable = true;
+      features.terminal.enable = true;
+      session = {
+        startup.terminal.enable = false;
+        binds.terminal.enable = false;
+        windowRules.terminal-floating.enable = false;
+      };
+    };
+  };
+  # The Terminal defines its fields as defaults, so a Host's normal-priority
+  # key replaces the contributed one instead of conflicting with it.
+  terminalRebound = evaluate {
+    dotfiles = {
+      programs.niri.enable = true;
+      features.terminal.enable = true;
+      session.binds.terminal.key = "Mod+Return";
+    };
   };
   shellWithTerminal = evaluate {
     dotfiles.programs.niri.enable = true;
@@ -362,6 +387,35 @@ let
       terminal = true;
     }
     {
+      name = "Terminal startup opt-out keeps the other Terminal items";
+      config = terminalStartupOptOut;
+      shell = false;
+      startup = false;
+      # null skips the all-or-nothing Terminal lines below.
+      terminal = null;
+      present = [
+        "Open a Terminal"
+        ''match app-id="^Alacritty$"''
+      ];
+      absent = [ ''spawn-at-startup "sh" "-lc"'' ];
+    }
+    {
+      name = "Terminal items turned off one by one";
+      config = terminalOptOut;
+      shell = false;
+      startup = false;
+      terminal = false;
+    }
+    {
+      name = "Host rebinds the Terminal key";
+      config = terminalRebound;
+      shell = false;
+      startup = false;
+      terminal = true;
+      once = [ ''Mod+Return hotkey-overlay-title="Open a Terminal"'' ];
+      absent = [ "Mod+T hotkey-overlay-title" ];
+    }
+    {
       name = "items from any module";
       config = rendered;
       shell = false;
@@ -391,6 +445,7 @@ let
       # key twice.
       niri validate -c "$config"
       ${lib.concatMapStrings (line: "once ${lib.escapeShellArg line}\n") (case.once or [ ])}
+      ${lib.concatMapStrings (line: "present ${lib.escapeShellArg line}\n") (case.present or [ ])}
       ${lib.concatMapStrings (line: "absent ${lib.escapeShellArg line}\n") (case.absent or [ ])}
       ${if case.startup then "once" else "absent"} 'spawn-at-startup "noctalia"'
       ${if case.shell then "present" else "absent"} 'spawn "noctalia" "msg"'
@@ -406,18 +461,20 @@ let
         present 'XF86MonBrightnessUp   allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }'
         present 'XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }'
       ''}
-      ${if case.terminal then "present" else "absent"} 'Open a Terminal'
-      ${if case.terminal then "present" else "absent"} 'dotfiles.terminal.tiled'
-      ${if case.terminal then "present" else "absent"} 'spawn-at-startup "sh" "-lc"'
-      ${if case.terminal then "present" else "absent"} 'match app-id="^Alacritty$"'
-      absent '@terminalStartup@'
-      absent '@terminalKeybind@'
-      absent '@floatingTerminalWindowRule@'
-      absent '@noctaliaStartup@'
-      absent '@noctaliaKeybinds@'
-      absent '@sessionStartup@'
-      absent '@sessionWindowRules@'
-      absent '@sessionBinds@'
+      ${lib.optionalString (case.terminal != null) (
+        lib.concatMapStrings
+          (line: "${if case.terminal then "present" else "absent"} ${lib.escapeShellArg line}\n")
+          [
+            "Open a Terminal"
+            "dotfiles.terminal.tiled"
+            ''spawn-at-startup "sh" "-lc"''
+            ''match app-id="^Alacritty$"''
+          ]
+      )}
+      if grep -Eq '@[A-Za-z]+@' "$config"; then
+        echo "Unreplaced placeholder in the Niri configuration" >&2
+        exit 1
+      fi
     '';
 in
 assert lib.all (result: result) evaluationCases;

@@ -195,7 +195,9 @@ let
     }).config;
   nullHome = nullProvider.home-manager.users.a;
 
-  # Darwin leaves the FileChooser to the OS and its applications.
+  # Darwin leaves the FileChooser to the OS and its applications. Until Phase 4
+  # selects Glide through browser.provider, the variant requests it directly;
+  # Darwin's Krita comes from Homebrew, not from the Krita Program.
   darwinHomes = lib.filter (lib.hasPrefix "aarch64-darwin-") (
     builtins.attrNames self.homeConfigurations
   );
@@ -213,9 +215,14 @@ assert expect "provider null leaves the FileChooser to the system's GTK" (
 );
 assert lib.all (
   name:
+  let
+    config = self.homeConfigurations.${name}.config;
+  in
   expect "${name}: Darwin keeps the FileChooser provider null" (
-    self.homeConfigurations.${name}.config.dotfiles.features.desktopIntegration.fileChooser.provider
-    == null
+    config.dotfiles.features.desktopIntegration.fileChooser.provider == null
+  )
+  && expect "${name}: Darwin requests Glide directly and leaves Krita to Homebrew" (
+    config.dotfiles.programs.glide.enable && !config.dotfiles.programs.krita.enable
   )
 ) darwinHomes;
 pkgs.runCommandLocal "desktop-integration-host-contract-test" { } ''touch "$out"''

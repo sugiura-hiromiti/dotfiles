@@ -112,6 +112,14 @@ let
         catppuccin
         ;
     };
+    terminal-home = import ./tests/home/terminal.nix {
+      inherit
+        lib
+        pkgs
+        home-manager
+        catppuccin
+        ;
+    };
     game-nixos = import ./tests/nixos/game.nix { inherit lib pkgs preservation; };
     session-gui-nixos = import ./tests/nixos/session-gui.nix { inherit lib pkgs preservation; };
     session-gui-home = import ./tests/home/session-gui.nix { inherit lib pkgs home-manager; };

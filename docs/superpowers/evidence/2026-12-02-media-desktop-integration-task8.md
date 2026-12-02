@@ -114,7 +114,7 @@ UINT32 0
 - Home の `desktopIntegration.portal` の `enable`・`configName`・`defaultBackends`・`accessBackend`・`notificationBackend`・`secretBackend`・`fileChooser.backend` と、旧オプションへの案内（`portal.fileChooserBackend`・`termfilechooser.enable`）（Task 5）。移行先は `desktopIntegration.fileChooser.provider`。`desktop-integration-home` が確かめる。
 - NixOS の `dotfiles.features.desktopIntegration`（module ごと、Task 7）。FileChooser は Home の `fileChooser.provider` が受け持ち、NixOS は上流 Niri の portal 構成だけを持つ。`session-gui-nixos` が確かめる。
 
-例外は Linux の `media.programs` で、宣言を残したまま、明示した定義を定義箇所と移行先を示す assertion で止める（`media-home`）。Darwin では Phase 4 まで今どおり使える。
+例外は Linux の `media.programs` で、宣言を残したまま、明示した定義を定義箇所と移行先を示す assertion で止める（`media-home`）。Darwin では Phase 4 まで今どおり使える。この記録の後、Phase 3 の前に宣言ごと削除した（[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md)）。
 
 ### 実機で未検証の項目
 

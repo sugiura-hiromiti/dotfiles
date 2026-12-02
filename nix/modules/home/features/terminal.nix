@@ -87,9 +87,16 @@ in
           assertion = selected != null;
           message = "unknown terminal provider: ${cfg.provider}";
         }
+        {
+          # The Provider's Program is only requested by default, so a Host's
+          # normal-priority false wins and is reported here instead of
+          # conflicting with the request.
+          assertion = selected == null || config.dotfiles.programs.${cfg.provider}.enable;
+          message = ''dotfiles.features.terminal.provider = "${cfg.provider}" requires dotfiles.programs.${cfg.provider}.enable; select another provider or set dotfiles.features.terminal.enable = false.'';
+        }
       ];
       dotfiles = {
-        programs = lib.setAttrByPath [ cfg.provider "enable" ] true;
+        programs = lib.setAttrByPath [ cfg.provider "enable" ] (lib.mkDefault true);
         features = {
           terminal = {
             inherit selected;

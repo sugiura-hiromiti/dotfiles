@@ -2,6 +2,32 @@
 
 **前提:** [設計仕様](../specs/2026-11-21-media-desktop-integration-design.md) を提供契約の正とし、[Phase 1–2 の実装計画](./2026-11-21-media-desktop-integration-refactor.md) の完了後に着手する。本計画で導入する API の名前と型（fileAssociations、`handlers` の拡張点、Terminal Provider の Desktop ID、Emacs の Server 提供条件など）は着手前に本計画で確定する。
 
+## Phase 3 の前 — Phase 1–2 のレビュー対応
+
+### `media.programs` の撤去
+
+Phase 4 に置いていた `media.programs` の撤去を前倒しする。Darwin で効いていた要求は Glide だけだった（Krita の Program は Linux 限定で、Darwin の Krita は Homebrew cask から入る）。
+
+**対象:** `nix/modules/home/features/media.nix`、`nix/modules/home/programs/krita/default.nix`、`nix/profiles/variants/desktop-integration/home.nix`、`nix/tests/home/media.nix`、`nix/tests/system/desktop-integration.nix`。
+
+- `media.programs` を宣言ごと削除し、Linux で定義を止めていた assertion（`highestPrio` の判定）も外す。明示設定は Linux・Darwin とも `does not exist` で止まり、「削除するオプションは宣言ごと消す」の例外がなくなる。
+- Darwin の Glide は、gui セッションの variant が `dotfiles.programs.glide.enable` を mkDefault で直接要求する。Phase 4 で `browser.provider` 経由に置き換える。
+- Krita の Program に Linux 限定の assertion を足す。Darwin で `media.graphics.krita.enable` を ON にすると、黙って何もしないのではなく理由付きで止まる。
+- `nix/tests/home/media.nix` は仮の option ではなく本物の Krita Program を読む。`media.programs` の定義を調べていたケースは、宣言が存在しないことの確認に置き換える。
+
+**受入条件:** Home・NixOS・nix-darwin の全構成で、drvPath が変更前と一致する（Darwin の Krita の要求は何も出力していなかった）。Darwin の 4 Home は Glide を要求し、Krita を要求しない。
+
+### Terminal の Program 要求
+
+Terminal Feature は、選んだ Provider の Program を通常の優先度の `true` で要求していた。Host が `dotfiles.programs.kitty.enable = false` と書くと定義衝突になる。Phase 1–2 計画の「Program は `lib.mkDefault true` で要求する」の漏れで、Task 3 の Niri と同じ失敗。
+
+**対象:** `nix/modules/home/features/terminal.nix`、`nix/tests/home/terminal.nix`（新規、`terminal-home`）、`nix/checks.nix`。
+
+- Provider の Program を `lib.mkDefault true` で要求し、Host の通常の false には理由付き assertion で応じる。メッセージは Browser と同じく、選択・必要な Program・回避策を示す。
+- `provider` / `selected` の形は変えない（Phase 3 で揃える）。
+
+**受入条件:** Host の通常の false が勝ち、assertion が理由を示す（`terminal-home`）。全構成の drvPath が変更前と一致する（端末の Program を定義するのは各 Program と Terminal Feature だけ）。
+
 ## Phase 3 — 独立 fileAssociations Feature と Linux adapters
 
 **対象:** `nix/modules/home/features/media.nix`、`nix/modules/home/features/file-associations/`（新規、内部 Linux adapter 含む）、`desktop-integration/{mime-apps,portal,termfilechooser}.nix`、Feature の import / variant 構成、Browser 共通設定、関連テスト、`nix/modules/home/programs/{yazi,mpv}/default.nix`、`nix/modules/home/features/terminal.nix` と Terminal Provider。
@@ -50,7 +76,7 @@ IFD 禁止で標準・契約を満たす明示カスタム・overlay の同等�
 
 **対象:** `desktop-integration.nix`、`desktop-integration/org-protocol.nix`、独立 `file-associations/` の Darwin adapter、FileChooser の内部 adapter、`nix/modules/home/programs/emacs/darwin-app.nix`、`nix/profiles/variants/desktop-integration/home.nix`、`media.nix`、Browser Program、Darwin Home テスト、`nix/tests/home/media.nix`、`nix/ci/default.nix`。
 
-- gui セッションの Darwin Home でも、既定で desktopIntegration を有効にし Browser に Glide を選ぶ（`variants/desktop-integration/home.nix` の Linux 限定条件を外す。fileAssociations は有効化しない）。FileChooser の null は無寄与、Provider の指定は理由付きエラー。Org Protocol は既定 OFF、明示 ON はエラー。`fileAssociations.autoDefaults.enable` は Darwin で既定 OFF、明示 ON は理由付き未対応エラー。XDG Portal / MIME / Desktop Entry を生成しない。
+- gui セッションの Darwin Home でも、既定で desktopIntegration を有効にし Browser に Glide を選ぶ（`variants/desktop-integration/home.nix` の Linux 限定条件を外し、Darwin の Glide の直接要求を消す。fileAssociations は有効化しない）。FileChooser の null は無寄与、Provider の指定は理由付きエラー。Org Protocol は既定 OFF、明示 ON はエラー。`fileAssociations.autoDefaults.enable` は Darwin で既定 OFF、明示 ON は理由付き未対応エラー。XDG Portal / MIME / Desktop Entry を生成しない。
 - Darwin fileAssociations adapter と activation DAG を導入し、registerEmacsApp の duti -s を移す。`copyApps` → `registerEmacsApp` → 既定設定ノード（新規）の順と、独自の登録ノードを持つ Provider があればその依存を、生成 activation で確認する。新規ユーザーで初回要求・必要な OS 同意の承認後の実効値確認を分け、未承認・拒否を成功扱いしない。
 
 ### 実機・生成物の受入条件
@@ -67,7 +93,7 @@ IFD 禁止で標準・契約を満たす明示カスタム・overlay の同等�
 | Qutebrowser                               | 独立 Fixture の選択と Web Playback ON、,m から finalPackage の実行ファイルへ URL 到達。明示選択は理由付きエラー、関連付け OFF / 他 Provider 選択でも Program と Web Playback は維持 |
 | Glide                                     | 4 Home 全件で Glide.app、使用プロファイルの ff2mpv、manifest allowed_extensions と拡張 ID の一致、URL が最終 mpv へ到達                                                             |
 
-テスト用 editor は実ファイルを受け取れる登録済みアプリを用いる。Qutebrowser の文書型・URL スキーム登録と OS 経由の URL 受け取りは将来の関連付け対応時に検証する。Darwin 切替と同時に media.programs / media.firefoxIntegration の旧経路を撤去する。`media.programs` は宣言ごと削除して Linux 限定 assertion も外し、以後の明示設定はモジュールシステムの `does not exist` エラーで止める。`nix/tests/home/media.nix` の3ケースは、宣言が存在しないことの確認に置き換える。
+テスト用 editor は実ファイルを受け取れる登録済みアプリを用いる。Qutebrowser の文書型・URL スキーム登録と OS 経由の URL 受け取りは将来の関連付け対応時に検証する。Darwin 切替と同時に media.firefoxIntegration の旧経路を撤去する（`media.programs` は Phase 3 の前に撤去済み）。
 
 ### 必須 Darwin Home ビルド
 

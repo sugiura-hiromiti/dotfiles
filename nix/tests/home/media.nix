@@ -14,21 +14,19 @@ let
       catppuccin
       ;
   };
-  # Load the mpv Program and Media on top of a Fixture. Media requests Krita,
-  # and Darwin Media still requests its media.programs entries, so only the
-  # options of those Programs need to exist here.
+  # Load the mpv and Krita Programs and Media on top of a Fixture. The real
+  # Krita Program shows whether Krita is actually provided. Media no longer
+  # refers to Glide, so no Glide option exists here and a request would stop
+  # the evaluation.
   withMedia =
     fixture: extra:
     fixture { } {
       imports = [
         ../../modules/home/programs/mpv
+        ../../modules/home/programs/krita
         ../../modules/home/features/media.nix
         extra
       ];
-      options.dotfiles.programs = {
-        glide.enable = lib.mkEnableOption "test Glide request";
-        krita.enable = lib.mkEnableOption "test Krita request";
-      };
     };
   evaluate = withMedia (import ./desktop-integration-fixture.nix fixtureArgs);
   darwin = withMedia (
@@ -40,11 +38,6 @@ let
   failures =
     config: map (entry: entry.message) (lib.filter (entry: !entry.assertion) config.assertions);
   contains = package: packages: lib.elem (toString package) (map toString packages);
-  # The GUI Programs that media.programs requests by default.
-  requests = config: {
-    glide = config.dotfiles.programs.glide.enable;
-    krita = config.dotfiles.programs.krita.enable;
-  };
 
   on = evaluate { dotfiles.programs.mpv.enable = true; };
   hostOverride = evaluate {
@@ -76,39 +69,18 @@ let
     programs.mpv.scripts = [ pkgs.mpvScripts.mpris ];
   };
 
-  # Linux no longer reads media.programs. Any definition of it, even one equal
-  # to the default, stops the evaluation whether or not Media is enabled.
-  definePrograms =
-    media: programs:
-    evaluate {
-      _file = "host-media-programs.nix";
-      dotfiles.features.media = {
-        enable = media;
-        inherit programs;
-      };
-    };
-  linuxExplicit = [
-    (definePrograms true [ "glide" ])
-    (definePrograms true (lib.mkDefault [ "krita" ]))
-    (definePrograms true [
-      "glide"
-      "krita"
-    ])
-    (definePrograms false [ "glide" ])
-  ];
-  # The report names the option, where it is defined and what replaces it.
-  reportsPrograms =
-    config:
-    lib.any (
-      message:
-      lib.all (fragment: lib.hasInfix fragment message) [
-        "dotfiles.features.media.programs"
-        "host-media-programs.nix"
-        "dotfiles.features.desktopIntegration.browser.provider"
-        "dotfiles.programs.glide.enable"
-        "dotfiles.features.media.graphics.krita.enable"
-      ]
-    ) (failures config);
+  # media.programs is gone on both platforms: a definition stops the
+  # evaluation like any undeclared option.
+  definesPrograms =
+    platform:
+    (builtins.tryEval
+      (platform {
+        dotfiles.features.media = {
+          enable = true;
+          programs = [ "glide" ];
+        };
+      }).dotfiles.features.media.enable
+    ).success;
 
   krita = evaluate {
     dotfiles.features.media = {
@@ -125,12 +97,13 @@ let
   };
   kritaWithoutMedia = evaluate { dotfiles.features.media.graphics.krita.enable = true; };
 
-  # Darwin keeps reading media.programs until Phase 4.
+  # Darwin Media requests no GUI Program. Darwin installs Krita through
+  # Homebrew, so a Krita request is reported instead of providing nothing.
   darwinDefault = darwin { dotfiles.features.media.enable = true; };
-  darwinExplicit = darwin {
+  darwinKrita = darwin {
     dotfiles.features.media = {
       enable = true;
-      programs = [ "krita" ];
+      graphics.krita.enable = true;
     };
   };
 
@@ -168,22 +141,20 @@ assert
   !(builtins.tryEval
     (evaluate { dotfiles.features.media.mpv.settings = { }; }).home.activationPackage.drvPath
   ).success;
-assert lib.assertMsg (lib.all reportsPrograms linuxExplicit)
-  "every Linux definition of media.programs must be reported with its location and replacements";
 assert lib.assertMsg (
-  requests viaMedia == {
-    glide = false;
-    krita = false;
-  }
-) "Linux Media must request neither Glide nor Krita by default";
+  !(viaMedia.dotfiles.features.media ? programs)
+  && !(darwinDefault.dotfiles.features.media ? programs)
+  && !(definesPrograms evaluate)
+  && !(definesPrograms darwin)
+) "media.programs must not exist on Linux or Darwin";
+assert lib.assertMsg (
+  !viaMedia.dotfiles.programs.krita.enable
+) "Linux Media must not request Krita by default";
 assert lib.assertMsg (
   failures krita == [ ]
-  &&
-    requests krita == {
-      glide = false;
-      krita = true;
-    }
-) "media.graphics.krita.enable must request Krita";
+  && krita.dotfiles.programs.krita.enable
+  && contains pkgs.krita krita.home.packages
+) "media.graphics.krita.enable must provide Krita";
 # The Host's false wins over the Krita request and is reported, as for mpv.
 assert lib.assertMsg (
   !kritaHostDisabled.dotfiles.programs.krita.enable
@@ -197,21 +168,11 @@ assert lib.assertMsg (
   failures kritaWithoutMedia == [ ] && !kritaWithoutMedia.dotfiles.programs.krita.enable
 ) "disabled Media must not request Krita";
 assert lib.assertMsg (
-  lib.all (config: failures config == [ ]) [
-    darwinDefault
-    darwinExplicit
-  ]
-  &&
-    requests darwinDefault == {
-      glide = true;
-      krita = true;
-    }
-  &&
-    requests darwinExplicit == {
-      glide = false;
-      krita = true;
-    }
-) "Darwin Media must keep requesting its media.programs entries";
+  failures darwinDefault == [ ] && !darwinDefault.dotfiles.programs.krita.enable
+) "Darwin Media must request no GUI Program";
+assert lib.assertMsg (lib.any (
+  message: lib.hasInfix "dotfiles.programs.krita" message && lib.hasInfix "Linux-only" message
+) (failures darwinKrita)) "a Krita request on Darwin must be reported instead of providing nothing";
 pkgs.runCommandLocal "media-home-test" { } ''
   # Scripts still reach the wrapper that HM builds from the default package.
   grep -qF ${pkgs.mpvScripts.mpris} ${withScripts.programs.mpv.finalPackage}/bin/mpv

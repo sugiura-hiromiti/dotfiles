@@ -15,7 +15,7 @@
 - 仕様が縛るのは公開オプションと受入条件の振る舞いだけとする。内部の属性名・ファイル分割・ヘルパーは実装者が決めてよい。
 - 実装中に仕様の不備（矛盾、過剰な複雑さ、上流の挙動との食い違い）を見つけたら、その Task を止めて不備・選択肢・推奨を報告する。判断が出たら仕様と計画を先に直してから実装する。仕様に合わせるための無理な実装も、黙った逸脱もしない。
 - 選択の入力は `provider`、そこから導く読み取り専用の結果は `selected` と呼ぶ（Terminal と同じ）。Feature の enable が false なら、`provider` に関係なく `selected` は null（空）になる。
-- 削除するオプションは宣言ごと消し、明示設定は `does not exist` に任せる。例外は Linux の `media.programs`（Task 6）だけ。
+- 削除するオプションは宣言ごと消し、明示設定は `does not exist` に任せる。例外は Linux の `media.programs`（Task 6）だけ。この例外は Phase 3 の前に解消した（[Phase 3–4 計画](./2026-11-30-media-desktop-integration-phase3-4.md)）。
 - Program は `lib.mkDefault true` で要求し、Host の通常の false には定義衝突ではなく理由付き assertion で応じる。
 - 評価時に `pathExists` や IFD でパッケージの中身を調べない。登録の検査はビルド時に行う。
 - テストの `failures` は、失敗した assertion のメッセージだけを返す既存の補助関数（`nix/tests/home/desktop-integration.nix` と同形）を指す。Home テストは Task 1 の Fixture を使う。

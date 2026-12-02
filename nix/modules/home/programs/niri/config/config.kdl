@@ -336,6 +336,7 @@ layout {
 @browserStartup@
 @noctaliaStartup@
 @terminalStartup@
+@sessionStartup@
 
 hotkey-overlay {
     skip-at-startup
@@ -400,6 +401,7 @@ window-rule {
 }
 
 @floatingTerminalWindowRule@
+@sessionWindowRules@
 
 // Indicate screencasted windows with red colors.
 window-rule {
@@ -495,6 +497,7 @@ binds {
     // Suggested binds for running programs: terminal, app launcher, screen locker.
 @terminalKeybind@
 @noctaliaKeybinds@
+@sessionBinds@
     // Mod+M { spawn "kitten" "quick-access-terminal"; }
 
     // You can also use a shell. Do this if you need pipes, multiple commands, etc.

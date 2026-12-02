@@ -30,6 +30,7 @@ feature: extra:
   };
   modules = hmModules ++ [
     catppuccin.homeModules.catppuccin
+    ../../modules/home/base/session.nix
     ../../modules/home/features/desktop-integration.nix
     ../../modules/home/features/terminal.nix
     ../../modules/home/programs/kitty

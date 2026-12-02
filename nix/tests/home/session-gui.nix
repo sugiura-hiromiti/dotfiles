@@ -11,6 +11,7 @@ let
       extraSpecialArgs.theme = "dark";
       modules = [
         ../../modules/home/base/paths.nix
+        ../../modules/home/base/session.nix
         # Niri reads the effective Browser selection from desktopIntegration.
         ../../modules/home/features/desktop-integration.nix
         ../../modules/home/features/session-gui.nix
@@ -105,6 +106,63 @@ let
       noctalia.enable = true;
     };
   };
+  # Any module can contribute. Disabled items are neither drawn nor checked
+  # for duplicate keys.
+  rendered = evaluate {
+    dotfiles.programs.niri.enable = true;
+    dotfiles.session = {
+      startup = {
+        quoted.command = [
+          "test-app"
+          "--title"
+          "a \"b\" c\\d"
+        ];
+        off = {
+          enable = false;
+          command = [ "never-started" ];
+        };
+      };
+      binds = {
+        full = {
+          key = "Mod+Shift+X";
+          command = [
+            "test-app"
+            "x y"
+          ];
+          title = "Run \"X\"";
+          repeat = false;
+          allowWhenLocked = true;
+        };
+        plain = {
+          key = "Mod+Shift+Y";
+          command = [ "test-app" ];
+        };
+        offDuplicate = {
+          enable = false;
+          key = "Mod+Shift+X";
+          command = [ "never-bound" ];
+        };
+      };
+      windowRules.partial = {
+        appId = "a.b+c";
+        floating = false;
+        width = 0.45;
+      };
+    };
+  };
+  duplicateKey = evaluate {
+    dotfiles.programs.niri.enable = true;
+    dotfiles.session.binds = {
+      first = {
+        key = "Mod+Shift+X";
+        command = [ "a" ];
+      };
+      second = {
+        key = "Mod+Shift+X";
+        command = [ "b" ];
+      };
+    };
+  };
   niriOwners = [
     {
       name = "sessionGui Feature";
@@ -194,6 +252,9 @@ let
     (lib.assertMsg (
       !(builtins.tryEval (valid blockedIntegration)).success
     ) "Niri accepted explicit Noctalia integration with a disabled Shell")
+    (lib.assertMsg (
+      !(builtins.tryEval (valid duplicateKey)).success
+    ) "Niri accepted two binds for one key")
     (lib.assertMsg (!unsupportedSession.success) "sessionGui accepted an unsupported session")
     (lib.assertMsg (valid sharedPrograms) "disabled sessionGui blocks independently enabled Programs")
     (lib.assertMsg (
@@ -300,6 +361,25 @@ let
       startup = true;
       terminal = true;
     }
+    {
+      name = "items from any module";
+      config = rendered;
+      shell = false;
+      startup = false;
+      terminal = false;
+      once = [
+        ''spawn-at-startup "test-app" "--title" "a \"b\" c\\d"''
+        ''Mod+Shift+X hotkey-overlay-title="Run \"X\"" repeat=false allow-when-locked=true { spawn "test-app" "x y"; }''
+        ''Mod+Shift+Y { spawn "test-app"; }''
+        ''match app-id="^a\\.b\\+c$"''
+        "open-floating false"
+        "default-column-width { proportion 0.45; }"
+      ];
+      absent = [
+        "never-started"
+        "never-bound"
+      ];
+    }
   ];
   artifactCheck =
     case:
@@ -307,6 +387,11 @@ let
     ''
       echo ${lib.escapeShellArg case.name}
       config=${lib.escapeShellArg (generated case.config)}
+      # Niri parses the whole file, so the drawn items are valid KDL and bind no
+      # key twice.
+      niri validate -c "$config"
+      ${lib.concatMapStrings (line: "once ${lib.escapeShellArg line}\n") (case.once or [ ])}
+      ${lib.concatMapStrings (line: "absent ${lib.escapeShellArg line}\n") (case.absent or [ ])}
       ${if case.startup then "once" else "absent"} 'spawn-at-startup "noctalia"'
       ${if case.shell then "present" else "absent"} 'spawn "noctalia" "msg"'
       ${lib.optionalString case.shell ''
@@ -330,10 +415,14 @@ let
       absent '@floatingTerminalWindowRule@'
       absent '@noctaliaStartup@'
       absent '@noctaliaKeybinds@'
+      absent '@sessionStartup@'
+      absent '@sessionWindowRules@'
+      absent '@sessionBinds@'
     '';
 in
 assert lib.all (result: result) evaluationCases;
-pkgs.runCommandLocal "session-gui-home-test" { } ''
+pkgs.runCommandLocal "session-gui-home-test" { nativeBuildInputs = [ pkgs.niri ]; } ''
+  export HOME="$TMPDIR"
   once() {
     present "$1"
     test "$(grep -Fc -- "$1" "$config")" -eq 1

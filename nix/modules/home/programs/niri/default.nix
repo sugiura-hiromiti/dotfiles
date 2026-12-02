@@ -56,6 +56,47 @@ let
     XF86MonBrightnessUp   allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
   '';
+  session = config.dotfiles.session;
+  kdlArgs = lib.concatMapStringsSep " " kdlString;
+  # attrValues lists the items in name order.
+  enabled = items: lib.filter (item: item.enable) (lib.attrValues items);
+  sessionStartup = lib.concatMapStringsSep "\n" (item: "spawn-at-startup ${kdlArgs item.command}") (
+    enabled session.startup
+  );
+  sessionBinds = lib.concatMapStringsSep "\n" (
+    bind:
+    let
+      properties = lib.concatStrings [
+        (lib.optionalString (bind.title != null) " hotkey-overlay-title=${kdlString bind.title}")
+        (lib.optionalString (!bind.repeat) " repeat=false")
+        (lib.optionalString bind.allowWhenLocked " allow-when-locked=true")
+      ];
+    in
+    "    ${bind.key}${properties} { spawn ${kdlArgs bind.command}; }"
+  ) (enabled session.binds);
+  sessionWindowRules = lib.concatMapStringsSep "\n" (
+    rule:
+    lib.concatStringsSep "\n" (
+      [
+        "window-rule {"
+        "    match app-id=${kdlString (regexFor rule.appId)}"
+      ]
+      ++ lib.optional (rule.floating != null) "    open-floating ${lib.boolToString rule.floating}"
+      ++ lib.optional (
+        rule.width != null
+      ) "    default-column-width { proportion ${builtins.toJSON rule.width}; }"
+      ++ lib.optional (
+        rule.height != null
+      ) "    default-window-height { proportion ${builtins.toJSON rule.height}; }"
+      ++ [ "}" ]
+    )
+  ) (enabled session.windowRules);
+  # Niri rejects the whole configuration when one key is bound twice.
+  duplicateKeys = lib.filterAttrs (_: names: lib.length names > 1) (
+    lib.groupBy (name: session.binds.${name}.key) (
+      lib.attrNames (lib.filterAttrs (_: bind: bind.enable) session.binds)
+    )
+  );
   niriConfig =
     pkgs.runCommandLocal "niri-config"
       {
@@ -67,6 +108,9 @@ let
           floatingTerminalWindowRule
           noctaliaStartup
           noctaliaKeybinds
+          sessionStartup
+          sessionBinds
+          sessionWindowRules
           ;
       }
       ''
@@ -81,6 +125,9 @@ let
           --replace-fail "@terminalKeybind@" "$terminalKeybind" \
           --replace-fail "@noctaliaStartup@" "$noctaliaStartup" \
           --replace-fail "@noctaliaKeybinds@" "$noctaliaKeybinds" \
+          --replace-fail "@sessionStartup@" "$sessionStartup" \
+          --replace-fail "@sessionWindowRules@" "$sessionWindowRules" \
+          --replace-fail "@sessionBinds@" "$sessionBinds" \
           --replace-fail "@absoluteInputConfig@" "$absoluteInputConfig"
       '';
   absoluteInputConfig = lib.optionalString (cfg.absoluteInputOutput != null) ''
@@ -157,6 +204,14 @@ in
       {
         assertion = !noctaliaCfg.enable || noctalia.enable;
         message = "dotfiles.programs.niri.noctalia.enable requires programs.noctalia.enable.";
+      }
+      {
+        assertion = duplicateKeys == { };
+        message = "dotfiles.session.binds binds one key more than once (${
+          lib.concatStringsSep "; " (
+            lib.mapAttrsToList (key: names: "${key}: ${lib.concatStringsSep ", " names}") duplicateKeys
+          )
+        }); set enable = false on all but one item for each key, or give the items different keys.";
       }
     ];
 

@@ -34,6 +34,13 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
 
 設計は [セッションへの寄与の設計](../specs/2026-12-02-session-contributions-design.md)、手順は [実装計画](./2026-12-02-session-contributions.md) に置く。
 
+**結果:** 実装済み。
+
+- Linux の GUI 10 構成（単独の Home 4、NixOS に埋め込んだ Home 6）で、差し込む行を正規化した集合、Niri 以外の配布ファイル、パッケージが変更前と一致した。
+- x86_64 の GUI 4 構成では、config.kdl 全体を正規化して変更前と一致し、`niri validate` を通った。aarch64 は build できないので、差し込む行だけを比べた。
+- tty の Home と NixOS、Darwin の 18 構成は、drvPath が変更前と一致した。
+- `nix flake check --no-update-lock-file path:.` が通った。
+
 ## Phase 3 — 独立 fileAssociations Feature と Linux adapters
 
 **対象:** `nix/modules/home/features/media.nix`、`nix/modules/home/features/file-associations/`（新規、内部 Linux adapter 含む）、`desktop-integration/{mime-apps,portal,termfilechooser}.nix`、Feature の import / variant 構成、Browser 共通設定、関連テスト、`nix/modules/home/programs/{yazi,mpv}/default.nix`、`nix/modules/home/features/terminal.nix` と Terminal Provider。

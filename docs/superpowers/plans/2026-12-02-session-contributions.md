@@ -35,7 +35,7 @@
 
 リポジトリは変更しない。変更前の出力を、リポジトリの外の作業用ディレクトリ `$S` に保存する。この machine は aarch64-linux を build できない。そこで、差し込む行は評価時に Niri の derivation の属性から取り出して全構成で比べ、config.kdl 全体の比較と `niri validate` は x86_64-linux の構成だけで行う。
 
-- [ ] **Step 1: 式を置く**（`$S/session-snapshot.nix`）
+- [x] **Step 1: 式を置く**（`$S/session-snapshot.nix`）
 
 ```nix
 # lines: Niri の derivation のうち、差し込む行を持つ属性の名前。
@@ -92,7 +92,7 @@ in
 views.${kind}
 ```
 
-- [ ] **Step 2: 種類ごとに順に評価する**
+- [x] **Step 2: 種類ごとに順に評価する**
 
 ```sh
 snapshot() { # 使い方: snapshot <before|after> <kind> <属性名>...
@@ -110,7 +110,7 @@ done
 
 Expected: JSON が 3 つできる。GUI の構成は `niri`・`generated`・`files`・`packages` を持ち、ほかの構成は drvPath だけを持つ。
 
-- [ ] **Step 3: x86_64-linux の Niri の設定を build して保存する**
+- [x] **Step 3: x86_64-linux の Niri の設定を build して保存する**
 
 ```sh
 normalize() {
@@ -152,7 +152,7 @@ Expected: x86_64-linux の GUI 構成の数だけ（単独の Home 2 つと、Ni
   - window rule: `match app-id="^<lib.escapeRegex appId>$"` と、値があるものだけの `open-floating`・`default-column-width { proportion <width>; }`・`default-window-height { proportion <height>; }`
 - 有効なキーが重複したら、`dotfiles.session.binds: <key> is bound by <名前> and <名前>; …` の形の assertion で止める。
 
-- [ ] **Step 1: テストを書く**（`nix/tests/home/session-gui.nix`）
+- [x] **Step 1: テストを書く**（`nix/tests/home/session-gui.nix`）
 
 ```nix
 # Any module can contribute. Disabled items are neither drawn nor checked
@@ -225,10 +225,10 @@ open-floating false
 default-column-width { proportion 0.5; }
 ```
 
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-home` — Expected: FAIL（``The option `dotfiles.session' does not exist``）
-- [ ] **Step 3: 実装する。** 置き換えは、起動行を `@terminalStartup@` の後、window rule を `@floatingTerminalWindowRule@` の後、キーを `@noctaliaKeybinds@` の後に置く。
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-home,desktop-integration-home,terminal-home}` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "feat(session): add the session contribution tables and draw them in Niri"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-home` — Expected: FAIL（``The option `dotfiles.session' does not exist``）
+- [x] **Step 3: 実装する。** 置き換えは、起動行を `@terminalStartup@` の後、window rule を `@floatingTerminalWindowRule@` の後、キーを `@noctaliaKeybinds@` の後に置く。
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-home,desktop-integration-home,terminal-home}` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "feat(session): add the session contribution tables and draw them in Niri"`
 
 ### Task 3: Terminal の寄与を移す
 
@@ -246,16 +246,16 @@ default-column-width { proportion 0.5; }
   - `binds.terminal = { key = "Mod+T"; title = "Open a Terminal"; command = <同じ argv>; }`
   - `windowRules.terminal-floating = { inherit (cfg.role.floating) appId; floating = true; width = 0.8; height = 0.6; }`
 
-- [ ] **Step 1: テストを書く**
+- [x] **Step 1: テストを書く**
   - session-gui: `shellWithoutTerminal` から `niri.terminal.enable = false` を外す（このテストの Terminal Feature は既定で無効）。次のケースを足す。
     - `terminalStartupOptOut`: Terminal を有効にし、`dotfiles.session.startup.terminal.enable = false`。`Open a Terminal` と `match app-id="^Alacritty$"` はあり、`spawn-at-startup "sh" "-lc"` はない。
     - `terminalOptOut`: Terminal を有効にし、3 項目とも `enable = false`。Terminal の行がすべてない（旧 `niri.terminal.enable = false` に当たる）。
     - `terminalRebound`: Terminal を有効にし、`dotfiles.session.binds.terminal.key = "Mod+Return"`。`Mod+Return hotkey-overlay-title="Open a Terminal"` があり、`Mod+T hotkey-overlay-title` はない（Review Focus 2）。
   - desktop-integration の `browsing`: `niri.terminal.enable = false` を `dotfiles.session.startup.terminal.enable = false` に替え、コメントも合わせる。
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-home` — Expected: FAIL（Niri がまだ Terminal の行を自分で描き、`binds.terminal` には `command` がない）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-home,desktop-integration-home,terminal-home}` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(terminal): contribute session items instead of Niri options"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-home` — Expected: FAIL（Niri がまだ Terminal の行を自分で描き、`binds.terminal` には `command` がない）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-home,desktop-integration-home,terminal-home}` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(terminal): contribute session items instead of Niri options"`
 
 ### Task 4: Browser の自動起動を移す
 
@@ -269,11 +269,11 @@ default-column-width { proportion 0.5; }
 
 - 実効選択があれば、`startup.browser.command = lib.mkDefault [ "sh" "-lc" config.dotfiles.browserProviders.${selected}.command ]` を足す。
 
-- [ ] **Step 1: テストを書く。** `noAutostart` は、`q` と同じ選択に `dotfiles.session.startup.browser.enable = false` を足した構成とする。評価時に `browser.selected == "qutebrowser"` かつ `dotfiles.programs.qutebrowser.enable`、ビルド時に起動行が 0 回（Review Focus 1）。
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-home` — Expected: FAIL（Niri が選択から起動行を描く）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{desktop-integration-home,session-gui-home}` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(desktop-integration): contribute the Browser autostart as a session item"`
+- [x] **Step 1: テストを書く。** `noAutostart` は、`q` と同じ選択に `dotfiles.session.startup.browser.enable = false` を足した構成とする。評価時に `browser.selected == "qutebrowser"` かつ `dotfiles.programs.qutebrowser.enable`、ビルド時に起動行が 0 回（Review Focus 1）。
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-home` — Expected: FAIL（Niri が選択から起動行を描く）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{desktop-integration-home,session-gui-home}` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(desktop-integration): contribute the Browser autostart as a session item"`
 
 ### Task 5: Noctalia の寄与を移す
 
@@ -287,7 +287,7 @@ default-column-width { proportion 0.5; }
 
 - Feature が有効で `programs.noctalia.enable` が true なら、`binds.noctalia-*`（仕様の 10 個）を足す。さらに `programs.noctalia.systemd.enable` が false なら、`startup.noctalia.command = [ "noctalia" ]` を足す。どのフィールドにも `lib.mkDefault` を付ける。
 
-- [ ] **Step 1: テストを書く**
+- [x] **Step 1: テストを書く**
   - session-gui
     - `directShell`（Feature なしで `programs.noctalia.enable = true`）の期待を、キーも起動行もないことに替える（Review Focus 5）。
     - `systemdShell` を、Feature と `programs.noctalia.systemd.enable = true` の構成にする（期待は、キーあり・起動行なしのまま）。
@@ -297,15 +297,15 @@ default-column-width { proportion 0.5; }
     - `blockedIntegration` と、その評価ケースを消す（オプションごとなくなる）。
     - 桁揃えの `XF86MonBrightnessUp   allow-when-locked` を空白 1 つにする。旧い置き換えの `absent` を、新しい 3 つの `absent` に替える。
   - system（`nix/tests/system/session-gui.nix`）: `programs.niri.noctalia.enable == gui` を `(config.dotfiles.session.binds ? noctalia-launcher) == gui` に替える。
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-home` — Expected: FAIL（`directShell` に、Niri がまだ Noctalia の行を描く）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-home,session-gui-hosts}` — Expected: PASS。Run: `grep -n -E 'features|browserProviders|programs\.noctalia' nix/modules/home/programs/niri/default.nix` — Expected: 何も出ない
-- [ ] **Step 5: Commit** `jj commit -m "refactor(noctalia-shell): contribute session items and drop the Niri integration options"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-home` — Expected: FAIL（`directShell` に、Niri がまだ Noctalia の行を描く）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-home,session-gui-hosts}` — Expected: PASS。Run: `grep -n -E 'features|browserProviders|programs\.noctalia' nix/modules/home/programs/niri/default.nix` — Expected: 何も出ない
+- [x] **Step 5: Commit** `jj commit -m "refactor(noctalia-shell): contribute session items and drop the Niri integration options"`
 
 ### Task 6: 同等性と全体の確認
 
-- [ ] **Step 1: 変更後を記録する。** Task 1 の `snapshot` を、Task 2 で決めた属性名で種類ごとに順に実行する（例: `snapshot after home sessionStartup sessionWindowRules sessionBinds`）。続けて `kdl after` を実行する。
-- [ ] **Step 2: 比べる**
+- [x] **Step 1: 変更後を記録する。** Task 1 の `snapshot` を、Task 2 で決めた属性名で種類ごとに順に実行する（例: `snapshot after home sessionStartup sessionWindowRules sessionBinds`）。続けて `kdl after` を実行する。
+- [x] **Step 2: 比べる**
 
 ```sh
 for kind in home nixos darwin; do
@@ -325,6 +325,12 @@ HOME=$(mktemp -d) nix shell --inputs-from path:. nixpkgs#niri -c \
 
 Expected: どの種類も `[]`、diff は空、`niri validate` はすべて通る。
 
-- [ ] **Step 3:** Run: `nix flake check --no-update-lock-file path:.` — Expected: PASS
-- [ ] **Step 4: 文書を更新する。** 設計書の状態を実装済みにし、[Phase 3–4 計画](./2026-11-30-media-desktop-integration-phase3-4.md) の「セッションへの寄与」に完了と検証結果を書く。
-- [ ] **Step 5: Commit** `jj commit -m "docs: record the session contribution refactor"`
+- [x] **Step 3:** Run: `nix flake check --no-update-lock-file path:.` — Expected: PASS
+- [x] **Step 4: 文書を更新する。** 設計書の状態を実装済みにし、[Phase 3–4 計画](./2026-11-30-media-desktop-integration-phase3-4.md) の「セッションへの寄与」に完了と検証結果を書く。
+- [x] **Step 5: Commit** `jj commit -m "docs: record the session contribution refactor"`
+
+## 実装時の変更
+
+- Task 2: `rendered` の幅は 0.5 ではなく 0.45 にした。config.kdl のコメントにも `default-column-width { proportion 0.5; }` があり、描いた行が 1 回だけあることを確かめられないため。
+- Task 3: 置き換えの名前ごとの `absent` は、`@名前@` が残っていないかを調べる 1 つの検査にまとめた。Task 5 の「新しい 3 つの `absent`」もこれで足りる。全ケースで `niri validate` も走る。
+- Task 5: Shell を Feature で有効にすると、`shellWithoutTerminal` は `shellFeature` と同じ構成になる。ケースは「Shell feature without Terminal」の 1 つにまとめた。

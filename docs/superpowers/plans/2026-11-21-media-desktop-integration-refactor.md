@@ -43,16 +43,16 @@
 
 - Produces: Fixture の引数 `{ lib, pkgs, home-manager, catppuccin }`。`catppuccin.homeModules.catppuccin` を読み込み、`specialArgs.theme = "dark"` を渡す。Catppuccin は無効のまま、Kitty の設定は消さない。
 
-- [ ] **Step 1: 失敗を確認する**
+- [x] **Step 1: 失敗を確認する**
       Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-home`
       Expected: FAIL（``The option `catppuccin' does not exist``）。`-wrapper`・`-mime` も同じ。
-- [ ] **Step 2: 入力と Fixture をつなぐ**（Files のとおり）
-- [ ] **Step 3: 3件のビルドと IFD 禁止の評価を確認する**
+- [x] **Step 2: 入力と Fixture をつなぐ**（Files のとおり）
+- [x] **Step 3: 3件のビルドと IFD 禁止の評価を確認する**
       Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-{home,wrapper,mime}` — Expected: PASS
       Run: `nix eval --no-update-lock-file --option allow-import-from-derivation false --raw path:.#checks.x86_64-linux.desktop-integration-home.drvPath` — Expected: `/nix/store/…drv` を出力
-- [ ] **Step 4: 全体を確認する**
+- [x] **Step 4: 全体を確認する**
       Run: `nix flake check --no-update-lock-file path:.` — Expected: PASS。失敗したら treefmt・評価・ビルド・実行のどれかを区別して報告する。
-- [ ] **Step 5: Commit** `jj commit -m "test: load Catppuccin module in desktop integration fixture"`
+- [x] **Step 5: Commit** `jj commit -m "test: load Catppuccin module in desktop integration fixture"`
 
 ### Task 2: mpv の独立 Program（Phase 1）
 
@@ -67,7 +67,7 @@
 - Produces: `dotfiles.programs.mpv.enable : bool`（既定 false）。有効なら `programs.mpv.enable = true` とし、現在の `media.mpv.settings` の既定値（`autofit-larger = "80%x80%"` を含む）を `programs.mpv.config` に `lib.mkDefault` で入れる。`programs.mpv.scripts` は足さない（上流は scripts とカスタム package の併用を assertion で拒否するため）。
 - Produces: `dotfiles.features.media.mpv.enable`（既定 true）は `dotfiles.programs.mpv.enable = lib.mkDefault true` を要求する。
 
-- [ ] **Step 1: テストを書く**（`media-home`。Task 1 の Fixture の `extra` で mpv Program と Media を読み込む。`homeManagerConfiguration` は失敗した assertion があると `config` を読んだ時点で throw し、Task 6 の負例を `failures` で読めないため使わない）
+- [x] **Step 1: テストを書く**（`media-home`。Task 1 の Fixture の `extra` で mpv Program と Media を読み込む。`homeManagerConfiguration` は失敗した assertion があると `config` を読んだ時点で throw し、Task 6 の負例を `failures` で読めないため使わない）
 
 ```nix
 assert on.programs.mpv.config.autofit-larger == "80%x80%";
@@ -85,10 +85,10 @@ assert !(builtins.tryEval (evaluate { dotfiles.features.media.mpv.settings = { }
 - 既定 package と `programs.mpv.scripts = [ pkgs.mpvScripts.mpris ]` の `finalPackage` の `bin/mpv` に、script のストアパスが含まれる。
 - 既定構成の `finalPackage` を、生成された `mpv.conf` だけを置いたディレクトリで `--config-dir=<dir> --idle=no --vo=null --ao=null --frames=1 av://lavfi:testsrc` として起動し、終了コード 0、出力に `Error parsing option` がない。
 
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.media-home` — Expected: FAIL（``The option `dotfiles.programs.mpv' does not exist``）
-- [ ] **Step 3: 実装する**（Interfaces のとおり）
-- [ ] **Step 4:** 同じコマンド — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "feat(mpv): split mpv into an independent program"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.media-home` — Expected: FAIL（``The option `dotfiles.programs.mpv' does not exist``）
+- [x] **Step 3: 実装する**（Interfaces のとおり）
+- [x] **Step 4:** 同じコマンド — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "feat(mpv): split mpv into an independent program"`
 
 ### Task 3: NixOS の Niri 要求を mkDefault にする
 
@@ -100,17 +100,17 @@ assert !(builtins.tryEval (evaluate { dotfiles.features.media.mpv.settings = { }
 
 - Produces: NixOS の sessionGui は `programs.niri.enable = lib.mkDefault true` で要求し、最終値が false なら `programs.niri.enable` を名指しする assertion を出す。Greeter は今どおり module 内部の `sessions.<名前>` を使う（公開オプションは増やさない）。
 
-- [ ] **Step 1: テストを書く**（`session-gui-nixos`）
+- [x] **Step 1: テストを書く**（`session-gui-nixos`）
 
 ```nix
 assert lib.any (lib.hasInfix "programs.niri.enable") (failures (evaluate { programs.niri.enable = false; }));
 assert lib.any (lib.hasInfix "programs.niri.enable") (failures (evaluate { programs.niri.enable = lib.mkForce false; }));
 ```
 
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-nixos` — Expected: FAIL（通常の false が定義衝突になる）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** 同じコマンド — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "feat(session-gui): request Niri with mkDefault"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.session-gui-nixos` — Expected: FAIL（通常の false が定義衝突になる）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** 同じコマンド — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "feat(session-gui): request Niri with mkDefault"`
 
 ### Task 4: Browser Provider と Niri の自動起動
 
@@ -129,7 +129,7 @@ assert lib.any (lib.hasInfix "programs.niri.enable") (failures (evaluate { progr
 - Produces: `dotfiles.features.desktopIntegration.browser.selected : nullOr str`（読み取り専用）
 - selected が非 null なら `dotfiles.programs.<selected>.enable = lib.mkDefault true` を要求し、最終値が false なら理由付き assertion。Niri は `browserProviders.${selected}.command` を既存の `shellSpawnArgs` で `spawn-at-startup` 1行にし、null なら行を出さない。
 
-- [ ] **Step 1: テストを書く**（Fixture の `extra` で glide・qutebrowser・firefox・niri の module を読み込む。Niri 設定の中身は評価時に読まず、ビルド時に数える）
+- [x] **Step 1: テストを書く**（Fixture の `extra` で glide・qutebrowser・firefox・niri の module を読み込む。Niri 設定の中身は評価時に読まず、ビルド時に数える）
 
 ```nix
 assert q.dotfiles.features.desktopIntegration.browser.selected == "qutebrowser";
@@ -140,10 +140,10 @@ assert !(builtins.tryEval (evaluate { browser.provider = "unknown"; } { }).home.
 
 ビルド時: `q` の Niri 設定で Qutebrowser の起動行が1回、`"glide"` が0回。`off` と provider null では起動行が0回。空白と `"` を含む command を登録したテスト用 Provider で、起動行が1つのシェルコマンドとして引用される（Review Focus 4）。
 
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-home` — Expected: FAIL（`browser.provider` が存在しない）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** 同じコマンド — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "feat(desktop-integration): select browser through providers"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-home` — Expected: FAIL（`browser.provider` が存在しない）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** 同じコマンド — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "feat(desktop-integration): select browser through providers"`
 
 ### Task 5: desktopIntegration の Portal Provider 対応と termfilechooser の移行
 
@@ -166,7 +166,7 @@ assert !(builtins.tryEval (evaluate { browser.provider = "unknown"; } { }).home.
 - 共通の assertion: Darwin で provider が非 null、上流 `xdg.portal.enable = true` か空でない `xdg.portal.config`、統合 Home で同じパッケージが `osConfig.xdg.portal.extraPortals` にある場合。
 - termfilechooser は `dotfiles.portalProviders.termfilechooser` を登録し、selected のときだけラッパーと設定を出す。Terminal・（統合 Home では）`osConfig.xdg.portal.enable`・`fileManager.package` の不足は理由付き assertion。`termfilechooser.fileManager.package` は `nullOr package`（既定 `programs.yazi.package`）。
 
-- [ ] **Step 1: テストを書く（スタブ Provider で共通処理）**
+- [x] **Step 1: テストを書く（スタブ Provider で共通処理）**
 
 ```nix
 assert none.dotfiles.features.desktopIntegration.portal.selectedProviders == [ ];
@@ -200,7 +200,7 @@ testers.testBuildFailure' { drv = (stubVariant "dbus-name-mismatch").home-files;
 testers.testBuildFailure' { drv = (stubVariant "no-unit").home-files; expectedBuilderLogEntries = [ "portal provider stub: missing systemd unit" ]; }
 ```
 
-- [ ] **Step 2: テストを書く（termfilechooser）**
+- [x] **Step 2: テストを書く（termfilechooser）**
 
 ```nix
 assert lib.any (lib.hasInfix "terminal") (failures (tfc { terminal.enable = false; }));
@@ -213,10 +213,10 @@ assert failures (evaluate { } { dotfiles.features.terminal.enable = false; }) ==
 
 `desktop-integration-hosts` の Home 側を、variant を切り替える前（provider null）の状態に合わせる。Home は上流 `xdg.portal` を使わず（`enable` が false、`config` と `extraPortals` が空）、`portal.selectedProviders == [ ]` で、`niri-portals.conf`・`portals.conf`・chooser の設定を持たない。system と Home のポリシーを比べる確認は、Home にそのファイルがないことの確認に置き換える。NixOS 側の比較は Task 7 まで今のまま残す。
 
-- [ ] **Step 3:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-{home,wrapper,hosts}` — Expected: FAIL（`fileChooser.provider` と `portal.selectedProviders` が存在しない）
-- [ ] **Step 4: 実装する**
-- [ ] **Step 5:** 同じコマンド — Expected: PASS
-- [ ] **Step 6: Commit** `jj commit -m "feat(desktop-integration): add portal providers and move termfilechooser"`
+- [x] **Step 3:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.desktop-integration-{home,wrapper,hosts}` — Expected: FAIL（`fileChooser.provider` と `portal.selectedProviders` が存在しない）
+- [x] **Step 4: 実装する**
+- [x] **Step 5:** 同じコマンド — Expected: PASS
+- [x] **Step 6: Commit** `jj commit -m "feat(desktop-integration): add portal providers and move termfilechooser"`
 
 ### Task 6: Media の Linux 経路と Krita
 
@@ -231,7 +231,7 @@ assert failures (evaluate { } { dotfiles.features.terminal.enable = false; }) ==
 - Produces: `dotfiles.features.media.graphics.krita.enable : bool`（既定 false）。有効なら `dotfiles.programs.krita.enable = lib.mkDefault true`。
 - Linux では `media.programs` を読まない（Darwin は Phase 4 まで今どおり）。Linux で `options.dotfiles.features.media.programs.highestPrio < 1500` なら、Media の enable に関係なく assertion で止める。メッセージにはオプション名、定義箇所（`options.dotfiles.features.media.programs.files`）、移行先（Glide: `desktopIntegration.browser.provider` / `dotfiles.programs.glide.enable`、Krita: `media.graphics.krita.enable`）を含める。
 
-- [ ] **Step 1: テストを書く**
+- [x] **Step 1: テストを書く**
 
 ```nix
 # media-home（Darwin は Fixture の pkgs に nixpkgs.legacyPackages.aarch64-darwin を渡す）
@@ -244,10 +244,10 @@ assert lib.all (c: c.dotfiles.programs.glide.enable && c.dotfiles.programs.krita
 assert lib.all (c: !c.dotfiles.programs.glide.enable && !c.dotfiles.programs.krita.enable) linuxTtyHomes;
 ```
 
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{media-home,session-gui-hosts}` — Expected: FAIL
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** 同じコマンド — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "feat(media): move Linux GUI programs out of media.programs"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{media-home,session-gui-hosts}` — Expected: FAIL
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** 同じコマンド — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "feat(media): move Linux GUI programs out of media.programs"`
 
 tty の Home から Glide と Krita が消えるのは意図した変更（仕様の「tty セッションでは GUI 向けの既定を入れない」）。
 
@@ -266,21 +266,21 @@ Home の Provider と NixOS の termfilechooser は二重提供の assertion で
 
 - Consumes: Task 5 の `fileChooser.provider` と `portal.selectedProviders`
 
-- [ ] **Step 1: テストを移して書く**
+- [x] **Step 1: テストを移して書く**
   - `session-gui-nixos`: Niri OFF の独立 NixOS で、`xdg.portal.extraPortals` に termfilechooser がない。旧 `dotfiles.features.desktopIntegration.enable` の明示は評価が失敗する（`builtins.tryEval`）。
   - `desktop-integration-hosts`: NixOS 側の `desktopIntegration.enable` の比較を外し、`xdg.portal.enable` の確認は残す。gui の Linux Home は `portal.selectedProviders == [ "termfilechooser" ]`（Task 5 の `[ ]` から変える）、NixOS の `extraPortals` に termfilechooser がない。`useNautilus = false` かつ provider null の Home では Home に `niri-portals.conf` がなく、システムの `/etc/xdg/xdg-desktop-portal/niri-portals.conf` が `FileChooser=gtk` を持つ。
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-nixos,desktop-integration-hosts}` — Expected: FAIL
-- [ ] **Step 3: 切り替えて削除する**（Files のとおり）
-- [ ] **Step 4:** 同じコマンド — Expected: PASS
-- [ ] **Step 5:** Run: `nix flake check --no-update-lock-file path:.` — Expected: PASS
-- [ ] **Step 6: Commit** `jj commit -m "refactor(desktop-integration): provide FileChooser from Home only"`
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.{session-gui-nixos,desktop-integration-hosts}` — Expected: FAIL
+- [x] **Step 3: 切り替えて削除する**（Files のとおり）
+- [x] **Step 4:** 同じコマンド — Expected: PASS
+- [x] **Step 5:** Run: `nix flake check --no-update-lock-file path:.` — Expected: PASS
+- [x] **Step 6: Commit** `jj commit -m "refactor(desktop-integration): provide FileChooser from Home only"`
 
 ### Task 8: 実セッションの完了ゲート
 
 統合 Home はシステム切替（`nixos-rebuild switch` 相当）1回で両側を更新し、独立 Home はシステム側の旧 backend と登録を外してから Home を更新する。どちらも OS 再起動で反映し、混在世代は保証しない。
 
-- [ ] **Step 1:** 実 NixOS / Niri で、OS 再起動を挟んで provider null → termfilechooser（D-Bus サービスディレクトリ未作成の初回を含む）→ null と切り替える。
-- [ ] **Step 2:** termfilechooser 選択時、Home 提供の .portal・D-Bus 定義・unit が解決され、D-Bus / systemd 経由で起動することを確認する。`systemctl --user show` の `FragmentPath` が `~/.config/systemd/user/` を、`ExecStart` と実プロセスが Home の選択パッケージを指す。
-- [ ] **Step 3:** GTK アプリの OpenFile で、Kitty 上の Yazi で選んだ空白入りファイルの URI が返る。隔離 D-Bus の負例（サービス定義なし）と、設定を外した負の構成で UseIn フォールバックによる偽陽性がないことも確認し、選択ログだけでは合格にしない。
-- [ ] **Step 4:** null に戻したとき、Home の登録3点・選択キー・ラッパーが消える。標準 chooser の動作は記録するが、本 Feature の保証外としてゲートに含めない。
-- [ ] **Step 5:** 結果と、意図した変更（tty の Home から Glide・Krita が消える、旧オプションの削除）を記録する。実機で未検証の項目を完了扱いにしない。
+- [x] **Step 1:** 実 NixOS / Niri で、OS 再起動を挟んで termfilechooser → provider null → termfilechooser と切り替える（D-Bus サービスディレクトリ未作成の初回を含む）。最初の termfilechooser は Task 7 の状態のデプロイ（旧 NixOS 提供からの切り替え）とし、最後は variant の既定に戻す。
+- [x] **Step 2:** termfilechooser 選択時、Home 提供の .portal・D-Bus 定義・unit が解決され、D-Bus / systemd 経由で起動することを確認する。`systemctl --user show` の `FragmentPath` が `~/.config/systemd/user/` を、`ExecStart` と実プロセスが Home の選択パッケージを指す。
+- [x] **Step 3:** GTK アプリの OpenFile で、Kitty 上の Yazi で選んだ空白入りファイルの URI が返る。隔離 D-Bus の負例（サービス定義なし）と、設定を外した負の構成で UseIn フォールバックによる偽陽性がないことも確認し、選択ログだけでは合格にしない。
+- [x] **Step 4:** null にしたとき、Home の登録3点・選択キー・ラッパーが消える。標準 chooser の動作は記録するが、本 Feature の保証外としてゲートに含めない。
+- [x] **Step 5:** 結果と、意図した変更（tty の Home から Glide・Krita が消える、旧オプションの削除）を記録する。実機で未検証の項目を完了扱いにしない。

@@ -96,8 +96,8 @@ let
     && expect "${name}: Niri setting distribution" (
       programs.niri.enable == gui && hasFile "niri" config == gui
     )
-    && expect "${name}: GUI policy retains Niri's Noctalia integration" (
-      programs.niri.noctalia.enable == gui
+    && expect "${name}: GUI policy contributes the Noctalia keys to the session" (
+      (config.dotfiles.session.binds ? noctalia-launcher) == gui
     )
     && expect "${name}: Noctalia shell and settings" (
       config.programs.noctalia.enable == gui && hasFile "noctalia/config.toml" config == gui

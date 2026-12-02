@@ -333,7 +333,6 @@ layout {
 // See the binds section below for more spawn examples.
 
 // This line starts waybar, a commonly used bar for Wayland compositors.
-@noctaliaStartup@
 @sessionStartup@
 
 hotkey-overlay {
@@ -492,7 +491,6 @@ binds {
     // `niri msg action do-something`.
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
-@noctaliaKeybinds@
 @sessionBinds@
     // Mod+M { spawn "kitten" "quick-access-terminal"; }
 

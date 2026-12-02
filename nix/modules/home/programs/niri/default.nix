@@ -7,25 +7,9 @@
 let
   cfg = config.dotfiles.programs.niri;
   paths = config.dotfiles.paths;
-  noctalia = config.programs.noctalia;
-  noctaliaCfg = cfg.noctalia;
   kdlString = builtins.toJSON;
   regexFor = value: "^${lib.escapeRegex value}$";
-  noctaliaStartup = lib.optionalString (
-    noctaliaCfg.enable && noctalia.enable && noctaliaCfg.startup.enable && !noctalia.systemd.enable
-  ) ''spawn-at-startup "noctalia"'';
-  noctaliaKeybinds = lib.optionalString (noctaliaCfg.enable && noctalia.enable) ''
-    Mod+Space repeat=false { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
-    Mod+C repeat=false { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
-    Mod+Escape repeat=false { spawn "noctalia" "msg" "panel-toggle" "session"; }
-    Mod+N { spawn "noctalia" "msg" "notification-clear-active"; }
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
-    Shift+XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "mic-volume-up"; }
-    Shift+XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "mic-volume-down"; }
-    XF86MonBrightnessUp   allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
-  '';
+  # Niri draws only the session table; it does not know who contributed.
   session = config.dotfiles.session;
   kdlArgs = lib.concatMapStringsSep " " kdlString;
   # attrValues lists the items in name order.
@@ -72,8 +56,6 @@ let
       {
         inherit
           absoluteInputConfig
-          noctaliaStartup
-          noctaliaKeybinds
           sessionStartup
           sessionBinds
           sessionWindowRules
@@ -85,8 +67,6 @@ let
         chmod -R u+w "$out"
         substituteInPlace "$out/config.kdl" \
           --replace-fail "~/Downloads/media/screenshots" "${paths.screenshotDirectory}" \
-          --replace-fail "@noctaliaStartup@" "$noctaliaStartup" \
-          --replace-fail "@noctaliaKeybinds@" "$noctaliaKeybinds" \
           --replace-fail "@sessionStartup@" "$sessionStartup" \
           --replace-fail "@sessionWindowRules@" "$sessionWindowRules" \
           --replace-fail "@sessionBinds@" "$sessionBinds" \
@@ -114,20 +94,6 @@ in
       default = null;
       description = "Output for touchscreen and tablet input.";
     };
-
-    noctalia = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = noctalia.enable;
-        description = "Whether to generate Niri integration for the enabled Noctalia Shell.";
-      };
-
-      startup.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = noctaliaCfg.enable && !noctalia.systemd.enable;
-        description = "Whether Niri starts Noctalia when its upstream systemd service is disabled.";
-      };
-    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -135,10 +101,6 @@ in
       {
         assertion = config.home.file."${config.xdg.configHome}/niri".enable;
         message = "dotfiles.programs.niri.enable requires the Niri configuration deployment to remain enabled.";
-      }
-      {
-        assertion = !noctaliaCfg.enable || noctalia.enable;
-        message = "dotfiles.programs.niri.noctalia.enable requires programs.noctalia.enable.";
       }
       {
         assertion = duplicateKeys == { };

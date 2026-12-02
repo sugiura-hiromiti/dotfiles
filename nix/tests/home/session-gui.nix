@@ -47,30 +47,30 @@ let
     dotfiles.features.noctaliaShell.enable = true;
     programs.noctalia.enable = lib.mkForce false;
   };
+  # The session items come from the Feature, so the shared Program alone adds
+  # nothing to the session.
   directShell = evaluate {
     dotfiles.programs.niri.enable = true;
     programs.noctalia.enable = true;
   };
   systemdShell = evaluate {
     dotfiles.programs.niri.enable = true;
-    programs.noctalia = {
-      enable = true;
-      systemd.enable = true;
-    };
+    dotfiles.features.noctaliaShell.enable = true;
+    programs.noctalia.systemd.enable = true;
   };
-  disabledIntegration = evaluate {
-    dotfiles.programs.niri = {
-      enable = true;
-      noctalia.enable = false;
+  shellItemOptOut = evaluate {
+    dotfiles = {
+      programs.niri.enable = true;
+      features.noctaliaShell.enable = true;
+      session.binds.noctalia-clipboard.enable = false;
     };
-    programs.noctalia.enable = true;
   };
   disabledStartup = evaluate {
-    dotfiles.programs.niri = {
-      enable = true;
-      noctalia.startup.enable = false;
+    dotfiles = {
+      programs.niri.enable = true;
+      features.noctaliaShell.enable = true;
+      session.startup.noctalia.enable = false;
     };
-    programs.noctalia.enable = true;
   };
   terminal = evaluate {
     dotfiles.programs.niri.enable = true;
@@ -78,11 +78,6 @@ let
       enable = true;
       provider = "alacritty";
     };
-  };
-  # The Terminal Feature is off unless a case enables it.
-  shellWithoutTerminal = evaluate {
-    dotfiles.programs.niri.enable = true;
-    programs.noctalia.enable = true;
   };
   terminalStartupOptOut = evaluate {
     dotfiles = {
@@ -112,22 +107,20 @@ let
     };
   };
   shellWithTerminal = evaluate {
-    dotfiles.programs.niri.enable = true;
-    dotfiles.features.terminal = {
-      enable = true;
-      provider = "alacritty";
+    dotfiles = {
+      programs.niri.enable = true;
+      features = {
+        noctaliaShell.enable = true;
+        terminal = {
+          enable = true;
+          provider = "alacritty";
+        };
+      };
     };
-    programs.noctalia.enable = true;
   };
   blockedNiri = evaluate {
     dotfiles.features.sessionGui.enable = true;
     dotfiles.programs.niri.enable = false;
-  };
-  blockedIntegration = evaluate {
-    dotfiles.programs.niri = {
-      enable = true;
-      noctalia.enable = true;
-    };
   };
   # Any module can contribute. Disabled items are neither drawn nor checked
   # for duplicate keys.
@@ -248,6 +241,20 @@ let
       }).dotfiles.features.sessionGui.session;
 
   generated = config: "${config.xdg.configFile.niri.source}/config.kdl";
+  # The Shell's keys by session item name. A case lists in shellOff the items
+  # its Host turned off.
+  shellBinds = {
+    noctalia-launcher = ''Mod+Space repeat=false { spawn "noctalia" "msg" "panel-toggle" "launcher"; }'';
+    noctalia-clipboard = ''Mod+C repeat=false { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }'';
+    noctalia-session = ''Mod+Escape repeat=false { spawn "noctalia" "msg" "panel-toggle" "session"; }'';
+    noctalia-notification-clear = ''Mod+N { spawn "noctalia" "msg" "notification-clear-active"; }'';
+    noctalia-volume-up = ''XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }'';
+    noctalia-volume-down = ''XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }'';
+    noctalia-mic-volume-up = ''Shift+XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "mic-volume-up"; }'';
+    noctalia-mic-volume-down = ''Shift+XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "mic-volume-down"; }'';
+    noctalia-brightness-up = ''XF86MonBrightnessUp allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }'';
+    noctalia-brightness-down = ''XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }'';
+  };
   valid = config: lib.all (item: item.assertion) config.assertions;
   evaluationCases = [
     (lib.assertMsg (valid disabled) "disabled feature: Home Manager assertions failed")
@@ -272,9 +279,6 @@ let
     (lib.assertMsg (
       !(builtins.tryEval (valid blockedNiri)).success
     ) "sessionGui accepted an effectively disabled Niri Program")
-    (lib.assertMsg (
-      !(builtins.tryEval (valid blockedIntegration)).success
-    ) "Niri accepted explicit Noctalia integration with a disabled Shell")
     (lib.assertMsg (
       !(builtins.tryEval (valid duplicateKey)).success
     ) "Niri accepted two binds for one key")
@@ -322,7 +326,8 @@ let
       terminal = false;
     }
     {
-      name = "Shell feature";
+      # The Terminal Feature is off unless a case enables it.
+      name = "Shell feature without Terminal";
       config = shellFeature;
       shell = true;
       startup = true;
@@ -336,10 +341,10 @@ let
       terminal = false;
     }
     {
-      name = "direct shared Shell Program";
+      name = "shared Shell Program without the Feature";
       config = directShell;
-      shell = true;
-      startup = true;
+      shell = false;
+      startup = false;
       terminal = false;
     }
     {
@@ -350,10 +355,11 @@ let
       terminal = false;
     }
     {
-      name = "explicit integration opt-out";
-      config = disabledIntegration;
-      shell = false;
-      startup = false;
+      name = "one Shell key turned off";
+      config = shellItemOptOut;
+      shell = true;
+      shellOff = [ "noctalia-clipboard" ];
+      startup = true;
       terminal = false;
     }
     {
@@ -369,13 +375,6 @@ let
       shell = false;
       startup = false;
       terminal = true;
-    }
-    {
-      name = "Shell remains independent without Terminal";
-      config = shellWithoutTerminal;
-      shell = true;
-      startup = true;
-      terminal = false;
     }
     {
       name = "Shell and Terminal together";
@@ -447,18 +446,16 @@ let
       ${lib.concatMapStrings (line: "absent ${lib.escapeShellArg line}\n") (case.absent or [ ])}
       ${if case.startup then "once" else "absent"} 'spawn-at-startup "noctalia"'
       ${if case.shell then "present" else "absent"} 'spawn "noctalia" "msg"'
-      ${lib.optionalString case.shell ''
-        present 'Mod+Space repeat=false { spawn "noctalia" "msg" "panel-toggle" "launcher"; }'
-        present 'Mod+C repeat=false { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }'
-        present 'Mod+Escape repeat=false { spawn "noctalia" "msg" "panel-toggle" "session"; }'
-        present 'Mod+N { spawn "noctalia" "msg" "notification-clear-active"; }'
-        present 'XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }'
-        present 'XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }'
-        present 'Shift+XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "mic-volume-up"; }'
-        present 'Shift+XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "mic-volume-down"; }'
-        present 'XF86MonBrightnessUp   allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }'
-        present 'XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }'
-      ''}
+      ${lib.optionalString case.shell (
+        lib.concatStrings (
+          lib.mapAttrsToList (
+            name: line:
+            "${
+              if lib.elem name (case.shellOff or [ ]) then "absent" else "present"
+            } ${lib.escapeShellArg line}\n"
+          ) shellBinds
+        )
+      )}
       ${lib.optionalString (case.terminal != null) (
         lib.concatMapStrings
           (line: "${if case.terminal then "present" else "absent"} ${lib.escapeShellArg line}\n")

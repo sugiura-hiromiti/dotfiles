@@ -8,3 +8,27 @@
   retry using Nix's devshell or `direnv exec .`.
 - Prefer Jujutsu (`jj`) over Git when the repository is managed with Jujutsu.
 - Use Serena when available. Ask for clarification if anything is unclear.
+- Hand-write tests only for meta code: configuration assembly, layer
+  restrictions, the request table, contribution and Provider tables,
+  CI generation, apps, and the installer. Give them fake inputs and include
+  cases that must fail.
+- Do not hand-write tests or assertions that check option values of
+  Features, Programs, Hosts, or base settings. The structure that meta code
+  enforces, checks over every real configuration, and tests that run
+  something (VM tests, scripts against fake commands) cover them. Only
+  combinations that real configurations use are guaranteed.
+- If structure cannot enforce a property, propose a mechanism and ask before
+  adding a test.
+- Verify a structure-only change by comparing the drvPath of every
+  configuration before and after it, and explain every difference.
+  `nix run --no-update-lock-file path:.#drv-paths` lists them.
+- Remove a test or assertion only in the change that adds the structure
+  replacing it. Show once that a violation fails to evaluate, and do not keep
+  that demonstration as a test.
+- Avoid shell scripts. Express configuration and logic with Nix options,
+  upstream modules, and packages. Write a script only where a program takes
+  a command, and build it with `writeShellApplication`.
+- The layer rules are in
+  `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`.
+  Until the migration in that document ends, evaluation does not enforce
+  all of them; follow them even where evaluation accepts a violation.

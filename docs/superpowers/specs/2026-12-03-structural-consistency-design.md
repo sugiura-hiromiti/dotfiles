@@ -415,7 +415,7 @@ Feature が、別の Feature や system 側が有効であることを前提に�
    3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。
 5. **残りの単一の情報源と設定の上書き。** OSK のコマンド、エディタのコマンド、設定の上書きの方法を 1 つにする（共通の補助関数）、`nix-index-database` が自分で有効になるのをやめる。
 6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、`niri validate` を build へ、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。wall time を測る。
-7. **allowlist の撤去と仕上げ。** allowlist の仕組みを消し、完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。
+7. **allowlist の撤去と仕上げ。** allowlist の仕組みを消し、完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す（「AGENTS.md への追記」）。
 
 ## 監査で見つかった問題の割り当て
 
@@ -465,12 +465,22 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
   adding a test.
 - Verify a structure-only change by comparing the drvPath of every
   configuration before and after it, and explain every difference.
+  `nix run --no-update-lock-file path:.#drv-paths` lists them.
 - Remove a test or assertion only in the change that adds the structure
   replacing it. Show once that a violation fails to evaluate, and do not keep
   that demonstration as a test.
 - Avoid shell scripts. Express configuration and logic with Nix options,
   upstream modules, and packages. Write a script only where a program takes
   a command, and build it with `writeShellApplication`.
+- The layer rules are in
+  `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`.
+  Until the migration in that document ends, evaluation does not enforce
+  all of them; follow them even where evaluation accepts a violation.
+```
+
+評価が層の規則を強制する仕組みは移行の段ごとに入るので、最後の項目には移行中であることを書く。7 段で、次の文に置き換える。
+
+```markdown
 - The layer rules are in
   `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`, and
   evaluation enforces them.

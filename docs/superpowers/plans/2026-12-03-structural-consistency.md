@@ -141,7 +141,7 @@ Expected: 同じ drvPath が 2 組ある。
 - Modify: `AGENTS.md`
 - Modify: `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「AGENTS.md への追記」）
 
-- [ ] **Step 1:** 仕様の「AGENTS.md への追記」の項目を、AGENTS.md の末尾に足す。drvPath の項目は次の文にし、仕様の側も同じ文にする。
+- [x] **Step 1:** 仕様の「AGENTS.md への追記」の項目を、AGENTS.md の末尾に足す。drvPath の項目は次の文にし、仕様の側も同じ文にする。
 
 ```markdown
 - Verify a structure-only change by comparing the drvPath of every
@@ -149,8 +149,8 @@ Expected: 同じ drvPath が 2 組ある。
   `nix run --no-update-lock-file path:.#drv-paths` lists them.
 ```
 
-- [ ] **Step 2:** Run: `nix fmt --no-update-lock-file -- AGENTS.md docs/superpowers/specs/2026-12-03-structural-consistency-design.md`、`jj diff --stat` — Expected: この 2 file だけが変わる
-- [ ] **Step 3: Commit** `jj commit -m "docs: add the structural consistency rules to AGENTS.md"`
+- [x] **Step 2:** Run: `nix fmt --no-update-lock-file -- AGENTS.md docs/superpowers/specs/2026-12-03-structural-consistency-design.md`、`jj diff --stat` — Expected: この 2 file だけが変わる
+- [x] **Step 3: Commit** `jj commit -m "docs: add the structural consistency rules to AGENTS.md"`
 
 ### Task 3: 基準の文書に置き換えを書く
 
@@ -404,7 +404,7 @@ Expected: 同じ drvPath が 2 組ある。
 - 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。
 - 5 段: 残りの単一の情報源と、設定の上書きの方法。
 - 6 段: 検査の整理と、上流の値の書き手の検査。
-- 7 段: allowlist の撤去と仕上げ。
+- 7 段: allowlist の撤去と仕上げ。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。
 
 ## 記録
 
@@ -417,3 +417,4 @@ Expected: 同じ drvPath が 2 組ある。
 ## 実装時の変更
 
 - Task 1: `--max-memory-size` は 4096 ではなく 6144 にした。nix-eval-jobs 2.35.4 では、この値は worker を作り直す目安であるだけでなく上限でもあり、1 つだけでも上限を超える構成は評価に失敗する。x86_64 の gui の NixOS 構成は、nix-eval-jobs では 1 つだけで 4.5 GiB を使う（system の nix 2.37pre の `nix eval` では 2.8 GiB）。4096 では、この 2 構成が失敗した。
+- Task 2: 層の規則の項目には、移行が終わるまで評価がすべての規則を強制しないことを書いた（利用者の判断）。仕様の文は移行後の姿で、移行中に読んだ agent が、評価が通れば規則を守れていると考えるおそれがあったため。7 段で、評価が強制するという文に戻す（仕様の「移行」と「AGENTS.md への追記」、この計画の「2 段から後」に書いた）。

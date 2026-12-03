@@ -33,12 +33,17 @@ let
         touch "$out"
       '';
 
+  configurationOutputs = import ./lib/configuration-outputs.nix;
+
   mkBuildChecks =
-    prefix: names: getDerivation:
+    kind: names:
+    let
+      inherit (configurationOutputs.${kind}) flakeOutput derivation;
+    in
     lib.listToAttrs (
       map (target: {
-        name = "build-${prefix}-${target}";
-        value = getDerivation target;
+        name = "build-${kind}-${target}";
+        value = derivation self.${flakeOutput}.${target};
       }) names
     );
 
@@ -83,15 +88,12 @@ let
     statix = mkLintCheck "statix" pkgs.statix "statix check .";
   }
   // embeddedHomeManagerChecks
-  // mkBuildChecks "home" homeConfigNames (
-    target: self.homeConfigurations.${target}.activationPackage
-  )
-  // mkBuildChecks "nixos" nixosConfigNames (
-    target: self.nixosConfigurations.${target}.config.system.build.toplevel
-  )
-  // mkBuildChecks "darwin" darwinConfigNames (target: self.darwinConfigurations.${target}.system)
+  // mkBuildChecks "home" homeConfigNames
+  // mkBuildChecks "nixos" nixosConfigNames
+  // mkBuildChecks "darwin" darwinConfigNames
   // (import ./apps/update/tests { inherit lib pkgs; })
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
+  // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
     dtm-home = import ./tests/home/dtm.nix {
       inherit

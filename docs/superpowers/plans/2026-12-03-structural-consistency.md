@@ -95,7 +95,7 @@ explain() {
 - 評価は `nix-eval-jobs --impure --force-recurse --workers 1 --max-memory-size 4096 --expr 'import <ソース>/nix/apps/drv-paths/configurations.nix { source = "<ソース>"; }'` で行う。`configurations.nix` は `{ home.<名前> = <derivation>; nixos.<名前> = …; darwin.<名前> = …; }` を返し、`nix/lib/configuration-outputs.nix` を使う。
 - `nix/apps/drv-paths/default.nix` の引数: `lib`・`pkgs`・`source`・`configurationNames`（`{ home = [ … ]; nixos = [ … ]; darwin = [ … ]; }`）・`nixEvalJobs ? lib.getExe pkgs.nix-eval-jobs`。
 
-- [ ] **Step 1: テストを書く**（`nix/apps/drv-paths/tests/default.nix`。check の名前は `drv-paths-listing`）。偽の nix-eval-jobs は、受けた引数を記録し、環境変数で選んだ場合の JSON 行を出す。名前の一覧は `{ home = [ "h" ]; nixos = [ "n" ]; darwin = [ "d" ]; }`、`source` は偽の文字列とする。
+- [x] **Step 1: テストを書く**（`nix/apps/drv-paths/tests/default.nix`。check の名前は `drv-paths-listing`）。偽の nix-eval-jobs は、受けた引数を記録し、環境変数で選んだ場合の JSON 行を出す。名前の一覧は `{ home = [ "h" ]; nixos = [ "n" ]; darwin = [ "d" ]; }`、`source` は偽の文字列とする。
 
 | 場合       | 偽の出力                       | 期待                                                                                                                                         |
 | ---------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -105,10 +105,10 @@ explain() {
 | unexpected | 一覧にない `home/x` の行がある | 失敗。stderr に `home/x`                                                                                                                     |
 | crashed    | 偽が exit 1 で終わる           | 失敗                                                                                                                                         |
 
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.drv-paths-listing` — Expected: FAIL（app がない）
-- [ ] **Step 3: 実装する。** app は `writeShellApplication` で作り、jq と coreutils を `runtimeInputs` に書く。
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.drv-paths-listing` — Expected: PASS
-- [ ] **Step 5: 実際に走らせ、時間とメモリを測る**
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.drv-paths-listing` — Expected: FAIL（app がない）
+- [x] **Step 3: 実装する。** app は `writeShellApplication` で作り、jq と coreutils を `runtimeInputs` に書く。
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.drv-paths-listing` — Expected: PASS
+- [x] **Step 5: 実際に走らせ、時間とメモリを測る**
 
 ```sh
 nix shell --inputs-from path:. nixpkgs#time -c time -v \
@@ -119,7 +119,7 @@ grep -E 'Elapsed|Maximum resident' "$S/first.time"
 
 Expected: exit 0、28 行。経過時間と最大 RSS を「記録」に書く。最大 RSS が 8 GiB を超えたら、`--max-memory-size` を下げて測り直す。
 
-- [ ] **Step 6: check と突き合わせる。** app の drvPath が、同じ構成の `build-*` の drvPath と一致することを、Home と NixOS の 1 つずつで確かめる。
+- [x] **Step 6: check と突き合わせる。** app の drvPath が、同じ構成の `build-*` の drvPath と一致することを、Home と NixOS の 1 つずつで確かめる。
 
 ```sh
 for check in build-home-x86_64-linux-a--account-a--theme-dark--session-gui \
@@ -132,7 +132,7 @@ grep -E '^(home/x86_64-linux-a--account-a|nixos/x86_64-linux-a--deployment-nativ
 
 Expected: 同じ drvPath が 2 組ある。
 
-- [ ] **Step 7: Commit** `jj commit -m "feat(apps): list the drvPath of every configuration"`
+- [x] **Step 7: Commit** `jj commit -m "feat(apps): list the drvPath of every configuration"`
 
 ### Task 2: AGENTS.md に規則を足す
 
@@ -408,10 +408,12 @@ Expected: 同じ drvPath が 2 組ある。
 
 ## 記録
 
-| 項目                                       | 値 |
-| ------------------------------------------ | -- |
-| `drv-paths` の経過時間と最大 RSS（Task 1） |    |
-| `nix flake check` の経過時間（Task 4）     |    |
-| `nix flake check` の経過時間（Task 12）    |    |
+| 項目                                       | 値                                                          |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回） |
+| `nix flake check` の経過時間（Task 4）     |                                                             |
+| `nix flake check` の経過時間（Task 12）    |                                                             |
 
 ## 実装時の変更
+
+- Task 1: `--max-memory-size` は 4096 ではなく 6144 にした。nix-eval-jobs 2.35.4 では、この値は worker を作り直す目安であるだけでなく上限でもあり、1 つだけでも上限を超える構成は評価に失敗する。x86_64 の gui の NixOS 構成は、nix-eval-jobs では 1 つだけで 4.5 GiB を使う（system の nix 2.37pre の `nix eval` では 2.8 GiB）。4096 では、この 2 構成が失敗した。

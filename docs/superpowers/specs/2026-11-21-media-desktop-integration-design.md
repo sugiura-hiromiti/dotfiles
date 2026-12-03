@@ -19,9 +19,15 @@
 | 選択オプション | 利用者が用途ごとに Provider を選ぶ公開オプション（例: `fileChooser.provider`）                                                                                |
 | selected       | 選択オプション（`provider`）と desktopIntegration の enable から導く、効いている Provider（読み取り専用。例: `browser.selected`、`portal.selectedProviders`） |
 
+> [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: 「要求」の `mkDefault true` による要求と Feature ごとの理由付き assertion → 要求表と、その共通の assertion
+
 ## 設計原則と公開 API
 
 目的ベースの Feature API を公開し、OS 差異は内部 Composition / Provider に閉じ込める。Profile（`nix/profiles/` の variant）/ Host が Feature の組み合わせと既定選択を所有する。他 Feature 全体を暗黙に起動しない。明示要求に必要な個別 Program は `lib.mkDefault true` で要求し、Host の通常優先度の OFF を尊重する。実効提供不能なら理由付き assertion とし、定義衝突や型エラーで隠さない。OFF は自身の寄与のみを停止し、共有 Program や外部の独立寄与を排他的に停止しない。
+
+> [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: Host（`common.nix`）が所有する
+
+> [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: Feature は必要な Feature を要求表で要求する
 
 | API                                                                 | 責務                                                                                              |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -37,6 +43,8 @@
 | `sessionGui.session`                                                | 管理対象 GUI Session Provider の選択                                                              |
 
 Media を有効にするかは Host が決める。gui セッションの Home では、既定で desktopIntegration を有効にし、Browser に Glide を選ぶ。Linux の gui セッションではさらに Krita と `fileChooser.provider = "termfilechooser"` を既定で採用し、fileAssociations も既定で有効にする。Darwin の gui セッションでは chooser を null とし、fileAssociations を既定で有効にしない。tty セッションでは GUI 向けの既定を入れず、Media の既定（CLI と mpv）だけになる。既定はすべて Host が上書きでき、既定を入れない Media 単独構成も成立させる。
+
+> [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: Host の `common.nix` が選ぶ。tty の構成では、GUI が要る Feature・Program の `active` が false になる
 
 **非目標:** 旧 API の併存・旧副作用の再現、外部セッション対応・識別 API・実行時セッション推測、共通 Provider Framework / Registry（領域をまたぐもの。Portal Provider など領域固有の Provider 型は対象外）、Player Provider、Home / NixOS の自動同期、独自の競合解決・activation 事前検査、Darwin の自動既定（全カテゴリ）、portals.conf を直接書く低水準ポリシー API、上流が提供する portal backend の Provider 化と標準ポリシーの写し。上流の Nix module system・Home Manager・OS の意味論を再実装しない。
 
@@ -69,7 +77,11 @@ Greeter / Portal は選択 Provider の情報を参照し、利用側に Niri �
 
 `provider` の型は拡張可能な enum とする。desktopIntegration が `types.nullOr (types.enum [ ])` を宣言し、各 Portal Provider が同じオプションを `type` だけで再宣言して自身の名前を足す（module system が値を合併する。`default` と `description` は desktopIntegration だけが持つ）。未知の名前は入力の誤りとして型エラーになり（依存不足による提供不能は従来どおり理由付き assertion）、選択肢はドキュメントとエラーに列挙される。Provider を追加してもdesktopIntegration は変更しない。
 
+> [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: Feature の interface が選択肢を列挙する。Provider を足すときは interface も直す
+
 Linux の gui セッションの Home は `fileChooser.provider = lib.mkDefault "termfilechooser"` を既定とし、現行の端末 chooser を維持する。Host は null で上書きできる。Darwin の null は OS・アプリ標準動作への委譲であり、ネイティブダイアログを強制しない。Terminal Feature や TTY Media を有効化しただけでは chooser を要求しない。
+
+> [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: Host の `common.nix`
 
 ### Portal Provider
 
@@ -98,6 +110,7 @@ Home Manager は存在しない参照先にもリンクを作るため、登録�
 **termfilechooser の依存契約（Provider 自身が検査する）:**
 
 - 実効 Home Session Provider、ホスト側 Portal Service、選択 Terminal Provider の待機・子コマンド起動経路、Yazi 互換ファイルマネージャーが必要。統合 Home では NixOS 実効 `osConfig.xdg.portal.enable` 等を確認する。独立 Home では、ホスト側の本体・起動基盤・標準 backend 提供と、ユーザーデータディレクトリの .portal を探索する xdg-desktop-portal（固定版 1.22.1 は探索する）を前提として文書化する。選択が null または desktopIntegration OFF ならこれらを要求せず、GTK 固定の依存も設けない。
+  > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: desktopIntegration が sessionGui・terminal を要求する
 - 既存 `termfilechooser.fileManager.package` は `programs.yazi.package` を既定とし、互換パッケージの明示指定を尊重する。契約は `bin/yazi` と `--chooser-file` / `--cwd-file` 対応であり、programs.yazi.enable は必須ではない。実効値を nullable として扱い、null なら理由付き assertion、ラッパー生成は非 null の場合だけ行う。現行の `types.package` は、上流で nullable な `programs.yazi.package` が null のとき型エラーになる既存の不具合でもある。
 - 新構成の実効状態は OS 再起動後に保証する。即時反映・独自再読込・自動再起動・個別サービスの手動反映手順は対象外。Home backend の D-Bus / systemd 起動と正しい ExecStart、GUI アプリへのファイル返却を保証するが、OpenFile 直前の停止や特定クライアントによる最初の起動は要求しない。Portal と D-Bus は systemd user の環境から探索するため、`XDG_DATA_HOME` を既定から変える場合は systemd user 環境にも同じ値を渡す。
 

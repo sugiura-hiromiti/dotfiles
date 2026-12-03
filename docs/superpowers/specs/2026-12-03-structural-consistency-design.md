@@ -490,17 +490,19 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
 
 0 段で、基準の文書の次の箇所に「[構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える」と書く。Phase 3–4 計画は 7 段で書き換える。
 
-| 文書                            | 箇所                                                                                                    | 置き換える内容                                                                                  |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Feature API と内部 Composition  | 「原則」4 の「矛盾を検出する方法は各 Feature で決める」                                                 | 共通の仕組み（構成子・要求表・寄与表）が報告する                                                |
-| 同上                            | 「Provider の選択 API」の「Program の要求」                                                             | `mkDefault true` による要求と Feature ごとの理由付き assertion → 要求表と、その共通の assertion |
-| 同上                            | 「Provider の選択 API」の `provider`（各 Provider が型を再宣言して enum に名前を足す）                  | Feature の interface が選択肢を列挙する                                                         |
-| Media / desktopIntegration 設計 | 「用語」の「要求」                                                                                      | 同上                                                                                            |
-| 同上                            | 「設計原則と公開 API」の「Profile（variant）/ Host が…所有する」                                        | Host（`common.nix`）が所有する                                                                  |
-| 同上                            | 「設計原則と公開 API」の「他 Feature 全体を暗黙に起動しない」                                           | Feature は必要な Feature を要求表で要求する                                                     |
-| 同上                            | 「Portal Provider」の前提（Session・Terminal と、統合 Home の `osConfig.xdg.portal.enable` を確かめる） | desktopIntegration が sessionGui・terminal を要求する                                           |
-| 同上                            | 「FileChooser」の Linux の gui セッションの既定                                                         | Host の `common.nix`                                                                            |
-| Phase 3–4 計画                  | variant の記述（`:14,46,50,97`）、Yazi の `mkDefault` による要求（`:56`）、値テストによる受入条件       | Host の `common.nix`、要求表、構造と全実構成への検査                                            |
+| 文書                            | 箇所                                                                                                                                                            | 置き換える内容                                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Feature API と内部 Composition  | 「原則」4 の「矛盾を検出する方法は各 Feature で決める」                                                                                                         | 共通の仕組み（構成子・要求表・寄与表）が報告する                                                     |
+| 同上                            | 「Provider の選択 API」の「Program の要求」                                                                                                                     | `mkDefault true` による要求と Feature ごとの理由付き assertion → 要求表と、その共通の assertion      |
+| 同上                            | 「Provider の選択 API」の `provider`（各 Provider が型を再宣言して enum に名前を足す）                                                                          | Feature の interface が選択肢を列挙する                                                              |
+| Media / desktopIntegration 設計 | 「用語」の「要求」                                                                                                                                              | `mkDefault true` による要求と Feature ごとの理由付き assertion → 要求表と、その共通の assertion      |
+| 同上                            | 「設計原則と公開 API」の「Profile（variant）/ Host が…所有する」                                                                                                | Host（`common.nix`）が所有する                                                                       |
+| 同上                            | 「設計原則と公開 API」の「他 Feature 全体を暗黙に起動しない」                                                                                                   | Feature は必要な Feature を要求表で要求する                                                          |
+| 同上                            | 「設計原則と公開 API」のセッションごとの既定（gui セッションの Home では既定で desktopIntegration を有効にし、Glide を選ぶ。tty では GUI 向けの既定を入れない） | Host の `common.nix` が選ぶ。tty の構成では、GUI が要る Feature・Program の `active` が false になる |
+| 同上                            | 「Portal Provider」の前提（Session・Terminal と、統合 Home の `osConfig.xdg.portal.enable` を確かめる）                                                         | desktopIntegration が sessionGui・terminal を要求する                                                |
+| 同上                            | 「FileChooser」の `provider` の型（各 Portal Provider が型を再宣言して名前を足す。Provider を足しても desktopIntegration は変えない）                           | Feature の interface が選択肢を列挙する。Provider を足すときは interface も直す                      |
+| 同上                            | 「FileChooser」の Linux の gui セッションの既定                                                                                                                 | Host の `common.nix`                                                                                 |
+| Phase 3–4 計画                  | variant の記述（`:14,46,50,97`）、Yazi の `mkDefault` による要求（`:56`）、値テストによる受入条件                                                               | Host の `common.nix`、要求表、構造と全実構成への検査                                                 |
 
 ## 振る舞いの変化
 

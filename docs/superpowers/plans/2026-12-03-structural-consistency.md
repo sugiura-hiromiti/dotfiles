@@ -159,14 +159,14 @@ Expected: 同じ drvPath が 2 組ある。
 - Modify: `docs/superpowers/specs/2026-11-10-feature-capability-provider-contract-design.md`（3 か所）
 - Modify: `docs/superpowers/specs/2026-11-21-media-desktop-integration-design.md`（5 か所）
 
-- [ ] **Step 1:** 仕様の「既存の文書の改訂」の表にある 8 か所それぞれの直後に、次の形の注を足す。置き換える内容には、表の右の列を書く。本文は変えない。Phase 3–4 計画は 7 段で書き換えるので、ここでは触らない。
+- [x] **Step 1:** 仕様の「既存の文書の改訂」の表にある 8 か所それぞれの直後に、次の形の注を足す。置き換える内容には、表の右の列を書く。本文は変えない。Phase 3–4 計画は 7 段で書き換えるので、ここでは触らない。
 
 ```markdown
 > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: <置き換える内容>
 ```
 
-- [ ] **Step 2:** Run: `rg -c '構造による一貫性の保証\]' docs/superpowers/specs/2026-11-10-*.md docs/superpowers/specs/2026-11-21-*.md` — Expected: 3 と 5。2 つの文書を `nix fmt` で整える
-- [ ] **Step 3: Commit** `jj commit -m "docs: mark the passages the structural consistency design replaces"`
+- [x] **Step 2:** Run: `rg -c '構造による一貫性の保証\]' docs/superpowers/specs/2026-11-10-*.md docs/superpowers/specs/2026-11-21-*.md` — Expected: 3 と 5。2 つの文書を `nix fmt` で整える
+- [x] **Step 3: Commit** `jj commit -m "docs: mark the passages the structural consistency design replaces"`
 
 ### Task 4: 基準を記録する（0 段の締め）
 
@@ -418,3 +418,4 @@ Expected: 同じ drvPath が 2 組ある。
 
 - Task 1: `--max-memory-size` は 4096 ではなく 6144 にした。nix-eval-jobs 2.35.4 では、この値は worker を作り直す目安であるだけでなく上限でもあり、1 つだけでも上限を超える構成は評価に失敗する。x86_64 の gui の NixOS 構成は、nix-eval-jobs では 1 つだけで 4.5 GiB を使う（system の nix 2.37pre の `nix eval` では 2.8 GiB）。4096 では、この 2 構成が失敗した。
 - Task 2: 層の規則の項目には、移行が終わるまで評価がすべての規則を強制しないことを書いた（利用者の判断）。仕様の文は移行後の姿で、移行中に読んだ agent が、評価が通れば規則を守れていると考えるおそれがあったため。7 段で、評価が強制するという文に戻す（仕様の「移行」と「AGENTS.md への追記」、この計画の「2 段から後」に書いた）。
+- Task 3: 仕様の「既存の文書の改訂」の表を直し、注は 8 か所ではなく 10 か所（Feature API 3、Media 7）にした（利用者の判断）。Media 設計の「用語」の「要求」は、置き換える内容が「同上」で、すぐ上の Provider の選択肢の行を指していたので、「Program の要求」の行と同じ文にした。表になかった Media 設計の 2 か所を足した。「設計原則と公開 API」のセッションごとの既定（variant をなくすと Host が選ぶ）と、「FileChooser」の `provider` の型（仕様は、Provider を足すときは Feature の interface も直すと決めている）。

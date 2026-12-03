@@ -47,7 +47,7 @@
           ;
         deploymentNixosTargetEntries = mkReadyTargetConfigEntries "nixos";
         deploymentDarwinTargetEntries = mkTargetConfigEntries "darwin";
-        formattingCheck = config.treefmt.build.check self;
+        formattingCheck = config.treefmt.build.check config.treefmt.projectRoot;
         targetConfigNames = {
           home = targetConfigNamesForSystem "home" system;
           nixos = targetConfigNamesForSystem "nixos" system;

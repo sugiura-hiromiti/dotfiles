@@ -69,6 +69,7 @@ in
       inherit home nixos darwin;
     })
     (import ./formatting.nix {
+      inherit self;
       inherit (inputs) treefmt-nix;
     })
     (import ./apps.nix {

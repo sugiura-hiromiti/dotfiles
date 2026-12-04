@@ -18,7 +18,7 @@
 
 (use-package
 	meow
-	:after (pretty-hydra ace-window)
+	:after (pretty-hydra)
 	:config
 	(defun my/meow-setup ()
 		(setq meow-cheatsheet-layout meow-cheatsheet-layout-qwerty)
@@ -108,7 +108,7 @@
 						 (":" . execute-extended-command)
 						 (";" . eval-expression)
 						 ("/" . command-palette/body)
-						 ("." . meta-navigation/body)
+						 ;; ("." . meta-navigation/body)
 						 ("<up>" . my/meow-treesit-up)
 						 ("<down>" . my/meow-treesit-down)
 						 ("<right>" . my/meow-treesit-in)
@@ -137,7 +137,7 @@
 						 ("l" . meow-right)
 						 ("L" . meow-right-expand)
 						 ("m" . meow-goto-line)
-						 ("n" . ace-window)
+						 ("n" . meta-navigation/body)
 						 ("o" . meow-open-below)
 						 ("O" . meow-open-above)
 						 ("p" . meow-yank)
@@ -328,11 +328,6 @@ Optional argument COUNT count."
 	:preface (eglot-tempel-mode)
 	:init
 	(eglot-tempel-mode t))
-
-;; pcre(一般的な正規表現)をemacsの正規表現に変換する
-(use-package pcre2el
-	:config
-	(pcre-mode 1))
 
 (use-package visual-replace
 	:custom

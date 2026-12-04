@@ -162,6 +162,12 @@
 	(flyover-wrap-messages t)
 	(flyover-display-mode 'always))
 
+;; (with-eval-after-load 'flyover
+;;	(add-hook 'meow-insert-enter-hook
+;;		(lambda () (flyover-mode -1)))
+;;	(add-hook 'meow-insert-exit-hook
+;;		(lambda () (flyover-mode 1))))
+
 (use-package eldoc-box
 	:hook
 	(eldoc-mode . eldoc-box-hover-mode))
@@ -173,38 +179,6 @@
 	:config
 	(nyan-mode 1)
 	(nyan-start-animation))
-
-(use-package ace-window
-	:after (pretty-hydra)
-	:config
-	(setq aw-keys '(?a ?s ?d ?f ?g ?h ?j ?k ?l))
-	(setq aw-dispatch-always t)
-	(setq aw-scope 'visible)
-
-	(defun my/ace-window-split-vertically ()
-		"Windowを縦分割."
-		(interactive)
-		(ace-select-window)
-		(split-window-vertically))
-
-	(defun my/ace-window-split-vertically ()
-		"Windowを横分割."
-		(interactive)
-		(ace-select-window)
-		(split-window-vertically))
-
-	(pretty-hydra-define hydra-ace-window-menu
-		(:color blue)
-		("" (("z" ace-delete-window "削除"))
-			"" (("e" ace-swap-window "入れ替え"))
-			"" (("v" aw-split-window-vert "縦分割"))
-			"" (("x" aw-split-window-horz "横分割"))
-			))
-	(advice-add 'ace-window :before
-		(lambda (&rest _)
-			(when (and (not (minibufferp))
-						(> (length (aw-window-list)) 1))
-				(hydra-ace-window-menu/body)))))
 
 (provide 'init-ui)
 

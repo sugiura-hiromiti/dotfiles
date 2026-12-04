@@ -457,7 +457,7 @@ Expected: 同じ drvPath が 2 組ある。
 
 ### Task 15: 2 段の締め
 
-- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
+- [x] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
 - [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。3 段の Task を、この計画の続きとして書く（「残りの段」）。
 - [ ] **Step 3: Commit** `jj commit -m "docs: record step 2 of the structural consistency migration"`
 
@@ -473,12 +473,12 @@ Expected: 同じ drvPath が 2 組ある。
 
 ## 記録
 
-| 項目                                       | 値                                                                                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回）                                                                          |
-| `nix flake check` の経過時間（Task 4）     | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外）                                                      |
-| `nix flake check` の経過時間（Task 12）    | 通った。21 分 7 秒（x86_64-linux だけ）。うち約 13 分は installer の e2e の ISO の作り直しと VM テスト（「実装時の変更」の Task 12） |
-| `nix flake check` の経過時間（Task 15）    |                                                                                                                                      |
+| 項目                                       | 値                                                                                                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回）                                                                                                                              |
+| `nix flake check` の経過時間（Task 4）     | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外）                                                                                                          |
+| `nix flake check` の経過時間（Task 12）    | 通った。21 分 7 秒（x86_64-linux だけ）。うち約 13 分は installer の e2e の ISO の作り直しと VM テスト（「実装時の変更」の Task 12）                                                     |
+| `nix flake check` の経過時間（Task 15）    | 通った。52 分 4 秒（x86_64-linux だけ）。check の前の GC（`nh clean all`）で前の check の出力が消え、前と同じ derivation の VM テスト 3 本などを作り直した（「実装時の変更」の Task 15） |
 
 ## 実装時の変更
 
@@ -499,3 +499,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 13: Step 2 の rg は、noctalia Program の定義のほかに、同じ file の 2 行（`settings` の説明と、定義の前のコメント）も出した。どちらも上流の option の名前を `` ` `` で囲んで書いた文で、上流への書き込みではない。
 - Task 14: テストに、計画の一覧にない「最上位の `mkOverride`（`mkDefault`）の中が `dotfiles` だけのもの」を、通るケースとして足した。「計画で決めたこと」16 で中を見ると決めた形のため。止まるケースはどれも、包まない module が評価できることも確かめ、包んだことだけで止まるようにした。
 - Task 14: 「計画で決めたこと」16 の `mkOrder` は、module system が module の最上位では扱わない。nixpkgs の `lib/modules.nix` の `pushDownProperties` は `if`・`merge`・`override` だけの中を見る（`# FIXME: handle mkOrder?` とある）。そのため最上位の `mkOrder` は、包まなくても ``The option `_type' does not exist`` という error で評価が止まり、テストのケースにしなかった。包む関数は決めたとおり `mkOrder` の中も見るので、中の `dotfiles` 以外の鍵は、Host file の名前と鍵を示して止まる。
+- Task 15: 全体の check は通ったが、52 分 4 秒かかった（Task 12 は 21 分 7 秒）。Task 14 の commit の後（01:14）に `nh clean all` が走り、GC root のない出力が消えていた。nix の build log の時刻で見ると、評価は約 6 分で、VM 以外の check の build は約 10 分だった（小さな derivation 約 800 個の作り直しを含む）。残りは VM テスト 3 本で、installer-e2e（ISO の中身の一覧が 04:23 に終わり、ISO の作り直しに約 13 分、VM テストに約 3 分）、impermanence-vm（約 13 分）、deployment-identity-vm（約 3 分）だった。3 本とも、同じ log が今回より前（Task 12 の check と 12 月 2 日）に作られていて、Task 13・14 で derivation は変わっていない。VM 以外の check が 04:04 に終わってから、ISO の中身の一覧が 04:23 に終わるまでの約 18 分は、e2e の build の log がなく、cache からの取り直しと見られる（EFI の image だけは 04:00 に作った）。check の間、Wi-Fi の既定の経路が約 2 分ごとに消えていた。Task 4・12・15 の時間は、store の状態がそろっていないので、そのままは比べられない。

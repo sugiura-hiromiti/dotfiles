@@ -472,8 +472,8 @@ glide.styles.add(
 );
 
 // 操作感
-glide.prefs.set('general.smoothScroll.lines.durationMinMS', 50,);
-glide.prefs.set('general.smoothScroll.lines.durationMaxMS', 50,);
+glide.prefs.set('general.smoothScroll.lines.durationMinMS', 20,);
+glide.prefs.set('general.smoothScroll.lines.durationMaxMS', 20,);
 glide.autocmds.create('UrlEnter', /.*/, async ({ url, },) => {
 	if (url === 'about:newtab') { return; }
 	await glide.excmds.execute('mode_change normal',);
@@ -482,16 +482,66 @@ glide.autocmds.create('UrlEnter', /.*/, async ({ url, },) => {
 // keybind
 // glide.g.mapleader = '';
 
-glide.keymaps.del('normal', '.',);
+function clear_keymaps_of(
+	p: (value: glide.Keymap,) => boolean,
+) {
+	for (
+		const keymap of glide.keymaps.list().filter((k,) => p(k,)).sort((a, b,) =>
+			b.sequence.length - a.sequence.length
+		)
+	) {
+		glide.keymaps.del(keymap.mode, keymap.lhs,);
+	}
+}
+
+clear_keymaps_of((k,) => k.mode === 'normal');
+
+glide.keymaps.set('normal', ':', 'commandline_show',);
+glide.keymaps.set('normal', 'f', 'hint',);
+
+glide.keymaps.set('normal', 'h', 'caret_move left',);
+glide.keymaps.set('normal', 'j', 'caret_move down',);
+glide.keymaps.set('normal', 'k', 'caret_move up',);
+glide.keymaps.set('normal', 'l', 'caret_move right',);
 
 glide.keymaps.set('normal', 'H', 'back',);
 glide.keymaps.set('normal', 'L', 'forward',);
+
 glide.keymaps.set('normal', 'q', 'tab_prev', { description: 'tab prev', },);
 glide.keymaps.set('normal', 'w', 'tab_next', { description: 'tab next', },);
 
-// 表示操作
+glide.keymaps.set('normal', 'd', 'tab_duplicate', { description: 'tab duplicate', },);
+glide.keymaps.set('normal', 'z', 'tab_close', { description: 'tab close', },);
+glide.keymaps.set('normal', 'r', 'reload', { description: 'tab reload', },);
 glide.keymaps.set('normal', 't', 'tab_new', { description: 'tab new', },);
-glide.keymaps.set('normal', '/w', async ({ tab_id, },) => {
+
+glide.keymaps.set('normal', 'g', 'scroll_top',);
+glide.keymaps.set('normal', 'G', 'scroll_bottom',);
+
+glide.keymaps.set('normal', '<C-g>', 'blur',);
+glide.keymaps.set('normal', 'u', 'undo',);
+
+// <, > でtab移動
+
+interface SlashCommandInfo {
+	name: string;
+	description?: string;
+	label_key: string;
+	buffer?: boolean;
+	retain_key_display?: boolean;
+}
+
+function slash_command_family(
+	info: SlashCommandInfo,
+	process_body: glide.ExcmdCallback | glide.ExcmdContentCallback,
+	modes: GlideMode | GlideMode[],
+) {
+	if (info.description === undefined) { info.description = info.name; }
+	const cmd_info = glide.excmds.create(info, process_body,);
+	glide.keymaps.set(modes, `/${info.label_key}`, cmd_info.name as glide.ExcmdString, info,);
+}
+
+slash_command_family({ name: 'tabのwindow間移動', label_key: 'w', }, async ({ tab_id, },) => {
 	const tab = await browser.tabs.get(tab_id,);
 	const windows = await browser.windows.getAll({
 		populate: true,
@@ -514,7 +564,7 @@ glide.keymaps.set('normal', '/w', async ({ tab_id, },) => {
 	for (const win of windows) {
 		if (
 			win.id === undefined || win.id === tab.windowId || win
-					.incognito !== tab.incognito
+				.incognito !== tab.incognito
 		) { continue; }
 
 		const id = win.id;
@@ -551,61 +601,86 @@ glide.keymaps.set('normal', '/w', async ({ tab_id, },) => {
 		title: 'Move tab to window',
 		options,
 	},);
-}, { description: 'Move tab to another window', },);
-glide.keymaps.set('normal', 'd', 'tab_duplicate', { description: 'tab duplicate', },);
-glide.keymaps.set('normal', 'z', 'tab_close', { description: 'tab close', },);
-glide.keymaps.set('normal', 'r', 'reload', { description: 'tab reload', },);
-glide.keymaps.set('normal', '/f', () => {
-	glide.hints.show({ location: 'browser-ui', },);
-}, { description: 'hint browser ui', },);
+}, 'normal',);
 
-// コマンド系
-// glide.keymaps.set('normal', '/o', async () => {
-// 	await glide.keys.send('<C-l>', { skip_mappings: true, },);
-// }, { description: 'open url in current tab', },);
-glide.keymaps.set('normal', '/b', async () => {
+slash_command_family({ name: 'browser_chrome部分のhint', label_key: 'f', }, () => {
+	glide.hints.show({ location: 'browser-ui', },);
+}, 'normal',);
+
+slash_command_family({ name: 'bookmark', label_key: 'b', }, async () => {
 	const tree = await browser.bookmarks.getTree();
 	const bookmarks: { title: string; url: string; }[] = [];
-
 	function collect(nodes: typeof tree,): void {
 		for (const node of nodes) {
 			if (node.url) {
-				bookmarks.push({
-					title: node.title,
-					url: node.url,
-				},);
+				bookmarks.push({ title: node.title, url: node.url, },);
 			}
-			if (node.children) {
-				collect(node.children,);
-			}
+			if (node.children) { collect(node.children,); }
 		}
 	}
 
 	collect(tree,);
 
 	await glide.commandline.show({
-		title: 'bookmarks',
-		options: bookmarks.map(
-			({ title, url, },) => ({
-				label: title || url,
-				description: url,
-				async execute() {
-					await browser.tabs.create({
-						url,
-						active: true,
-					},);
-				},
-			}),
-		),
+		title: 'bookmark',
+		options: bookmarks.map(({ title, url, },) => ({
+			label: title || url,
+			description: url,
+			async execute() {
+				await browser.tabs.create({ url, active: true, },);
+			},
+		})),
 	},);
-}, { description: 'Search bookmarks', },);
-glide.keymaps.set(
-	'normal',
-	'/c',
-	async () => {
-		await glide.keys.send('<C-S-l>', {
-			skip_mappings: true,
+}, 'normal',);
+
+// glide.keymaps.set(
+// 	'normal',
+// 	'/c',
+// 	async () => {
+// 		await glide.keys.send('<C-S-l>', {
+// 			skip_mappings: true,
+// 		},);
+// 	},
+// 	{ description: 'Org Capture', },
+// );
+
+slash_command_family({ name: 'org_capture', label_key: 'c', }, async ({ tab_id, },) => {
+	const tab = await browser.tabs.get(tab_id,);
+
+	let title = tab.title ?? '';
+	const url = tab.url ?? glide.ctx.url.toString();
+	let body = '';
+	try {
+		({ title, body, } = await glide.content.execute(() => ({
+			title: document.title,
+			body: window.getSelection()?.toString() ?? '',
+		}), { tab_id, },));
+	} catch { }
+
+	title ||= tab.title || url;
+
+	const query = Object
+		.entries({ template: 'p', url, title, body, },)
+		.map(([key, value,],) => `${key}=${encodeURIComponent(value,)}`)
+		.join('&',);
+
+	await browser.tabs.update(tab_id, { url: `org-protocol://capture?${query}`, },);
+}, 'normal',);
+
+slash_command_family({ name: 'mpv', label_key: 'm', }, async ({ tab_id, },) => {
+	const tab = await browser.tabs.get(tab_id,);
+	if (!tab.url) {
+		return;
+	}
+
+	try {
+		const proc = await glide.process.spawn('mpv', [tab.url,],);
+		await proc.wait();
+	} catch (err) {
+		await browser.notifications.create({
+			type: 'basic',
+			title: 'glide: my mpv command',
+			message: 'メディアファイルが見つからない！',
 		},);
-	},
-	{ description: 'Org Capture', },
-);
+	}
+}, 'normal',);

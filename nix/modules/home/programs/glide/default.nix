@@ -69,6 +69,7 @@ in
 
           inherit (shared) policies;
 
+          # TODO: hardcodeされているのを直す
           configPath = "dotfiles/nix/modules/home/programs/glide/config/glide";
 
           profiles = {
@@ -76,7 +77,6 @@ in
               isDefault = true;
 
               settings = shared.settings // {
-                "extensions.autoDisableScopes" = 0;
                 "dotfiles.glide.theme" = if config.dotfiles.theme.flavor == "latte" then "light" else "dark";
               };
 
@@ -86,10 +86,6 @@ in
               };
             };
           };
-
-          nativeMessagingHosts = [
-            pkgs.ff2mpv-rust
-          ];
         };
       };
 

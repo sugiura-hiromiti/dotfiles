@@ -26,6 +26,7 @@ let
             extraGroups = [ "wheel" ];
           };
           users.groups.staff.gid = 2345;
+          dotfiles.paths.repository = "/srv/admin/dotfiles";
         }
         extra
       ];

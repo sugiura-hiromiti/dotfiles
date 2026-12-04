@@ -12,7 +12,7 @@ let
       users.accounts = lib.mkDefault (
         lib.mapAttrs (_: account: {
           uid = account.uid or null;
-          homeDirectory = account.homeDirectory or null;
+          inherit (account) homeDirectory;
         }) config.accounts.users
       );
     };

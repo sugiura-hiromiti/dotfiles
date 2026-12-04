@@ -16,10 +16,16 @@ let
         variantProfiles
         ;
     };
-  # Sets the runtime context of a configuration (`nix/modules/shared/runtime.nix`).
+  # Sets what the assembly decides for each configuration: the runtime context
+  # (`nix/modules/shared/runtime.nix`) and the repository location
+  # (`nix/modules/shared/base/paths.nix`). The repository is in the home
+  # directory of a Home's account, or of a system's primary account.
   runtimeModule = config: {
-    dotfiles.runtime = {
-      inherit (config) theme session;
+    dotfiles = {
+      runtime = {
+        inherit (config) theme session;
+      };
+      paths.repository = "${(config.account or config.primaryAccount).homeDirectory}/dotfiles";
     };
   };
   commonSpecialArgs =

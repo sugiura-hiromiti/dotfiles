@@ -21,8 +21,7 @@ let
         description = account.description or null;
         extraGroups = account.extraGroups or [ ];
         authorizedKeys = account.authorizedKeys or [ ];
-        inherit (account) uid;
-        homeDirectory = account.homeDirectory or null;
+        inherit (account) uid homeDirectory;
       }) config.accounts.users
     );
   };

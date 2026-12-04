@@ -1,25 +1,17 @@
 {
   accounts,
+  config,
   nixAgentPackage,
   ...
 }:
-let
-  primaryUser = accounts.primary;
-  primaryAccount = accounts.users.${primaryUser};
-  homeDirectory =
-    if primaryAccount.homeDirectory != null then
-      primaryAccount.homeDirectory
-    else
-      "/home/${primaryUser}";
-in
 {
   programs.nix-agent = {
     enable = true;
-    flake = "${homeDirectory}/dotfiles";
+    flake = config.dotfiles.paths.repository;
     package = nixAgentPackage;
     privilegedAutomation = {
       enable = true;
-      user = primaryUser;
+      user = accounts.primary;
     };
   };
 }

@@ -76,7 +76,7 @@ let
       ];
     };
     projects = {
-      "${config.home.homeDirectory}/dotfiles" = {
+      "${config.dotfiles.paths.repository}" = {
         trust_level = "trusted";
       };
       "${config.dotfiles.paths.workspaceRoot}/poison_girl" = {

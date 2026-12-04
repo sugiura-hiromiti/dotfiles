@@ -1,7 +1,9 @@
 {
   accountName,
+  account,
   pkgs,
   config,
+  lib,
   ...
 }:
 let
@@ -14,6 +16,8 @@ in
 
   home = {
     username = accountName;
+    # A default, because Home Manager's NixOS module writes the same value.
+    homeDirectory = lib.mkDefault account.homeDirectory;
     stateVersion = "26.11";
     sessionVariables = {
       XDG_CONFIG_HOME = "${config.home.homeDirectory}/.config";

@@ -8,12 +8,7 @@ let
   accountUsers = cfg.accounts;
   accountUid = name: accountUsers.${name}.uid;
   accountNamesWithUid = lib.filter (name: accountUid name != null) (lib.attrNames accountUsers);
-  accountHomeDirectory =
-    name: account:
-    let
-      configuredHomeDirectory = account.homeDirectory or null;
-    in
-    if configuredHomeDirectory != null then configuredHomeDirectory else "/Users/${name}";
+  accountHomeDirectory = name: accountUsers.${name}.homeDirectory;
 in
 {
   options.dotfiles.darwin.users = {
@@ -33,9 +28,8 @@ in
             };
 
             homeDirectory = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-              description = "Darwin user home directory. Null defaults to /Users/<name>.";
+              type = lib.types.str;
+              description = "Darwin user home directory.";
             };
           };
         }
@@ -59,12 +53,9 @@ in
           inherit name;
           value = {
             uid = accountUid name;
-            home = lib.mkDefault (accountHomeDirectory name accountUsers.${name});
+            home = lib.mkDefault (accountHomeDirectory name);
             shell = lib.mkDefault (
-              if cfg.shell != null then
-                cfg.shell
-              else
-                "${accountHomeDirectory name accountUsers.${name}}/.nix-profile/bin/nu"
+              if cfg.shell != null then cfg.shell else "${accountHomeDirectory name}/.nix-profile/bin/nu"
             );
           };
         }) accountNamesWithUid

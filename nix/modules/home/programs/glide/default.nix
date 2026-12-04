@@ -96,7 +96,7 @@ in
       xdg = {
         configFile = {
           "glide" = {
-            source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/nix/modules/home/programs/glide/config";
+            source = config.lib.file.mkOutOfStoreSymlink "${config.dotfiles.paths.repository}/nix/modules/home/programs/glide/config";
           };
         };
       };

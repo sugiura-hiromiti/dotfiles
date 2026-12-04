@@ -315,11 +315,11 @@ Expected: 同じ drvPath が 2 組ある。
 - account の `homeDirectory` は null にならない。既定値は Linux が `/home/<name>`、Darwin が `/Users/<name>` で、`nix/lib/hosts.nix` だけが補う。Home の base が `home.homeDirectory` に今と同じ優先度（`lib.mkDefault`。NixOS の home-manager も同じ値を書くため）で書き、NixOS と nix-darwin の base はその値をそのまま使う。
 - `dotfiles.paths.repository : str`。全 target で宣言し、組み立てが `"<account の homeDirectory>/dotfiles"` を書く（「計画で決めたこと」11）。`~/dotfiles` を直書きしていた 4 か所は、この option を読む。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n '"/home/\$\{|"/Users/\$\{' nix -g '*.nix' -g '!nix/tests/**'` — Expected: `nix/lib/hosts.nix` だけ。Run: `rg -n '/dotfiles(/|")' nix -g '*.nix' -g '!nix/tests/**'` — Expected: 組み立ての 1 か所と、リポジトリでない `/etc/dotfiles/`・`/persist/etc/dotfiles/` の 3 行（`nixos-bootstrap.nix:15`、`apps/update/script.nix:8`、`apps/build-installer/tests/default.nix:44`）だけ
-- [ ] **Step 3:** `record t9`、`compare t8 t9` — Expected: 違いがない
-- [ ] **Step 4:** check を 1 つずつ build する: `bootstrap`、`installer-fixture`、`deployment-model`、`session-gui-hosts`、`installer-iso` — Expected: PASS。`installer-iso` は偽のリポジトリを使う ISO のテストで、重いのは評価（中身は評価時の assert と小さな `runCommandLocal`）なので、最後に 1 つだけで走らせる。メモリ不足で止まったら、そのことを報告し、Task 12 の全体の check に任せる
-- [ ] **Step 5: Commit** `jj commit -m "refactor(paths): derive home directories and the repository path from one source"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n '"/home/\$\{|"/Users/\$\{' nix -g '*.nix' -g '!nix/tests/**'` — Expected: `nix/lib/hosts.nix` だけ。Run: `rg -n '/dotfiles(/|")' nix -g '*.nix' -g '!nix/tests/**'` — Expected: 組み立ての 1 か所と、リポジトリでない `/etc/dotfiles/`・`/persist/etc/dotfiles/` の 3 行（`nixos-bootstrap.nix:15`、`apps/update/script.nix:8`、`apps/build-installer/tests/default.nix:44`）だけ
+- [x] **Step 3:** `record t9`、`compare t8 t9` — Expected: 違いがない
+- [x] **Step 4:** check を 1 つずつ build する: `bootstrap`、`installer-fixture`、`deployment-model`、`session-gui-hosts`、`installer-iso` — Expected: PASS。`installer-iso` は偽のリポジトリを使う ISO のテストで、重いのは評価（中身は評価時の assert と小さな `runCommandLocal`）なので、最後に 1 つだけで走らせる。メモリ不足で止まったら、そのことを報告し、Task 12 の全体の check に任せる
+- [x] **Step 5: Commit** `jj commit -m "refactor(paths): derive home directories and the repository path from one source"`
 
 ### Task 10: os と systems の撤去（1.4）
 
@@ -424,3 +424,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 6: `nix/checks.nix` も直した（「Files」になかった）。session-gui-nixos は `dotfilesSystem` を消すと `preservation` を使わなくなるので、渡すのをやめた。
 - Task 7: `nix/modules/shared/runtime.nix` は、entry module ではなく `nix/modules/{nixos,darwin}/default.nix` が import する。Task 5 は entry module に import させたが、この Task は entry module が `../modules/<target>` だけを import すると決めているため。option を宣言するだけの module なので、構成は変わらない。Home の entry module（`nix/home/default.nix`）は「Files」にないので、Task 5 のままにした。
 - Task 8: Task 6 の関数は、もう全 target で `shared/base/` を読み込んでいたので、変えていない。
+- Task 9: `nix/modules/darwin/base/users.nix` の `homeDirectory` の型を、`nullOr str`（既定値 null）から `str`（既定値なし）にした。`/Users/<name>` の計算を消すと null を扱う所がなくなり、null が来ると shell の path を組み立てる所でわかりにくい error になるため。値は組み立てがいつも渡す。NixOS の `homeDirectory` は「Files」になく、null なら NixOS の既定値に任せる今の扱いのまま残した。

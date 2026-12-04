@@ -21,6 +21,7 @@ let
         ../../modules/home/programs/ironbar
         ../../modules/home/programs/libskk
         ../../modules/home/programs/niri
+        ../../modules/home/programs/noctalia
         ../../modules/home/programs/omniwm
         ../../modules/home/programs/wvkbd
         {

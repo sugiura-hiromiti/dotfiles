@@ -422,11 +422,11 @@ Expected: 同じ drvPath が 2 組ある。
 - Host（x86_64 の `home.nix`）は `dotfiles.programs.noctalia.settings.bar.main.monitor."eDP-1"` を書く。
 - 見込みの drvPath の違い: ない。Feature と Host の定義を、上流と同じ型で Program の option が先にまとめるだけで、上流の `settings` の値は変わらない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n '(^|[^.])programs\.noctalia\b' nix/modules nix/profiles -g '*.nix'` — Expected: noctalia Program の定義だけ（`config.programs.noctalia` と `dotfiles.programs.noctalia` は、前が `.` なので出ない）
-- [ ] **Step 3:** `record t13`、`compare t11 t13` — Expected: 違いがない
-- [ ] **Step 4:** check を 1 つずつ build する: `session-gui-home`、`session-gui-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(noctalia): write the upstream noctalia options from a noctalia Program"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n '(^|[^.])programs\.noctalia\b' nix/modules nix/profiles -g '*.nix'` — Expected: noctalia Program の定義だけ（`config.programs.noctalia` と `dotfiles.programs.noctalia` は、前が `.` なので出ない）
+- [x] **Step 3:** `record t13`、`compare t11 t13` — Expected: 違いがない
+- [x] **Step 4:** check を 1 つずつ build する: `session-gui-home`、`session-gui-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(noctalia): write the upstream noctalia options from a noctalia Program"`
 
 ### Task 14: Host の書き込みの制限（2 段の後半）
 
@@ -496,3 +496,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 11: `nix/runtime-contexts.nix` は、名前を鍵にした attrset の形を残し、各項目から `profiles` だけを消した。`nix/modules/shared/runtime.nix` の enum と `nix/lib/hosts.nix` の `hasAttr` を変えずに済むため。nix-agent Program は `mkProgram` を使わず、`lib.mkEnableOption` で宣言した（「計画で決めたこと」2）。`input-method.nix` と `boot.nix` は `dotfiles.runtime.session` を読むので、`nix/modules/shared/runtime.nix` を自分で import する。file を直接 import するテストでも option があるようにするためで、「計画で決めたこと」10 と同じ考え。tty の `systemd.defaultUnit` は、`boot.nix` の `dotfiles.nixos.boot.enable` の内側に置いた。variant は条件なしに書いていたが、実構成はどれも `enable` が既定値の true なので、構成は変わらない。resolver は Host の 2 つの file だけを返し、重なりがなくなったので、`lib.unique` を外した。xwayland-satellite は Task 10 の見込みどおり前に動いた。`paths` の中で、comma-with-db の直後（Home Manager 自身の module の定義の直前）から、neovim の直後・krita の直前（niri Program と同じ深さの Program の間）へ移った。Step 5 の check に加えて、変えた module や library を読み込む session-gui-nixos・desktop-integration-home・desktop-integration-wrapper・ci-contract・facter-readiness・installer-fixture も build し、すべて通った。
 - Task 12: 全体の check は通ったが、Task 4 の 4 分 32 秒より 16 分 35 秒長かった。nix の build log の時刻で見ると、評価（ソースの複製を含む）は約 5 分で Task 4 とほぼ同じで、build が約 16 分だった。build の大半は、installer の e2e の ISO の作り直し（約 10 分）と VM テスト（約 3 分）だった。e2e の ISO は、fixture が写す file（`nix/configurations/nixos-bootstrap.nix`・`nix/modules/shared/base/paths.nix` など）と、それから組み立てた seed の構成を含む。Task 9 がこの 2 つを変えたので、作り直しになった。Task 4 の時間には、どちらも入っていない（store にある e2e の ISO は 12-03 のものと今回のものだけで、Task 4 は 12-03 のものを使った）。移行の前後で時間を比べるときは、この 2 つが store にあるかを揃える。
 - Task 12: 2 段から後の Task は、2 段の分だけを書いた。もとの「2 段から後」の節が、前の段が終わってから次の段を Task に分けると決めていたため。3 段から後は、各段の締めの Task（2 段は Task 15）で書く。節の名前を「残りの段」に変え、計画で後の段に送った項目（「計画で決めたこと」1・2・4・13・15・17）を、その段の項目に書き足した。
+- Task 13: Step 2 の rg は、noctalia Program の定義のほかに、同じ file の 2 行（`settings` の説明と、定義の前のコメント）も出した。どちらも上流の option の名前を `` ` `` で囲んで書いた文で、上流への書き込みではない。

@@ -8,10 +8,7 @@ let
   inherit (lib)
     mkEnableOption
     mkIf
-    mkOption
-    optionalAttrs
     optionals
-    types
     ;
   cfg = config.dotfiles.features.noctaliaShell;
   noctalia = config.programs.noctalia;
@@ -231,12 +228,6 @@ in
   imports = [ ../../shared/features/noctalia-shell.nix ];
 
   options.dotfiles.features.noctaliaShell = {
-    package = mkOption {
-      type = types.nullOr types.package;
-      default = null;
-      description = "Noctalia package. Null delegates to the upstream Home Manager module default.";
-    };
-
     ddc.enable = mkEnableOption "Noctalia DDC brightness integration";
   };
 
@@ -252,12 +243,12 @@ in
       pkgs.ddcutil
     ];
 
-    programs.noctalia = {
-      enable = true;
+    # The noctalia Program writes the upstream options. The bar's items depend
+    # on other Features, which the Program does not read, so the settings are
+    # built here.
+    dotfiles.programs.noctalia = {
+      enable = lib.mkDefault true;
       inherit settings;
-    }
-    // optionalAttrs (cfg.package != null) {
-      inherit (cfg) package;
     };
 
     # The session binds the Shell's panels and controls, and starts the Shell

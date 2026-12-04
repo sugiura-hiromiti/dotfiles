@@ -291,11 +291,11 @@ Expected: 同じ drvPath が 2 組ある。
 - 色が要る Program は `dotfiles.theme.flavor` を読む（仕様の「単一の情報源」）。glide（`:80`）と qutebrowser（`:4`）は今、上流の `catppuccin.flavor` を読んでいる。読む値は同じなので drvPath は変わらない。
 - kitty は、flavor が latte なら Catppuccin-Latte、それ以外は Catppuccin-Mocha を使う。今の対応のままで、flavor に従わせるのは別の変更とする。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n 'flavor|features\.theme' nix -g '*.nix'` — Expected: shared の theme の宣言と対応、Home と NixOS の base が catppuccin に flavor を書く行、kitty・glide・qutebrowser が `dotfiles.theme.flavor` を読む行だけ
-- [ ] **Step 3:** `record t8`、`compare t7 t8` — Expected: 違いがない
-- [ ] **Step 4:** check を 1 つずつ build する: `terminal-home`、`media-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(theme): move Theme to base and derive the flavor once"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n 'flavor|features\.theme' nix -g '*.nix'` — Expected: shared の theme の宣言と対応、Home と NixOS の base が catppuccin に flavor を書く行、kitty・glide・qutebrowser が `dotfiles.theme.flavor` を読む行だけ
+- [x] **Step 3:** `record t8`、`compare t7 t8` — Expected: 違いがない
+- [x] **Step 4:** check を 1 つずつ build する: `terminal-home`、`media-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(theme): move Theme to base and derive the flavor once"`
 
 ### Task 9: home ディレクトリとリポジトリの場所（1.3 の後半）
 
@@ -423,3 +423,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 5: 組み立ての module（`runtimeModule`）は `profileModules` と同じく、`nix/flake/default.nix` から 3 つの組み立てに渡した。この file は「Files」になかった。
 - Task 6: `nix/checks.nix` も直した（「Files」になかった）。session-gui-nixos は `dotfilesSystem` を消すと `preservation` を使わなくなるので、渡すのをやめた。
 - Task 7: `nix/modules/shared/runtime.nix` は、entry module ではなく `nix/modules/{nixos,darwin}/default.nix` が import する。Task 5 は entry module に import させたが、この Task は entry module が `../modules/<target>` だけを import すると決めているため。option を宣言するだけの module なので、構成は変わらない。Home の entry module（`nix/home/default.nix`）は「Files」にないので、Task 5 のままにした。
+- Task 8: Task 6 の関数は、もう全 target で `shared/base/` を読み込んでいたので、変えていない。

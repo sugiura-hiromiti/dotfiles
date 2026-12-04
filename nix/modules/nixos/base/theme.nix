@@ -17,6 +17,7 @@ in
     catppuccin = {
       enable = lib.mkDefault true;
       autoEnable = lib.mkDefault true;
+      inherit (config.dotfiles.theme) flavor;
       cache = {
         enable = lib.mkDefault true;
       };

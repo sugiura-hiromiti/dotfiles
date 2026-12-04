@@ -1,3 +1,5 @@
+# Catppuccin and the pointer cursor of every Home configuration. The flavor
+# comes from the shared theme (`dotfiles.theme.flavor`).
 {
   config,
   lib,
@@ -5,12 +7,10 @@
   ...
 }:
 let
-  cfg = config.dotfiles.features.theme;
+  cfg = config.dotfiles.theme;
 in
 {
-  options.dotfiles.features.theme = {
-    enable = lib.mkEnableOption "Home Manager theme integration";
-
+  options.dotfiles.theme = {
     accent = lib.mkOption {
       type = lib.types.str;
       default = "blue";
@@ -43,7 +43,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = {
     home = {
       pointerCursor = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
         name = lib.mkDefault "Alice Rolipop";
@@ -52,8 +52,8 @@ in
       };
     };
     catppuccin = {
-      inherit (cfg) autoEnable;
-      enable = lib.mkDefault true;
+      inherit (cfg) autoEnable flavor;
+      enable = true;
       accent = lib.mkDefault cfg.accent;
 
       cursors = {

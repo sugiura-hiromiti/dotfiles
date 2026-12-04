@@ -1,7 +1,7 @@
 { config, lib, ... }:
 let
   cfg = config.dotfiles.programs.qutebrowser;
-  isDark = config.catppuccin.flavor != "latte";
+  isDark = config.dotfiles.theme.flavor != "latte";
 in
 {
   options = {

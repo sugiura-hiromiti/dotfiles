@@ -52,7 +52,7 @@ in
         kitty = {
           package = null;
           themeFile =
-            if config.dotfiles.runtime.theme == "light" then "Catppuccin-Latte" else "Catppuccin-Mocha";
+            if config.dotfiles.theme.flavor == "latte" then "Catppuccin-Latte" else "Catppuccin-Mocha";
           enable = true;
           settings = {
             enabled_layouts = "grid";

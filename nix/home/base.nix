@@ -2,7 +2,6 @@
   accountName,
   pkgs,
   config,
-  lib,
   ...
 }:
 let
@@ -12,11 +11,6 @@ let
 in
 {
   nixpkgs.config.allowUnfree = true;
-
-  catppuccin = {
-    enable = true;
-    autoEnable = lib.mkDefault false;
-  };
 
   home = {
     username = accountName;

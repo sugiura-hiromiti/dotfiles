@@ -445,15 +445,15 @@ Expected: 同じ drvPath が 2 組ある。
   - 止まる（`builtins.tryEval`）: 最上位の `programs`。関数が返す `boot`。`mkIf false` の中の `home`。`mkMerge` の 2 つ目の `services`。`imports`。`config`。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: テストを書く**
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-host-files` — Expected: FAIL（包む関数がない）
-- [ ] **Step 3: 実装する。** `boot.kernelPackages` を deployment に移してから、resolver が Host file を包む。
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-host-files` — Expected: PASS
-- [ ] **Step 5:** Run: `rg -n 'kernelPackages' nix/profiles` — Expected: `deployments/native/nixos.nix` だけ
-- [ ] **Step 6:** `record t14`、`compare t13 t14` — Expected: 違いがない
-- [ ] **Step 7: 違反を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `home.packages = [ ];` を一時的に足し、gui の Home 構成の `config.home.activationPackage.drvPath` を評価する — Expected: Host file の名前と `home` を示して止まる。元に戻す。
-- [ ] **Step 8:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 9: Commit** `jj commit -m "feat(profiles): stop Host files that write outside dotfiles"`
+- [x] **Step 1: テストを書く**
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-host-files` — Expected: FAIL（包む関数がない）
+- [x] **Step 3: 実装する。** `boot.kernelPackages` を deployment に移してから、resolver が Host file を包む。
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-host-files` — Expected: PASS
+- [x] **Step 5:** Run: `rg -n 'kernelPackages' nix/profiles` — Expected: `deployments/native/nixos.nix` だけ
+- [x] **Step 6:** `record t14`、`compare t13 t14` — Expected: 違いがない
+- [x] **Step 7: 違反を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `home.packages = [ ];` を一時的に足し、gui の Home 構成の `config.home.activationPackage.drvPath` を評価する — Expected: Host file の名前と `home` を示して止まる。元に戻す。
+- [x] **Step 8:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 9: Commit** `jj commit -m "feat(profiles): stop Host files that write outside dotfiles"`
 
 ### Task 15: 2 段の締め
 
@@ -497,3 +497,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 12: 全体の check は通ったが、Task 4 の 4 分 32 秒より 16 分 35 秒長かった。nix の build log の時刻で見ると、評価（ソースの複製を含む）は約 5 分で Task 4 とほぼ同じで、build が約 16 分だった。build の大半は、installer の e2e の ISO の作り直し（約 10 分）と VM テスト（約 3 分）だった。e2e の ISO は、fixture が写す file（`nix/configurations/nixos-bootstrap.nix`・`nix/modules/shared/base/paths.nix` など）と、それから組み立てた seed の構成を含む。Task 9 がこの 2 つを変えたので、作り直しになった。Task 4 の時間には、どちらも入っていない（store にある e2e の ISO は 12-03 のものと今回のものだけで、Task 4 は 12-03 のものを使った）。移行の前後で時間を比べるときは、この 2 つが store にあるかを揃える。
 - Task 12: 2 段から後の Task は、2 段の分だけを書いた。もとの「2 段から後」の節が、前の段が終わってから次の段を Task に分けると決めていたため。3 段から後は、各段の締めの Task（2 段は Task 15）で書く。節の名前を「残りの段」に変え、計画で後の段に送った項目（「計画で決めたこと」1・2・4・13・15・17）を、その段の項目に書き足した。
 - Task 13: Step 2 の rg は、noctalia Program の定義のほかに、同じ file の 2 行（`settings` の説明と、定義の前のコメント）も出した。どちらも上流の option の名前を `` ` `` で囲んで書いた文で、上流への書き込みではない。
+- Task 14: テストに、計画の一覧にない「最上位の `mkOverride`（`mkDefault`）の中が `dotfiles` だけのもの」を、通るケースとして足した。「計画で決めたこと」16 で中を見ると決めた形のため。止まるケースはどれも、包まない module が評価できることも確かめ、包んだことだけで止まるようにした。
+- Task 14: 「計画で決めたこと」16 の `mkOrder` は、module system が module の最上位では扱わない。nixpkgs の `lib/modules.nix` の `pushDownProperties` は `if`・`merge`・`override` だけの中を見る（`# FIXME: handle mkOrder?` とある）。そのため最上位の `mkOrder` は、包まなくても ``The option `_type' does not exist`` という error で評価が止まり、テストのケースにしなかった。包む関数は決めたとおり `mkOrder` の中も見るので、中の `dotfiles` 以外の鍵は、Host file の名前と鍵を示して止まる。

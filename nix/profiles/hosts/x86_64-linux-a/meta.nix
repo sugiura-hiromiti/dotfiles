@@ -14,7 +14,7 @@ in
     #   modules = [ ];
     # };
     native = {
-      modules = [ ];
+      modules = [ ./deployments/native/nixos.nix ];
     };
   };
   defaultDeployment = "native";

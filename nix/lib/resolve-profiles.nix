@@ -8,6 +8,7 @@
   host,
 }:
 let
+  hostFile = import ./host-file.nix { inherit lib; };
   profileRoot = ../profiles;
   optionalFile = path: lib.optionals (builtins.pathExists path) [ path ];
   profileDir = kind: name: profileRoot + "/${kind}/${name}";
@@ -30,4 +31,5 @@ let
     kind: label: name:
     if name == null || name == "" then [ ] else perKind kind label name;
 in
-perKindMaybe "hosts" "host" host
+# Every resolved file is a Host file, which writes only `dotfiles`.
+map (path: hostFile path (import path)) (perKindMaybe "hosts" "host" host)

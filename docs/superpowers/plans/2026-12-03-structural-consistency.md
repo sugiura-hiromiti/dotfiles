@@ -1,14 +1,14 @@
-# 構造による一貫性の保証 0・1 段 実装計画
+# 構造による一貫性の保証 実装計画
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。
+**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。Host が上流を書かないようにし、評価で止める（2 段）。
 
-**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。
+**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。2 段では、noctalia Program が上流の `programs.noctalia` を書き、resolver が Host file を包んで、`dotfiles` 以外への書き込みを評価で止める。
 
 **Tech Stack:** Nix module system、Home Manager、NixOS、nix-darwin、nix-eval-jobs、jq、nix-diff
 
-**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0 段と 1 段）。2 段から後は、1 段が終わってから詳しくする（「2 段から後」）。
+**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0〜2 段）。3 段から後は、前の段が終わってから詳しくする（「残りの段」）。
 
 ## Global Constraints
 
@@ -17,8 +17,8 @@
 - 各 Task の終わりに `jj commit` で区切り、止めて報告する。次の Task には進まない。`main` は動かさない。
 - commit の前に、変えた file を `nix fmt --no-update-lock-file -- <file>...` で整え、`deadnix` と `statix` の check を build する。
 - 確かめ方は「確かめ方」に従う。構造だけの変更では drvPath を前後で比べ、違いをすべて説明する。違いが Task に書いた見込みと合わなければ、止めて報告する。
-- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12）。
-- 手書きのテストは meta だけ足す（Task 1 の app のテスト）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。
+- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15）。
+- 手書きのテストは meta だけ足す（Task 1 の app のテストと、Task 14 の Host file の制限のテスト）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。
 - シェルスクリプトに逃げない。新しいスクリプトは Task 1 の app と、そのテストが使う偽の nix-eval-jobs だけとし、どちらも `writeShellApplication` で作る。
 - 消す option は宣言ごと消し、明示設定は `does not exist` に任せる。
 - file を消すときは `rip` を使う。
@@ -55,6 +55,8 @@ explain() {
 4. `common.nix` に Home にしかない option を書くと、NixOS と nix-darwin の評価が `does not exist` で止まる（Task 11）。
 5. drvPath が変わるのは list の並びだけで、Task 7（NixOS・nix-darwin の base と、nix-hazkey の module の位置。起こりうる）、Task 10（wl-clipboard-rs）、Task 11（xwayland-satellite）に限る。ほかの Task では変わらない。
 6. installer の契約は `dotfiles.paths.repository` を読み、installer の fixture が作る偽のリポジトリでも評価できる（Task 9）。
+7. Host file が `dotfiles` 以外を書くと、file 名と鍵を示して評価が止まる。最上位の `mkIf`・`mkMerge` の中も、条件に関係なく止まる（Task 14）。
+8. 上流の `programs.noctalia` を書くのは noctalia Program だけになる。Host のモニターごとの設定は、Program の `settings` を通る（Task 13）。
 
 ## 計画で決めたこと（要確認）
 
@@ -74,6 +76,9 @@ explain() {
 12. session-gui-nixos の `oldFeature` と、その対照の `standalone`、両方が使う `dotfilesSystem` を 1.2 で消す。`oldFeature` は NixOS が desktopIntegration を宣言しないことを確かめるケースで、interface を全 target で宣言すると、性質そのものが逆になる。`standalone` は、Niri を切ると NixOS の module が FileChooser の portal を足さないことも確かめている。NixOS の module の木には FileChooser の実装がない（`rg termfilechooser nix/modules/nixos` は何も出さない）ので、これは構造で成り立つ。
 13. 仕様の「単一の情報源」の表にないリポジトリの場所が、もう 1 か所ある。`nix/modules/nixos/features/impermanence/preservation.nix:34` が、preservation の対象に `"dotfiles"`（home からの相対 path）を書いている。1.3 では扱わず、preservation の寄与表を作る 4.3 で `dotfiles.paths.repository` から作る。
 14. 1.5 で Host に移す値は、`lib.mkDefault` を付けずに書く。Host は選択の最上位で、その値を上書きする module がないため。今の実構成では同じ option を書く module がほかにないので、値は変わらない。ほかの module が違う値を通常の優先度で書いていれば、評価が衝突で止まるので気づける。テストが実構成を `extendModules` で変えて Host の値を覆すときは、`lib.mkForce` を付ける（Task 11 の desktop-integration-hosts の `nullProvider`。`nullOr` の型は、同じ優先度に null と null 以外の定義があると止まる）。
+15. noctalia Program は `mkProgram`（`gui = true`）で作り、「計画で決めたこと」2 の 3 つに加える。GUI が要り、今 gui の構成だけで有効だから（仕様の「GUI を必要とするもの」）。Program は `settings`（上流の `settings` の attrset の型）と `package`（noctaliaShell Feature から移す）を宣言し、上流の `programs.noctalia` を書く唯一の module になる。settings の中身は 2 段では Feature に残し、Feature が Program の `settings` に通常の優先度で書く。バーの項目が osk と ddc で変わり（Program は Feature を読めない）、項目を足す仕組みは 4.1 の寄与表で作るため。Feature が上流の `config.programs.noctalia` を読む所（avatar の path、`enable`、`systemd.enable`）は 4.3 まで残る。Feature が書いた値の 1 つを Host が変えると定義が衝突するのは、5 段で設定の上書きの方法を決めるまで変わらない。
+16. Host file の包み方: 最上位の鍵が `dotfiles` 以外なら、file 名と鍵を示して throw する。最上位の `mkIf`・`mkMerge`・`mkOverride`・`mkOrder` は、条件を評価せずに中を見る。`imports`・`config`・`options` も `dotfiles` 以外の鍵として止め、Host file は省略形だけで書く。関数の Host file は `lib.setFunctionArgs` で引数を保つ。定義の場所（`_file`）は Host file のままにし、`imports` を挟まない（import の深さが変わると list の並びが変わる。「実装時の変更」の Task 10）。
+17. Host file の制限のテストは、仕様の「テストの置き場所・登録・名前」に合わせて `nix/tests/meta/host-files.nix`（check の名前は `meta-host-files`）に置く。directory から check を作るのは 6 段なので、それまでは `nix/checks.nix` の `nonVm` に手で足す。
 
 ## 0 段
 
@@ -391,33 +396,94 @@ Expected: 同じ drvPath が 2 組ある。
 
 ### Task 12: 1 段の締め
 
+- [x] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
+- [x] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。2 段から後の Task を、この計画の続きとして書く（「残りの段」）。
+- [x] **Step 3: Commit** `jj commit -m "docs: record step 1 of the structural consistency migration"`
+
+## 2 段
+
+### Task 13: noctalia Program（2 段の前半）
+
+**Files:**
+
+- Create: `nix/modules/home/programs/noctalia/default.nix`
+- Modify: `nix/modules/home/features/noctalia-shell.nix`（上流の `programs.noctalia` への書き込みを noctalia Program の option へ移し、`package` の宣言を消す）
+- Modify: `nix/profiles/hosts/x86_64-linux-a/home.nix`（上流の `programs.noctalia.settings` を、Program の `dotfiles.programs.noctalia.settings` に書き換える）
+- Modify: `nix/tests/home/session-gui.nix`（noctalia Program を import する）
+
+**Interfaces:**
+
+- noctalia Program（「計画で決めたこと」15）
+  - `mkProgram { name = "noctalia"; gui = true; … }` で `enable` と `active` を作る。
+  - `settings`: 上流の `programs.noctalia.settings` の attrset の型（`(pkgs.formats.toml { }).type`）。既定値は `{ }`。
+  - `package`: `nullOr package`、既定値は null（上流の既定値に任せる）。noctaliaShell Feature の `package` を移す。今これを書く所はない。
+  - `active` のとき、上流の `programs.noctalia` に `enable = true`、`settings`、null でなければ `package` を書く。
+- noctaliaShell Feature は、今の settings をそのまま Program の `settings` に通常の優先度で書き、`dotfiles.programs.noctalia.enable = lib.mkDefault true` で有効にする。上流の `config.programs.noctalia` を読む所は変えない。
+- Host（x86_64 の `home.nix`）は `dotfiles.programs.noctalia.settings.bar.main.monitor."eDP-1"` を書く。
+- 見込みの drvPath の違い: ない。Feature と Host の定義を、上流と同じ型で Program の option が先にまとめるだけで、上流の `settings` の値は変わらない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** Run: `rg -n '(^|[^.])programs\.noctalia\b' nix/modules nix/profiles -g '*.nix'` — Expected: noctalia Program の定義だけ（`config.programs.noctalia` と `dotfiles.programs.noctalia` は、前が `.` なので出ない）
+- [ ] **Step 3:** `record t13`、`compare t11 t13` — Expected: 違いがない
+- [ ] **Step 4:** check を 1 つずつ build する: `session-gui-home`、`session-gui-hosts` — Expected: PASS
+- [ ] **Step 5: Commit** `jj commit -m "refactor(noctalia): write the upstream noctalia options from a noctalia Program"`
+
+### Task 14: Host の書き込みの制限（2 段の後半）
+
+**Files:**
+
+- Create: `nix/profiles/hosts/x86_64-linux-a/deployments/native/nixos.nix`（`boot.kernelPackages` をそのまま移す。`pkgs` を引数に取る）
+- Modify: `nix/profiles/hosts/x86_64-linux-a/meta.nix`（`deployments.native.modules` に足す）、`nix/profiles/hosts/x86_64-linux-a/nixos.nix`（`boot` と引数の `pkgs` を消す）
+- Create: `nix/lib/host-file.nix`（Host file を包む）、`nix/tests/meta/host-files.nix`（meta のテスト。check の名前は `meta-host-files`。「計画で決めたこと」17）
+- Modify: `nix/lib/resolve-profiles.nix`（返す Host file を包む）、`nix/checks.nix`（`nonVm` に `meta-host-files` を足す）
+
+**Interfaces:**
+
+- 包み方は「計画で決めたこと」16。deployment は包まない。
+- テストは偽の Host module を包み、`lib.evalModules` で評価する。`nix/modules/`・`nix/profiles/hosts/` を import しない（仕様の「テストの置き場所・登録・名前」の境界）。
+  - 通る: `dotfiles` だけの attrset。module 引数を取る関数（`_module.args` で渡した値が届く）。最上位の `mkMerge` と `mkIf` の中が `dotfiles` だけのもの。定義の場所が偽の file 名になる。
+  - 止まる（`builtins.tryEval`）: 最上位の `programs`。関数が返す `boot`。`mkIf false` の中の `home`。`mkMerge` の 2 つ目の `services`。`imports`。`config`。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: テストを書く**
+- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-host-files` — Expected: FAIL（包む関数がない）
+- [ ] **Step 3: 実装する。** `boot.kernelPackages` を deployment に移してから、resolver が Host file を包む。
+- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-host-files` — Expected: PASS
+- [ ] **Step 5:** Run: `rg -n 'kernelPackages' nix/profiles` — Expected: `deployments/native/nixos.nix` だけ
+- [ ] **Step 6:** `record t14`、`compare t13 t14` — Expected: 違いがない
+- [ ] **Step 7: 違反を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `home.packages = [ ];` を一時的に足し、gui の Home 構成の `config.home.activationPackage.drvPath` を評価する — Expected: Host file の名前と `home` を示して止まる。元に戻す。
+- [ ] **Step 8:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 9: Commit** `jj commit -m "feat(profiles): stop Host files that write outside dotfiles"`
+
+### Task 15: 2 段の締め
+
 - [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
-- [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。2 段から後の Task を、この計画の続きとして書く（「2 段から後」）。
-- [ ] **Step 3: Commit** `jj commit -m "docs: record step 1 of the structural consistency migration"`
+- [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。3 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [ ] **Step 3: Commit** `jj commit -m "docs: record step 2 of the structural consistency migration"`
 
-## 2 段から後
+## 残りの段
 
-1 段が終わってから、次の段を Task に分ける。仕様の「移行」の順に従う。
+前の段が終わってから、その段の締めの Task で、次の段を Task に分ける。仕様の「移行」の順に従う。
 
-- 2 段: noctalia Program を作り、`boot.kernelPackages` を deployment へ移し、resolver が Host file を包む。
-- 3 段: 全 Program を `mkProgram` で作り、要求表を足す。cli Feature を作る。
-- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。
-- 5 段: 残りの単一の情報源と、設定の上書きの方法。
-- 6 段: 検査の整理と、上流の値の書き手の検査。
+- 3 段: 全 Program を `mkProgram` で作り、要求表と `platforms` を足す（「計画で決めたこと」2。Task 11 の nix-agent と Task 13 の noctalia も含む）。構成子が実装に `mkIf` を入れる（「計画で決めたこと」1）。cli Feature を作る。
+- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser と FileChooser の選択肢を Feature の interface に移す（「計画で決めたこと」4）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作る（「計画で決めたこと」13）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。
+- 5 段: 残りの単一の情報源と、設定の上書きの方法（noctalia の settings を含む。「計画で決めたこと」15）。
+- 6 段: 検査の整理と、上流の値の書き手の検査。`meta-host-files` も directory から作る check に移す（「計画で決めたこと」17）。
 - 7 段: allowlist の撤去と仕上げ。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。
 
 ## 記録
 
-| 項目                                       | 値                                                                              |
-| ------------------------------------------ | ------------------------------------------------------------------------------- |
-| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回）                     |
-| `nix flake check` の経過時間（Task 4）     | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外） |
-| `nix flake check` の経過時間（Task 12）    |                                                                                 |
+| 項目                                       | 値                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回）                                                                          |
+| `nix flake check` の経過時間（Task 4）     | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外）                                                      |
+| `nix flake check` の経過時間（Task 12）    | 通った。21 分 7 秒（x86_64-linux だけ）。うち約 13 分は installer の e2e の ISO の作り直しと VM テスト（「実装時の変更」の Task 12） |
+| `nix flake check` の経過時間（Task 15）    |                                                                                                                                      |
 
 ## 実装時の変更
 
 - Task 1: `--max-memory-size` は 4096 ではなく 6144 にした。nix-eval-jobs 2.35.4 では、この値は worker を作り直す目安であるだけでなく上限でもあり、1 つだけでも上限を超える構成は評価に失敗する。x86_64 の gui の NixOS 構成は、nix-eval-jobs では 1 つだけで 4.5 GiB を使う（system の nix 2.37pre の `nix eval` では 2.8 GiB）。4096 では、この 2 構成が失敗した。
-- Task 2: 層の規則の項目には、移行が終わるまで評価がすべての規則を強制しないことを書いた（利用者の判断）。仕様の文は移行後の姿で、移行中に読んだ agent が、評価が通れば規則を守れていると考えるおそれがあったため。7 段で、評価が強制するという文に戻す（仕様の「移行」と「AGENTS.md への追記」、この計画の「2 段から後」に書いた）。
+- Task 2: 層の規則の項目には、移行が終わるまで評価がすべての規則を強制しないことを書いた（利用者の判断）。仕様の文は移行後の姿で、移行中に読んだ agent が、評価が通れば規則を守れていると考えるおそれがあったため。7 段で、評価が強制するという文に戻す（仕様の「移行」と「AGENTS.md への追記」、この計画の「残りの段」に書いた）。
 - Task 3: 仕様の「既存の文書の改訂」の表を直し、注は 8 か所ではなく 10 か所（Feature API 3、Media 7）にした（利用者の判断）。Media 設計の「用語」の「要求」は、置き換える内容が「同上」で、すぐ上の Provider の選択肢の行を指していたので、「Program の要求」の行と同じ文にした。表になかった Media 設計の 2 か所を足した。「設計原則と公開 API」のセッションごとの既定（variant をなくすと Host が選ぶ）と、「FileChooser」の `provider` の型（仕様は、Provider を足すときは Feature の interface も直すと決めている）。
 - Task 4: 最初の全体の check は、`checks.x86_64-linux.treefmt` で落ちた（4 分 42 秒。Nix は最初の失敗で残りの build をやめるので、全体の時間ではない）。treefmt-nix の check は、ソースを新しい git repository に commit してから treefmt を走らせ、`git diff` で変更を見つける。`path:.` のソースは `.git` を含むので、check は写した repository をそのまま使い、作業コピーが空だと commit するものがなく失敗する。別の commit（`fix(checks): run the treefmt check on the source without .git`）で、上流の option `treefmt.projectRoot` に `.git` を除いたソースを渡し、`non-vm` の中の treefmt の check も同じソースにしてから、測り直した（利用者の判断）。この commit は構成に触れないので、基準の一覧は取り直していない（Task 5 の `compare base t5` が、この commit の分も含めて比べる）。
 - Task 5: 組み立ての module（`runtimeModule`）は `profileModules` と同じく、`nix/flake/default.nix` から 3 つの組み立てに渡した。この file は「Files」になかった。
@@ -428,3 +494,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 10: 「Interfaces」の「module system は import の浅い順に定義を並べる」は誤りだった。nixpkgs の `lib/modules.nix` は、幅優先で集めた module の列を逆にしてから定義をまとめる（`mergeModules prefix (reverseList …)`）。そのため list では深い module の定義が先に来て、同じ深さでは後の module の定義が先に来る。見込みそのものは当たった。違いは wl-clipboard-rs の位置だけで、os の profile の位置（Home Manager 自身の module の定義の直前）から、`nix/home/base.nix` の package の末尾（`nix/pkg` の最後の gcc-wrapper の直後）へ、前に動いた。Task 11 の xwayland-satellite も、同じ理由で前に動く見込み。
 - Task 11: 計画の不備が 2 つ見つかったので止め、利用者の判断に従って計画を直してから実装した。1 つ目は desktop-integration-hosts の `nullProvider` で、実構成を `extendModules` で変え、`fileChooser.provider = null` を通常の優先度で書いていた。Host が `"termfilechooser"` を `mkDefault` なしで書くと、`nullOr` の型が、同じ優先度の null と null 以外の定義を衝突として止める。テストのほうに `lib.mkForce` を付けることにし、「Global Constraints」の追従の種類と「計画で決めたこと」14 に書き足した。2 つ目は session-gui-home の、sessionGui だけを有効にした Home に xwayland-satellite がないことを確かめる assertion だった。仕様は Satellite を niri Program に持たせ、sessionGui は niri を有効にするので、確かめる性質が逆になる。この assertion を消すことを「Files」に足し、session-gui-home を Step 5 に足した。
 - Task 11: `nix/runtime-contexts.nix` は、名前を鍵にした attrset の形を残し、各項目から `profiles` だけを消した。`nix/modules/shared/runtime.nix` の enum と `nix/lib/hosts.nix` の `hasAttr` を変えずに済むため。nix-agent Program は `mkProgram` を使わず、`lib.mkEnableOption` で宣言した（「計画で決めたこと」2）。`input-method.nix` と `boot.nix` は `dotfiles.runtime.session` を読むので、`nix/modules/shared/runtime.nix` を自分で import する。file を直接 import するテストでも option があるようにするためで、「計画で決めたこと」10 と同じ考え。tty の `systemd.defaultUnit` は、`boot.nix` の `dotfiles.nixos.boot.enable` の内側に置いた。variant は条件なしに書いていたが、実構成はどれも `enable` が既定値の true なので、構成は変わらない。resolver は Host の 2 つの file だけを返し、重なりがなくなったので、`lib.unique` を外した。xwayland-satellite は Task 10 の見込みどおり前に動いた。`paths` の中で、comma-with-db の直後（Home Manager 自身の module の定義の直前）から、neovim の直後・krita の直前（niri Program と同じ深さの Program の間）へ移った。Step 5 の check に加えて、変えた module や library を読み込む session-gui-nixos・desktop-integration-home・desktop-integration-wrapper・ci-contract・facter-readiness・installer-fixture も build し、すべて通った。
+- Task 12: 全体の check は通ったが、Task 4 の 4 分 32 秒より 16 分 35 秒長かった。nix の build log の時刻で見ると、評価（ソースの複製を含む）は約 5 分で Task 4 とほぼ同じで、build が約 16 分だった。build の大半は、installer の e2e の ISO の作り直し（約 10 分）と VM テスト（約 3 分）だった。e2e の ISO は、fixture が写す file（`nix/configurations/nixos-bootstrap.nix`・`nix/modules/shared/base/paths.nix` など）と、それから組み立てた seed の構成を含む。Task 9 がこの 2 つを変えたので、作り直しになった。Task 4 の時間には、どちらも入っていない（store にある e2e の ISO は 12-03 のものと今回のものだけで、Task 4 は 12-03 のものを使った）。移行の前後で時間を比べるときは、この 2 つが store にあるかを揃える。
+- Task 12: 2 段から後の Task は、2 段の分だけを書いた。もとの「2 段から後」の節が、前の段が終わってから次の段を Task に分けると決めていたため。3 段から後は、各段の締めの Task（2 段は Task 15）で書く。節の名前を「残りの段」に変え、計画で後の段に送った項目（「計画で決めたこと」1・2・4・13・15・17）を、その段の項目に書き足した。

@@ -338,11 +338,11 @@ Expected: 同じ drvPath が 2 組ある。
 - Darwin の Host は、`common.nix` で `dotfiles.features.darwinApps.enable = true;` と選ぶ。Home の実装（今のまま）と Darwin の実装の両方が効く。
 - 見込みの drvPath の違い: Linux の Home と、Home を組み込む NixOS の構成で、home-manager-path の `paths` の中の wl-clipboard-rs の位置だけが変わる。module system は import の浅い順に定義を並べる。os の profile は `modulesFor` の最上位にあり、`nix/home/base.nix` はその 1 つ下にあるため。Darwin の構成は変わらない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `ls nix/profiles` — Expected: `hosts`・`identities`・`variants` だけ
-- [ ] **Step 3:** `record t10`、`compare t9 t10` — Expected: Linux の `home/*` と `nixos/*` だけが違う。`explain` で、x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが home-manager-path の `paths` の並びだけであることを確かめる
-- [ ] **Step 4:** check を 1 つずつ build する: `deployment-model`、`media-home`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(profiles): move the os and systems profiles to their owners"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `ls nix/profiles` — Expected: `hosts`・`identities`・`variants` だけ
+- [x] **Step 3:** `record t10`、`compare t9 t10` — Expected: Linux の `home/*` と `nixos/*` だけが違う。`explain` で、x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが home-manager-path の `paths` の並びだけであることを確かめる
+- [x] **Step 4:** check を 1 つずつ build する: `deployment-model`、`media-home`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(profiles): move the os and systems profiles to their owners"`
 
 ### Task 11: variant の撤去（1.5）
 
@@ -425,3 +425,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 7: `nix/modules/shared/runtime.nix` は、entry module ではなく `nix/modules/{nixos,darwin}/default.nix` が import する。Task 5 は entry module に import させたが、この Task は entry module が `../modules/<target>` だけを import すると決めているため。option を宣言するだけの module なので、構成は変わらない。Home の entry module（`nix/home/default.nix`）は「Files」にないので、Task 5 のままにした。
 - Task 8: Task 6 の関数は、もう全 target で `shared/base/` を読み込んでいたので、変えていない。
 - Task 9: `nix/modules/darwin/base/users.nix` の `homeDirectory` の型を、`nullOr str`（既定値 null）から `str`（既定値なし）にした。`/Users/<name>` の計算を消すと null を扱う所がなくなり、null が来ると shell の path を組み立てる所でわかりにくい error になるため。値は組み立てがいつも渡す。NixOS の `homeDirectory` は「Files」になく、null なら NixOS の既定値に任せる今の扱いのまま残した。
+- Task 10: 「Interfaces」の「module system は import の浅い順に定義を並べる」は誤りだった。nixpkgs の `lib/modules.nix` は、幅優先で集めた module の列を逆にしてから定義をまとめる（`mergeModules prefix (reverseList …)`）。そのため list では深い module の定義が先に来て、同じ深さでは後の module の定義が先に来る。見込みそのものは当たった。違いは wl-clipboard-rs の位置だけで、os の profile の位置（Home Manager 自身の module の定義の直前）から、`nix/home/base.nix` の package の末尾（`nix/pkg` の最後の gcc-wrapper の直後）へ、前に動いた。Task 11 の xwayland-satellite も、同じ理由で前に動く見込み。

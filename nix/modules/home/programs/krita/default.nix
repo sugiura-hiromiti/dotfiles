@@ -20,7 +20,7 @@ in
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.isLinux;
-        message = "dotfiles.programs.krita is Linux-only; Darwin installs Krita with the Homebrew cask in nix/profiles/os/darwin/darwin.nix.";
+        message = "dotfiles.programs.krita is Linux-only; Darwin installs Krita with the Homebrew cask in nix/modules/darwin/features/darwin-apps.nix.";
       }
     ];
     home = {

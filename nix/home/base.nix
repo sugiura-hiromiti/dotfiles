@@ -25,7 +25,7 @@ in
       XDG_STATE_HOME = "${config.home.homeDirectory}/.local/state";
       XDG_CACHE_HOME = "${config.home.homeDirectory}/.cache";
     };
-    packages = mypkgs;
+    packages = mypkgs ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.wl-clipboard-rs ];
   };
 
   xdg.enable = true;

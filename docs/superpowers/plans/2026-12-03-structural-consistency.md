@@ -266,11 +266,11 @@ Expected: 同じ drvPath が 2 組ある。
 - 読み込むのは `features/` 直下の `.nix` file だけで、directory の `features/impermanence`・`features/storage` は読み込まない。この 2 つは installer の契約（`nixos-bootstrap.nix`）が import する。`features/impermanence` は今 `nix/modules/nixos/default.nix` も列挙しているが、installer の契約が `modulesFor` の先頭にあって先に読まれるので、列挙をやめても順は変わらない。
 - hazkey は `programs/hazkey/default.nix` の普通の Program になる（「計画で決めたこと」9）。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n '\./(features|programs|base)/|modules/(nixos|darwin)/base' nix/modules/nixos/default.nix nix/modules/darwin/default.nix nix/nixos nix/nix-darwin` — Expected: 何も出ない（file を手で列挙する箇所がない）
-- [ ] **Step 3:** `record t7`、`compare t6 t7` — Expected: Home は違いがない。NixOS と nix-darwin は、違いがないか、list の並びだけが違う（「計画で決めたこと」8・9）。違う構成は `explain` で見て、どの option のどの定義の順が入れ替わったかを報告に書く。並び以外の違いが出たら止めて報告する
-- [ ] **Step 4:** check を 1 つずつ build する: `session-gui-nixos`、`recovery-boot`、`game-nixos`、`dtm-nixos`、`auto-rotation`、`deployment-model`、`session-gui-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(modules): load NixOS and nix-darwin modules from directories"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n '\./(features|programs|base)/|modules/(nixos|darwin)/base' nix/modules/nixos/default.nix nix/modules/darwin/default.nix nix/nixos nix/nix-darwin` — Expected: 何も出ない（file を手で列挙する箇所がない）
+- [x] **Step 3:** `record t7`、`compare t6 t7` — Expected: Home は違いがない。NixOS と nix-darwin は、違いがないか、list の並びだけが違う（「計画で決めたこと」8・9）。違う構成は `explain` で見て、どの option のどの定義の順が入れ替わったかを報告に書く。並び以外の違いが出たら止めて報告する
+- [x] **Step 4:** check を 1 つずつ build する: `session-gui-nixos`、`recovery-boot`、`game-nixos`、`dtm-nixos`、`auto-rotation`、`deployment-model`、`session-gui-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(modules): load NixOS and nix-darwin modules from directories"`
 
 ### Task 8: Theme を base に移す（1.3 の前半）
 
@@ -422,3 +422,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 4: 最初の全体の check は、`checks.x86_64-linux.treefmt` で落ちた（4 分 42 秒。Nix は最初の失敗で残りの build をやめるので、全体の時間ではない）。treefmt-nix の check は、ソースを新しい git repository に commit してから treefmt を走らせ、`git diff` で変更を見つける。`path:.` のソースは `.git` を含むので、check は写した repository をそのまま使い、作業コピーが空だと commit するものがなく失敗する。別の commit（`fix(checks): run the treefmt check on the source without .git`）で、上流の option `treefmt.projectRoot` に `.git` を除いたソースを渡し、`non-vm` の中の treefmt の check も同じソースにしてから、測り直した（利用者の判断）。この commit は構成に触れないので、基準の一覧は取り直していない（Task 5 の `compare base t5` が、この commit の分も含めて比べる）。
 - Task 5: 組み立ての module（`runtimeModule`）は `profileModules` と同じく、`nix/flake/default.nix` から 3 つの組み立てに渡した。この file は「Files」になかった。
 - Task 6: `nix/checks.nix` も直した（「Files」になかった）。session-gui-nixos は `dotfilesSystem` を消すと `preservation` を使わなくなるので、渡すのをやめた。
+- Task 7: `nix/modules/shared/runtime.nix` は、entry module ではなく `nix/modules/{nixos,darwin}/default.nix` が import する。Task 5 は entry module に import させたが、この Task は entry module が `../modules/<target>` だけを import すると決めているため。option を宣言するだけの module なので、構成は変わらない。Home の entry module（`nix/home/default.nix`）は「Files」にないので、Task 5 のままにした。

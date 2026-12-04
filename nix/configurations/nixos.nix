@@ -69,14 +69,12 @@ let
       (runtimeModule config)
       (import ./system-identity.nix { targetConfig = config; })
     ]
-    ++ lib.optional (config.system == "x86_64-linux") (
-      import ../modules/nixos/programs/hazkey.nix { inherit nix-hazkey; }
-    )
     ++ profileModules "nixos" config
     ++ config.deployment.modules
     ++ [
       catppuccin.nixosModules.catppuccin
       nix-agent.nixosModules.default
+      nix-hazkey.nixosModules.hazkey
     ];
 in
 {

@@ -1,12 +1,10 @@
-{ nix-hazkey }:
 { config, lib, ... }:
 let
-  inherit (import ../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.hazkey;
 in
 {
   imports = [
-    nix-hazkey.nixosModules.hazkey
     (mkProgram {
       name = "hazkey";
       description = "Hazkey input method";

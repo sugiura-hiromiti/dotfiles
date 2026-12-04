@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  theme,
   ...
 }:
 let
@@ -188,7 +187,7 @@ let
     };
 
     theme = {
-      mode = theme;
+      mode = config.dotfiles.runtime.theme;
       source = "builtin";
       builtin = "Catppuccin";
     };

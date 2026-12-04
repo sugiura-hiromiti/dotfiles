@@ -193,12 +193,12 @@ Expected: 同じ drvPath が 2 組ある。
 - `dotfiles.runtime.theme : enum [ "light" "dark" ]`、`dotfiles.runtime.session : enum [ "gui" "tty" ]`。選択肢は `nix/runtime-contexts.nix` の名前から作る。全 target で宣言し、読み取り専用で既定値はない。組み立てが構成ごとに 1 回だけ書く。NixOS に組み込まれた Home には、その構成の値が入る。
 - specialArg に `theme`・`session`・`hasGui` がない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n '\bhasGui\b|^\s+(theme|session)( \? [^,]+)?,\s*$' nix -g '*.nix'` — Expected: 何も出ない（今は実行時文脈・組み立て・Host・variant の `hasGui` と、kitty・noctalia-shell の引数 `theme` が出る）
-- [ ] **Step 3:** `record t5`、`compare base t5` — Expected: 違いがない
-- [ ] **Step 4: 違反を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.runtime.theme = "light";` を一時的に足し、`nix eval --no-update-lock-file --raw 'path:.#homeConfigurations."x86_64-linux-a--account-a--theme-dark--session-gui".config.dotfiles.runtime.theme'` を走らせる — Expected: `is read-only, but it's set multiple times` で止まる。元に戻す
-- [ ] **Step 5:** check を 1 つずつ build する: `session-gui-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`terminal-home`、`media-home`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 6: Commit** `jj commit -m "refactor(runtime): read the theme and session from dotfiles.runtime"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n '\bhasGui\b|^\s+(theme|session)( \? [^,]+)?,\s*$' nix -g '*.nix'` — Expected: 何も出ない（今は実行時文脈・組み立て・Host・variant の `hasGui` と、kitty・noctalia-shell の引数 `theme` が出る）
+- [x] **Step 3:** `record t5`、`compare base t5` — Expected: 違いがない
+- [x] **Step 4: 違反を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.runtime.theme = "light";` を一時的に足し、`nix eval --no-update-lock-file --raw 'path:.#homeConfigurations."x86_64-linux-a--account-a--theme-dark--session-gui".config.dotfiles.runtime.theme'` を走らせる — Expected: `is read-only, but it's set multiple times` で止まる。元に戻す
+- [x] **Step 5:** check を 1 つずつ build する: `session-gui-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`terminal-home`、`media-home`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 6: Commit** `jj commit -m "refactor(runtime): read the theme and session from dotfiles.runtime"`
 
 ### Task 6: 構成子と Feature の interface（1.2 の前半）
 
@@ -420,3 +420,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 2: 層の規則の項目には、移行が終わるまで評価がすべての規則を強制しないことを書いた（利用者の判断）。仕様の文は移行後の姿で、移行中に読んだ agent が、評価が通れば規則を守れていると考えるおそれがあったため。7 段で、評価が強制するという文に戻す（仕様の「移行」と「AGENTS.md への追記」、この計画の「2 段から後」に書いた）。
 - Task 3: 仕様の「既存の文書の改訂」の表を直し、注は 8 か所ではなく 10 か所（Feature API 3、Media 7）にした（利用者の判断）。Media 設計の「用語」の「要求」は、置き換える内容が「同上」で、すぐ上の Provider の選択肢の行を指していたので、「Program の要求」の行と同じ文にした。表になかった Media 設計の 2 か所を足した。「設計原則と公開 API」のセッションごとの既定（variant をなくすと Host が選ぶ）と、「FileChooser」の `provider` の型（仕様は、Provider を足すときは Feature の interface も直すと決めている）。
 - Task 4: 最初の全体の check は、`checks.x86_64-linux.treefmt` で落ちた（4 分 42 秒。Nix は最初の失敗で残りの build をやめるので、全体の時間ではない）。treefmt-nix の check は、ソースを新しい git repository に commit してから treefmt を走らせ、`git diff` で変更を見つける。`path:.` のソースは `.git` を含むので、check は写した repository をそのまま使い、作業コピーが空だと commit するものがなく失敗する。別の commit（`fix(checks): run the treefmt check on the source without .git`）で、上流の option `treefmt.projectRoot` に `.git` を除いたソースを渡し、`non-vm` の中の treefmt の check も同じソースにしてから、測り直した（利用者の判断）。この commit は構成に触れないので、基準の一覧は取り直していない（Task 5 の `compare base t5` が、この commit の分も含めて比べる）。
+- Task 5: 組み立ての module（`runtimeModule`）は `profileModules` と同じく、`nix/flake/default.nix` から 3 つの組み立てに渡した。この file は「Files」になかった。

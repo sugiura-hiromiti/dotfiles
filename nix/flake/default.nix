@@ -38,7 +38,7 @@ let
       interview-me
       urd
       ;
-    inherit (common) profileModules commonSpecialArgs;
+    inherit (common) profileModules runtimeModule commonSpecialArgs;
   };
   nixos = import ../configurations/nixos.nix {
     inherit lib home;
@@ -52,13 +52,13 @@ let
       nix-hazkey
       home-manager
       ;
-    inherit (common) profileModules systemSpecialArgs;
+    inherit (common) profileModules runtimeModule systemSpecialArgs;
     inherit (targets) mkHomeTargetConfig;
   };
   darwin = import ../configurations/darwin.nix {
     inherit lib;
     inherit (inputs) nix-darwin;
-    inherit (common) profileModules systemSpecialArgs;
+    inherit (common) profileModules runtimeModule systemSpecialArgs;
   };
 in
 {

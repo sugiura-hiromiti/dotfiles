@@ -23,7 +23,6 @@
   sessions = {
     gui = {
       session = "gui";
-      hasGui = true;
       profiles = [
         "desktop-integration"
         "session-gui"
@@ -32,7 +31,6 @@
 
     tty = {
       session = "tty";
-      hasGui = false;
       profiles = [
         "session-tty"
       ];

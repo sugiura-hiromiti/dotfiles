@@ -11,6 +11,7 @@
   home,
   mkHomeTargetConfig,
   profileModules,
+  runtimeModule,
   systemSpecialArgs,
 }:
 let
@@ -65,6 +66,7 @@ let
       (nixosProfileModule config)
       (homeManagerModule config)
       ../nixos/configuration.nix
+      (runtimeModule config)
       (import ./system-identity.nix { targetConfig = config; })
     ]
     ++ lib.optional (config.system == "x86_64-linux") (

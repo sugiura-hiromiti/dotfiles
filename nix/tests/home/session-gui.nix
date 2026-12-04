@@ -8,8 +8,8 @@ let
     settings:
     (home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
-      extraSpecialArgs.theme = "dark";
       modules = [
+        ../../modules/shared/runtime.nix
         ../../modules/home/base/paths.nix
         ../../modules/home/base/session.nix
         ../../modules/home/features/session-gui.nix
@@ -28,6 +28,10 @@ let
             username = "session-gui-test";
             homeDirectory = "/home/session-gui-test";
             stateVersion = "26.05";
+          };
+          dotfiles.runtime = {
+            theme = "dark";
+            session = "gui";
           };
           dotfiles.features.terminal.provider = lib.mkDefault "alacritty";
         }

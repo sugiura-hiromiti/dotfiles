@@ -11,6 +11,7 @@
   interview-me,
   urd,
   profileModules,
+  runtimeModule,
   commonSpecialArgs,
 }:
 let
@@ -35,7 +36,10 @@ let
     };
   modulesFor =
     config:
-    [ ../home ]
+    [
+      ../home
+      (runtimeModule config)
+    ]
     ++ profileModules "home" config
     ++ [
       catppuccin.homeModules.catppuccin

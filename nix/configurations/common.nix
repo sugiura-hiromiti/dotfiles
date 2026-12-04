@@ -16,21 +16,24 @@ let
         variantProfiles
         ;
     };
+  # Sets the runtime context of a configuration (`nix/modules/shared/runtime.nix`).
+  runtimeModule = config: {
+    dotfiles.runtime = {
+      inherit (config) theme session;
+    };
+  };
   commonSpecialArgs =
     config:
     {
       inherit (config)
         accounts
         configName
-        hasGui
         host
         hostName
-        session
         system
         systemTargetKind
         os
         targetHost
-        theme
         ;
     }
     // lib.optionalAttrs (config ? account) {
@@ -48,5 +51,10 @@ let
     };
 in
 {
-  inherit profileModules commonSpecialArgs systemSpecialArgs;
+  inherit
+    profileModules
+    runtimeModule
+    commonSpecialArgs
+    systemSpecialArgs
+    ;
 }

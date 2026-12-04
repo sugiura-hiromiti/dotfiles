@@ -20,8 +20,6 @@ feature: extra:
   class = "homeManager";
   specialArgs = {
     modulesPath = "${home-manager}/modules";
-    # Kitty reads the theme the host profiles pass; Catppuccin stays disabled.
-    theme = "dark";
   }
   # Home Manager's NixOS module passes these two arguments.
   // lib.optionalAttrs (osConfig != null) {
@@ -30,6 +28,7 @@ feature: extra:
   };
   modules = hmModules ++ [
     catppuccin.homeModules.catppuccin
+    ../../modules/shared/runtime.nix
     ../../modules/home/base/session.nix
     ../../modules/home/features/desktop-integration.nix
     ../../modules/home/features/terminal.nix
@@ -39,6 +38,11 @@ feature: extra:
         username = "desktop-integration-test";
         homeDirectory = "/home/desktop-integration-test";
         stateVersion = "26.05";
+      };
+      # Kitty reads the theme from the runtime context; Catppuccin stays disabled.
+      dotfiles.runtime = {
+        theme = "dark";
+        session = "gui";
       };
       dotfiles.features = {
         terminal = {

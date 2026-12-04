@@ -23,7 +23,7 @@ let
     in
     {
       inherit (themeContext) theme;
-      inherit (sessionContext) session hasGui;
+      inherit (sessionContext) session;
       inherit
         themeName
         sessionName

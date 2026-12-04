@@ -1,11 +1,14 @@
 {
-  hasGui ? false,
+  config,
   lib,
   ...
 }:
+let
+  gui = config.dotfiles.runtime.session == "gui";
+in
 {
   programs = {
-    noctalia = lib.mkIf hasGui {
+    noctalia = lib.mkIf gui {
       settings = {
         bar = {
           main = {
@@ -23,11 +26,11 @@
   dotfiles = {
     features = {
       osk = {
-        enable = lib.mkDefault hasGui;
+        enable = lib.mkDefault gui;
       };
     };
     programs = {
-      niri = lib.mkIf hasGui {
+      niri = lib.mkIf gui {
         absoluteInputOutput = lib.mkDefault "eDP-1";
       };
     };

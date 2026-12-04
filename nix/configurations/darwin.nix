@@ -2,6 +2,7 @@
   lib,
   nix-darwin,
   profileModules,
+  runtimeModule,
   systemSpecialArgs,
 }:
 let
@@ -21,6 +22,7 @@ let
     [
       (darwinProfileModule config)
       ../nix-darwin
+      (runtimeModule config)
       (import ./system-identity.nix { targetConfig = config; })
     ]
     ++ profileModules "darwin" config

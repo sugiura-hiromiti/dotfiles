@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  theme,
   ...
 }:
 let
@@ -52,7 +51,8 @@ in
       programs = {
         kitty = {
           package = null;
-          themeFile = if theme == "light" then "Catppuccin-Latte" else "Catppuccin-Mocha";
+          themeFile =
+            if config.dotfiles.runtime.theme == "light" then "Catppuccin-Latte" else "Catppuccin-Mocha";
           enable = true;
           settings = {
             enabled_layouts = "grid";

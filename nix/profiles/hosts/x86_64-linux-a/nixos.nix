@@ -1,9 +1,12 @@
 {
-  hasGui ? false,
+  config,
   lib,
   pkgs,
   ...
 }:
+let
+  gui = config.dotfiles.runtime.session == "gui";
+in
 {
   boot = {
     kernelPackages = pkgs.linuxPackages_latest.extend (
@@ -21,17 +24,17 @@
   dotfiles = {
     programs = {
       hazkey = {
-        enable = lib.mkDefault hasGui;
+        enable = lib.mkDefault gui;
       };
     };
     features = {
       autoRotation = {
-        enable = lib.mkDefault hasGui;
+        enable = lib.mkDefault gui;
         monitor = "eDP-1";
         pollingSensorName = "accel_3d";
       };
       osk = {
-        enable = lib.mkDefault hasGui;
+        enable = lib.mkDefault gui;
       };
     };
     nixos = {

@@ -68,7 +68,7 @@ let
       assertions = relevantAssertions config;
     in
     expect "${name}: GUI contract assertion metadata remains available" (
-      !config.dotfiles.features.sessionGui.enable || assertions != [ ]
+      !config.dotfiles.features.sessionGui.active || assertions != [ ]
     )
     && lib.all (assertion: expect "${name}: ${assertion.message}" assertion.assertion) assertions;
 
@@ -92,7 +92,7 @@ let
         ]
       ) (packageNames config.home.packages);
     in
-    expect "${name}: session policy" (config.dotfiles.features.sessionGui.enable == gui)
+    expect "${name}: session policy" (config.dotfiles.features.sessionGui.active == gui)
     && expect "${name}: Niri setting distribution" (
       programs.niri.enable == gui && hasFile "niri" config == gui
     )
@@ -107,14 +107,14 @@ let
       && builtins.hasAttr "noctalia-avatar-sync" config.systemd.user.paths == gui
     )
     && expect "${name}: custom SKK rules" (
-      programs.libskk.enable == gui && hasFile "libskk" config == gui
+      programs.libskk.active == gui && hasFile "libskk" config == gui
     )
     && expect "${name}: Xwayland Satellite follows GUI policy" (
       hasPackage "xwayland-satellite" config.home.packages == gui
     )
-    # GUI defaults request Glide (Browser) and Krita (Media); TTY gets neither.
+    # Glide (Browser) and Krita (Media) take effect only in a GUI session.
     && expect "${name}: Glide and Krita follow GUI policy" (
-      programs.glide.enable == gui && programs.krita.enable == gui
+      programs.glide.enable == gui && programs.krita.active == gui
     )
     && expect "${name}: Ironbar is an independent opt-in" (
       !programs.ironbar.enable && !hasFile "ironbar" config
@@ -123,7 +123,7 @@ let
       !programs.omniwm.enable && !hasFile "omniwm/settings.toml" config
     )
     && expect "${name}: OSK settings, package, toggle and service" (
-      config.dotfiles.features.osk.enable == (gui && x12)
+      config.dotfiles.features.osk.active == (gui && x12)
       && programs.wvkbd.enable == (gui && x12)
       && hasUserService "wvkbd" config == (gui && x12)
       && hasPackage "wvkbd" config.home.packages == (gui && x12)
@@ -179,7 +179,7 @@ let
       ];
     in
     expect "${name}: graphical session and Greeter" (
-      config.dotfiles.features.sessionGui.enable == gui
+      config.dotfiles.features.sessionGui.active == gui
       && config.programs.niri.enable == gui
       && hasUserService "niri" config == gui
       && config.services.displayManager.noctalia-greeter.enable == gui
@@ -201,15 +201,15 @@ let
       config.dotfiles.nixos.inputMethod.enable == gui && ime.enable == gui
     )
     && expect "${name}: X12-only Hazkey and rotation" (
-      (config.dotfiles.programs.hazkey.enable or false) == (gui && x12)
+      (config.dotfiles.programs.hazkey.active or false) == (gui && x12)
       && (config.services.hazkey.enable or false) == (gui && x12)
       && hasUserService "hazkey-server" config == (gui && x12)
-      && config.dotfiles.features.autoRotation.enable == (gui && x12)
+      && config.dotfiles.features.autoRotation.active == (gui && x12)
       && config.services.iio-niri.enable == (gui && x12)
       && hasUserService "iio-niri" config == (gui && x12)
     )
     && expect "${name}: X12-only OSK addon" (
-      config.dotfiles.features.osk.enable == (gui && x12)
+      config.dotfiles.features.osk.active == (gui && x12)
       && lib.elem "fcitx5-virtualkeyboard-adapter" addonNames == (gui && x12)
       && builtins.hasAttr "virtualkeyboardadapter" settings.addons == (gui && x12)
     )

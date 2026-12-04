@@ -92,24 +92,6 @@ let
         program = false;
       }
     )
-    (check "variant enables feature by default" { imports = [ ../../profiles/variants/game/home.nix ]; }
-      {
-        game = true;
-        child = true;
-        program = true;
-      }
-    )
-    (check "explicit disable overrides variant default"
-      {
-        imports = [ ../../profiles/variants/game/home.nix ];
-        dotfiles.features.game.enable = false;
-      }
-      {
-        game = false;
-        child = true;
-        program = false;
-      }
-    )
   ];
 in
 assert lib.all (result: result) cases;

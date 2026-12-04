@@ -55,12 +55,6 @@ let
         inherit (config.runtime) targetAxes;
       };
       inherit account accountName;
-      accountRoles = account.roles;
-      effectiveRoles = config.hostRoles ++ account.roles;
-      accountVariants = account.variants;
-      effectiveVariants = config.hostVariants ++ account.variants;
-      variantProfiles =
-        config.hostVariants ++ config.themeProfiles ++ config.sessionProfiles ++ account.variants;
     };
   mkHostTargetConfig =
     config:
@@ -75,11 +69,6 @@ let
           ;
         inherit (config.runtime) targetAxes;
       };
-      accountRoles = [ ];
-      accountVariants = [ ];
-      effectiveRoles = config.hostRoles;
-      effectiveVariants = config.hostVariants;
-      variantProfiles = config.hostVariants ++ config.themeProfiles ++ config.sessionProfiles;
     };
   mkHomeTargetConfigEntries = lib.concatMap (
     host:

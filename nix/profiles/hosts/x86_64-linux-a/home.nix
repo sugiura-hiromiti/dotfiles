@@ -1,14 +1,6 @@
 {
-  config,
-  lib,
-  ...
-}:
-let
-  gui = config.dotfiles.runtime.session == "gui";
-in
-{
   programs = {
-    noctalia = lib.mkIf gui {
+    noctalia = {
       settings = {
         bar = {
           main = {
@@ -25,13 +17,19 @@ in
   };
   dotfiles = {
     features = {
-      osk = {
-        enable = lib.mkDefault gui;
+      terminal.provider = "kitty";
+      desktopIntegration = {
+        browser.provider = "glide";
+        fileChooser.provider = "termfilechooser";
       };
+      media.graphics.krita.enable = true;
+      noctaliaShell.ddc.enable = true;
     };
     programs = {
-      niri = lib.mkIf gui {
-        absoluteInputOutput = lib.mkDefault "eDP-1";
+      # SKK is used alongside Hazkey (nixos.nix).
+      libskk.enable = true;
+      niri = {
+        absoluteInputOutput = "eDP-1";
       };
     };
   };

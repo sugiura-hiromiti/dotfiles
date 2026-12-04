@@ -116,5 +116,9 @@ in
       source = niriConfig;
       recursive = true;
     };
+
+    # Satellite provides its own Xwayland; it does not require the independent
+    # NixOS programs.xwayland switch.
+    home.packages = [ pkgs.xwayland-satellite ];
   };
 }

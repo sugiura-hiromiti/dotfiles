@@ -10,7 +10,6 @@ let
   # - host
   # - account / identity
   # - target / target kind
-  # - role / variant
   # - runtime context / runtime axis
   #
   # In particular, define ownership, cardinality, composition/inheritance,
@@ -48,8 +47,6 @@ let
       # hostName: OS/network hostname configured inside the target system.
       hostName = meta.hostName or host;
       targetHost = meta.targetHost or host;
-      hostRoles = meta.roles or [ ];
-      hostVariants = meta.variants or [ ];
       targets = meta.targets or [ "home" ];
 
       systemTargetKinds = lib.filter (
@@ -102,10 +99,8 @@ let
           # The only place that fills in the default home directory.
           homeDirectory =
             account.homeDirectory or (if systemPlatform.isDarwin then "/Users/${name}" else "/home/${name}");
-          roles = account.roles or [ ];
           targets = account.targets or [ "home" ];
           inherit (account) uid;
-          variants = account.variants or [ ];
         };
       accounts = {
         primary = primaryAccountName;
@@ -206,8 +201,6 @@ let
         primaryAccountName
         primaryAccount
         matchNames
-        hostRoles
-        hostVariants
         targets
         systemTargetKind
         deployments

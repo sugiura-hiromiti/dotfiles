@@ -6,7 +6,6 @@
 {
   target,
   host,
-  variantProfiles ? [ ],
 }:
 let
   profileRoot = ../profiles;
@@ -31,7 +30,4 @@ let
     kind: label: name:
     if name == null || name == "" then [ ] else perKind kind label name;
 in
-lib.unique (
-  perKindMaybe "hosts" "host" host
-  ++ lib.concatMap (profile: perKind "variants" "variant" profile) variantProfiles
-)
+perKindMaybe "hosts" "host" host

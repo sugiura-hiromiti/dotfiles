@@ -29,7 +29,7 @@ let
       ];
     }).config;
 
-  withoutRecovery = evaluate { };
+  withoutRecovery = evaluate { noGuiSpecialisation.enable = false; };
   disabledBoot = evaluate {
     enable = false;
     noGuiSpecialisation.enable = true;

@@ -92,7 +92,7 @@ let
       assertions = relevantAssertions config;
     in
     expect "${name}: contract assertion source metadata remains available" (
-      !config.dotfiles.features.desktopIntegration.enable || assertions != [ ]
+      !config.dotfiles.features.desktopIntegration.active || assertions != [ ]
     )
     && lib.all (entry: expect "${name}: ${entry.message}" entry.assertion) assertions;
   checkHome =
@@ -103,7 +103,7 @@ let
       defaults = config.xdg.mimeApps.defaultApplications;
     in
     expect "${name}: Feature follows GUI policy" (
-      config.dotfiles.features.desktopIntegration.enable == gui
+      config.dotfiles.features.desktopIntegration.active == gui
     )
     # Home leaves the upstream Home Manager portal unused.
     && expect "${name}: upstream Home portal stays off" (
@@ -186,17 +186,20 @@ let
     );
 
   # provider = null leaves the FileChooser to the system, whose Niri session
-  # sets useNautilus = false and therefore selects GTK.
+  # sets useNautilus = false and therefore selects GTK. The Host selects
+  # termfilechooser, so overriding its choice needs mkForce.
   nullProvider =
     (self.nixosConfigurations.x86_64-linux-a--deployment-native--theme-dark--session-gui.extendModules {
       modules = [
-        { home-manager.users.a.dotfiles.features.desktopIntegration.fileChooser.provider = null; }
+        {
+          home-manager.users.a.dotfiles.features.desktopIntegration.fileChooser.provider = lib.mkForce null;
+        }
       ];
     }).config;
   nullHome = nullProvider.home-manager.users.a;
 
   # Darwin leaves the FileChooser to the OS and its applications. Until Phase 4
-  # selects Glide through browser.provider, the variant requests it directly;
+  # selects Glide through browser.provider, the Host requests it directly;
   # Darwin's Krita comes from Homebrew, not from the Krita Program.
   darwinHomes = lib.filter (lib.hasPrefix "aarch64-darwin-") (
     builtins.attrNames self.homeConfigurations

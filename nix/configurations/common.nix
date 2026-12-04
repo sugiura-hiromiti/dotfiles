@@ -9,7 +9,7 @@ let
     target: config:
     resolveProfiles {
       inherit target;
-      inherit (config) host variantProfiles;
+      inherit (config) host;
     };
   # Sets what the assembly decides for each configuration: the runtime context
   # (`nix/modules/shared/runtime.nix`) and the repository location

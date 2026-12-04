@@ -275,9 +275,6 @@ let
       "omniwm"
     ]) "sessionGui unexpectedly requires independent input method or panel Programs")
     (lib.assertMsg (
-      !(lib.elem (toString pkgs.xwayland-satellite) (map toString feature.home.packages))
-    ) "sessionGui unexpectedly owns Xwayland Satellite installation")
-    (lib.assertMsg (
       feature.dotfiles.features.sessionGui.session == "niri"
     ) "sessionGui did not select its Niri default")
     (lib.assertMsg (

@@ -18,7 +18,7 @@
 - commit の前に、変えた file を `nix fmt --no-update-lock-file -- <file>...` で整え、`deadnix` と `statix` の check を build する。
 - 確かめ方は「確かめ方」に従う。構造だけの変更では drvPath を前後で比べ、違いをすべて説明する。違いが Task に書いた見込みと合わなければ、止めて報告する。
 - 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12）。
-- 手書きのテストは meta だけ足す（Task 1 の app のテスト）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。
+- 手書きのテストは meta だけ足す（Task 1 の app のテスト）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。
 - シェルスクリプトに逃げない。新しいスクリプトは Task 1 の app と、そのテストが使う偽の nix-eval-jobs だけとし、どちらも `writeShellApplication` で作る。
 - 消す option は宣言ごと消し、明示設定は `does not exist` に任せる。
 - file を消すときは `rip` を使う。
@@ -73,7 +73,7 @@ explain() {
 11. homeDirectory の既定値（Linux は `/home/<name>`、Darwin は `/Users/<name>`）は、`nix/lib/hosts.nix` の account の正規化で補う。`dotfiles.paths.repository` は全 target で宣言し、組み立てが `<account の homeDirectory>/dotfiles` を書く（Home はその account、NixOS と nix-darwin は primary account）。installer の契約（`nixos-bootstrap.nix`）は宣言を自分で import してこの option を読み、installer の fixture とテストは値を自分で定義する。
 12. session-gui-nixos の `oldFeature` と、その対照の `standalone`、両方が使う `dotfilesSystem` を 1.2 で消す。`oldFeature` は NixOS が desktopIntegration を宣言しないことを確かめるケースで、interface を全 target で宣言すると、性質そのものが逆になる。`standalone` は、Niri を切ると NixOS の module が FileChooser の portal を足さないことも確かめている。NixOS の module の木には FileChooser の実装がない（`rg termfilechooser nix/modules/nixos` は何も出さない）ので、これは構造で成り立つ。
 13. 仕様の「単一の情報源」の表にないリポジトリの場所が、もう 1 か所ある。`nix/modules/nixos/features/impermanence/preservation.nix:34` が、preservation の対象に `"dotfiles"`（home からの相対 path）を書いている。1.3 では扱わず、preservation の寄与表を作る 4.3 で `dotfiles.paths.repository` から作る。
-14. 1.5 で Host に移す値は、`lib.mkDefault` を付けずに書く。Host は選択の最上位で、その値を上書きする module がないため。今の実構成では同じ option を書く module がほかにないので、値は変わらない。ほかの module が違う値を通常の優先度で書いていれば、評価が衝突で止まるので気づける。
+14. 1.5 で Host に移す値は、`lib.mkDefault` を付けずに書く。Host は選択の最上位で、その値を上書きする module がないため。今の実構成では同じ option を書く module がほかにないので、値は変わらない。ほかの module が違う値を通常の優先度で書いていれば、評価が衝突で止まるので気づける。テストが実構成を `extendModules` で変えて Host の値を覆すときは、`lib.mkForce` を付ける（Task 11 の desktop-integration-hosts の `nullProvider`。`nullOr` の型は、同じ優先度に null と null 以外の定義があると止まる）。
 
 ## 0 段
 
@@ -355,7 +355,7 @@ Expected: 同じ drvPath が 2 組ある。
 - Modify: `nix/modules/nixos/base/input-method.nix`、`nix/modules/nixos/base/boot.nix`（実行時文脈から既定値を決める）
 - Modify: `nix/runtime-contexts.nix`、`nix/lib/runtime.nix`、`nix/lib/targets.nix`、`nix/lib/resolve-profiles.nix`、`nix/configurations/common.nix`、`nix/lib/hosts.nix`（variant・role と、TODO の role/variant の項目を消す）
 - Delete: `nix/profiles/variants/`
-- Modify: `nix/tests/home/game.nix`、`nix/tests/nixos/game.nix`（variant のケースを消す）、`nix/tests/system/session-gui.nix`、`nix/tests/system/desktop-integration.nix`（`enable` を `active` に読み替える。「計画で決めたこと」6。desktop-integration の Darwin の注釈にある「the variant」は Host に直す）、`nix/tests/nixos/recovery-boot.nix`（`withoutRecovery` が `noGuiSpecialisation.enable = false` を明示する。既定値が実行時文脈から決まるため）
+- Modify: `nix/tests/home/game.nix`、`nix/tests/nixos/game.nix`（variant のケースを消す）、`nix/tests/system/session-gui.nix`、`nix/tests/system/desktop-integration.nix`（`enable` を `active` に読み替える。「計画で決めたこと」6。desktop-integration の Darwin の注釈にある「the variant」は Host に直す。desktop-integration の `nullProvider` は Host の `fileChooser.provider` を覆すので、`lib.mkForce null` にする。「計画で決めたこと」14）、`nix/tests/nixos/recovery-boot.nix`（`withoutRecovery` が `noGuiSpecialisation.enable = false` を明示する。既定値が実行時文脈から決まるため）、`nix/tests/home/session-gui.nix`（「sessionGui unexpectedly owns Xwayland Satellite installation」の assertion を消す。Satellite の持ち主が niri Program になり、sessionGui は niri を有効にするので、確かめる性質が逆になる。新しい持ち主での性質は、session-gui-hosts の `hasPackage "xwayland-satellite" config.home.packages == gui` が全実構成で確かめる）
 
 **Interfaces:**
 
@@ -380,14 +380,14 @@ Expected: 同じ drvPath が 2 組ある。
 - `nix/runtime-contexts.nix` の theme・session は名前だけになる（形は実装者が決める）。resolver は Host の `common.nix` と `<target>.nix` だけを返す。
 - 見込みの drvPath の違い: gui の Linux の Home と NixOS の構成で、home-manager-path の `paths` の中の xwayland-satellite の位置だけが変わる（variant は最上位、niri Program は下の層にあるため）。tty の構成と Darwin の構成は変わらない。tty で新しく `enable` になる GUI の Feature・Program は `active` が false で、何も作らない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `ls nix/profiles`、`rg -n '\bvariants\b|Variants\b|variantProfiles|\broles\b|Roles\b|role / variant|themeProfiles|sessionProfiles' nix -g '*.nix'` — Expected: `hosts` と `identities` だけ。rg は何も出さない（今は、この Task で変える file と消す file だけが出る）
-- [ ] **Step 3:** `record t11`、`compare t10 t11` — Expected: gui の Linux の `home/*` と `nixos/*` だけが違う。`explain` で、違いが home-manager-path の `paths` の並びだけであることを確かめる
-- [ ] **Step 4: Review Focus 1 と 4 を 1 回示す**
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `ls nix/profiles`、`rg -n '\bvariants\b|Variants\b|variantProfiles|\broles\b|Roles\b|role / variant|themeProfiles|sessionProfiles' nix -g '*.nix'` — Expected: `hosts` と `identities` だけ。rg は何も出さない（今は、この Task で変える file と消す file だけが出る）
+- [x] **Step 3:** `record t11`、`compare t10 t11` — Expected: gui の Linux の `home/*` と `nixos/*` だけが違う。`explain` で、違いが home-manager-path の `paths` の並びだけであることを確かめる
+- [x] **Step 4: Review Focus 1 と 4 を 1 回示す**
   - `nix eval --no-update-lock-file --json 'path:.#homeConfigurations."x86_64-linux-a--account-a--theme-dark--session-tty".config.dotfiles.features' --apply 'fs: builtins.mapAttrs (_: f: { inherit (f) enable active; }) fs'` — Expected: GUI が要る 5 つは `enable` が true で `active` が false。ほかは `enable` と `active` が同じ。
   - `nix/profiles/hosts/x86_64-linux-a/common.nix` に `dotfiles.features.terminal.provider = "kitty";` を一時的に足し、gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: ``The option `dotfiles.features.terminal.provider' does not exist`` で止まる。元に戻す。
-- [ ] **Step 5:** check を 1 つずつ build する: `game-home`、`game-nixos`、`recovery-boot`、`bootstrap`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 6: Commit** `jj commit -m "refactor(profiles): move the variants to the Hosts and their owners"`
+- [x] **Step 5:** check を 1 つずつ build する: `game-home`、`game-nixos`、`recovery-boot`、`bootstrap`、`deployment-model`、`session-gui-home`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 6: Commit** `jj commit -m "refactor(profiles): move the variants to the Hosts and their owners"`
 
 ### Task 12: 1 段の締め
 
@@ -426,3 +426,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 8: Task 6 の関数は、もう全 target で `shared/base/` を読み込んでいたので、変えていない。
 - Task 9: `nix/modules/darwin/base/users.nix` の `homeDirectory` の型を、`nullOr str`（既定値 null）から `str`（既定値なし）にした。`/Users/<name>` の計算を消すと null を扱う所がなくなり、null が来ると shell の path を組み立てる所でわかりにくい error になるため。値は組み立てがいつも渡す。NixOS の `homeDirectory` は「Files」になく、null なら NixOS の既定値に任せる今の扱いのまま残した。
 - Task 10: 「Interfaces」の「module system は import の浅い順に定義を並べる」は誤りだった。nixpkgs の `lib/modules.nix` は、幅優先で集めた module の列を逆にしてから定義をまとめる（`mergeModules prefix (reverseList …)`）。そのため list では深い module の定義が先に来て、同じ深さでは後の module の定義が先に来る。見込みそのものは当たった。違いは wl-clipboard-rs の位置だけで、os の profile の位置（Home Manager 自身の module の定義の直前）から、`nix/home/base.nix` の package の末尾（`nix/pkg` の最後の gcc-wrapper の直後）へ、前に動いた。Task 11 の xwayland-satellite も、同じ理由で前に動く見込み。
+- Task 11: 計画の不備が 2 つ見つかったので止め、利用者の判断に従って計画を直してから実装した。1 つ目は desktop-integration-hosts の `nullProvider` で、実構成を `extendModules` で変え、`fileChooser.provider = null` を通常の優先度で書いていた。Host が `"termfilechooser"` を `mkDefault` なしで書くと、`nullOr` の型が、同じ優先度の null と null 以外の定義を衝突として止める。テストのほうに `lib.mkForce` を付けることにし、「Global Constraints」の追従の種類と「計画で決めたこと」14 に書き足した。2 つ目は session-gui-home の、sessionGui だけを有効にした Home に xwayland-satellite がないことを確かめる assertion だった。仕様は Satellite を niri Program に持たせ、sessionGui は niri を有効にするので、確かめる性質が逆になる。この assertion を消すことを「Files」に足し、session-gui-home を Step 5 に足した。
+- Task 11: `nix/runtime-contexts.nix` は、名前を鍵にした attrset の形を残し、各項目から `profiles` だけを消した。`nix/modules/shared/runtime.nix` の enum と `nix/lib/hosts.nix` の `hasAttr` を変えずに済むため。nix-agent Program は `mkProgram` を使わず、`lib.mkEnableOption` で宣言した（「計画で決めたこと」2）。`input-method.nix` と `boot.nix` は `dotfiles.runtime.session` を読むので、`nix/modules/shared/runtime.nix` を自分で import する。file を直接 import するテストでも option があるようにするためで、「計画で決めたこと」10 と同じ考え。tty の `systemd.defaultUnit` は、`boot.nix` の `dotfiles.nixos.boot.enable` の内側に置いた。variant は条件なしに書いていたが、実構成はどれも `enable` が既定値の true なので、構成は変わらない。resolver は Host の 2 つの file だけを返し、重なりがなくなったので、`lib.unique` を外した。xwayland-satellite は Task 10 の見込みどおり前に動いた。`paths` の中で、comma-with-db の直後（Home Manager 自身の module の定義の直前）から、neovim の直後・krita の直前（niri Program と同じ深さの Program の間）へ移った。Step 5 の check に加えて、変えた module や library を読み込む session-gui-nixos・desktop-integration-home・desktop-integration-wrapper・ci-contract・facter-readiness・installer-fixture も build し、すべて通った。

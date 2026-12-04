@@ -8,6 +8,8 @@ let
   cfg = config.dotfiles.nixos.boot;
 in
 {
+  imports = [ ../../shared/runtime.nix ];
+
   options.dotfiles.nixos.boot = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -15,7 +17,12 @@ in
       description = "Whether to configure baseline boot, kernel, and storage behavior.";
     };
 
-    noGuiSpecialisation.enable = lib.mkEnableOption "a recovery boot entry without graphical autostart";
+    noGuiSpecialisation.enable =
+      lib.mkEnableOption "a recovery boot entry without graphical autostart"
+      // {
+        default = config.dotfiles.runtime.session == "gui";
+        defaultText = lib.literalExpression ''config.dotfiles.runtime.session == "gui"'';
+      };
 
     performanceTuning = {
       enable = lib.mkEnableOption "performance-oriented boot and kernel tuning";
@@ -83,6 +90,11 @@ in
           };
         };
       }
+
+      # A text-console session boots to the console.
+      (lib.mkIf (config.dotfiles.runtime.session == "tty") {
+        systemd.defaultUnit = lib.mkDefault "multi-user.target";
+      })
 
       (lib.mkIf cfg.noGuiSpecialisation.enable {
         specialisation.no-gui.configuration = {

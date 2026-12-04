@@ -1,12 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
-let
-  gui = config.dotfiles.runtime.session == "gui";
-in
+{ pkgs, ... }:
 {
   boot = {
     kernelPackages = pkgs.linuxPackages_latest.extend (
@@ -24,23 +16,19 @@ in
   dotfiles = {
     programs = {
       hazkey = {
-        enable = lib.mkDefault gui;
+        enable = true;
       };
     };
     features = {
       autoRotation = {
-        enable = lib.mkDefault gui;
         monitor = "eDP-1";
         pollingSensorName = "accel_3d";
-      };
-      osk = {
-        enable = lib.mkDefault gui;
       };
     };
     nixos = {
       boot = {
         performanceTuning = {
-          enable = lib.mkDefault true;
+          enable = true;
         };
       };
     };

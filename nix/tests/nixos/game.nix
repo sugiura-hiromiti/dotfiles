@@ -159,29 +159,6 @@ let
         directory = true;
       }
     )
-    (check "variant enables feature by default"
-      { imports = [ ../../profiles/variants/game/nixos.nix ]; }
-      {
-        game = true;
-        child = true;
-        program = true;
-        preservation = false;
-        directory = false;
-      }
-    )
-    (check "explicit disable overrides variant default"
-      {
-        imports = [ ../../profiles/variants/game/nixos.nix ];
-        dotfiles.features.game.enable = false;
-      }
-      {
-        game = false;
-        child = true;
-        program = false;
-        preservation = false;
-        directory = false;
-      }
-    )
   ];
 in
 assert lib.all (result: result) cases;

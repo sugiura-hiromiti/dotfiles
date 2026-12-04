@@ -28,15 +28,6 @@ in
     "home"
     "nixos"
   ];
-  roles = [ ];
-  variants = [
-    "ai-tools"
-    # "dtm"
-    "media"
-    "noctalia-shell"
-    "terminal"
-    "game"
-  ];
   runtime = {
     themes = [
       "dark"

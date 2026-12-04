@@ -8,10 +8,13 @@ let
   cfg = config.dotfiles.nixos.inputMethod;
 in
 {
+  imports = [ ../../shared/runtime.nix ];
+
   options.dotfiles.nixos.inputMethod.enable = lib.mkOption {
     type = lib.types.bool;
-    default = false;
-    description = "Whether to configure the Fcitx5 and SKK input method. Selected by the GUI runtime profile.";
+    default = config.dotfiles.runtime.session == "gui";
+    defaultText = lib.literalExpression ''config.dotfiles.runtime.session == "gui"'';
+    description = "Whether to configure the Fcitx5 and SKK input method. Defaults to true in a graphical session.";
   };
 
   config = lib.mkIf cfg.enable {

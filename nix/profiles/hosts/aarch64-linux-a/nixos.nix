@@ -1,4 +1,3 @@
-{ lib, ... }:
 {
-  dotfiles.nixos.boot.performanceTuning.enable = lib.mkDefault true;
+  dotfiles.nixos.boot.performanceTuning.enable = true;
 }

@@ -17,13 +17,6 @@ in
     "home"
     "darwin"
   ];
-  roles = [ ];
-  variants = [
-    "ai-tools"
-    "media"
-    "terminal"
-    "game"
-  ];
   runtime = {
     themes = [
       "dark"

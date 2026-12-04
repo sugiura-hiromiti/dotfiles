@@ -170,9 +170,9 @@ Expected: 同じ drvPath が 2 組ある。
 
 ### Task 4: 基準を記録する（0 段の締め）
 
-- [ ] **Step 1:** `record base` を走らせ、`compare first base` で比べる — Expected: 違いがない（構成はリポジトリのリビジョンを含まないので、文書だけの変更は drvPath を変えない）。`jj log --no-graph -r @- -T commit_id >"$S/base.rev"` で、基準のリビジョンを残す。
-- [ ] **Step 2: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
-- [ ] **Step 3:** 結果と経過時間を「記録」に書く。Commit `jj commit -m "docs: record the flake check time before the structural consistency migration"`
+- [x] **Step 1:** `record base` を走らせ、`compare first base` で比べる — Expected: 違いがない（構成はリポジトリのリビジョンを含まないので、文書だけの変更は drvPath を変えない）。`jj log --no-graph -r @- -T commit_id >"$S/base.rev"` で、基準のリビジョンを残す。
+- [x] **Step 2: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
+- [x] **Step 3:** 結果と経過時間を「記録」に書く。Commit `jj commit -m "docs: record the flake check time before the structural consistency migration"`
 
 ## 1 段
 
@@ -408,14 +408,15 @@ Expected: 同じ drvPath が 2 組ある。
 
 ## 記録
 
-| 項目                                       | 値                                                          |
-| ------------------------------------------ | ----------------------------------------------------------- |
-| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回） |
-| `nix flake check` の経過時間（Task 4）     |                                                             |
-| `nix flake check` の経過時間（Task 12）    |                                                             |
+| 項目                                       | 値                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回）                     |
+| `nix flake check` の経過時間（Task 4）     | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外） |
+| `nix flake check` の経過時間（Task 12）    |                                                                                 |
 
 ## 実装時の変更
 
 - Task 1: `--max-memory-size` は 4096 ではなく 6144 にした。nix-eval-jobs 2.35.4 では、この値は worker を作り直す目安であるだけでなく上限でもあり、1 つだけでも上限を超える構成は評価に失敗する。x86_64 の gui の NixOS 構成は、nix-eval-jobs では 1 つだけで 4.5 GiB を使う（system の nix 2.37pre の `nix eval` では 2.8 GiB）。4096 では、この 2 構成が失敗した。
 - Task 2: 層の規則の項目には、移行が終わるまで評価がすべての規則を強制しないことを書いた（利用者の判断）。仕様の文は移行後の姿で、移行中に読んだ agent が、評価が通れば規則を守れていると考えるおそれがあったため。7 段で、評価が強制するという文に戻す（仕様の「移行」と「AGENTS.md への追記」、この計画の「2 段から後」に書いた）。
 - Task 3: 仕様の「既存の文書の改訂」の表を直し、注は 8 か所ではなく 10 か所（Feature API 3、Media 7）にした（利用者の判断）。Media 設計の「用語」の「要求」は、置き換える内容が「同上」で、すぐ上の Provider の選択肢の行を指していたので、「Program の要求」の行と同じ文にした。表になかった Media 設計の 2 か所を足した。「設計原則と公開 API」のセッションごとの既定（variant をなくすと Host が選ぶ）と、「FileChooser」の `provider` の型（仕様は、Provider を足すときは Feature の interface も直すと決めている）。
+- Task 4: 最初の全体の check は、`checks.x86_64-linux.treefmt` で落ちた（4 分 42 秒。Nix は最初の失敗で残りの build をやめるので、全体の時間ではない）。treefmt-nix の check は、ソースを新しい git repository に commit してから treefmt を走らせ、`git diff` で変更を見つける。`path:.` のソースは `.git` を含むので、check は写した repository をそのまま使い、作業コピーが空だと commit するものがなく失敗する。別の commit（`fix(checks): run the treefmt check on the source without .git`）で、上流の option `treefmt.projectRoot` に `.git` を除いたソースを渡し、`non-vm` の中の treefmt の check も同じソースにしてから、測り直した（利用者の判断）。この commit は構成に触れないので、基準の一覧は取り直していない（Task 5 の `compare base t5` が、この commit の分も含めて比べる）。

@@ -5,19 +5,18 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.krita;
 in
 {
-  options = {
-    dotfiles = {
-      programs = {
-        krita = {
-          enable = lib.mkEnableOption "krita painting application";
-        };
-      };
-    };
-  };
-  config = lib.mkIf cfg.enable {
+  imports = [
+    (mkProgram {
+      name = "krita";
+      description = "krita painting application";
+      gui = true;
+    })
+  ];
+  config = lib.mkIf cfg.active {
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.isLinux;

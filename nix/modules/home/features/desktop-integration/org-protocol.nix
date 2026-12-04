@@ -29,7 +29,7 @@ in
       };
     };
   };
-  config = lib.mkIf (cfg.enable && cfg.orgProtocol.enable) {
+  config = lib.mkIf (cfg.active && cfg.orgProtocol.enable) {
     assertions = [
       {
         assertion = config.programs.emacs.enable;

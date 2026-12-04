@@ -1,20 +1,19 @@
 { nix-hazkey }:
 { config, lib, ... }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.hazkey;
 in
 {
-  imports = [ nix-hazkey.nixosModules.hazkey ];
-  options = {
-    dotfiles = {
-      programs = {
-        hazkey = {
-          enable = lib.mkEnableOption "Hazkey input method";
-        };
-      };
-    };
-  };
-  config = lib.mkIf cfg.enable {
+  imports = [
+    nix-hazkey.nixosModules.hazkey
+    (mkProgram {
+      name = "hazkey";
+      description = "Hazkey input method";
+      gui = true;
+    })
+  ];
+  config = lib.mkIf cfg.active {
     services = {
       hazkey = {
         enable = true;

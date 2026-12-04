@@ -56,7 +56,7 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.enable && cfg.mimeApps.enable) {
+  config = lib.mkIf (cfg.active && cfg.mimeApps.enable) {
     xdg = {
       mimeApps = {
         enable = true;

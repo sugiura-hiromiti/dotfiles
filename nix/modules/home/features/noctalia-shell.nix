@@ -132,7 +132,7 @@ let
           "taskbar"
           "media"
         ]
-        ++ optionals config.dotfiles.features.osk.enable [ "osk" ];
+        ++ optionals config.dotfiles.features.osk.active [ "osk" ];
         center = [
         ];
         end = [
@@ -228,9 +228,9 @@ let
   };
 in
 {
-  options.dotfiles.features.noctaliaShell = {
-    enable = mkEnableOption "Noctalia Shell";
+  imports = [ ../../shared/features/noctalia-shell.nix ];
 
+  options.dotfiles.features.noctaliaShell = {
     package = mkOption {
       type = types.nullOr types.package;
       default = null;
@@ -240,7 +240,7 @@ in
     ddc.enable = mkEnableOption "Noctalia DDC brightness integration";
   };
 
-  config = mkIf cfg.enable {
+  config = mkIf cfg.active {
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.isLinux;

@@ -22,15 +22,9 @@ let
   noctaliaCommand = "${lib.getExe' noctalia.package "noctalia-greeter-session"} ${lib.escapeShellArgs noctalia.extraArgs}";
 in
 {
+  imports = [ ../../shared/features/session-gui.nix ];
+
   options.dotfiles.features.sessionGui = {
-    enable = lib.mkEnableOption "graphical session system integration";
-
-    session = lib.mkOption {
-      type = lib.types.enum [ "niri" ];
-      default = "niri";
-      description = "Graphical session provided by this feature.";
-    };
-
     greeter = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -64,7 +58,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (
+  config = lib.mkIf cfg.active (
     lib.mkMerge [
       {
         assertions = [

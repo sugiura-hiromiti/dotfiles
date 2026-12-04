@@ -9,22 +9,14 @@ let
 in
 {
   imports = [
+    ../../shared/features/desktop-integration.nix
     ./desktop-integration/browser.nix
     ./desktop-integration/termfilechooser.nix
     ./desktop-integration/portal.nix
     ./desktop-integration/org-protocol.nix
     ./desktop-integration/mime-apps.nix
   ];
-  options = {
-    dotfiles = {
-      features = {
-        desktopIntegration = {
-          enable = lib.mkEnableOption "desktop integration";
-        };
-      };
-    };
-  };
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf cfg.active {
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.isLinux;

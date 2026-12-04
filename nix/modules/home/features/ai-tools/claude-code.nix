@@ -50,7 +50,7 @@ in
       };
     };
   };
-  config = lib.mkIf (aiToolsConfig.enable && cfg.enable) {
+  config = lib.mkIf (aiToolsConfig.active && cfg.enable) {
     programs = {
       claude-code = {
         enable = true;

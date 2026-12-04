@@ -39,7 +39,7 @@ in
             selected = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               readOnly = true;
-              description = "Effective Browser: provider while desktop integration is enabled, otherwise null.";
+              description = "Effective Browser: provider while desktop integration is active, otherwise null.";
             };
           };
         };
@@ -50,7 +50,7 @@ in
   config = lib.mkMerge [
     {
       dotfiles.features.desktopIntegration.browser.selected =
-        if cfg.enable then cfg.browser.provider else null;
+        if cfg.active then cfg.browser.provider else null;
     }
     (lib.mkIf (selected != null) {
       assertions = [

@@ -37,16 +37,9 @@ let
   });
 in
 {
-  options = {
-    dotfiles = {
-      features = {
-        osk = {
-          enable = lib.mkEnableOption "fcitx5 on-screen keyboard integration";
-        };
-      };
-    };
-  };
-  config = lib.mkIf cfg.enable {
+  imports = [ ../../shared/features/osk.nix ];
+
+  config = lib.mkIf cfg.active {
     i18n = {
       inputMethod = {
         fcitx5 = {

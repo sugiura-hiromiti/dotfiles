@@ -9,6 +9,11 @@ let
         {
           boot.isContainer = true;
           system.stateVersion = "26.05";
+          # The Feature needs a graphical session to take effect.
+          dotfiles.runtime = {
+            theme = "dark";
+            session = "gui";
+          };
           dotfiles.features.autoRotation = feature;
         }
         extra

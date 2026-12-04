@@ -1,7 +1,6 @@
 {
   lib,
   pkgs,
-  preservation,
 }:
 let
   primary = "session-test";
@@ -16,26 +15,12 @@ let
           boot.isContainer = true;
           system.stateVersion = "26.05";
           users.users.${primary}.isNormalUser = true;
+          # The Feature needs a graphical session to take effect.
+          dotfiles.runtime = {
+            theme = "dark";
+            session = "gui";
+          };
           dotfiles.features.sessionGui = feature;
-        }
-        extra
-      ];
-    }).config;
-
-  # The dotfiles NixOS module set as Hosts import it, with Niri off. Its
-  # impermanence feature defines preservation options, so that module is loaded.
-  dotfilesSystem =
-    extra:
-    (lib.nixosSystem {
-      system = pkgs.stdenv.hostPlatform.system;
-      specialArgs.accounts.primary = primary;
-      modules = [
-        ../../modules/nixos/default.nix
-        preservation.nixosModules.default
-        {
-          boot.isContainer = true;
-          system.stateVersion = "26.05";
-          users.users.${primary}.isNormalUser = true;
         }
         extra
       ];
@@ -176,13 +161,6 @@ let
         enable = true;
         session = "unsupported-session";
       } { }).dotfiles.features.sessionGui.session;
-
-  standalone = dotfilesSystem { };
-  # The FileChooser moved to Home, so NixOS no longer declares the Feature.
-  # standalone is the positive control: the same evaluation without it passes.
-  oldFeature =
-    builtins.tryEval
-      (dotfilesSystem { dotfiles.features.desktopIntegration.enable = true; }).xdg.portal.enable;
 in
 # Positive projections force NixOS assertions, not only the options under test.
 assert lib.all passesAssertions [
@@ -256,10 +234,4 @@ assert failsAssertion "dotfiles.features.sessionGui.greeter" wrongNoctaliaSessio
 assert failsAssertion "dotfiles.features.sessionGui.greeter" wrongTuigreetCommand;
 assert failsAssertion "dotfiles.features.sessionGui.greeter" wrongNoctaliaCommand;
 assert !unsupportedSession.success;
-# With Niri off, the dotfiles NixOS modules add no FileChooser backend.
-assert passesAssertions standalone;
-assert !contains pkgs.xdg-desktop-portal-termfilechooser standalone.xdg.portal.extraPortals;
-assert lib.assertMsg (
-  !oldFeature.success
-) "NixOS must no longer declare dotfiles.features.desktopIntegration";
 pkgs.runCommandLocal "session-gui-nixos-eval-test" { } ''touch "$out"''

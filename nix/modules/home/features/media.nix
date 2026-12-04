@@ -8,9 +8,9 @@ let
   cfg = config.dotfiles.features.media;
 in
 {
-  options.dotfiles.features.media = {
-    enable = lib.mkEnableOption "media playback and media-processing tools";
+  imports = [ ../../shared/features/media.nix ];
 
+  options.dotfiles.features.media = {
     mpv.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -81,7 +81,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (
+  config = lib.mkIf cfg.active (
     lib.mkMerge [
       (lib.mkIf cfg.cli.enable {
         home.packages = cfg.cli.packages;

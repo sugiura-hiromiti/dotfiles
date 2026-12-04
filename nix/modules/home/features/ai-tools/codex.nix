@@ -151,7 +151,7 @@ in
       };
     };
   };
-  config = lib.mkIf (aiToolsCfg.enable && cfg.enable) {
+  config = lib.mkIf (aiToolsCfg.active && cfg.enable) {
     home = {
       packages = lib.optional cfg.acp.enable cfg.acp.package;
     };

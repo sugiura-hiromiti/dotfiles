@@ -1,4 +1,4 @@
-args@{
+{
   config,
   lib,
   pkgs,
@@ -6,26 +6,11 @@ args@{
 }:
 let
   cfg = config.dotfiles.features.dtm;
-  systemDtm = args.osConfig.dotfiles.features.dtm or null;
 in
 {
+  imports = [ ../../shared/features/dtm.nix ];
+
   options.dotfiles.features.dtm = {
-    enable = lib.mkEnableOption "digital music production tools";
-
-    jack.enable = lib.mkOption {
-      type = lib.types.bool;
-      default =
-        pkgs.stdenv.hostPlatform.isLinux
-        && (systemDtm == null || (systemDtm.enable && systemDtm.jack.enable));
-      defaultText = lib.literalExpression "the NixOS DTM JACK selection, or true on standalone Linux";
-      description = ''
-        Whether to provide pw-jack and use PipeWire's JACK libraries in enabled
-        REAPER instances. Disabling stops this feature's JACK contributions;
-        independently configured JACK support is preserved. This applies only
-        on Linux.
-      '';
-    };
-
     packages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = with pkgs; [
@@ -62,7 +47,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (
+  config = lib.mkIf cfg.active (
     lib.mkMerge [
       {
         assertions = [

@@ -8,16 +8,9 @@ let
   cfg = config.dotfiles.features.osk;
 in
 {
-  options = {
-    dotfiles = {
-      features = {
-        osk = {
-          enable = lib.mkEnableOption "on-screen keyboard";
-        };
-      };
-    };
-  };
-  config = lib.mkIf cfg.enable {
+  imports = [ ../../shared/features/osk.nix ];
+
+  config = lib.mkIf cfg.active {
     dotfiles = {
       programs = {
         wvkbd = {

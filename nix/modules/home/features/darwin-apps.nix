@@ -8,9 +8,9 @@ let
   cfg = config.dotfiles.features.darwinApps;
 in
 {
-  options.dotfiles.features.darwinApps = {
-    enable = lib.mkEnableOption "Darwin desktop applications";
+  imports = [ ../../shared/features/darwin-apps.nix ];
 
+  options.dotfiles.features.darwinApps = {
     packages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
@@ -27,7 +27,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf cfg.active {
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.isDarwin;

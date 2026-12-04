@@ -7,6 +7,8 @@ let
   cfg = config.dotfiles.features.terminal;
 in
 {
+  imports = [ ../../shared/features/terminal.nix ];
+
   options =
     let
       terminalProviderModule = lib.types.submodule {
@@ -52,7 +54,6 @@ in
         };
         features = {
           terminal = {
-            enable = lib.mkEnableOption "terminal emulator";
             provider = lib.mkOption {
               type = lib.types.str;
               description = "terminal provider to use";
@@ -81,7 +82,7 @@ in
       providers = config.dotfiles.terminalProviders;
       selected = providers.${cfg.provider} or null;
     in
-    lib.mkIf cfg.enable {
+    lib.mkIf cfg.active {
       assertions = [
         {
           assertion = selected != null;

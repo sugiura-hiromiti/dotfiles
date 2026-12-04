@@ -4,16 +4,19 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.libskk;
 in
 {
-  options.dotfiles.programs.libskk.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to install the repository-managed libskk configuration.";
-  };
+  imports = [
+    (mkProgram {
+      name = "libskk";
+      description = "the repository-managed libskk configuration";
+      gui = true;
+    })
+  ];
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf cfg.active {
     xdg.configFile."libskk" = {
       source = ./config;
       recursive = true;

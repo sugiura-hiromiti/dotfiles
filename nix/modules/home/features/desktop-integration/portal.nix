@@ -12,8 +12,8 @@ let
   interfaces = {
     fileChooser = "org.freedesktop.impl.portal.FileChooser";
   };
-  # Selection options with a provider while desktop integration is enabled.
-  choices = lib.optionalAttrs cfg.enable (
+  # Selection options with a provider while desktop integration is active.
+  choices = lib.optionalAttrs cfg.active (
     lib.filterAttrs (option: _: cfg.${option}.provider != null) interfaces
   );
   selected = cfg.portal.selectedProviders;
@@ -116,7 +116,7 @@ in
               readOnly = true;
               description = ''
                 Portal Providers that the selection options select while desktop
-                integration is enabled; empty otherwise.
+                integration is active; empty otherwise.
               '';
             };
           };
@@ -139,7 +139,7 @@ in
         }) choices
         ++ [
           {
-            assertion = session.enable;
+            assertion = session.active;
             message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) are selected in the session's portal configuration and require dotfiles.features.sessionGui.enable; set the provider to null without a managed session.";
           }
           {
@@ -180,7 +180,7 @@ in
           };
           # Only the selection keys: a default line here would outrank the
           # session's per-interface choices.
-          "xdg-desktop-portal/${session.session}-portals.conf" = lib.mkIf session.enable {
+          "xdg-desktop-portal/${session.session}-portals.conf" = lib.mkIf session.active {
             text = lib.generators.toINI { } {
               preferred = lib.mapAttrs' (
                 option: interface: lib.nameValuePair interface cfg.${option}.provider

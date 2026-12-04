@@ -14,8 +14,15 @@ let
           fileSystems."/".fsType = "tmpfs";
           system.stateVersion = "26.05";
           users.users.${primary}.isNormalUser = true;
-          dotfiles.nixos.boot = boot;
-          dotfiles.features.sessionGui.enable = true;
+          dotfiles = {
+            nixos.boot = boot;
+            # The Feature needs a graphical session to take effect.
+            runtime = {
+              theme = "dark";
+              session = "gui";
+            };
+            features.sessionGui.enable = true;
+          };
           # A separate consumer may enable this shared Program.
           programs.xwayland.enable = true;
         }

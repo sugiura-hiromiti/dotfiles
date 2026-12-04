@@ -8,17 +8,9 @@ let
   cfg = config.dotfiles.features.sessionGui;
 in
 {
-  options.dotfiles.features.sessionGui = {
-    enable = lib.mkEnableOption "graphical session user configuration";
+  imports = [ ../../shared/features/session-gui.nix ];
 
-    session = lib.mkOption {
-      type = lib.types.enum [ "niri" ];
-      default = "niri";
-      description = "Graphical session whose user configuration is provided.";
-    };
-  };
-
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf cfg.active {
     assertions = [
       {
         assertion = pkgs.stdenv.hostPlatform.isLinux;

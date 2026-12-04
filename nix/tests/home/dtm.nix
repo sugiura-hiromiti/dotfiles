@@ -6,16 +6,12 @@
 }:
 let
   evaluate =
-    {
-      settings,
-      osConfig ? null,
-    }:
+    { settings }:
     (home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
       extraSpecialArgs = {
         reaperFlake = reaper-flake;
-      }
-      // lib.optionalAttrs (osConfig != null) { inherit osConfig; };
+      };
       modules = [
         reaper-flake.homeModules.reaper
         ../../modules/home/base/paths.nix
@@ -124,51 +120,6 @@ let
         reaperJack = false;
       }
     )
-    (check "embedded Home Manager inherits enabled NixOS JACK" {
-      settings.dotfiles.features.dtm.enable = true;
-      osConfig.dotfiles.features.dtm = {
-        enable = true;
-        jack.enable = true;
-      };
-    } { })
-    (check "embedded Home Manager inherits NixOS JACK opt-out"
-      {
-        settings.dotfiles.features.dtm.enable = true;
-        osConfig.dotfiles.features.dtm = {
-          enable = true;
-          jack.enable = false;
-        };
-      }
-      {
-        jack = false;
-        homeJack = false;
-        reaperJack = false;
-      }
-    )
-    (check "embedded Home Manager inherits disabled NixOS DTM"
-      {
-        settings.dotfiles.features.dtm.enable = true;
-        osConfig.dotfiles.features.dtm = {
-          enable = false;
-          jack.enable = true;
-        };
-      }
-      {
-        jack = false;
-        homeJack = false;
-        reaperJack = false;
-      }
-    )
-    (check "explicit Home Manager JACK selection overrides the NixOS default" {
-      settings.dotfiles.features.dtm = {
-        enable = true;
-        jack.enable = true;
-      };
-      osConfig.dotfiles.features.dtm = {
-        enable = true;
-        jack.enable = false;
-      };
-    } { })
     (check "custom DTM packages and REAPER libraries are preserved"
       {
         settings = {

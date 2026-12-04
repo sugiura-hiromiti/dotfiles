@@ -8,22 +8,12 @@ let
   cfg = config.dotfiles.features.dtm;
 in
 {
+  imports = [ ../../shared/features/dtm.nix ];
+
   options = {
     dotfiles = {
       features = {
         dtm = {
-          enable = lib.mkEnableOption "digital music production system integration";
-
-          jack.enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = ''
-              Whether to provide PipeWire audio and pw-jack for DTM clients.
-              Embedded Home Manager inherits this selection for per-application
-              JACK compatibility by default.
-            '';
-          };
-
           alsaTuning = {
             enable = lib.mkOption {
               type = lib.types.bool;
@@ -91,7 +81,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (
+  config = lib.mkIf cfg.active (
     lib.mkMerge [
       {
         environment.systemPackages = cfg.packages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack;

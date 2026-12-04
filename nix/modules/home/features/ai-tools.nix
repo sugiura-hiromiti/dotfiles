@@ -8,6 +8,7 @@ let
 in
 {
   imports = [
+    ../../shared/features/ai-tools.nix
     ./ai-tools/mcp.nix
     ./ai-tools/codex.nix
     ./ai-tools/claude-code.nix
@@ -16,8 +17,6 @@ in
     dotfiles = {
       features = {
         aiTools = {
-          enable = lib.mkEnableOption "AI-assisted development tools";
-
           agentSkills = {
             enable = lib.mkOption {
               type = lib.types.bool;
@@ -42,7 +41,7 @@ in
       };
     };
   };
-  config = lib.mkIf cfg.enable (
+  config = lib.mkIf cfg.active (
     lib.mkMerge [
       {
         dotfiles = {

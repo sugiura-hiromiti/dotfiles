@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。Host が上流を書かないようにし、評価で止める（2 段）。
+**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。Host が上流を書かないようにし、評価で止める（2 段）。Feature が Program や他の Feature を `enable` せず、要求表に理由を足すようにし、`enable` の書き込みを評価で止める（3 段）。
 
-**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。2 段では、noctalia Program が上流の `programs.noctalia` を書き、resolver が Host file を包んで、`dotfiles` 以外への書き込みを評価で止める。
+**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。2 段では、noctalia Program が上流の `programs.noctalia` を書き、resolver が Host file を包んで、`dotfiles` 以外への書き込みを評価で止める。3 段では、構成子が要求表 `requestedBy`・`platforms`・報告・実装の `mkIf` を持つ。読み込みの関数（`nix/lib/module-tree.nix`）が Feature の module を包んで、`enable` の書き込みを評価で止める。
 
 **Tech Stack:** Nix module system、Home Manager、NixOS、nix-darwin、nix-eval-jobs、jq、nix-diff
 
-**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0〜2 段）。3 段から後は、前の段が終わってから詳しくする（「残りの段」）。
+**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0〜3 段）。4 段から後は、前の段が終わってから詳しくする（「残りの段」）。
 
 ## Global Constraints
 
@@ -17,8 +17,8 @@
 - 各 Task の終わりに `jj commit` で区切り、止めて報告する。次の Task には進まない。`main` は動かさない。
 - commit の前に、変えた file を `nix fmt --no-update-lock-file -- <file>...` で整え、`deadnix` と `statix` の check を build する。
 - 確かめ方は「確かめ方」に従う。構造だけの変更では drvPath を前後で比べ、違いをすべて説明する。違いが Task に書いた見込みと合わなければ、止めて報告する。
-- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15）。
-- 手書きのテストは meta だけ足す（Task 1 の app のテストと、Task 14 の Host file の制限のテスト）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。
+- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15・Task 23）。
+- 手書きのテストは meta だけ足す（Task 1 の app、Task 14 の Host file の制限、Task 16 の構成子、Task 22 の Feature の書き込みの制限）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`、要求される Program の代わりに置く interface だけの Program、`assertions` の宣言、既定値が変わる option の明示）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。
 - シェルスクリプトに逃げない。新しいスクリプトは Task 1 の app と、そのテストが使う偽の nix-eval-jobs だけとし、どちらも `writeShellApplication` で作る。
 - 消す option は宣言ごと消し、明示設定は `does not exist` に任せる。
 - file を消すときは `rip` を使う。
@@ -41,7 +41,7 @@ explain() {
 }
 ```
 
-- 各 Task の「前」は、直前の Task の記録とする（最初は Task 4 の `base`）。
+- 各 Task の「前」は、直前の Task の記録とする（最初は Task 4 の `base`。3 段の最初は、Task 16 で取り直す `t15`）。
 - 違いを説明するときは、違う構成について `explain` を走らせ、違いが Task に書いた見込みのものだけであることを確かめる。同じ原因で違う構成は、種類（home・nixos・darwin）と system ごとに 1 つずつ見ればよい。
 - 前の `.drv` が GC で消えていたら、そのリビジョンで app を走らせ直して作り直す: `nix run --no-update-lock-file "git+file://$PWD?rev=$(jj log --no-graph -r <リビジョン> -T commit_id)#drv-paths" >/dev/null`。
 - 影響する check は `nix build --no-update-lock-file path:.#checks.x86_64-linux.<名前>` で 1 つずつ build する。
@@ -53,10 +53,14 @@ explain() {
 2. Host などが `dotfiles.runtime.theme` や `dotfiles.features.<名前>.active` を書くと、評価が止まる（Task 5・Task 6）。
 3. `drv-paths` は、評価に失敗した構成・欠けた構成・一覧にない構成があると、その名前を示して失敗する（Task 1）。
 4. `common.nix` に Home にしかない option を書くと、NixOS と nix-darwin の評価が `does not exist` で止まる（Task 11）。
-5. drvPath が変わるのは list の並びだけで、Task 7（NixOS・nix-darwin の base と、nix-hazkey の module の位置。起こりうる）、Task 10（wl-clipboard-rs）、Task 11（xwayland-satellite）に限る。ほかの Task では変わらない。
+5. drvPath が変わるのは list の並びだけで、Task 7（NixOS・nix-darwin の base と、nix-hazkey の module の位置。起こりうる）、Task 10（wl-clipboard-rs）、Task 11（xwayland-satellite）、Task 21（geonkick）に限る。ほかの Task では変わらない。
 6. installer の契約は `dotfiles.paths.repository` を読み、installer の fixture が作る偽のリポジトリでも評価できる（Task 9）。
 7. Host file が `dotfiles` 以外を書くと、file 名と鍵を示して評価が止まる。最上位の `mkIf`・`mkMerge` の中も、条件に関係なく止まる（Task 14）。
 8. 上流の `programs.noctalia` を書くのは noctalia Program だけになる。Host のモニターごとの設定は、Program の `settings` を通る（Task 13）。
+9. Host が要求のある Program・Feature を `false` にすると、定義の衝突ではなく、要求元と理由を並べた報告で評価が止まる（Task 18・Task 19）。
+10. 要求は、要求元が `active` のときだけ入る。tty の構成には、GUI が要る Feature の要求が入らない（Task 16・Task 18）。
+11. cli から外した Program も、ほかの Feature が要求していれば有効のまま残る（Task 20）。
+12. Feature の module が `enable` を書くか、優先度を変えて `requestedBy` を書くと、file 名と path を示して評価が止まる。`mkIf` の中も、条件に関係なく止まる（Task 22）。
 
 ## 計画で決めたこと（要確認）
 
@@ -65,7 +69,7 @@ explain() {
 1. 1.2 では、実装が `lib.mkIf cfg.active` を自分で書く。構成子が `mkIf` を入れるのは、module を包む 3・4 段で行う。
 2. 1.2 の `mkProgram` は最小（`enable`・GUI が要るか・`active`）とし、libskk・krita・hazkey にだけ使う。全 Program に使い、要求表と `platforms` を足すのは 3 段とする。`mkFeature` も 1.2 では要求表と `platforms` を持たない。
 3. interface を作る Feature は 11 個（aiTools・autoRotation・darwinApps・desktopIntegration・dtm・game・media・noctaliaShell・osk・sessionGui・terminal）。theme は 1.3 で base に移るので作らない。impermanence・preservation・storage は 4.3 で NixOS の base に移るので作らない。
-4. `browser.provider` と `fileChooser.provider` は、Browser の選択肢を interface に移す 4.1 まで、Home だけで宣言する。1.5 では Linux の Host が `home.nix` に書く。
+4. `browser.provider` と `fileChooser.provider` は、Browser の選択肢を interface に移す 4.1 まで、Home だけで宣言する。1.5 では Linux の Host が `home.nix` に書く。（`fileChooser.provider` は 3 段で移すことにした。「計画で決めたこと」22）
 5. dtm の `jack.enable` は interface に移し、既定値を `pkgs.stdenv.hostPlatform.isLinux` にする。Home が `osConfig` から受け継ぐ仕組みはなくなる。Host が `common.nix` に 1 回書けば、両方に入るため。dtm-home の受け継ぎの 4 ケースを消す。実構成では Home と NixOS の dtm がいつも同じなので、drvPath は変わらない。
 6. 1.5 で、session-gui-hosts と desktop-integration-hosts は `enable` の代わりに `active` を確かめる。どちらも 6 段で消える。
 7. AGENTS.md の drvPath の項目に app の名前を足し、仕様の「AGENTS.md への追記」も同じ文にする。
@@ -78,7 +82,24 @@ explain() {
 14. 1.5 で Host に移す値は、`lib.mkDefault` を付けずに書く。Host は選択の最上位で、その値を上書きする module がないため。今の実構成では同じ option を書く module がほかにないので、値は変わらない。ほかの module が違う値を通常の優先度で書いていれば、評価が衝突で止まるので気づける。テストが実構成を `extendModules` で変えて Host の値を覆すときは、`lib.mkForce` を付ける（Task 11 の desktop-integration-hosts の `nullProvider`。`nullOr` の型は、同じ優先度に null と null 以外の定義があると止まる）。
 15. noctalia Program は `mkProgram`（`gui = true`）で作り、「計画で決めたこと」2 の 3 つに加える。GUI が要り、今 gui の構成だけで有効だから（仕様の「GUI を必要とするもの」）。Program は `settings`（上流の `settings` の attrset の型）と `package`（noctaliaShell Feature から移す）を宣言し、上流の `programs.noctalia` を書く唯一の module になる。settings の中身は 2 段では Feature に残し、Feature が Program の `settings` に通常の優先度で書く。バーの項目が osk と ddc で変わり（Program は Feature を読めない）、項目を足す仕組みは 4.1 の寄与表で作るため。Feature が上流の `config.programs.noctalia` を読む所（avatar の path、`enable`、`systemd.enable`）は 4.3 まで残る。Feature が書いた値の 1 つを Host が変えると定義が衝突するのは、5 段で設定の上書きの方法を決めるまで変わらない。
 16. Host file の包み方: 最上位の鍵が `dotfiles` 以外なら、file 名と鍵を示して throw する。最上位の `mkIf`・`mkMerge`・`mkOverride`・`mkOrder` は、条件を評価せずに中を見る。`imports`・`config`・`options` も `dotfiles` 以外の鍵として止め、Host file は省略形だけで書く。関数の Host file は `lib.setFunctionArgs` で引数を保つ。定義の場所（`_file`）は Host file のままにし、`imports` を挟まない（import の深さが変わると list の並びが変わる。「実装時の変更」の Task 10）。
-17. Host file の制限のテストは、仕様の「テストの置き場所・登録・名前」に合わせて `nix/tests/meta/host-files.nix`（check の名前は `meta-host-files`）に置く。directory から check を作るのは 6 段なので、それまでは `nix/checks.nix` の `nonVm` に手で足す。
+17. Host file の制限のテストは、仕様の「テストの置き場所・登録・名前」に合わせて `nix/tests/meta/host-files.nix`（check の名前は `meta-host-files`）に置く。directory から check を作るのは 6 段なので、それまでは `nix/checks.nix` の `nonVm` に手で足す。3 段の `meta-constructors` と `meta-feature-modules` も同じにする。
+18. 構成子の形（Task 16）。
+    - `mkProgram` は module の本体を返し、Program の file はそれをそのまま結果にする。引数は `config`・`name`・`description`・`gui`・`platforms`・`options`（`dotfiles.programs.<名前>` からの相対）・`imports`・`implementation`（`active` のときだけ効く定義）・`always`（いつも効く定義。Provider の登録など）とする。今のように `imports` に入れる形のまま実装も持たせると、import の深さが変わり、list の並びが変わる（「実装時の変更」の Task 10）。
+    - `mkFeature` は今と同じく interface の module を返す。`platforms` と `requests`（option の値から、ほかの Feature への要求を作る関数）を足す。
+    - Feature の実装は `implementFeature`、Program の下位の file は `implementProgram` で作る。どちらも `imports`・`options`・`always`・`implementation` を取り、構成子が `active` の `mkIf` を入れる。
+    - どれも `nix/lib/constructors.nix` を path で import して使う。specialArg にすると、手で組み立てるテストがすべて渡すことになるため。
+19. `platforms` は、今 platform の assertion か条件がある所にだけ書く。desktopIntegration・sessionGui・noctaliaShell・krita・geonkick が Linux、darwinApps が Darwin。`media.nix:128`（`mimeApps`）は置き換えずに消す。media は Darwin でも使う Feature で、Darwin で `mimeApps.enable` を true にすると、Home Manager 自身の assertion（`xdg.mimeApps`）が止めるため。GUI が要るかの宣言も増やさない。niri と wvkbd を要求するのは GUI の Feature だけで、tty では要求が入らない。kitty や mpv は今も tty の構成で有効なので、そのままにする。
+20. 報告の文は、`dotfiles.programs.mpv.enable is false, but requested by: media (<理由>)` と、`dotfiles.programs.krita is Linux-only, but it is enabled on aarch64-darwin.` の形にする。その要求だけをやめる option があれば、理由にその名前を書く（例: `dotfiles.features.media.mpv.enable plays media with mpv`）。報告だけを読んで直せるようにするため。今の assertion の文も同じ option を示しているので、それを確かめるテストもそのまま通る。
+21. 上流の `enable` から決めていた 2 つの既定値を定数にする（Task 18）。`desktopIntegration.orgProtocol.enable` は true、`media.firefoxIntegration.enable` は false とする。どちらも Program を要求するようになるので、既定値が上流の `programs.emacs.enable`・`programs.firefox.enable` を読むと循環し、無限再帰になる。実構成では、desktopIntegration が効く構成にいつも emacs があり、firefox を使う構成はないので、値は変わらない。
+22. `fileChooser.provider` は、4.1 を待たずに 3 段で interface に移す（「計画で決めたこと」4 を変える）。desktopIntegration から sessionGui・terminal への要求は interface に書き（仕様の「Feature の要求」）、この option の値で決まるため。選択肢の `termfilechooser` も interface が列挙する。Linux の 2 つの Host は、`home.nix` ではなく `common.nix` に書く。`browser.provider` は 4.1 まで Home に残す。
+23. nix-index-database も `mkProgram` で作る。自分で有効になるのをやめるのは 5 段なので、それまでは `always` に `enable = lib.mkDefault true` を書く。
+24. cli Feature の interface は `enable` だけとし、`programs.<名前>` は Home の実装が宣言する。要求する Program が Home にしかないため。要求の理由は `set dotfiles.features.cli.programs.<名前> = false to drop it from cli` とする。`base/cli.nix` の 2 つの NOTE は、一覧と一緒に移す。
+25. Feature の書き込みの制限（Task 22）は `nix/lib/feature-module.nix` に置き、読み込みの関数が `features` の層の file を包む。
+    - 止めるのは、`dotfiles.programs.<名前>.enable` と `dotfiles.features.<名前>.enable` の定義、優先度を変えた `requestedBy` の定義（要求の 1 つ、表の全体、それより上の段のどこを変えても）。Feature の下位の option（`dotfiles.features.media.mpv.enable` など）は止めない。
+    - 包んだ module の `imports` も包む。path の module は、`key` と `_file` を path の文字列にする。同じ path を包まずに import する module があっても、1 回だけ読まれる。
+    - Feature が自分の `active` の下で自分の `enable` を書いたときは、報告の前に無限再帰で止まる。
+    - `features/impermanence`・`features/storage` は読み込みの関数を通らないので、包まない。4.3 で base に移る。
+26. NixOS の prismlauncher は `preserveData` だけを持ち、`enable` がない。4.2 で preservation の寄与表に移すまで、今の形のままにする。
 
 ## 0 段
 
@@ -458,17 +479,220 @@ Expected: 同じ drvPath が 2 組ある。
 ### Task 15: 2 段の締め
 
 - [x] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
-- [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。3 段の Task を、この計画の続きとして書く（「残りの段」）。
-- [ ] **Step 3: Commit** `jj commit -m "docs: record step 2 of the structural consistency migration"`
+- [x] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。3 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [x] **Step 3: Commit** `jj commit -m "docs: record step 2 of the structural consistency migration"`
+
+## 3 段
+
+この段の Task は、作業用の複製で試作してから書いた（「実装時の変更」の Task 15）。
+
+### Task 16: 構成子と要求表
+
+**Files:**
+
+- Modify: `nix/lib/constructors.nix`
+- Modify: `nix/modules/home/programs/{krita,libskk,noctalia}/default.nix`、`nix/modules/nixos/programs/hazkey/default.nix`（新しい形の `mkProgram` にする。krita は platform の assertion を `platforms` に替え、Darwin では `nix/modules/darwin/features/darwin-apps.nix` の Homebrew の cask を使うことをコメントに残す）
+- Create: `nix/tests/meta/constructors.nix`（check の名前は `meta-constructors`）
+- Modify: `nix/checks.nix`（`nonVm` に `meta-constructors` を足す）
+
+**Interfaces:**
+
+- 構成子の形は「計画で決めたこと」18、報告の文は 20。
+- `requestedBy : attrsOf str`、既定値は `{ }`。`enable` の既定値は `requestedBy != { }`。
+- 構成子が assertion で報告するのは、要求があるのに `enable` が false のときと、`platforms` に合わない platform で `enable` が true のとき。`pkgs` は、`platforms` を書いたときだけ読む。
+- ほかの Feature への要求（`requests`）は、要求元が `active` のときだけ入る。
+- テストは、偽の Program と Feature を構成子で作り、偽の `pkgs` を渡して `lib.evalModules` で評価する。
+  - 効く: 要求があると `enable` と `active` が true になり、`implementation` が効く。要求がないと効かない。要求がなくても、`enable = true` で効く。`always` はいつも効く。`implementFeature`・`implementProgram` も `active` に従う。
+  - tty: `gui = true` の Program・Feature は、`enable` が true のまま `active` が false になる。`implementation` も、ほかの Feature への要求も入らず、報告も出ない。
+  - Feature の要求: `requests` の条件が成り立つときだけ、相手の Feature が有効になる。
+  - 報告する（文の全体を比べる）: 要求が 2 つある Program を `false` にする（通常の優先度と `mkForce`）。要求のある Feature を `false` にする。合わない platform で有効にする。
+  - 報告しない: 合う platform。合わない platform でも、無効のとき。
+  - 止まる（`builtins.tryEval`）: `active` を書く。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 前提を揃え、基準を取る。** `jj st` で、作業コピーに変更がないことを確かめる。利用者の変更が残っていたら、止めて commit してもらう。Task 17・18 が同じ file を書き換えることがあり、`flake.lock` の変更は drvPath を変えるため。次に `media-home` を build し（Expected: PASS）、`record t15` を走らせる。
+- [ ] **Step 2: テストを書く**
+- [ ] **Step 3:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-constructors` — Expected: FAIL（`requestedBy` がない）
+- [ ] **Step 4: 実装する**
+- [ ] **Step 5:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-constructors` — Expected: PASS
+- [ ] **Step 6:** `record t16`、`compare t15 t16` — Expected: 違いがない
+- [ ] **Step 7:** check を 1 つずつ build する: `media-home`、`session-gui-home`、`session-gui-nixos`、`desktop-integration-home`、`auto-rotation`、`recovery-boot`、`deployment-model`、`session-gui-hosts` — Expected: PASS
+- [ ] **Step 8: Commit** `jj commit -m "feat(lib): add the request table and platforms to the constructors"`
+
+### Task 17: 全 Program を `mkProgram` で作る
+
+**Files:**
+
+- Modify: Home の残り 40 個の `nix/modules/home/programs/<名前>/default.nix`（alacritty、aria2、bottom、carapace、cargo、cava、direnv、emacs、eza、fcitx5、fd、firefox、fzf、geonkick、gh、ghostty、git、glide、ironbar、jujutsu、kitty、lazygit、mpv、nh、niri、nix-index-database、nushell、nvim、omniwm、prismlauncher、qutebrowser、reaper、ripgrep、ssh、starship、translate-shell、wezterm、wvkbd、yazi、zoxide）
+- Modify: `nix/modules/home/programs/reaper/{actions,lua-lsp,reaclassical,smooth6,which-key}.nix`、`nix/modules/home/programs/emacs/darwin-app.nix`（`implementProgram` で作る。reaclassical は今 import していないが、形を揃える）
+- Modify: `nix/modules/nixos/programs/nix-agent/default.nix`
+- Modify: `nix/tests/system/session-gui.nix`（`independentPrograms` に `options.assertions` を宣言する。素の `lib.evalModules` で ironbar と omniwm を評価していて、構成子が `assertions` を書くようになるため）
+
+**Interfaces:**
+
+- 変わるのは、`enable` の宣言（既定値が `requestedBy != { }` になる）と、増える `requestedBy`・`active` だけ。ほかの option と、書く値と優先度は変えない。今 `enable` の既定値が true なのは nix-index-database だけ（「計画で決めたこと」23）。
+- Provider の登録（kitty・alacritty・wezterm の `terminalProviders`、firefox・glide・qutebrowser の `browserProviders`）は `always` に書く。Browser の 3 つが持つ `browser.provider` の型の再宣言は、4.1 まで、`imports` の中の module として残す。
+- geonkick の `isLinux` の条件は `platforms` に替える。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** Run: `rg --files-without-match '\bmkProgram\b' nix/modules/{home,nixos}/programs/*/default.nix` — Expected: `nix/modules/nixos/programs/prismlauncher/default.nix` だけ（「計画で決めたこと」26。今は 42 個）。Run: `rg -n 'mkIf \(?(cfg|config\.dotfiles\.programs\.[a-z0-9-]+)\.(enable|active)\b' nix/modules/{home,nixos}/programs` — Expected: 何も出ない
+- [ ] **Step 3:** `record t17`、`compare t16 t17` — Expected: 違いがない
+- [ ] **Step 4:** check を 1 つずつ build する: `terminal-home`、`game-home`、`dtm-home`、`media-home`、`session-gui-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 5: Commit** `jj commit -m "refactor(programs): declare every Program with mkProgram"`
+
+### Task 18: Program の `enable` の書き込みを要求に替える
+
+**Files:**
+
+- Modify: 要求を書く Home の `features/{ai-tools,dtm,game,media,noctalia-shell,osk,session-gui,terminal}.nix`・`features/desktop-integration/{browser,org-protocol,termfilechooser}.nix` と、NixOS の `features/ai-tools.nix`
+- Modify: `nix/modules/shared/features/{darwin-apps,desktop-integration,noctalia-shell,session-gui}.nix`（`platforms` を足す。「計画で決めたこと」19）
+- Modify: `active` の `mkIf` を自分で書いている、ほかの実装（`implementFeature` で作る）。Home の `features/{darwin-apps,desktop-integration}.nix`・`features/ai-tools/{claude-code,codex,mcp}.nix`・`features/desktop-integration/mime-apps.nix`、NixOS の `features/{auto-rotation,dtm,game,osk,session-gui}.nix`、Darwin の `features/darwin-apps.nix`
+- Modify: Home の `features/desktop-integration/portal.nix`（platform の assertion を消す）
+- Delete: `nix/tests/home/terminal.nix`、`nix/tests/home/game.nix`
+- Modify: `nix/checks.nix`（`terminal-home`・`game-home` と、desktop-integration-home に渡す `nixpkgs` を消す）、`nix/tests/home/{desktop-integration-fixture,desktop-integration,desktop-integration-mime,desktop-integration-wrapper,dtm,media}.nix`
+
+**Interfaces:**
+
+- 要求:
+
+| 要求元             | Program                       | 条件                         |
+| ------------------ | ----------------------------- | ---------------------------- |
+| aiTools（Home）    | gh                            |                              |
+| aiTools（NixOS）   | nix-agent                     |                              |
+| desktopIntegration | `browser.provider` が選ぶもの | null でない                  |
+| desktopIntegration | emacs                         | `orgProtocol.enable`         |
+| desktopIntegration | yazi                          | termfilechooser を選んでいる |
+| dtm（Home）        | reaper                        |                              |
+| dtm（Home）        | geonkick                      | `geonkick.enable`            |
+| game（Home）       | prismlauncher                 | `prismlauncher.enable`       |
+| media              | mpv                           | `mpv.enable`                 |
+| media              | krita                         | `graphics.krita.enable`      |
+| media              | firefox                       | `firefoxIntegration.enable`  |
+| noctaliaShell      | noctalia                      |                              |
+| osk（Home）        | wvkbd                         |                              |
+| sessionGui（Home） | niri                          |                              |
+| terminal           | `provider` が選ぶもの         |                              |
+
+- emacs・yazi・firefox への要求は新しい。今は、上流の `programs.<名前>.enable` を読むか、有効であることを前提にしている。termfilechooser の `fileManager.package` の説明から、`programs.yazi.enable` は要らないという文を消す。
+- `orgProtocol.enable` と `firefoxIntegration.enable` の既定値は、「計画で決めたこと」21。
+- 消す assertion
+  - platform: Home の `desktop-integration.nix:22`、`dtm.nix:55`、`portal.nix:137`、`session-gui.nix:16`、`noctalia-shell.nix:243`、`darwin-apps.nix:33`、`media.nix:128`、NixOS の `session-gui.nix:66`
+  - 必要な Program: Home の `browser.nix:58`、`terminal.nix:95`、`media.nix:93,104,115`、`session-gui.nix:20`、`org-protocol.nix:35`
+  - NixOS の `session-gui.nix:70` は、上流の `programs.niri.enable` を見ていて、NixOS に niri Program がないので、4.3 まで残す。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2: テストを追従させる。** 「代わりの Program」は、`mkProgram` で interface だけを作った Program を指す。
+  - `desktop-integration-fixture.nix`: emacs と yazi の代わりの Program を足す。
+  - desktop-integration-home: `quoted` の `enable` の宣言を、代わりの Program に替える。`darwinStub` と、それだけが使う `darwin`・引数の `nixpkgs` を消す（desktopIntegration の `platforms` が置き換える）。
+  - desktop-integration-wrapper: `recording` の `enable` の宣言を、代わりの Program に替える。
+  - desktop-integration-mime: `evaluate` の `orgProtocol.enable = lib.mkOverride 1600 false` を消し、fixture の false に任せる。`hostDefaults` は `orgProtocol.enable = true` を明示する。`finalEmacsDisabled`・`missingEmacs` と、`emacsWithoutService` の org-protocol の assert 2 つを消す（既定値が上流の emacs に従わなくなり、emacs は要求が有効にするため）。
+  - media-home: firefox の代わりの Program を足す。
+  - dtm-home: `disabled REAPER still permits pw-jack for other clients` を消す（要求のある REAPER を `false` にすると、報告で止まるため）。
+- [ ] **Step 3:** Run: `rg -n 'is (Linux|Darwin)-only' nix/modules -g '*.nix'` — Expected: 何も出ない。Run: `rg -n 'mkIf \(?(cfg|aiToolsCfg|aiToolsConfig)\.active\b' nix/modules -g '**/features/**'` — Expected: 何も出ない（今は 22 行）
+- [ ] **Step 4:** `record t18`、`compare t17 t18` — Expected: 違いがない
+- [ ] **Step 5: 定義の衝突がなくなったことを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` の `dotfiles.programs` に `gh.enable = false;`・`wvkbd.enable = false;`・`geonkick.enable = false;` を一時的に足し、`nix eval --no-update-lock-file --raw 'path:.#homeConfigurations."x86_64-linux-a--account-a--theme-dark--session-gui".activationPackage.drvPath'` を走らせる — Expected: `Failed assertions:` に 3 つの `… is false, but requested by: …` が並ぶ。`conflicting definition values` は出ない。元に戻す
+- [ ] **Step 6:** check を 1 つずつ build する: `media-home`、`dtm-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`session-gui-home`、`session-gui-nixos`、`dtm-nixos`、`game-nixos`、`auto-rotation`、`recovery-boot`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts`、`ci-contract` — Expected: PASS
+- [ ] **Step 7: Commit** `jj commit -m "refactor(features): request Programs instead of enabling them"`
+
+### Task 19: desktopIntegration から sessionGui と terminal への要求
+
+**Files:**
+
+- Modify: `nix/modules/shared/features/desktop-integration.nix`（`fileChooser.provider` と 2 つの要求を足し、要求先の `session-gui.nix`・`terminal.nix` を import する）
+- Modify: `nix/modules/home/features/desktop-integration/{portal,termfilechooser}.nix`（`fileChooser.provider` の宣言と、assertion の `portal.nix:142`・`termfilechooser.nix:75,84` を消す。`termfilechooser.nix` の `system` と `args@` も消す）
+- Modify: `nix/profiles/hosts/{x86_64-linux-a,aarch64-linux-a}/{common,home}.nix`（`fileChooser.provider` を `common.nix` に移す）
+- Modify: `nix/tests/home/desktop-integration.nix`（`tfcIntegratedPortalOff` を消す。sessionGui への要求が NixOS にも入り、niri の module が system の portal を有効にするため）
+
+**Interfaces:**
+
+- `dotfiles.features.desktopIntegration.fileChooser.provider : nullOr (enum [ "termfilechooser" ])`。既定値は null。全 target で宣言する（「計画で決めたこと」22）。
+- desktopIntegration は、`fileChooser.provider` が null でなければ sessionGui を、`"termfilechooser"` なら terminal を要求する。
+- 生成する file の条件（`terminal.enable`、`session.active`）は残す。要求があるのに Host が `false` にしたとき、ほかの評価の error より先に報告を出すため。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t19`、`compare t18 t19` — Expected: 違いがない
+- [ ] **Step 3: 要求が NixOS にも入ることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/common.nix` の `terminal.enable` を一時的に `false` にし、gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: `dotfiles.features.terminal.enable is false, but requested by: desktopIntegration (…)` で止まる。元に戻す
+- [ ] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`media-home`、`session-gui-nixos`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 5: Commit** `jj commit -m "feat(desktop-integration): request the session and terminal Features"`
+
+### Task 20: cli Feature
+
+**Files:**
+
+- Create: `nix/modules/shared/features/cli.nix`、`nix/modules/home/features/cli.nix`
+- Modify: 4 つの Host の `common.nix`（`cli.enable = true;` を足す）
+- Delete: `nix/modules/home/base/cli.nix`
+
+**Interfaces:**
+
+- `dotfiles.features.cli.programs.<名前> : bool`（Home だけ。既定値は true、今の 21 個）。true のものを要求する（「計画で決めたこと」24）。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t20`、`compare t19 t20` — Expected: 違いがない
+- [ ] **Step 3: 外し方を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` の `dotfiles.features` に、次を一時的に足す。どちらも済んだら元に戻す。
+  - `cli.programs = { emacs = false; yazi = false; };` で、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `t20` の同じ構成と同じ drvPath（desktopIntegration の要求が残るため）。
+  - `cli.programs.fd = false;` で、同じ構成の `config.dotfiles.programs.fd.enable` と `activationPackage.drvPath` を評価する — Expected: `false`。報告は出ず、drvPath は変わる。
+- [ ] **Step 4:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 5: Commit** `jj commit -m "feat(cli): request the CLI Programs from a cli Feature"`
+
+### Task 21: geonkick のパッケージを Program に移す
+
+**Files:**
+
+- Modify: `nix/modules/home/programs/geonkick/default.nix`（`home.packages` に `pkgs.geonkick` を足す）、`nix/modules/home/features/dtm.nix`（`linuxPackages` の既定値から geonkick を消す。`geonkick.enable` の説明を、パッケージも入れるという文にする）
+
+**Interfaces:**
+
+- `dtm.geonkick.enable = false` で、設定だけでなくパッケージも入らなくなる。今これを書く Host はない。
+- 見込みの drvPath の違い: dtm を使う x86_64 の `home/*` と `nixos/*`（4 つずつ）だけで、home-manager-path の `paths` の中の geonkick の位置が変わる。dexed の直後から、kitty の直前（gui は krita の直後、tty は neovim の直後）へ前に動く。パッケージの数は変わらない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t21`、`compare t20 t21` — Expected: 上の 8 つだけが違う。`explain` で、x86_64 の home と nixos を 1 つずつ見て、違いが home-manager-path の `paths` の並びだけであることを確かめる
+- [ ] **Step 3:** check を 1 つずつ build する: `dtm-home`、`session-gui-hosts` — Expected: PASS
+- [ ] **Step 4: Commit** `jj commit -m "refactor(geonkick): install the package from its Program"`
+
+### Task 22: Feature の書き込みの制限
+
+**Files:**
+
+- Create: `nix/lib/feature-module.nix`、`nix/tests/meta/feature-modules.nix`（check の名前は `meta-feature-modules`）
+- Modify: `nix/lib/module-tree.nix`（`features` の層の file を包む）、`nix/checks.nix`（`nonVm` に `meta-feature-modules` を足す）
+
+**Interfaces:**
+
+- 包み方と止めるものは「計画で決めたこと」25。違反は、file 名と path を示す assertion で報告する（例: `Feature module '<file>': dotfiles.programs.mpv.enable is written; add a reason to requestedBy instead.`、`Feature module '<file>': dotfiles.programs.mpv.requestedBy is written at another priority.`）。
+- テストは、偽の Feature module を包み、構成子で作った偽の Program・Feature と一緒に `lib.evalModules` で評価する。
+  - 報告しない: 通常の優先度の `requestedBy`。`enable` という名前の、Feature の下位の option。`dotfiles` の外の option の `mkForce`。
+  - 包んでも変わらない: 関数の module に `_module.args` の値が届く。定義の場所が file 名のまま。最上位が `mkIf` の module も評価できる。同じ path を、包んだ import と包まない import の両方から読んでも 1 回だけ読まれる。
+  - 報告する: Program の `enable`（`mkDefault`）。ほかの Feature の `enable`。`mkIf false` の中。`mkMerge` の中。`imports` の中の module。`requestedBy` の全体の `mkForce`。要求 1 つの `mkDefault`。`dotfiles.programs` ごとの `mkForce`。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: テストを書く**
+- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-feature-modules` — Expected: FAIL（包む関数がない）
+- [ ] **Step 3: 実装する**
+- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-feature-modules` — Expected: PASS
+- [ ] **Step 5:** `record t22`、`compare t21 t22` — Expected: 違いがない
+- [ ] **Step 6: 違反を 1 回示す。** `nix/modules/home/features/media.nix` の実装に、`dotfiles.programs.mpv.enable = lib.mkDefault true;` と `dotfiles.features.game.enable = lib.mkDefault true;` を一時的に足し、krita の要求を `requestedBy = lib.mkForce { media = "…"; }` にして、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `media.nix` の名前と 3 つの path を示して止まる。元に戻す
+- [ ] **Step 7:** check を 1 つずつ build する: `media-home`、`session-gui-home`、`session-gui-nixos`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 8: Commit** `jj commit -m "feat(features): stop Feature modules that write enable"`
+
+### Task 23: 3 段の締め
+
+- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
+- [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。4 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [ ] **Step 3: Commit** `jj commit -m "docs: record step 3 of the structural consistency migration"`
 
 ## 残りの段
 
 前の段が終わってから、その段の締めの Task で、次の段を Task に分ける。仕様の「移行」の順に従う。
 
-- 3 段: 全 Program を `mkProgram` で作り、要求表と `platforms` を足す（「計画で決めたこと」2。Task 11 の nix-agent と Task 13 の noctalia も含む）。構成子が実装に `mkIf` を入れる（「計画で決めたこと」1）。cli Feature を作る。
-- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser と FileChooser の選択肢を Feature の interface に移す（「計画で決めたこと」4）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作る（「計画で決めたこと」13）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。
-- 5 段: 残りの単一の情報源と、設定の上書きの方法（noctalia の settings を含む。「計画で決めたこと」15）。
-- 6 段: 検査の整理と、上流の値の書き手の検査。`meta-host-files` も directory から作る check に移す（「計画で決めたこと」17）。
+- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser の選択肢を Feature の interface に移す（「計画で決めたこと」4。FileChooser は Task 19 で移す）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作り（「計画で決めたこと」13）、NixOS の prismlauncher もこの表に移す（「計画で決めたこと」26）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。media の `firefoxIntegration` が要るかを見直す（firefox Program が `ff2mpv-rust` を自分で足すようになったため）。
+- 5 段: 残りの単一の情報源（glide Program が直書きしている `dotfiles/nix/modules/home/programs/glide/config/` を含む）と、設定の上書きの方法（noctalia の settings を含む。「計画で決めたこと」15）。nix-index-database が自分で有効になるのをやめる（「計画で決めたこと」23）。
+- 6 段: 検査の整理と、上流の値の書き手の検査。`meta-host-files`・`meta-constructors`・`meta-feature-modules` も directory から作る check に移す（「計画で決めたこと」17）。
 - 7 段: allowlist の撤去と仕上げ。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。
 
 ## 記録
@@ -500,3 +724,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 14: テストに、計画の一覧にない「最上位の `mkOverride`（`mkDefault`）の中が `dotfiles` だけのもの」を、通るケースとして足した。「計画で決めたこと」16 で中を見ると決めた形のため。止まるケースはどれも、包まない module が評価できることも確かめ、包んだことだけで止まるようにした。
 - Task 14: 「計画で決めたこと」16 の `mkOrder` は、module system が module の最上位では扱わない。nixpkgs の `lib/modules.nix` の `pushDownProperties` は `if`・`merge`・`override` だけの中を見る（`# FIXME: handle mkOrder?` とある）。そのため最上位の `mkOrder` は、包まなくても ``The option `_type' does not exist`` という error で評価が止まり、テストのケースにしなかった。包む関数は決めたとおり `mkOrder` の中も見るので、中の `dotfiles` 以外の鍵は、Host file の名前と鍵を示して止まる。
 - Task 15: 全体の check は通ったが、52 分 4 秒かかった（Task 12 は 21 分 7 秒）。Task 14 の commit の後（01:14）に `nh clean all` が走り、GC root のない出力が消えていた。nix の build log の時刻で見ると、評価は約 6 分で、VM 以外の check の build は約 10 分だった（小さな derivation 約 800 個の作り直しを含む）。残りは VM テスト 3 本で、installer-e2e（ISO の中身の一覧が 04:23 に終わり、ISO の作り直しに約 13 分、VM テストに約 3 分）、impermanence-vm（約 13 分）、deployment-identity-vm（約 3 分）だった。3 本とも、同じ log が今回より前（Task 12 の check と 12 月 2 日）に作られていて、Task 13・14 で derivation は変わっていない。VM 以外の check が 04:04 に終わってから、ISO の中身の一覧が 04:23 に終わるまでの約 18 分は、e2e の build の log がなく、cache からの取り直しと見られる（EFI の image だけは 04:00 に作った）。check の間、Wi-Fi の既定の経路が約 2 分ごとに消えていた。Task 4・12・15 の時間は、store の状態がそろっていないので、そのままは比べられない。
+- Task 15: 3 段の Task は、リポジトリの外の複製で試作してから書いた。試作したのは、構成子、新しい形の `mkProgram`（7 個。ほかの Program には要求表だけを足した）、Task 18 の要求、Feature 間の要求、cli Feature、Feature の書き込みの制限。x86_64 の gui と tty の Home、x86_64 の gui の NixOS、aarch64-darwin-a の Home と nix-darwin で、試作の前後の drvPath が同じだった。geonkick のパッケージの移動は別に試し、違いは Task 21 に書いた並びだけだった。影響する check は複製で評価し（build はしていない）、Task 17〜19 に挙げた追従で通ることを確かめた。Feature の実装を `implementFeature` に替える所は、cli だけで試した。

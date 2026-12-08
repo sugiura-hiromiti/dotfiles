@@ -147,7 +147,7 @@
 						 ("t" . tab-new)
 						 ("T" . comment-dwim)
 						 ("u" . meow-undo)
-						 ("v" . my/meow-visual)
+						 ;; ("v" . my/meow-visual)
 						 ;; ("V" . split-window-right)
 						 ("w" . tab-next)
 						 ("x" . meow-line)

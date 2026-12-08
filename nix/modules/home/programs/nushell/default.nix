@@ -10,16 +10,6 @@ let
   sqliteLibrary = "${pkgs.sqlite.out}/lib/${
     if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"
   }";
-  nativeCompletions = [
-    "jj/jj-completions.nu"
-    "cargo/cargo-completions.nu"
-    "nix/nix-completions.nu"
-    "rg/rg-completions.nu"
-    "bat/bat-completions.nu"
-  ];
-  nativeCompletionConfig = lib.concatMapStringsSep "\n" (
-    path: "source ${pkgs.nu_scripts}/share/nu_scripts/custom-completions/${path}"
-  ) nativeCompletions;
 in
 {
   options.dotfiles.programs.nushell = {
@@ -98,7 +88,6 @@ in
           footer_mode = "always";
         };
         extraConfig = lib.mkMerge [
-          nativeCompletionConfig
           # Home Managerのdirenv hook(mkAfter)より後ろに置く
           (lib.mkOrder 2000 ''
             # devshellの小文字`shell`(stdenvのbash)は、nushellでは`SHELL`と同じ変数として

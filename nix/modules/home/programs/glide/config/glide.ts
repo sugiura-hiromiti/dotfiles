@@ -521,7 +521,38 @@ glide.keymaps.set('normal', 'G', 'scroll_bottom',);
 glide.keymaps.set('normal', '<C-g>', 'blur',);
 glide.keymaps.set('normal', 'u', 'undo',);
 
-// <, > でtab移動
+async function move_tab(tab_id: number, dest: (cur_idx: number, count: number,) => number,) {
+	const tab = await browser.tabs.get(tab_id,);
+	const cur_idx = tab.index;
+	const count = (await glide.tabs.query({ windowId: tab.windowId, },)).length;
+
+	const index = dest(cur_idx, count,);
+
+	await browser.tabs.move(tab.id!, { index, },);
+}
+
+glide.keymaps.set('normal', '<', async ({ tab_id, },) => {
+	const dest = (cur_idx: number, count: number,) => {
+		let index = cur_idx - 1;
+		if (cur_idx === 0) {
+			index = count - 1;
+		}
+		return index;
+	};
+
+	await move_tab(tab_id, dest,);
+},);
+glide.keymaps.set('normal', '>', async ({ tab_id, },) => {
+	const dest = (cur_idx: number, count: number,) => {
+		let index = cur_idx + 1;
+		if (cur_idx + 1 === count) {
+			index = 0;
+		}
+		return index;
+	};
+
+	await move_tab(tab_id, dest,);
+},);
 
 interface SlashCommandInfo {
 	name: string;
@@ -564,7 +595,7 @@ slash_command_family({ name: 'tabのwindow間移動', label_key: 'w', }, async (
 	for (const win of windows) {
 		if (
 			win.id === undefined || win.id === tab.windowId || win
-				.incognito !== tab.incognito
+					.incognito !== tab.incognito
 		) { continue; }
 
 		const id = win.id;
@@ -655,7 +686,7 @@ slash_command_family({ name: 'org_capture', label_key: 'c', }, async ({ tab_id, 
 			title: document.title,
 			body: window.getSelection()?.toString() ?? '',
 		}), { tab_id, },));
-	} catch { }
+	} catch {}
 
 	title ||= tab.title || url;
 

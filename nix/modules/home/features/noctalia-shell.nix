@@ -66,6 +66,12 @@ let
       avatar_path = "${config.dotfiles.paths.mediaDirectory}/avatar.png";
       launcher = {
         show_app_actions = true;
+        width = 1000;
+        search_position = "top";
+        default_view = "all";
+        show_settings_button = false;
+        show_session_button = false;
+        show_app_origin_indicator = true;
         providers = {
           session = {
             global = true;
@@ -74,10 +80,10 @@ let
             global = true;
           };
           windows = {
-            global = true;
+            global = false;
           };
           emoji = {
-            global = true;
+            global = false;
           };
         };
       };
@@ -112,22 +118,20 @@ let
 
         # opaque backgrounds around individual widgets
         capsule = true;
-        capsule_fill = "surface_variant";
+        capsule_thickness = 0.8;
+        capsule_radius = 6;
 
         margin_edge = 0;
         margin_ends = 0;
-        widget_spacing = 10;
-        thickness = 27;
-        scale = 1.2;
+        widget_spacing = 5;
+        thickness = 25;
 
         auto_hide = false;
         smart_auto_hide = true;
         reserve_space = false;
         start = [
-          "privacy"
           "launcher"
-          "taskbar"
-          "media"
+          "workspaces"
         ]
         ++ optionals config.dotfiles.features.osk.active [ "osk" ];
         center = [
@@ -135,7 +139,6 @@ let
         end = [
           "keyboard_layout"
           # "caffeine"
-          "battery"
           "network"
           "bluetooth"
           "volume"
@@ -145,8 +148,10 @@ let
           "brightness"
         ]
         ++ [
+          "battery"
           "notification"
           "clock"
+          "privacy"
         ];
       };
     };
@@ -168,7 +173,8 @@ let
         hide_when_single_layout = true;
       };
       network = {
-        show_vpn_label = true;
+        show_label = false;
+        peek = true;
       };
       privacy = {
         hide_inactive = true;

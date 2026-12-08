@@ -24,10 +24,16 @@
 (setq org-agenda-files
 	(mapcar (lambda (file) (expand-file-name file org-directory))
 		'("inbox.org"
-			 "journal.org"
 			 "feed.org")))
 
 (setq org-default-notes-file (expand-file-name "inbox.org" org-directory))
+(setq org-archive-location (concat (expand-file-name "journal.org" org-directory) "::"))
+
+(defun my/org-archive-done-tasks ()
+	"TODOがDONEになったら自動でアーカイブ先に移動."
+	(when (string= org-state "DONE")
+		(org-archive-subtree)))
+(add-hook 'org-after-todo-state-change-hook #'my/org-archive-done-tasks)
 
 (setq org-capture-templates
 	`(("i" "Inbox" entry
@@ -37,7 +43,7 @@
 			 (file ,(expand-file-name "inbox.org" org-directory))
 			 "* TODO %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n")
 		 ("p" "via protocol" entry
-			 (file ,(expand-file-name "inbox.org" org-directory))
+			 (file ,(expand-file-name "feed.org" org-directory))
 			 "* [[%:link][%:description]] :link:\n%:link\n\n%i\n")
 		 ))
 

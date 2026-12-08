@@ -2,6 +2,7 @@
   dotfiles.features = {
     aiTools.enable = true;
     autoRotation.enable = true;
+    cli.enable = true;
     desktopIntegration = {
       enable = true;
       fileChooser.provider = "termfilechooser";

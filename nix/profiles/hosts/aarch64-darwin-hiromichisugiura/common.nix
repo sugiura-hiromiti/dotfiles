@@ -1,6 +1,7 @@
 {
   dotfiles.features = {
     aiTools.enable = true;
+    cli.enable = true;
     darwinApps.enable = true;
     media.enable = true;
     terminal.enable = true;

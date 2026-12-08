@@ -631,13 +631,13 @@ Expected: 同じ drvPath が 2 組ある。
 - `dotfiles.features.cli.programs.<名前> : bool`（Home だけ。既定値は true、今の 21 個）。true のものを要求する（「計画で決めたこと」24）。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t20`、`compare t19 t20` — Expected: 違いがない
-- [ ] **Step 3: 外し方を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` の `dotfiles.features` に、次を一時的に足す。どちらも済んだら元に戻す。
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t20`、`compare t19 t20` — Expected: 違いがない
+- [x] **Step 3: 外し方を 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` の `dotfiles.features` に、次を一時的に足す。どちらも済んだら元に戻す。
   - `cli.programs = { emacs = false; yazi = false; };` で、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `t20` の同じ構成と同じ drvPath（desktopIntegration の要求が残るため）。
   - `cli.programs.fd = false;` で、同じ構成の `config.dotfiles.programs.fd.enable` と `activationPackage.drvPath` を評価する — Expected: `false`。報告は出ず、drvPath は変わる。
-- [ ] **Step 4:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "feat(cli): request the CLI Programs from a cli Feature"`
+- [x] **Step 4:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "feat(cli): request the CLI Programs from a cli Feature"`
 
 ### Task 21: geonkick のパッケージを Program に移す
 

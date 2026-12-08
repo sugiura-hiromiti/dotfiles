@@ -690,7 +690,7 @@ Expected: 同じ drvPath が 2 組ある。
 
 前の段が終わってから、その段の締めの Task で、次の段を Task に分ける。仕様の「移行」の順に従う。
 
-- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser の選択肢を Feature の interface に移す（「計画で決めたこと」4。FileChooser は Task 19 で移す）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作り（「計画で決めたこと」13）、NixOS の prismlauncher もこの表に移す（「計画で決めたこと」26）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。media の `firefoxIntegration` が要るかを見直す（firefox Program が `ff2mpv-rust` を自分で足すようになったため）。media-home を消す変更で、mpv Program が、生成した `mpv.conf` を build 時に mpv に読ませるようにする（仕様の「`mpv.conf`」）。`niri validate` を build に入れる段を決める（「実装時の変更」の Task 17。未決）。
+- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser の選択肢を Feature の interface に移す（「計画で決めたこと」4。FileChooser は Task 19 で移す）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作り（「計画で決めたこと」13）、NixOS の prismlauncher もこの表に移す（「計画で決めたこと」26）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。media の `firefoxIntegration` が要るかを見直す（firefox Program が `ff2mpv-rust` を自分で足すようになったため）。media-home を消す変更で、mpv Program が、生成した `mpv.conf` を build 時に mpv に読ませるようにする（仕様の「`mpv.conf`」）。session-gui-home・desktop-integration-home の最初の 1 つを消す変更で、niri Program が、生成した設定を build 時に `niri validate` で検証するようにする（仕様の「`niri validate`」）。
 - 5 段: 残りの単一の情報源（glide Program が直書きしている `dotfiles/nix/modules/home/programs/glide/config/` を含む）と、設定の上書きの方法（noctalia の settings を含む。「計画で決めたこと」15）。nix-index-database が自分で有効になるのをやめる（「計画で決めたこと」23）。
 - 6 段: 検査の整理と、上流の値の書き手の検査。`meta-host-files`・`meta-constructors`・`meta-feature-modules` も directory から作る check に移す（「計画で決めたこと」17）。
 - 7 段: allowlist の撤去と仕上げ。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。
@@ -729,6 +729,6 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 16: テストに、計画の一覧にない 2 つ（Program の `options` が `dotfiles.programs.<名前>` の下に入ること、Darwin だけの Feature の報告）を足した。`active` を書くケースは、構成子と同じ値を書く。違う値だと、`readOnly` がなくても定義の衝突で止まるため。構成子の複製を 10 通りに壊し、どれもテストが落ちることを確かめた。
 - Task 16: `requests` が返す鍵（相手の Feature の名前）は、option の値で変えられない。module system は、option の値を決める前に定義の鍵を読むので、無限再帰になる。条件は、理由に `lib.mkIf` で付ける（構成子のコメントに書いた）。Task 19 もこの形で書く。
 - Task 16: media-home は、option の値の確認に加えて、生成した `mpv.conf` を mpv に読ませ、mpv の知らない option があると落ちる。仕様は 4.3 で media-home を消すが、この確認の行き先を決めていなかった。利用者の判断で、`niri validate` と同じように、mpv Program が build 時に確かめることにした（仕様の「`mpv.conf`」）。
-- Task 17: `niri validate` を走らせているのは session-gui-home と desktop-integration-home だけで、どちらも 4.3 で消える。仕様が build に入れるのは 6 段なので、その間はどこでも走らない。`mpv.conf` と同じく、この 2 つを消す 4.3 で入れる形を推奨する（利用者の判断を待つ）。
+- Task 17: `niri validate` を走らせているのは session-gui-home と desktop-integration-home だけで、どちらも 4.3 で消える。仕様は 6 段で build に入れると決めていて、その間はどこでも走らなかった。利用者の判断で、4.3 に前倒しした（仕様の「`niri validate`」）。
 - Task 17: 前の Task との間に Emacs の設定を 1 行直したので（`fix(emacs): call delete-other-windows`）、基準を `t16b` として取り直した（24 構成の drvPath が変わっていた）。
 - Task 17: Task 16 の構成子は、Program の interface でも空の `dotfiles.features` を定義していた。Feature を読み込まない評価（session-gui-hosts の `independentPrograms`）では option がなく、評価が止まった。`requests` がない interface は `dotfiles.features` を定義しないように直し、Program だけの評価（Feature・実行時文脈・`pkgs` なし）を meta-constructors のケースに足した。

@@ -302,7 +302,7 @@ kitty は、構造の変更の間は今の対応（dark で Mocha）を保つ。
 
 #### `niri validate`
 
-niri Program が、生成した設定を build 時に `niri validate` で検証する。今はテスト（session-gui-home・desktop-integration-home）の中でしか走らないので、テストを消すと検証もなくなる。生成物の中身は変わらない（drvPath は変わる）。
+niri Program が、生成した設定を build 時に `niri validate` で検証する。今はテスト（session-gui-home・desktop-integration-home）の中でしか走らないので、この 2 つを消す 4.3 で、先に入れる。生成物の中身は変わらない（drvPath は変わる）。
 
 #### `mpv.conf`
 
@@ -417,9 +417,9 @@ Feature が、別の Feature や system 側が有効であることを前提に�
 4. **読み書きの層の制限。**
    1. 登録表と寄与表を base で宣言し、仕組みを `nix/lib/` へ移す（重複キーの検出を含む）。preservation とバーの寄与表を足す。Browser の選択肢を Feature の interface に移し、Program が `dotfiles.features` を宣言したら止める。
    2. Program の `dotfiles.features` の読み取りを止める（prismlauncher は preservation の寄与表へ）。消すもの: game-nixos。
-   3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。media-home を消す変更で、`mpv.conf` の検証を build へ移す。
+   3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。media-home を消す変更で `mpv.conf` の検証を、session-gui-home・desktop-integration-home の最初の 1 つを消す変更で `niri validate` を、build へ移す。
 5. **残りの単一の情報源と設定の上書き。** OSK のコマンド、エディタのコマンド、設定の上書きの方法を 1 つにする（共通の補助関数）、`nix-index-database` が自分で有効になるのをやめる。
-6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、`niri validate` を build へ、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。wall time を測る。
+6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。wall time を測る。
 7. **allowlist の撤去と仕上げ。** allowlist の仕組みを消し、完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す（「AGENTS.md への追記」）。
 
 ## 監査で見つかった問題の割り当て
@@ -512,7 +512,7 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
 
 ## 振る舞いの変化
 
-構造の変更（0–7 段）では振る舞いを変えない。drvPath が変わるのは、4.3 の `mpv.conf` の検証と 6 段の `niri validate`（build に検証の段階が入る）、ラッパーを独立した file に出す変更だけで、どれも振る舞いは変えない。次は別の変更で行う。
+構造の変更（0–7 段）では振る舞いを変えない。drvPath が変わるのは、4.3 の `niri validate` と `mpv.conf` の検証（build に検証の段階が入る）、ラッパーを独立した file に出す変更だけで、どれも振る舞いは変えない。次は別の変更で行う。
 
 - kitty の色を flavor に従わせる（dark が Mocha から Frappé になる）。quick access の Frappé 固定もやめる。
 - noctalia の cachix を、noctalia を使う構成だけに置く。

@@ -83,6 +83,7 @@ let
       nixosTargetEntries = deploymentNixosTargetEntries;
       darwinTargetEntries = deploymentDarwinTargetEntries;
     };
+    meta-constructors = import ./tests/meta/constructors.nix { inherit lib pkgs; };
     meta-host-files = import ./tests/meta/host-files.nix { inherit lib pkgs; };
     treefmt = formattingCheck;
     deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";

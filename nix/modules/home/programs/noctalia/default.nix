@@ -8,16 +8,13 @@ let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.noctalia;
 in
-{
-  imports = [
-    (mkProgram {
-      name = "noctalia";
-      description = "the Noctalia Wayland shell";
-      gui = true;
-    })
-  ];
+mkProgram {
+  inherit config;
+  name = "noctalia";
+  description = "the Noctalia Wayland shell";
+  gui = true;
 
-  options.dotfiles.programs.noctalia = {
+  options = {
     settings = lib.mkOption {
       # The attribute set form of the upstream option.
       inherit (pkgs.formats.toml { }) type;
@@ -33,13 +30,11 @@ in
   };
 
   # The only module that writes the upstream `programs.noctalia`.
-  config = lib.mkIf cfg.active {
-    programs.noctalia = {
-      enable = true;
-      inherit (cfg) settings;
-    }
-    // lib.optionalAttrs (cfg.package != null) {
-      inherit (cfg) package;
-    };
+  implementation.programs.noctalia = {
+    enable = true;
+    inherit (cfg) settings;
+  }
+  // lib.optionalAttrs (cfg.package != null) {
+    inherit (cfg) package;
   };
 }

@@ -510,14 +510,14 @@ Expected: 同じ drvPath が 2 組ある。
   - 止まる（`builtins.tryEval`）: `active` を書く。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 前提を揃え、基準を取る。** `jj st` で、作業コピーに変更がないことを確かめる。利用者の変更が残っていたら、止めて commit してもらう。Task 17・18 が同じ file を書き換えることがあり、`flake.lock` の変更は drvPath を変えるため。次に `media-home` を build し（Expected: PASS）、`record t15` を走らせる。
-- [ ] **Step 2: テストを書く**
-- [ ] **Step 3:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-constructors` — Expected: FAIL（`requestedBy` がない）
-- [ ] **Step 4: 実装する**
-- [ ] **Step 5:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-constructors` — Expected: PASS
-- [ ] **Step 6:** `record t16`、`compare t15 t16` — Expected: 違いがない
-- [ ] **Step 7:** check を 1 つずつ build する: `media-home`、`session-gui-home`、`session-gui-nixos`、`desktop-integration-home`、`auto-rotation`、`recovery-boot`、`deployment-model`、`session-gui-hosts` — Expected: PASS
-- [ ] **Step 8: Commit** `jj commit -m "feat(lib): add the request table and platforms to the constructors"`
+- [x] **Step 1: 前提を揃え、基準を取る。** `jj st` で、作業コピーに変更がないことを確かめる。利用者の変更が残っていたら、止めて commit してもらう。Task 17・18 が同じ file を書き換えることがあり、`flake.lock` の変更は drvPath を変えるため。次に `media-home` を build し（Expected: PASS）、`record t15` を走らせる。
+- [x] **Step 2: テストを書く**
+- [x] **Step 3:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-constructors` — Expected: FAIL（`requestedBy` がない）
+- [x] **Step 4: 実装する**
+- [x] **Step 5:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-constructors` — Expected: PASS
+- [x] **Step 6:** `record t16`、`compare t15 t16` — Expected: 違いがない
+- [x] **Step 7:** check を 1 つずつ build する: `media-home`、`session-gui-home`、`session-gui-nixos`、`desktop-integration-home`、`auto-rotation`、`recovery-boot`、`deployment-model`、`session-gui-hosts` — Expected: PASS
+- [x] **Step 8: Commit** `jj commit -m "feat(lib): add the request table and platforms to the constructors"`
 
 ### Task 17: 全 Program を `mkProgram` で作る
 
@@ -690,7 +690,7 @@ Expected: 同じ drvPath が 2 組ある。
 
 前の段が終わってから、その段の締めの Task で、次の段を Task に分ける。仕様の「移行」の順に従う。
 
-- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser の選択肢を Feature の interface に移す（「計画で決めたこと」4。FileChooser は Task 19 で移す）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作り（「計画で決めたこと」13）、NixOS の prismlauncher もこの表に移す（「計画で決めたこと」26）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。media の `firefoxIntegration` が要るかを見直す（firefox Program が `ff2mpv-rust` を自分で足すようになったため）。
+- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser の選択肢を Feature の interface に移す（「計画で決めたこと」4。FileChooser は Task 19 で移す）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作り（「計画で決めたこと」13）、NixOS の prismlauncher もこの表に移す（「計画で決めたこと」26）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。media の `firefoxIntegration` が要るかを見直す（firefox Program が `ff2mpv-rust` を自分で足すようになったため）。media-home を消す前に、生成した `mpv.conf` を mpv に読ませる確認の行き先を決める（「実装時の変更」の Task 16。未決）。
 - 5 段: 残りの単一の情報源（glide Program が直書きしている `dotfiles/nix/modules/home/programs/glide/config/` を含む）と、設定の上書きの方法（noctalia の settings を含む。「計画で決めたこと」15）。nix-index-database が自分で有効になるのをやめる（「計画で決めたこと」23）。
 - 6 段: 検査の整理と、上流の値の書き手の検査。`meta-host-files`・`meta-constructors`・`meta-feature-modules` も directory から作る check に移す（「計画で決めたこと」17）。
 - 7 段: allowlist の撤去と仕上げ。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。
@@ -725,3 +725,7 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 14: 「計画で決めたこと」16 の `mkOrder` は、module system が module の最上位では扱わない。nixpkgs の `lib/modules.nix` の `pushDownProperties` は `if`・`merge`・`override` だけの中を見る（`# FIXME: handle mkOrder?` とある）。そのため最上位の `mkOrder` は、包まなくても ``The option `_type' does not exist`` という error で評価が止まり、テストのケースにしなかった。包む関数は決めたとおり `mkOrder` の中も見るので、中の `dotfiles` 以外の鍵は、Host file の名前と鍵を示して止まる。
 - Task 15: 全体の check は通ったが、52 分 4 秒かかった（Task 12 は 21 分 7 秒）。Task 14 の commit の後（01:14）に `nh clean all` が走り、GC root のない出力が消えていた。nix の build log の時刻で見ると、評価は約 6 分で、VM 以外の check の build は約 10 分だった（小さな derivation 約 800 個の作り直しを含む）。残りは VM テスト 3 本で、installer-e2e（ISO の中身の一覧が 04:23 に終わり、ISO の作り直しに約 13 分、VM テストに約 3 分）、impermanence-vm（約 13 分）、deployment-identity-vm（約 3 分）だった。3 本とも、同じ log が今回より前（Task 12 の check と 12 月 2 日）に作られていて、Task 13・14 で derivation は変わっていない。VM 以外の check が 04:04 に終わってから、ISO の中身の一覧が 04:23 に終わるまでの約 18 分は、e2e の build の log がなく、cache からの取り直しと見られる（EFI の image だけは 04:00 に作った）。check の間、Wi-Fi の既定の経路が約 2 分ごとに消えていた。Task 4・12・15 の時間は、store の状態がそろっていないので、そのままは比べられない。
 - Task 15: 3 段の Task は、リポジトリの外の複製で試作してから書いた。試作したのは、構成子、新しい形の `mkProgram`（7 個。ほかの Program には要求表だけを足した）、Task 18 の要求、Feature 間の要求、cli Feature、Feature の書き込みの制限。x86_64 の gui と tty の Home、x86_64 の gui の NixOS、aarch64-darwin-a の Home と nix-darwin で、試作の前後の drvPath が同じだった。geonkick のパッケージの移動は別に試し、違いは Task 21 に書いた並びだけだった。影響する check は複製で評価し（build はしていない）、Task 17〜19 に挙げた追従で通ることを確かめた。Feature の実装を `implementFeature` に替える所は、cli だけで試した。
+- Task 16: Step 1 の前に、値を写しただけの assert の扱いを利用者と決めた（「Global Constraints」と AGENTS.md）。media-home の `autofit-larger` の assert を消し、Host の上書きの assert は、既定値に依らない形にした。基準の `t15` は、この commit と、利用者の変更（`flake.lock` を含む）の commit の後で取った。
+- Task 16: テストに、計画の一覧にない 2 つ（Program の `options` が `dotfiles.programs.<名前>` の下に入ること、Darwin だけの Feature の報告）を足した。`active` を書くケースは、構成子と同じ値を書く。違う値だと、`readOnly` がなくても定義の衝突で止まるため。構成子の複製を 10 通りに壊し、どれもテストが落ちることを確かめた。
+- Task 16: `requests` が返す鍵（相手の Feature の名前）は、option の値で変えられない。module system は、option の値を決める前に定義の鍵を読むので、無限再帰になる。条件は、理由に `lib.mkIf` で付ける（構成子のコメントに書いた）。Task 19 もこの形で書く。
+- Task 16: media-home は、option の値の確認に加えて、生成した `mpv.conf` を mpv に読ませ、mpv の知らない option があると落ちる。仕様は 4.3 で media-home を消すが、この確認の行き先を決めていない。`niri validate` と同じように、mpv Program が build 時に確かめる形を推奨する（利用者の判断を待つ）。

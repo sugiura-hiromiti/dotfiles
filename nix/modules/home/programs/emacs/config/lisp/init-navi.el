@@ -52,7 +52,7 @@
 				("x" split-window-horizontally "horizontally"))
 			"window/delete"
 			(("z" delete-window "delete window")
-				("Z" delete-other-window))
+				("Z" delete-other-windows))
 			"window/swap"
 			(("H" windmove-swap-states-left "swap left")
 				("J" windmove-swap-states-down "swap down")

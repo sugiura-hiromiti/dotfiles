@@ -20,8 +20,6 @@ let
         {
           enable = true;
           mimeApps.enable = true;
-          # Let the production option default follow final programs.emacs.enable.
-          orgProtocol.enable = lib.mkOverride 1600 false;
         }
         // feature
       )
@@ -54,8 +52,8 @@ let
     dotfiles.programs.glide.enable = true;
   };
 
-  # text/plain follows the desktop entry supplied by HM's Emacs service,
-  # independently from the Emacs program that defaults Org Protocol on.
+  # text/plain follows the desktop entry supplied by HM's Emacs service, not the
+  # Emacs program.
   serviceWithoutClient = evaluate { } { services.emacs.enable = true; };
   clientWithoutService = evaluate { } { services.emacs.client.enable = true; };
   serviceWithClient = evaluate { } {
@@ -65,10 +63,6 @@ let
     };
   };
   emacsWithoutService = evaluate { } { programs.emacs.enable = true; };
-  finalEmacsDisabled = evaluate { } {
-    imports = [ { programs.emacs.enable = lib.mkDefault true; } ];
-    programs.emacs.enable = false;
-  };
 
   # The fake replaces only the external Emacs process. HM still generates the
   # desktop entry and MIME file that the runtime test consumes below.
@@ -81,12 +75,6 @@ let
       emacsPackage = fakeEmacs;
     };
   } { programs.emacs.enable = true; };
-  missingEmacs = evaluate {
-    orgProtocol = {
-      enable = true;
-      emacsPackage = fakeEmacs;
-    };
-  } { };
   orgDisabled = evaluate {
     orgProtocol = {
       enable = false;
@@ -106,6 +94,7 @@ let
   hostDefaults =
     evaluate
       {
+        orgProtocol.enable = true;
         mimeApps.defaultApplications."text/html" = [
           "host-first.desktop"
           "host-second.desktop"
@@ -168,7 +157,6 @@ assert lib.assertMsg (lib.all valid [
   clientWithoutService
   serviceWithClient
   emacsWithoutService
-  finalEmacsDisabled
   customOrg
   orgDisabled
   mimeDisabled
@@ -194,20 +182,6 @@ assert !(defaults clientWithoutService ? "text/plain");
 assert (defaults serviceWithClient)."text/plain" == [ "emacsclient.desktop" ];
 assert !(serviceWithClient.xdg.desktopEntries ? org-protocol);
 assert !(defaults emacsWithoutService ? "text/plain");
-assert (defaults emacsWithoutService).${orgScheme} == [ "org-protocol.desktop" ];
-assert
-  emacsWithoutService.xdg.desktopEntries.org-protocol.exec
-  == "${emacsWithoutService.programs.emacs.finalPackage}/bin/emacsclient -n -r -- %u";
-assert !(finalEmacsDisabled.xdg.desktopEntries ? org-protocol);
-assert !(defaults finalEmacsDisabled ? ${orgScheme});
-assert lib.assertMsg (builtins.deepSeq (failures missingEmacs) (
-  lib.any (
-    message:
-    message != null
-    && lib.hasInfix "desktopIntegration.orgProtocol" message
-    && lib.hasInfix "programs.emacs.enable" message
-  ) (failures missingEmacs)
-)) "explicit Org Protocol without Emacs must report its dependency";
 assert !(orgDisabled.xdg.desktopEntries ? org-protocol);
 assert !(defaults orgDisabled ? ${orgScheme});
 assert orgDisabled.programs.emacs.enable;

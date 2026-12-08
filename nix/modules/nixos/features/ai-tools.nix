@@ -6,12 +6,13 @@
   ...
 }:
 let
-  cfg = config.dotfiles.features.aiTools;
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
 in
-{
+implementFeature {
+  inherit config;
+  name = "aiTools";
   imports = [ ../../shared/features/ai-tools.nix ];
 
-  config = lib.mkIf cfg.active {
-    dotfiles.programs.nix-agent.enable = lib.mkDefault true;
-  };
+  implementation.dotfiles.programs.nix-agent.requestedBy.aiTools =
+    "the agents manage NixOS through nix-agent";
 }

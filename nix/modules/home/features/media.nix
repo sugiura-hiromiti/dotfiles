@@ -5,9 +5,12 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.media;
 in
-{
+implementFeature {
+  inherit config;
+  name = "media";
   imports = [ ../../shared/features/media.nix ];
 
   options.dotfiles.features.media = {
@@ -50,9 +53,8 @@ in
     firefoxIntegration = {
       enable = lib.mkOption {
         type = lib.types.bool;
-        default = config.programs.firefox.enable;
-        defaultText = lib.literalExpression "config.programs.firefox.enable";
-        description = "Whether to register media-related Firefox native messaging hosts.";
+        default = false;
+        description = "Whether to register media-related Firefox native messaging hosts. This requests Firefox.";
       };
       ff2mpvPackage = lib.mkOption {
         type = lib.types.package;
@@ -81,60 +83,33 @@ in
     };
   };
 
-  config = lib.mkIf cfg.active (
-    lib.mkMerge [
-      (lib.mkIf cfg.cli.enable {
-        home.packages = cfg.cli.packages;
-      })
+  implementation = lib.mkMerge [
+    (lib.mkIf cfg.cli.enable {
+      home.packages = cfg.cli.packages;
+    })
 
-      (lib.mkIf cfg.mpv.enable {
-        assertions = [
-          {
-            assertion = config.dotfiles.programs.mpv.enable;
-            message = "dotfiles.features.media.mpv.enable requires dotfiles.programs.mpv.enable; set dotfiles.features.media.mpv.enable = false to use Media without mpv.";
-          }
-        ];
+    (lib.mkIf cfg.mpv.enable {
+      dotfiles.programs.mpv.requestedBy.media = "dotfiles.features.media.mpv.enable plays media with mpv";
+    })
 
-        dotfiles.programs.mpv.enable = lib.mkDefault true;
-      })
+    (lib.mkIf cfg.graphics.krita.enable {
+      dotfiles.programs.krita.requestedBy.media =
+        "dotfiles.features.media.graphics.krita.enable selects it";
+    })
 
-      (lib.mkIf cfg.graphics.krita.enable {
-        assertions = [
-          {
-            assertion = config.dotfiles.programs.krita.enable;
-            message = "dotfiles.features.media.graphics.krita.enable requires dotfiles.programs.krita.enable; set dotfiles.features.media.graphics.krita.enable = false to use Media without Krita.";
-          }
-        ];
+    (lib.mkIf cfg.firefoxIntegration.enable {
+      dotfiles.programs.firefox.requestedBy.media =
+        "dotfiles.features.media.firefoxIntegration.enable registers ff2mpv with Firefox";
+      programs.firefox.nativeMessagingHosts = [
+        cfg.firefoxIntegration.ff2mpvPackage
+      ];
+    })
 
-        dotfiles.programs.krita.enable = lib.mkDefault true;
-      })
-
-      (lib.mkIf cfg.firefoxIntegration.enable {
-        assertions = [
-          {
-            assertion = config.programs.firefox.enable;
-            message = "dotfiles.features.media.firefoxIntegration requires programs.firefox.enable.";
-          }
-        ];
-
-        programs.firefox.nativeMessagingHosts = [
-          cfg.firefoxIntegration.ff2mpvPackage
-        ];
-      })
-
-      (lib.mkIf cfg.mimeApps.enable {
-        assertions = [
-          {
-            assertion = pkgs.stdenv.hostPlatform.isLinux;
-            message = "dotfiles.features.media.mimeApps is Linux-only.";
-          }
-        ];
-
-        xdg.mimeApps = {
-          enable = true;
-          defaultApplications = cfg.mimeApps.defaultApplications;
-        };
-      })
-    ]
-  );
+    (lib.mkIf cfg.mimeApps.enable {
+      xdg.mimeApps = {
+        enable = true;
+        defaultApplications = cfg.mimeApps.defaultApplications;
+      };
+    })
+  ];
 }

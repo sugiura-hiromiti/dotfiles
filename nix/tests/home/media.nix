@@ -24,6 +24,7 @@ let
       imports = [
         ../../modules/home/programs/mpv
         ../../modules/home/programs/krita
+        (import ./stand-in-program.nix { inherit lib; } "firefox")
         ../../modules/home/features/media.nix
         extra
       ];

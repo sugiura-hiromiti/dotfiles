@@ -7,6 +7,7 @@ in
     (mkFeature {
       name = "darwinApps";
       description = "Darwin desktop applications";
+      platforms = [ "darwin" ];
     })
   ];
 }

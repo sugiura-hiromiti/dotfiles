@@ -1,27 +1,12 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, lib, ... }:
 let
-  cfg = config.dotfiles.features.sessionGui;
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
 in
-{
+implementFeature {
+  inherit config;
+  name = "sessionGui";
   imports = [ ../../shared/features/session-gui.nix ];
 
-  config = lib.mkIf cfg.active {
-    assertions = [
-      {
-        assertion = pkgs.stdenv.hostPlatform.isLinux;
-        message = "dotfiles.features.sessionGui is Linux-only.";
-      }
-      {
-        assertion = config.dotfiles.programs.niri.enable;
-        message = "dotfiles.features.sessionGui.session = niri requires dotfiles.programs.niri.enable.";
-      }
-    ];
-
-    dotfiles.programs.niri.enable = lib.mkDefault true;
-  };
+  implementation.dotfiles.programs.niri.requestedBy.sessionGui =
+    "dotfiles.features.sessionGui.session selects it";
 }

@@ -582,19 +582,19 @@ Expected: 同じ drvPath が 2 組ある。
   - NixOS の `session-gui.nix:70` は、上流の `programs.niri.enable` を見ていて、NixOS に niri Program がないので、4.3 まで残す。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2: テストを追従させる。** 「代わりの Program」は、`mkProgram` で interface だけを作った Program を指す。
+- [x] **Step 1: 実装する**
+- [x] **Step 2: テストを追従させる。** 「代わりの Program」は、`mkProgram` で interface だけを作った Program を指す。
   - `desktop-integration-fixture.nix`: emacs と yazi の代わりの Program を足す。
   - desktop-integration-home: `quoted` の `enable` の宣言を、代わりの Program に替える。`darwinStub` と、それだけが使う `darwin`・引数の `nixpkgs` を消す（desktopIntegration の `platforms` が置き換える）。
   - desktop-integration-wrapper: `recording` の `enable` の宣言を、代わりの Program に替える。
   - desktop-integration-mime: `evaluate` の `orgProtocol.enable = lib.mkOverride 1600 false` を消し、fixture の false に任せる。`hostDefaults` は `orgProtocol.enable = true` を明示する。`finalEmacsDisabled`・`missingEmacs` と、`emacsWithoutService` の org-protocol の assert 2 つを消す（既定値が上流の emacs に従わなくなり、emacs は要求が有効にするため）。
   - media-home: firefox の代わりの Program を足す。
   - dtm-home: `disabled REAPER still permits pw-jack for other clients` を消す（要求のある REAPER を `false` にすると、報告で止まるため）。
-- [ ] **Step 3:** Run: `rg -n 'is (Linux|Darwin)-only' nix/modules -g '*.nix'` — Expected: 何も出ない。Run: `rg -n 'mkIf \(?(cfg|aiToolsCfg|aiToolsConfig)\.active\b' nix/modules -g '**/features/**'` — Expected: 何も出ない（今は 22 行）
-- [ ] **Step 4:** `record t18`、`compare t17 t18` — Expected: 違いがない
-- [ ] **Step 5: 定義の衝突がなくなったことを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` の `dotfiles.programs` に `gh.enable = false;`・`wvkbd.enable = false;`・`geonkick.enable = false;` を一時的に足し、`nix eval --no-update-lock-file --raw 'path:.#homeConfigurations."x86_64-linux-a--account-a--theme-dark--session-gui".activationPackage.drvPath'` を走らせる — Expected: `Failed assertions:` に 3 つの `… is false, but requested by: …` が並ぶ。`conflicting definition values` は出ない。元に戻す
-- [ ] **Step 6:** check を 1 つずつ build する: `media-home`、`dtm-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`session-gui-home`、`session-gui-nixos`、`dtm-nixos`、`game-nixos`、`auto-rotation`、`recovery-boot`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts`、`ci-contract` — Expected: PASS
-- [ ] **Step 7: Commit** `jj commit -m "refactor(features): request Programs instead of enabling them"`
+- [x] **Step 3:** Run: `rg -n 'is (Linux|Darwin)-only' nix/modules -g '*.nix'` — Expected: 何も出ない。Run: `rg -n 'mkIf \(?(cfg|aiToolsCfg|aiToolsConfig)\.active\b' nix/modules -g '**/features/**'` — Expected: 何も出ない（今は 22 行）
+- [x] **Step 4:** `record t18`、`compare t17 t18` — Expected: 違いがない
+- [x] **Step 5: 定義の衝突がなくなったことを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` の `dotfiles.programs` に `gh.enable = false;`・`wvkbd.enable = false;`・`geonkick.enable = false;` を一時的に足し、`nix eval --no-update-lock-file --raw 'path:.#homeConfigurations."x86_64-linux-a--account-a--theme-dark--session-gui".activationPackage.drvPath'` を走らせる — Expected: `Failed assertions:` に 3 つの `… is false, but requested by: …` が並ぶ。`conflicting definition values` は出ない。元に戻す
+- [x] **Step 6:** check を 1 つずつ build する: `media-home`、`dtm-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`session-gui-home`、`session-gui-nixos`、`dtm-nixos`、`game-nixos`、`auto-rotation`、`recovery-boot`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts`、`ci-contract` — Expected: PASS
+- [x] **Step 7: Commit** `jj commit -m "refactor(features): request Programs instead of enabling them"`
 
 ### Task 19: desktopIntegration から sessionGui と terminal への要求
 
@@ -732,3 +732,6 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 17: `niri validate` を走らせているのは session-gui-home と desktop-integration-home だけで、どちらも 4.3 で消える。仕様は 6 段で build に入れると決めていて、その間はどこでも走らなかった。利用者の判断で、4.3 に前倒しした（仕様の「`niri validate`」）。
 - Task 17: 前の Task との間に Emacs の設定を 1 行直したので（`fix(emacs): call delete-other-windows`）、基準を `t16b` として取り直した（24 構成の drvPath が変わっていた）。
 - Task 17: Task 16 の構成子は、Program の interface でも空の `dotfiles.features` を定義していた。Feature を読み込まない評価（session-gui-hosts の `independentPrograms`）では option がなく、評価が止まった。`requests` がない interface は `dotfiles.features` を定義しないように直し、Program だけの評価（Feature・実行時文脈・`pkgs` なし）を meta-constructors のケースに足した。
+- Task 18: 基準は `t17b`（Task 17 の最後の記録）。Home の `features/desktop-integration.nix` は、platform の assertion のほかに実装がなかったので、`implementFeature` を使わず `imports` だけにした。
+- Task 18: 代わりの Program は、4 つのテスト file が使うので `nix/tests/home/stand-in-program.nix` にまとめた。
+- Task 18: 消した assertion の代わりも、scratch のコピーで 1 回ずつ示した。kitty・mpv・emacs を `false` にすると要求の報告、darwinApps を Linux で、sessionGui・noctaliaShell・desktopIntegration と geonkick を Darwin で有効にすると platform の報告で止まる。Darwin の `media.mimeApps.enable = true` は、Home Manager の `xdg.mimeApps` の assertion で止まる。

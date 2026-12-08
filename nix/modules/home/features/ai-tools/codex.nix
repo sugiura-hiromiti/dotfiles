@@ -8,8 +8,8 @@
   ...
 }:
 let
-  aiToolsCfg = config.dotfiles.features.aiTools;
-  cfg = aiToolsCfg.codex;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
+  cfg = config.dotfiles.features.aiTools.codex;
 
   serenaMcp = config.programs.mcp.servers.serena;
   codexSerenaMcp = {
@@ -88,7 +88,9 @@ let
     };
   };
 in
-{
+implementFeature {
+  inherit config;
+  name = "aiTools";
   options = {
     dotfiles = {
       features = {
@@ -151,7 +153,7 @@ in
       };
     };
   };
-  config = lib.mkIf (aiToolsCfg.active && cfg.enable) {
+  implementation = lib.mkIf cfg.enable {
     home = {
       packages = lib.optional cfg.acp.enable cfg.acp.package;
     };

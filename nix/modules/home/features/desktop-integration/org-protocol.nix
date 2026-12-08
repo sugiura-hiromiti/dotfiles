@@ -4,9 +4,12 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.desktopIntegration;
 in
-{
+implementFeature {
+  inherit config;
+  name = "desktopIntegration";
   options = {
     dotfiles = {
       features = {
@@ -14,9 +17,8 @@ in
           orgProtocol = {
             enable = lib.mkOption {
               type = lib.types.bool;
-              default = config.programs.emacs.enable;
-              defaultText = lib.literalExpression "config.programs.emacs.enable";
-              description = "Whether to register org-protocol URL handling using an independently enabled Emacs. MIME defaults are controlled by mimeApps.";
+              default = true;
+              description = "Whether to open org-protocol URLs with emacsclient. This requests Emacs. MIME defaults are controlled by mimeApps.";
             };
             emacsPackage = lib.mkOption {
               type = lib.types.package;
@@ -29,13 +31,9 @@ in
       };
     };
   };
-  config = lib.mkIf (cfg.active && cfg.orgProtocol.enable) {
-    assertions = [
-      {
-        assertion = config.programs.emacs.enable;
-        message = "dotfiles.features.desktopIntegration.orgProtocol requires programs.emacs.enable.";
-      }
-    ];
+  implementation = lib.mkIf cfg.orgProtocol.enable {
+    dotfiles.programs.emacs.requestedBy.desktopIntegration =
+      "dotfiles.features.desktopIntegration.orgProtocol.enable opens org-protocol URLs with emacsclient";
     xdg = {
       desktopEntries.org-protocol = {
         name = "org-protocol";

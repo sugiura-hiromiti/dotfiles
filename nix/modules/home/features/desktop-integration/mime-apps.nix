@@ -4,9 +4,12 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.desktopIntegration;
 in
-{
+implementFeature {
+  inherit config;
+  name = "desktopIntegration";
   options = {
     dotfiles = {
       features = {
@@ -56,7 +59,7 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.active && cfg.mimeApps.enable) {
+  implementation = lib.mkIf cfg.mimeApps.enable {
     xdg = {
       mimeApps = {
         enable = true;

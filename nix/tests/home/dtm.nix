@@ -100,18 +100,6 @@ let
         reaperJack = false;
       }
     )
-    (check "disabled REAPER still permits pw-jack for other clients"
-      {
-        settings = {
-          dotfiles.features.dtm.enable = true;
-          dotfiles.programs.reaper.enable = false;
-        };
-      }
-      {
-        reaper = false;
-        reaperJack = false;
-      }
-    )
     (check "independent REAPER survives disabled DTM without JACK setup"
       { settings.dotfiles.programs.reaper.enable = true; }
       {

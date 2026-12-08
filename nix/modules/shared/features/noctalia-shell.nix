@@ -8,6 +8,7 @@ in
       name = "noctaliaShell";
       description = "Noctalia Shell";
       gui = true;
+      platforms = [ "linux" ];
     })
   ];
 }

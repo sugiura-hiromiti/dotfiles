@@ -5,9 +5,12 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.dtm;
 in
-{
+implementFeature {
+  inherit config;
+  name = "dtm";
   imports = [ ../../shared/features/dtm.nix ];
 
   options = {
@@ -81,40 +84,38 @@ in
     };
   };
 
-  config = lib.mkIf cfg.active (
-    lib.mkMerge [
-      {
-        environment.systemPackages = cfg.packages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack;
-      }
+  implementation = lib.mkMerge [
+    {
+      environment.systemPackages = cfg.packages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack;
+    }
 
-      (lib.mkIf cfg.jack.enable {
-        services.pipewire = {
-          enable = lib.mkDefault true;
-          audio.enable = lib.mkDefault true;
-        };
-      })
+    (lib.mkIf cfg.jack.enable {
+      services.pipewire = {
+        enable = lib.mkDefault true;
+        audio.enable = lib.mkDefault true;
+      };
+    })
 
-      (lib.mkIf cfg.alsaTuning.enable {
-        services.pipewire.wireplumber.extraConfig."50-alsa-config"."monitor.alsa.rules" = [
-          {
-            matches = [ { "node.name" = "~alsa_output.*"; } ];
-            actions.update-props = {
-              "api.alsa.period-size" = cfg.alsaTuning.periodSize;
-              "api.alsa.headroom" = cfg.alsaTuning.headroom;
-            };
-          }
-        ];
-      })
+    (lib.mkIf cfg.alsaTuning.enable {
+      services.pipewire.wireplumber.extraConfig."50-alsa-config"."monitor.alsa.rules" = [
+        {
+          matches = [ { "node.name" = "~alsa_output.*"; } ];
+          actions.update-props = {
+            "api.alsa.period-size" = cfg.alsaTuning.periodSize;
+            "api.alsa.headroom" = cfg.alsaTuning.headroom;
+          };
+        }
+      ];
+    })
 
-      (lib.mkIf cfg.buffer.enable {
-        services.pipewire.extraConfig.pipewire."10-buffer"."context.properties" = {
-          "default.clock.rate" = cfg.buffer.defaultRate;
-          "default.clock.allowed-rates" = cfg.buffer.allowedRates;
-          "default.clock.quantum" = cfg.buffer.quantum;
-          "default.clock.min-quantum" = cfg.buffer.minQuantum;
-          "default.clock.max-quantum" = cfg.buffer.maxQuantum;
-        };
-      })
-    ]
-  );
+    (lib.mkIf cfg.buffer.enable {
+      services.pipewire.extraConfig.pipewire."10-buffer"."context.properties" = {
+        "default.clock.rate" = cfg.buffer.defaultRate;
+        "default.clock.allowed-rates" = cfg.buffer.allowedRates;
+        "default.clock.quantum" = cfg.buffer.quantum;
+        "default.clock.min-quantum" = cfg.buffer.minQuantum;
+        "default.clock.max-quantum" = cfg.buffer.maxQuantum;
+      };
+    })
+  ];
 }

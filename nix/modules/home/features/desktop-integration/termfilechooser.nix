@@ -55,8 +55,8 @@ in
               defaultText = lib.literalExpression "config.programs.yazi.package";
               description = ''
                 Yazi-compatible package providing bin/yazi with --chooser-file
-                and --cwd-file support. programs.yazi.enable is not required.
-                Selecting termfilechooser requires a non-null package.
+                and --cwd-file support. Selecting termfilechooser requires a
+                non-null package.
               '';
             };
           };
@@ -84,6 +84,7 @@ in
         assertion = system.xdg.portal.enable;
         message = "${selection} requires the system portal service (osConfig.xdg.portal.enable = true).";
       };
+      dotfiles.programs.yazi.requestedBy.desktopIntegration = "${selection} chooses files with Yazi";
       xdg.configFile."xdg-desktop-portal-termfilechooser/config" =
         lib.mkIf (terminal.enable && fileManager != null)
           {

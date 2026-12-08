@@ -132,32 +132,27 @@ in
       );
     }
     (lib.mkIf (selected != [ ]) {
-      assertions =
-        lib.mapAttrsToList (option: _: {
-          assertion = pkgs.stdenv.hostPlatform.isLinux;
-          message = ''dotfiles.features.desktopIntegration.${option}.provider = "${cfg.${option}.provider}" selects a Portal Provider, which is Linux-only; set it to null to keep the OS default.'';
-        }) choices
-        ++ [
-          {
-            assertion = session.active;
-            message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) are selected in the session's portal configuration and require dotfiles.features.sessionGui.enable; set the provider to null without a managed session.";
-          }
-          {
-            assertion = !config.xdg.portal.enable;
-            message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) require xdg.portal.enable = false; Home Manager's portal module would add a second portal service and portals.conf.";
-          }
-          {
-            assertion = config.xdg.portal.config == { };
-            message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) require an empty xdg.portal.config, which Home Manager writes only with its portal enabled; set the portal policy on the Host.";
-          }
-        ]
-        ++ lib.optionals (system != null) (
-          map (name: {
-            assertion =
-              !lib.elem (toString providers.${name}.package) (map toString system.xdg.portal.extraPortals);
-            message = "dotfiles.features.desktopIntegration Portal Provider ${name} is registered by this Home and also listed in osConfig.xdg.portal.extraPortals; provide it from one layer only.";
-          }) selected
-        );
+      assertions = [
+        {
+          assertion = session.active;
+          message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) are selected in the session's portal configuration and require dotfiles.features.sessionGui.enable; set the provider to null without a managed session.";
+        }
+        {
+          assertion = !config.xdg.portal.enable;
+          message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) require xdg.portal.enable = false; Home Manager's portal module would add a second portal service and portals.conf.";
+        }
+        {
+          assertion = config.xdg.portal.config == { };
+          message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) require an empty xdg.portal.config, which Home Manager writes only with its portal enabled; set the portal policy on the Host.";
+        }
+      ]
+      ++ lib.optionals (system != null) (
+        map (name: {
+          assertion =
+            !lib.elem (toString providers.${name}.package) (map toString system.xdg.portal.extraPortals);
+          message = "dotfiles.features.desktopIntegration Portal Provider ${name} is registered by this Home and also listed in osConfig.xdg.portal.extraPortals; provide it from one layer only.";
+        }) selected
+      );
 
       dbus.packages = [ registration ];
       xdg = {

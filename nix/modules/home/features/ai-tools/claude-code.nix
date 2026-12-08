@@ -5,8 +5,8 @@
   ...
 }:
 let
-  aiToolsConfig = config.dotfiles.features.aiTools;
-  cfg = aiToolsConfig.claudeCode;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
+  cfg = config.dotfiles.features.aiTools.claudeCode;
 
   serenaMcp = config.programs.mcp.servers.serena;
   claudeSerenaMcp = {
@@ -19,7 +19,9 @@ let
     ];
   };
 in
-{
+implementFeature {
+  inherit config;
+  name = "aiTools";
   options = {
     dotfiles = {
       features = {
@@ -50,7 +52,7 @@ in
       };
     };
   };
-  config = lib.mkIf (aiToolsConfig.active && cfg.enable) {
+  implementation = lib.mkIf cfg.enable {
     programs = {
       claude-code = {
         enable = true;

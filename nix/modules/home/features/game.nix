@@ -4,12 +4,16 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.game;
 in
-{
+implementFeature {
+  inherit config;
+  name = "game";
   imports = [ ../../shared/features/game.nix ];
 
-  config = lib.mkIf (cfg.active && cfg.prismlauncher.enable) {
-    dotfiles.programs.prismlauncher.enable = lib.mkDefault true;
+  implementation = lib.mkIf cfg.prismlauncher.enable {
+    dotfiles.programs.prismlauncher.requestedBy.game =
+      "dotfiles.features.game.prismlauncher.enable selects it";
   };
 }

@@ -8,6 +8,7 @@ in
       name = "desktopIntegration";
       description = "desktop integration";
       gui = true;
+      platforms = [ "linux" ];
     })
   ];
 }

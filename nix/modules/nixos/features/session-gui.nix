@@ -6,6 +6,7 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.sessionGui;
   sessions.niri = {
     desktopName = "niri";
@@ -21,7 +22,9 @@ let
   noctalia = config.services.displayManager.noctalia-greeter;
   noctaliaCommand = "${lib.getExe' noctalia.package "noctalia-greeter-session"} ${lib.escapeShellArgs noctalia.extraArgs}";
 in
-{
+implementFeature {
+  inherit config;
+  name = "sessionGui";
   imports = [ ../../shared/features/session-gui.nix ];
 
   options.dotfiles.features.sessionGui = {
@@ -58,87 +61,81 @@ in
     };
   };
 
-  config = lib.mkIf cfg.active (
-    lib.mkMerge [
-      {
-        assertions = [
-          {
-            assertion = pkgs.stdenv.hostPlatform.isLinux;
-            message = "dotfiles.features.sessionGui is Linux-only.";
-          }
-          {
-            assertion = config.programs.niri.enable;
-            message = "dotfiles.features.sessionGui.session = niri requires programs.niri.enable.";
-          }
-          {
-            assertion = lib.any (
-              package:
-              toString package == toString config.programs.niri.package
-              && lib.elem selectedSession.desktopName package.providedSessions
-            ) config.services.displayManager.sessionPackages;
-            message = "dotfiles.features.sessionGui.session requires the selected Niri package and its niri session entry to remain enabled.";
-          }
-        ];
+  implementation = lib.mkMerge [
+    {
+      assertions = [
+        {
+          assertion = config.programs.niri.enable;
+          message = "dotfiles.features.sessionGui.session = niri requires programs.niri.enable.";
+        }
+        {
+          assertion = lib.any (
+            package:
+            toString package == toString config.programs.niri.package
+            && lib.elem selectedSession.desktopName package.providedSessions
+          ) config.services.displayManager.sessionPackages;
+          message = "dotfiles.features.sessionGui.session requires the selected Niri package and its niri session entry to remain enabled.";
+        }
+      ];
 
-        programs.niri = {
-          # Request Niri so a Host's normal-priority false wins and the
-          # assertion above reports it instead of a definition conflict.
-          enable = lib.mkDefault true;
-          # A default, so a Host's normal-priority value wins instead of
-          # conflicting with it.
-          useNautilus = lib.mkDefault false;
+      programs.niri = {
+        # Request Niri so a Host's normal-priority false wins and the
+        # assertion above reports it instead of a definition conflict.
+        enable = lib.mkDefault true;
+        # A default, so a Host's normal-priority value wins instead of
+        # conflicting with it.
+        useNautilus = lib.mkDefault false;
+      };
+    }
+
+    (lib.mkIf (cfg.greeter.enable && cfg.greeter.backend == "tuigreet") {
+      assertions = [
+        {
+          assertion = builtins.hasAttr cfg.greeter.tuigreet.user config.users.users;
+          message = "dotfiles.features.sessionGui.greeter.tuigreet.user requires an existing users.users account.";
+        }
+        {
+          assertion =
+            config.services.greetd.enable
+            && config.services.greetd.useTextGreeter
+            && config.services.greetd.settings.default_session.command == greeterCommand
+            && config.services.greetd.settings.default_session.user == cfg.greeter.tuigreet.user;
+          message = "dotfiles.features.sessionGui.greeter requires greetd to run the selected tuigreet package, user, and session command.";
+        }
+      ];
+
+      environment.systemPackages = [ cfg.greeter.tuigreet.package ];
+      services.greetd = {
+        enable = true;
+        useTextGreeter = true;
+        settings.default_session = {
+          command = greeterCommand;
+          user = cfg.greeter.tuigreet.user;
         };
-      }
+      };
+    })
 
-      (lib.mkIf (cfg.greeter.enable && cfg.greeter.backend == "tuigreet") {
-        assertions = [
-          {
-            assertion = builtins.hasAttr cfg.greeter.tuigreet.user config.users.users;
-            message = "dotfiles.features.sessionGui.greeter.tuigreet.user requires an existing users.users account.";
-          }
-          {
-            assertion =
-              config.services.greetd.enable
-              && config.services.greetd.useTextGreeter
-              && config.services.greetd.settings.default_session.command == greeterCommand
-              && config.services.greetd.settings.default_session.user == cfg.greeter.tuigreet.user;
-            message = "dotfiles.features.sessionGui.greeter requires greetd to run the selected tuigreet package, user, and session command.";
-          }
-        ];
+    (lib.mkIf (cfg.greeter.enable && cfg.greeter.backend == "noctalia") {
+      assertions = [
+        {
+          assertion =
+            noctalia.enable
+            && config.services.greetd.enable
+            && config.services.displayManager.enable
+            && config.services.greetd.settings.default_session.command == noctaliaCommand
+            && noctalia.settings.session.default == selectedSession.desktopName;
+          message = "dotfiles.features.sessionGui.greeter requires Noctalia and greetd to remain enabled with discovery of the selected session entry.";
+        }
+      ];
 
-        environment.systemPackages = [ cfg.greeter.tuigreet.package ];
-        services.greetd = {
-          enable = true;
-          useTextGreeter = true;
-          settings.default_session = {
-            command = greeterCommand;
-            user = cfg.greeter.tuigreet.user;
-          };
+      services.displayManager.noctalia-greeter = {
+        enable = true;
+        passwordlessSyncUsers = [ accounts.primary ];
+        settings = {
+          session.default = selectedSession.desktopName;
+          keyboard.layout = "us";
         };
-      })
-
-      (lib.mkIf (cfg.greeter.enable && cfg.greeter.backend == "noctalia") {
-        assertions = [
-          {
-            assertion =
-              noctalia.enable
-              && config.services.greetd.enable
-              && config.services.displayManager.enable
-              && config.services.greetd.settings.default_session.command == noctaliaCommand
-              && noctalia.settings.session.default == selectedSession.desktopName;
-            message = "dotfiles.features.sessionGui.greeter requires Noctalia and greetd to remain enabled with discovery of the selected session entry.";
-          }
-        ];
-
-        services.displayManager.noctalia-greeter = {
-          enable = true;
-          passwordlessSyncUsers = [ accounts.primary ];
-          settings = {
-            session.default = selectedSession.desktopName;
-            keyboard.layout = "us";
-          };
-        };
-      })
-    ]
-  );
+      };
+    })
+  ];
 }

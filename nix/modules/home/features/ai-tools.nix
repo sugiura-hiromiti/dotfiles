@@ -4,9 +4,12 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.aiTools;
 in
-{
+implementFeature {
+  inherit config;
+  name = "aiTools";
   imports = [
     ../../shared/features/ai-tools.nix
     ./ai-tools/mcp.nix
@@ -41,22 +44,11 @@ in
       };
     };
   };
-  config = lib.mkIf cfg.active (
-    lib.mkMerge [
-      {
-        dotfiles = {
-          programs = {
-            gh = {
-              enable = true;
-            };
-          };
-        };
-      }
+  implementation = {
+    dotfiles.programs.gh.requestedBy.aiTools = "the GitHub MCP server gets its token from gh";
 
-      (lib.mkIf cfg.agentSkills.enable {
-        home.file.${cfg.agentSkills.target}.source = cfg.agentSkills.source;
-      })
-
-    ]
-  );
+    home.file = lib.mkIf cfg.agentSkills.enable {
+      ${cfg.agentSkills.target}.source = cfg.agentSkills.source;
+    };
+  };
 }

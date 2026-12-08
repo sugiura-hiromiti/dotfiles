@@ -5,9 +5,12 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.dtm;
 in
-{
+implementFeature {
+  inherit config;
+  name = "dtm";
   imports = [ ../../shared/features/dtm.nix ];
 
   options.dotfiles.features.dtm = {
@@ -47,32 +50,23 @@ in
     };
   };
 
-  config = lib.mkIf cfg.active (
-    lib.mkMerge [
-      {
-        assertions = [
-          {
-            assertion = !cfg.geonkick.enable || pkgs.stdenv.hostPlatform.isLinux;
-            message = "dotfiles.features.dtm.geonkick is Linux-only.";
-          }
-        ];
+  implementation = lib.mkMerge [
+    {
+      dotfiles.programs.reaper.requestedBy.dtm = "REAPER is the DAW of dtm";
 
-        dotfiles.programs.reaper.enable = lib.mkDefault true;
+      home.packages =
+        cfg.packages
+        ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
+          cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
+        );
+    }
 
-        home.packages =
-          cfg.packages
-          ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-            cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
-          );
-      }
+    (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable && config.programs.reaper.enable) {
+      programs.reaper.packages = [ pkgs.pipewire.jack ];
+    })
 
-      (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable && config.programs.reaper.enable) {
-        programs.reaper.packages = [ pkgs.pipewire.jack ];
-      })
-
-      (lib.mkIf cfg.geonkick.enable {
-        dotfiles.programs.geonkick.enable = true;
-      })
-    ]
-  );
+    (lib.mkIf cfg.geonkick.enable {
+      dotfiles.programs.geonkick.requestedBy.dtm = "dotfiles.features.dtm.geonkick.enable selects it";
+    })
+  ];
 }

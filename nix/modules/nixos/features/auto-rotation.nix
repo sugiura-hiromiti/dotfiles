@@ -1,10 +1,13 @@
 { config, lib, ... }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.autoRotation;
   validPollingSensorName =
     cfg.pollingSensorName == null || builtins.match "^[A-Za-z0-9_.-]+$" cfg.pollingSensorName != null;
 in
-{
+implementFeature {
+  inherit config;
+  name = "autoRotation";
   imports = [ ../../shared/features/auto-rotation.nix ];
 
   options = {
@@ -27,18 +30,20 @@ in
       };
     };
   };
-  config = {
+  always.assertions = [
+    {
+      assertion = validPollingSensorName;
+      message = "dotfiles.features.autoRotation.pollingSensorName must be null or match ^[A-Za-z0-9_.-]+$.";
+    }
+  ];
+  implementation = {
     assertions = [
       {
-        assertion = !cfg.active || cfg.monitor != null;
+        assertion = cfg.monitor != null;
         message = "dotfiles.features.autoRotation.monitor must be set when automatic rotation is enabled.";
       }
-      {
-        assertion = validPollingSensorName;
-        message = "dotfiles.features.autoRotation.pollingSensorName must be null or match ^[A-Za-z0-9_.-]+$.";
-      }
     ];
-    services = lib.mkIf cfg.active {
+    services = {
       iio-niri = {
         enable = true;
         extraArgs = lib.optionals (cfg.monitor != null) [

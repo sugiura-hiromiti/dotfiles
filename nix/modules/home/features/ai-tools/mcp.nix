@@ -6,15 +6,17 @@
   ...
 }:
 let
-  cfg = config.dotfiles.features.aiTools;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
   nixAgentMcpServers = lib.optionalAttrs (systemTargetKind == "nixos") {
     nix-agent = {
       command = "nix-agent";
     };
   };
 in
-{
-  config = lib.mkIf cfg.active {
+implementFeature {
+  inherit config;
+  name = "aiTools";
+  implementation = {
     programs = {
       mcp = {
         enable = true;

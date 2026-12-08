@@ -5,19 +5,15 @@
   ...
 }:
 let
-  cfg = config.dotfiles.features.osk;
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
 in
-{
+implementFeature {
+  inherit config;
+  name = "osk";
   imports = [ ../../shared/features/osk.nix ];
 
-  config = lib.mkIf cfg.active {
-    dotfiles = {
-      programs = {
-        wvkbd = {
-          enable = true;
-        };
-      };
-    };
+  implementation = {
+    dotfiles.programs.wvkbd.requestedBy.osk = "osk shows and hides wvkbd";
     home = {
       packages = [
         (pkgs.writeShellScriptBin "osk-toggle" ''

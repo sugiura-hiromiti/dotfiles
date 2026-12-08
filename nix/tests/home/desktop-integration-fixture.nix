@@ -14,6 +14,7 @@ let
     lib = hmLib;
     useNixpkgsModule = false;
   };
+  standIn = import ./stand-in-program.nix { inherit lib; };
 in
 feature: extra:
 (hmLib.evalModules {
@@ -34,6 +35,8 @@ feature: extra:
     ../../modules/home/features/desktop-integration.nix
     ../../modules/home/features/terminal.nix
     ../../modules/home/programs/kitty
+    (standIn "emacs")
+    (standIn "yazi")
     {
       home = {
         username = "desktop-integration-test";

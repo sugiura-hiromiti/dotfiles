@@ -5,6 +5,7 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   inherit (lib)
     mkEnableOption
     mkIf
@@ -230,21 +231,16 @@ let
     };
   };
 in
-{
+implementFeature {
+  inherit config;
+  name = "noctaliaShell";
   imports = [ ../../shared/features/noctalia-shell.nix ];
 
   options.dotfiles.features.noctaliaShell = {
     ddc.enable = mkEnableOption "Noctalia DDC brightness integration";
   };
 
-  config = mkIf cfg.active {
-    assertions = [
-      {
-        assertion = pkgs.stdenv.hostPlatform.isLinux;
-        message = "dotfiles.features.noctaliaShell is Linux-only.";
-      }
-    ];
-
+  implementation = {
     home.packages = optionals cfg.ddc.enable [
       pkgs.ddcutil
     ];
@@ -253,7 +249,7 @@ in
     # on other Features, which the Program does not read, so the settings are
     # built here.
     dotfiles.programs.noctalia = {
-      enable = lib.mkDefault true;
+      requestedBy.noctaliaShell = "noctaliaShell runs Noctalia";
       inherit settings;
     };
 

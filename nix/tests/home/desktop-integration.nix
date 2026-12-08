@@ -1,7 +1,6 @@
 {
   lib,
   pkgs,
-  nixpkgs,
   home-manager,
   catppuccin,
   glide,
@@ -20,9 +19,6 @@ let
   # A Home embedded in NixOS, which reads the given system configuration.
   integrated =
     osConfig: import ./desktop-integration-fixture.nix (fixtureArgs // { inherit osConfig; });
-  darwin = import ./desktop-integration-fixture.nix (
-    fixtureArgs // { pkgs = nixpkgs.legacyPackages.aarch64-darwin; }
-  );
 
   chooserConfig = "xdg-desktop-portal-termfilechooser/config";
   selectionKey = "xdg-desktop-portal/niri-portals.conf";
@@ -118,15 +114,6 @@ let
     };
   } { enable = true; } { imports = [ session ]; };
   stubNoSession = stubWith { dotfiles.features.sessionGui.enable = false; };
-  darwinStub = darwin selectingStub {
-    imports = [
-      session
-      (import ./stub-portal-provider.nix {
-        inherit lib;
-        pkgs = nixpkgs.legacyPackages.aarch64-darwin;
-      } "valid").module
-    ];
-  };
   stubWithUpstreamPortal = stubWith { xdg.portal.enable = true; };
   stubWithUpstreamPolicy = stubWith { xdg.portal.config.niri.default = "gtk"; };
   stubDoubleProvided =
@@ -317,11 +304,9 @@ let
         browser.provider = "quoted";
       }
       {
-        options.dotfiles = {
-          features.desktopIntegration.browser.provider = lib.mkOption {
-            type = lib.types.nullOr (lib.types.enum [ "quoted" ]);
-          };
-          programs.quoted.enable = lib.mkEnableOption "test Browser with a quoted command";
+        imports = [ (import ./stand-in-program.nix { inherit lib; } "quoted") ];
+        options.dotfiles.features.desktopIntegration.browser.provider = lib.mkOption {
+          type = lib.types.nullOr (lib.types.enum [ "quoted" ]);
         };
         config.dotfiles.browserProviders.quoted.command = "test-browser --title \"a b\" 'c\\d'";
       };
@@ -371,7 +356,6 @@ assert !(stubOff.xdg.configFile ? ${selectionKey});
 assert stubOff.dbus.packages == [ ];
 assert failsWith "sessionGui.enable" stubNoSession;
 assert !(stubNoSession.xdg.configFile ? ${selectionKey});
-assert failsWith "fileChooser.provider" darwinStub;
 assert failsWith "xdg.portal.enable" stubWithUpstreamPortal;
 assert failsWith "xdg.portal.config" stubWithUpstreamPolicy;
 assert failsWith "extraPortals" stubDoubleProvided;

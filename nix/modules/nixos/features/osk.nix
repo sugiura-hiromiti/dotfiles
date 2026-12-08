@@ -6,7 +6,7 @@
   ...
 }:
 let
-  cfg = config.dotfiles.features.osk;
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   controlCommand = "${pkgs.systemd}/bin/systemctl --user kill --kill-whom=main";
   autoShow = pkgs.writeShellApplication {
     name = "osk-auto-show";
@@ -36,10 +36,12 @@ let
     '';
   });
 in
-{
+implementFeature {
+  inherit config;
+  name = "osk";
   imports = [ ../../shared/features/osk.nix ];
 
-  config = lib.mkIf cfg.active {
+  implementation = {
     i18n = {
       inputMethod = {
         fcitx5 = {

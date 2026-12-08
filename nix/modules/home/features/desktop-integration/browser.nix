@@ -53,15 +53,9 @@ in
         if cfg.active then cfg.browser.provider else null;
     }
     (lib.mkIf (selected != null) {
-      assertions = [
-        {
-          assertion = config.dotfiles.programs.${selected}.enable;
-          message = ''dotfiles.features.desktopIntegration.browser.provider = "${selected}" requires dotfiles.programs.${selected}.enable; set dotfiles.features.desktopIntegration.browser.provider = null to use desktopIntegration without a Browser.'';
-        }
-      ];
-
       dotfiles = {
-        programs.${selected}.enable = lib.mkDefault true;
+        programs.${selected}.requestedBy.desktopIntegration =
+          "dotfiles.features.desktopIntegration.browser.provider selects it";
         # The session starts the selected Browser. A Host turns off only this
         # with dotfiles.session.startup.browser.enable = false.
         session.startup.browser.command = lib.mkDefault [

@@ -64,8 +64,10 @@ let
     fi
   '';
   configured = evaluate chooser {
-    imports = [ session ];
-    options.dotfiles.programs.recording.enable = lib.mkEnableOption "test terminal";
+    imports = [
+      session
+      (import ./stand-in-program.nix { inherit lib; } "recording")
+    ];
     config = {
       programs.yazi.enable = false;
       dotfiles.features.terminal.provider = "recording";

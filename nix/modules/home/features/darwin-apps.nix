@@ -5,9 +5,12 @@
   ...
 }:
 let
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.darwinApps;
 in
-{
+implementFeature {
+  inherit config;
+  name = "darwinApps";
   imports = [ ../../shared/features/darwin-apps.nix ];
 
   options.dotfiles.features.darwinApps = {
@@ -27,14 +30,5 @@ in
     };
   };
 
-  config = lib.mkIf cfg.active {
-    assertions = [
-      {
-        assertion = pkgs.stdenv.hostPlatform.isDarwin;
-        message = "dotfiles.features.darwinApps is Darwin-only.";
-      }
-    ];
-
-    home.packages = cfg.packages;
-  };
+  implementation.home.packages = cfg.packages;
 }

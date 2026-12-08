@@ -6,12 +6,14 @@
   ...
 }:
 let
-  cfg = config.dotfiles.features.darwinApps;
+  inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
 in
-{
+implementFeature {
+  inherit config;
+  name = "darwinApps";
   imports = [ ../../shared/features/darwin-apps.nix ];
 
-  config = lib.mkIf cfg.active {
+  implementation = {
     dotfiles.darwin.homebrew = {
       enable = lib.mkDefault true;
       casks = [

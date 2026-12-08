@@ -8,6 +8,7 @@ in
       name = "sessionGui";
       description = "the graphical session";
       gui = true;
+      platforms = [ "linux" ];
       options = {
         session = lib.mkOption {
           type = lib.types.enum [ "niri" ];

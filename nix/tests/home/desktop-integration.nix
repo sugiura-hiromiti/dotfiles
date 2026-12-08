@@ -171,10 +171,6 @@ let
       pkgs.xdg-desktop-portal-gtk
     ];
   };
-  tfcIntegratedPortalOff = integratedTermfilechooser {
-    enable = false;
-    extraPortals = [ ];
-  };
   tfcDoubleProvided = integratedTermfilechooser {
     enable = true;
     extraPortals = [ pkgs.xdg-desktop-portal-termfilechooser ];
@@ -392,7 +388,6 @@ assert lib.assertMsg (failsWith "terminal.enable" tfcNoTerminal)
 assert !(tfcNoTerminal.xdg.configFile ? ${chooserConfig});
 assert failsWith "fileManager.package" tfcNoFileManager;
 assert !(tfcNoFileManager.xdg.configFile ? ${chooserConfig});
-assert failsWith "xdg.portal.enable" tfcIntegratedPortalOff;
 assert failsWith "extraPortals" tfcDoubleProvided;
 assert contains customPackage [ tfcCustom.dotfiles.portalProviders.termfilechooser.package ];
 assert tfcCustom.xdg.configFile.${chooserConfig}.text != tfc.xdg.configFile.${chooserConfig}.text;

@@ -81,35 +81,14 @@ in
         default = { };
         description = ''
           Portal Providers: user portal backends that this Home can register,
-          named after their .portal file. Each Provider registers itself here
-          and adds its name to the selection options it implements, such as
+          named after their .portal file. Each Provider registers itself here.
+          The interface of desktopIntegration lists the names that a selection
+          option accepts, such as
           dotfiles.features.desktopIntegration.fileChooser.provider.
         '';
       };
       features = {
         desktopIntegration = {
-          fileChooser = {
-            provider = lib.mkOption {
-              # Each Portal Provider adds its name by re-declaring only the type.
-              type = lib.types.nullOr (lib.types.enum [ ]);
-              default = null;
-              description = ''
-                FileChooser Portal Provider that this Home registers and selects.
-                null leaves the FileChooser to the OS or session and adds no
-                chooser registration, wrapper or selection key. A Provider is
-                Linux-only and needs dotfiles.features.sessionGui.enable, whose
-                session names the selection file
-                $XDG_CONFIG_HOME/xdg-desktop-portal/<session>-portals.conf.
-
-                A Home embedded in NixOS uses the system portal service. A
-                standalone Home relies on the host for the xdg-desktop-portal
-                service, the systemd user and D-Bus startup, the standard
-                backends, and an xdg-desktop-portal that searches the user data
-                directory for .portal files (1.22.1 does). If XDG_DATA_HOME is
-                not the default, give the systemd user environment the same value.
-              '';
-            };
-          };
           portal = {
             selectedProviders = lib.mkOption {
               type = lib.types.listOf lib.types.str;
@@ -133,10 +112,6 @@ in
     }
     (lib.mkIf (selected != [ ]) {
       assertions = [
-        {
-          assertion = session.active;
-          message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) are selected in the session's portal configuration and require dotfiles.features.sessionGui.enable; set the provider to null without a managed session.";
-        }
         {
           assertion = !config.xdg.portal.enable;
           message = "dotfiles.features.desktopIntegration Portal Providers (${listed}) require xdg.portal.enable = false; Home Manager's portal module would add a second portal service and portals.conf.";

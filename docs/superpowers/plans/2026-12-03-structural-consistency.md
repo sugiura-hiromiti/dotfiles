@@ -612,11 +612,11 @@ Expected: 同じ drvPath が 2 組ある。
 - 生成する file の条件（`terminal.enable`、`session.active`）は残す。要求があるのに Host が `false` にしたとき、ほかの評価の error より先に報告を出すため。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t19`、`compare t18 t19` — Expected: 違いがない
-- [ ] **Step 3: 要求が NixOS にも入ることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/common.nix` の `terminal.enable` を一時的に `false` にし、gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: `dotfiles.features.terminal.enable is false, but requested by: desktopIntegration (…)` で止まる。元に戻す
-- [ ] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`media-home`、`session-gui-nixos`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "feat(desktop-integration): request the session and terminal Features"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t19`、`compare t18 t19` — Expected: 違いがない
+- [x] **Step 3: 要求が NixOS にも入ることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/common.nix` の `terminal.enable` を一時的に `false` にし、gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: `dotfiles.features.terminal.enable is false, but requested by: desktopIntegration (…)` で止まる。元に戻す
+- [x] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`media-home`、`session-gui-nixos`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "feat(desktop-integration): request the session and terminal Features"`
 
 ### Task 20: cli Feature
 

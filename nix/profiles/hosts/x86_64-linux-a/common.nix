@@ -2,7 +2,10 @@
   dotfiles.features = {
     aiTools.enable = true;
     autoRotation.enable = true;
-    desktopIntegration.enable = true;
+    desktopIntegration = {
+      enable = true;
+      fileChooser.provider = "termfilechooser";
+    };
     dtm.enable = true;
     game.enable = true;
     media.enable = true;

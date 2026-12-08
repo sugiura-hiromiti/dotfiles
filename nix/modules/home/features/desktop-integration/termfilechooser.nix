@@ -1,4 +1,4 @@
-args@{
+{
   lib,
   pkgs,
   config,
@@ -10,8 +10,6 @@ let
   fileManager = chooser.fileManager.package;
   terminal = config.dotfiles.features.terminal;
   selected = lib.elem "termfilechooser" cfg.portal.selectedProviders;
-  # A Home embedded in NixOS relies on the system portal service.
-  system = if (args.osClass or null) == "nixos" then args.osConfig else null;
   selection = ''dotfiles.features.desktopIntegration.fileChooser.provider = "termfilechooser"'';
   provider = terminal.selected;
   termCommand = provider.mkCommand {
@@ -38,10 +36,6 @@ in
     dotfiles = {
       features = {
         desktopIntegration = {
-          # Adds termfilechooser to the FileChooser choices declared by desktopIntegration.
-          fileChooser.provider = lib.mkOption {
-            type = lib.types.nullOr (lib.types.enum [ "termfilechooser" ]);
-          };
           termfilechooser = {
             package = lib.mkOption {
               type = lib.types.package;
@@ -72,18 +66,10 @@ in
     (lib.mkIf selected {
       assertions = [
         {
-          assertion = terminal.enable;
-          message = "${selection} requires dotfiles.features.terminal.enable, whose Terminal opens the file manager.";
-        }
-        {
           assertion = fileManager != null;
           message = "${selection} requires dotfiles.features.desktopIntegration.termfilechooser.fileManager.package, a Yazi-compatible package (default programs.yazi.package).";
         }
-      ]
-      ++ lib.optional (system != null) {
-        assertion = system.xdg.portal.enable;
-        message = "${selection} requires the system portal service (osConfig.xdg.portal.enable = true).";
-      };
+      ];
       dotfiles.programs.yazi.requestedBy.desktopIntegration = "${selection} chooses files with Yazi";
       xdg.configFile."xdg-desktop-portal-termfilechooser/config" =
         lib.mkIf (terminal.enable && fileManager != null)

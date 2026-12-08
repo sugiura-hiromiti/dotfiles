@@ -468,7 +468,8 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
   `nix run --no-update-lock-file path:.#drv-paths` lists them.
 - Remove a test or assertion only in the change that adds the structure
   replacing it. Show once that a violation fails to evaluate, and do not keep
-  that demonstration as a test.
+  that demonstration as a test. When a value change breaks an assertion that
+  only repeats that value, delete the assertion instead of updating it.
 - Avoid shell scripts. Express configuration and logic with Nix options,
   upstream modules, and packages. Write a script only where a program takes
   a command, and build it with `writeShellApplication`.

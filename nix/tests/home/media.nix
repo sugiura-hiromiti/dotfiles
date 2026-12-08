@@ -42,7 +42,7 @@ let
   on = evaluate { dotfiles.programs.mpv.enable = true; };
   hostOverride = evaluate {
     dotfiles.programs.mpv.enable = true;
-    programs.mpv.config.ytdl-format = "best";
+    programs.mpv.config.ytdl-format = "host-format";
   };
   viaMedia = evaluate { dotfiles.features.media.enable = true; };
   mediaWithoutMpv = evaluate {
@@ -119,11 +119,11 @@ assert lib.all (config: failures config == [ ]) [
   withScripts
 ];
 assert on.programs.mpv.enable;
-assert on.programs.mpv.config.autofit-larger == "80%x80%";
 assert on.programs.mpv.scripts == [ ];
-# A Host's normal-priority key wins without discarding the other defaults.
-assert hostOverride.programs.mpv.config.ytdl-format == "best";
-assert hostOverride.programs.mpv.config.autofit-larger == "80%x80%";
+# A Host's normal-priority key wins without discarding the other defaults,
+# whatever they are.
+assert
+  hostOverride.programs.mpv.config == on.programs.mpv.config // { ytdl-format = "host-format"; };
 assert viaMedia.dotfiles.programs.mpv.enable;
 assert viaMedia.programs.mpv.enable;
 assert !mediaWithoutMpv.dotfiles.programs.mpv.enable;

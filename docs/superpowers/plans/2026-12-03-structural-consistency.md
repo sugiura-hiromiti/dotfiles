@@ -18,7 +18,7 @@
 - commit の前に、変えた file を `nix fmt --no-update-lock-file -- <file>...` で整え、`deadnix` と `statix` の check を build する。
 - 確かめ方は「確かめ方」に従う。構造だけの変更では drvPath を前後で比べ、違いをすべて説明する。違いが Task に書いた見込みと合わなければ、止めて報告する。
 - 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15・Task 23）。
-- 手書きのテストは meta だけ足す（Task 1 の app、Task 14 の Host file の制限、Task 16 の構成子、Task 22 の Feature の書き込みの制限）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`、要求される Program の代わりに置く interface だけの Program、`assertions` の宣言、既定値が変わる option の明示）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。
+- 手書きのテストは meta だけ足す（Task 1 の app、Task 14 の Host file の制限、Task 16 の構成子、Task 22 の Feature の書き込みの制限）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`、要求される Program の代わりに置く interface だけの Program、`assertions` の宣言、既定値が変わる option の明示）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。ただし、値を写しただけの assert が値の変更で落ちたら、期待値を直さずに消す（AGENTS.md）。
 - シェルスクリプトに逃げない。新しいスクリプトは Task 1 の app と、そのテストが使う偽の nix-eval-jobs だけとし、どちらも `writeShellApplication` で作る。
 - 消す option は宣言ごと消し、明示設定は `does not exist` に任せる。
 - file を消すときは `rip` を使う。

@@ -7,9 +7,12 @@
 # interfaces come before the Features of a target when `nix/modules/shared`
 # is the first root. A directory under `features/` or `base/` is not loaded:
 # the module that owns it imports it.
+#
+# The modules of the Feature layer are wrapped (`feature-module.nix`).
 { lib }:
 roots:
 let
+  featureModule = import ./feature-module.nix { inherit lib; };
   entries = directory: lib.optionalAttrs (builtins.pathExists directory) (builtins.readDir directory);
   # Regular `.nix` files, by name.
   files =
@@ -28,7 +31,7 @@ let
   layers = [
     {
       name = "features";
-      load = files;
+      load = directory: map featureModule (files directory);
     }
     {
       name = "programs";

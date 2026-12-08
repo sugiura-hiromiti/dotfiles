@@ -671,14 +671,14 @@ Expected: 同じ drvPath が 2 組ある。
   - 報告する: Program の `enable`（`mkDefault`）。ほかの Feature の `enable`。`mkIf false` の中。`mkMerge` の中。`imports` の中の module。`requestedBy` の全体の `mkForce`。要求 1 つの `mkDefault`。`dotfiles.programs` ごとの `mkForce`。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: テストを書く**
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-feature-modules` — Expected: FAIL（包む関数がない）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-feature-modules` — Expected: PASS
-- [ ] **Step 5:** `record t22`、`compare t21 t22` — Expected: 違いがない
-- [ ] **Step 6: 違反を 1 回示す。** `nix/modules/home/features/media.nix` の実装に、`dotfiles.programs.mpv.enable = lib.mkDefault true;` と `dotfiles.features.game.enable = lib.mkDefault true;` を一時的に足し、krita の要求を `requestedBy = lib.mkForce { media = "…"; }` にして、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `media.nix` の名前と 3 つの path を示して止まる。元に戻す
-- [ ] **Step 7:** check を 1 つずつ build する: `media-home`、`session-gui-home`、`session-gui-nixos`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 8: Commit** `jj commit -m "feat(features): stop Feature modules that write enable"`
+- [x] **Step 1: テストを書く**
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-feature-modules` — Expected: FAIL（包む関数がない）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-feature-modules` — Expected: PASS
+- [x] **Step 5:** `record t22`、`compare t21 t22` — Expected: 違いがない
+- [x] **Step 6: 違反を 1 回示す。** `nix/modules/home/features/media.nix` の実装に、`dotfiles.programs.mpv.enable = lib.mkDefault true;` と `dotfiles.features.game.enable = lib.mkDefault true;` を一時的に足し、krita の要求を `requestedBy = lib.mkForce { media = "…"; }` にして、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `media.nix` の名前と 3 つの path を示して止まる。元に戻す
+- [x] **Step 7:** check を 1 つずつ build する: `media-home`、`session-gui-home`、`session-gui-nixos`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 8: Commit** `jj commit -m "feat(features): stop Feature modules that write enable"`
 
 ### Task 23: 3 段の締め
 
@@ -735,3 +735,6 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 18: 基準は `t17b`（Task 17 の最後の記録）。Home の `features/desktop-integration.nix` は、platform の assertion のほかに実装がなかったので、`implementFeature` を使わず `imports` だけにした。
 - Task 18: 代わりの Program は、4 つのテスト file が使うので `nix/tests/home/stand-in-program.nix` にまとめた。
 - Task 18: 消した assertion の代わりも、scratch のコピーで 1 回ずつ示した。kitty・mpv・emacs を `false` にすると要求の報告、darwinApps を Linux で、sessionGui・noctaliaShell・desktopIntegration と geonkick を Darwin で有効にすると platform の報告で止まる。Darwin の `media.mimeApps.enable = true` は、Home Manager の `xdg.mimeApps` の assertion で止まる。
+- Task 22: 違反は 1 つずつ別の assertion にした。テストには、計画の一覧にない 5 つを足した。`active` でない実装の中の `enable`、空の表での `mkForce`、`mkBefore` の中の要求 1 つの `mkDefault`、file でない module が import 元の場所を引き継ぐこと、module が自分の `key` を保つこと。包む関数を 20 通りに壊し、どれもテストが落ちることを確かめた。
+- Task 22: 包んだ module に印を付けて評価し、読み込みの関数を通る Feature の file がすべて、ちょうど 1 回ずつ包まれることを確かめた（x86_64 の gui の Home で 31 個、gui の NixOS で 18 個、aarch64-darwin-a の nix-darwin で 13 個）。
+- Task 22: 検査は条件が false の定義も読む。鍵は module system も条件に依らず読むので、止まる構成は増えない。要求の理由の文字列は検査だけが読むので、条件が false のときに評価できない値（null の属性など）を理由に埋め込まない。

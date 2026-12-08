@@ -13,7 +13,7 @@ in
 mkProgram {
   inherit config;
   name = "geonkick";
-  description = "the repository-managed Geonkick configuration";
+  description = "Geonkick with the repository-managed configuration";
   platforms = [ "linux" ];
 
   options.settings = lib.mkOption {
@@ -38,6 +38,8 @@ mkProgram {
     description = "Settings written to geonkick/config.json.";
   };
 
-  implementation.xdg.configFile."geonkick/config.json".source =
-    format.generate "geonkick-config.json" cfg.settings;
+  implementation = {
+    home.packages = [ pkgs.geonkick ];
+    xdg.configFile."geonkick/config.json".source = format.generate "geonkick-config.json" cfg.settings;
+  };
 }

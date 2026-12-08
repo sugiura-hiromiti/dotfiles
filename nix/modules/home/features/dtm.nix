@@ -27,7 +27,6 @@ implementFeature {
       default =
         with pkgs;
         [
-          geonkick
           synthv1
           lsp-plugins
           calf
@@ -46,7 +45,7 @@ implementFeature {
       type = lib.types.bool;
       default = pkgs.stdenv.hostPlatform.isLinux;
       defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
-      description = "Whether to install the repository-managed Geonkick configuration.";
+      description = "Whether to install Geonkick with the repository-managed configuration.";
     };
   };
 

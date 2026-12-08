@@ -650,10 +650,10 @@ Expected: 同じ drvPath が 2 組ある。
 - `dtm.geonkick.enable = false` で、設定だけでなくパッケージも入らなくなる。今これを書く Host はない。
 - 見込みの drvPath の違い: dtm を使う x86_64 の `home/*` と `nixos/*`（4 つずつ）だけで、home-manager-path の `paths` の中の geonkick の位置が変わる。dexed の直後から、kitty の直前（gui は krita の直後、tty は neovim の直後）へ前に動く。パッケージの数は変わらない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t21`、`compare t20 t21` — Expected: 上の 8 つだけが違う。`explain` で、x86_64 の home と nixos を 1 つずつ見て、違いが home-manager-path の `paths` の並びだけであることを確かめる
-- [ ] **Step 3:** check を 1 つずつ build する: `dtm-home`、`session-gui-hosts` — Expected: PASS
-- [ ] **Step 4: Commit** `jj commit -m "refactor(geonkick): install the package from its Program"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t21`、`compare t20 t21` — Expected: 上の 8 つだけが違う。`explain` で、x86_64 の home と nixos を 1 つずつ見て、違いが home-manager-path の `paths` の並びだけであることを確かめる
+- [x] **Step 3:** check を 1 つずつ build する: `dtm-home`、`session-gui-hosts` — Expected: PASS
+- [x] **Step 4: Commit** `jj commit -m "refactor(geonkick): install the package from its Program"`
 
 ### Task 22: Feature の書き込みの制限
 

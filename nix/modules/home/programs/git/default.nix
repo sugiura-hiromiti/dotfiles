@@ -5,7 +5,7 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.git;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   gitAccount = account.git or { };
   userSettings =
     lib.optionalAttrs (gitAccount ? name) {
@@ -15,14 +15,11 @@ let
       inherit (gitAccount) email;
     };
 in
-{
-  options.dotfiles.programs.git.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to configure Git.";
-  };
-
-  config = lib.mkIf cfg.enable {
+mkProgram {
+  inherit config;
+  name = "git";
+  description = "Git";
+  implementation = {
     programs.git = {
       enable = true;
       settings = {

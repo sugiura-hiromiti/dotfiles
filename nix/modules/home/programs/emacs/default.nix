@@ -5,7 +5,7 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.emacs;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   paths = config.dotfiles.paths;
   emacsLispFiles = lib.attrNames (
     lib.filterAttrs (
@@ -59,23 +59,13 @@ let
     )
   );
 in
-{
+mkProgram {
+  inherit config;
+  name = "emacs";
+  description = "Emacs";
   imports = [ ./darwin-app.nix ];
-  options = {
-    dotfiles = {
-      programs = {
-        emacs = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "Whether to install and configure Emacs.";
-          };
-        };
-      };
-    };
-  };
 
-  config = lib.mkIf cfg.enable {
+  implementation = {
     home.sessionVariables = {
       EDITOR = lib.mkDefault emacsEditor;
       VISUAL = lib.mkDefault emacsEditor;

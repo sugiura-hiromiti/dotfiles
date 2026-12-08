@@ -1,15 +1,10 @@
 { config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.translate-shell;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.translate-shell.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable translate-shell.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.translate-shell.enable = true;
-  };
+mkProgram {
+  inherit config;
+  name = "translate-shell";
+  description = "translate-shell";
+  implementation.programs.translate-shell.enable = true;
 }

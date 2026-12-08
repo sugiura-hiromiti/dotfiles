@@ -1,22 +1,10 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.prismlauncher;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.prismlauncher.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "whether to install the repository-managed prismlauncher configuration.";
-
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.prismlauncher = {
-      enable = lib.mkDefault true;
-    };
-  };
+mkProgram {
+  inherit config;
+  name = "prismlauncher";
+  description = "PrismLauncher";
+  implementation.programs.prismlauncher.enable = lib.mkDefault true;
 }

@@ -1,19 +1,14 @@
 { config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.direnv;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.direnv.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable direnv.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.direnv = {
-      enable = true;
-      nix-direnv.enable = true;
-      enableNushellIntegration = true;
-    };
+mkProgram {
+  inherit config;
+  name = "direnv";
+  description = "direnv";
+  implementation.programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    enableNushellIntegration = true;
   };
 }

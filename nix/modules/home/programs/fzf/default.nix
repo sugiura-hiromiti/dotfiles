@@ -1,15 +1,10 @@
 { config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.fzf;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.fzf.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable fzf.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.fzf.enable = true;
-  };
+mkProgram {
+  inherit config;
+  name = "fzf";
+  description = "fzf";
+  implementation.programs.fzf.enable = true;
 }

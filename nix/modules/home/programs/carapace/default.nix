@@ -1,18 +1,13 @@
 { config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.carapace;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.carapace.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable Carapace.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.carapace = {
-      enable = true;
-      enableNushellIntegration = true;
-    };
+mkProgram {
+  inherit config;
+  name = "carapace";
+  description = "Carapace";
+  implementation.programs.carapace = {
+    enable = true;
+    enableNushellIntegration = true;
   };
 }

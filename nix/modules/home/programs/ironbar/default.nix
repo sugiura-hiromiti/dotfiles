@@ -1,22 +1,13 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.ironbar;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.ironbar.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to install the repository-managed Ironbar configuration.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    xdg.configFile."ironbar" = {
-      source = ./config;
-      recursive = true;
-    };
+mkProgram {
+  inherit config;
+  name = "ironbar";
+  description = "the repository-managed Ironbar configuration";
+  implementation.xdg.configFile."ironbar" = {
+    source = ./config;
+    recursive = true;
   };
 }

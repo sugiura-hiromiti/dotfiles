@@ -5,12 +5,15 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementProgram;
   helper = import ./helper { inherit lib reaperActions; };
   inherit (helper) shortcutSetToList;
 
 in
-{
-  config = lib.mkIf config.dotfiles.programs.reaper.enable {
+implementProgram {
+  inherit config;
+  name = "reaper";
+  implementation = {
     programs = {
       reaper = {
         actions = {

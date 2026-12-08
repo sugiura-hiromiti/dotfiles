@@ -5,18 +5,26 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.firefox;
   shared = import ../firefox-common.nix { inherit pkgs; };
   firefoxAddons = pkgs.nur.repos.rycee.firefox-addons;
 in
-{
-  options.dotfiles.programs.firefox = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to enable Firefox.";
-    };
+mkProgram {
+  inherit config;
+  name = "firefox";
+  description = "Firefox";
 
+  # Adds Firefox to the Browser choices declared by desktopIntegration.
+  imports = [
+    {
+      options.dotfiles.features.desktopIntegration.browser.provider = lib.mkOption {
+        type = lib.types.nullOr (lib.types.enum [ "firefox" ]);
+      };
+    }
+  ];
+
+  options = {
     addons = {
       force = lib.mkOption {
         type = lib.types.bool;
@@ -58,32 +66,26 @@ in
     };
   };
 
-  # Adds Firefox to the Browser choices declared by desktopIntegration.
-  options.dotfiles.features.desktopIntegration.browser.provider = lib.mkOption {
-    type = lib.types.nullOr (lib.types.enum [ "firefox" ]);
+  always = {
+    dotfiles.browserProviders.firefox.command = lib.escapeShellArg (
+      lib.getExe config.programs.firefox.finalPackage
+    );
   };
 
-  config = lib.mkMerge [
-    {
-      dotfiles.browserProviders.firefox.command = lib.escapeShellArg (
-        lib.getExe config.programs.firefox.finalPackage
-      );
-    }
-    (lib.mkIf cfg.enable {
-      programs.firefox = {
-        enable = true;
-        inherit (shared) policies;
-        nativeMessagingHosts = [ pkgs.ff2mpv-rust ];
-        profiles = {
-          dflt = {
-            isDefault = true;
-            extensions.force = cfg.addons.force;
-            extensions.packages = cfg.addons.packages;
-            settings = shared.settings // {
-            };
+  implementation = {
+    programs.firefox = {
+      enable = true;
+      inherit (shared) policies;
+      nativeMessagingHosts = [ pkgs.ff2mpv-rust ];
+      profiles = {
+        dflt = {
+          isDefault = true;
+          extensions.force = cfg.addons.force;
+          extensions.packages = cfg.addons.packages;
+          settings = shared.settings // {
           };
         };
       };
-    })
-  ];
+    };
+  };
 }

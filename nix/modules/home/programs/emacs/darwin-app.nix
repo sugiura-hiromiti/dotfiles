@@ -5,7 +5,7 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.emacs;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementProgram;
   configuredEmacsPackage = config.programs.emacs.package;
   emacsApp = "${configuredEmacsPackage}/Applications/Emacs.app";
   emacsAppExecutable = "${emacsApp}/Contents/MacOS/Emacs";
@@ -179,35 +179,39 @@ let
   lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 
 in
-lib.mkIf (cfg.enable && pkgs.stdenv.hostPlatform.isDarwin) {
-  home = {
-    activation = {
-      registerEmacsApp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        app_dir="$HOME/Applications/Home Manager Apps"
+implementProgram {
+  inherit config;
+  name = "emacs";
+  implementation = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    home = {
+      activation = {
+        registerEmacsApp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          app_dir="$HOME/Applications/Home Manager Apps"
 
-        $DRY_RUN_CMD mkdir -p "$app_dir"
-        $DRY_RUN_CMD rm -rf "$app_dir/Emacs.app"
-        $DRY_RUN_CMD ${pkgs.mkalias}/bin/mkalias "${emacsClientApp}/Applications/Emacs.app" "$app_dir/Emacs.app"
-        $DRY_RUN_CMD ${lsregister} -u "${emacsApp}" || true
-        $DRY_RUN_CMD ${lsregister} -f "${emacsClientApp}/Applications/Emacs.app"
-        $DRY_RUN_CMD ${lsregister} -f "$app_dir/Emacs.app"
-        ${emacsClientHandlerCommands}
-      '';
+          $DRY_RUN_CMD mkdir -p "$app_dir"
+          $DRY_RUN_CMD rm -rf "$app_dir/Emacs.app"
+          $DRY_RUN_CMD ${pkgs.mkalias}/bin/mkalias "${emacsClientApp}/Applications/Emacs.app" "$app_dir/Emacs.app"
+          $DRY_RUN_CMD ${lsregister} -u "${emacsApp}" || true
+          $DRY_RUN_CMD ${lsregister} -f "${emacsClientApp}/Applications/Emacs.app"
+          $DRY_RUN_CMD ${lsregister} -f "$app_dir/Emacs.app"
+          ${emacsClientHandlerCommands}
+        '';
+      };
     };
-  };
 
-  launchd = {
-    agents = {
-      emacs-app-daemon = {
-        enable = true;
-        config = {
-          Label = "org.nix-community.home.emacs-app-daemon";
-          ProgramArguments = [
-            emacsAppExecutable
-            "--init-directory=${emacsInitDirectory}"
-            "--fg-daemon"
-          ];
-          RunAtLoad = true;
+    launchd = {
+      agents = {
+        emacs-app-daemon = {
+          enable = true;
+          config = {
+            Label = "org.nix-community.home.emacs-app-daemon";
+            ProgramArguments = [
+              emacsAppExecutable
+              "--init-directory=${emacsInitDirectory}"
+              "--fg-daemon"
+            ];
+            RunAtLoad = true;
+          };
         };
       };
     };

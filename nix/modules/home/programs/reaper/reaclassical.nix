@@ -5,8 +5,13 @@
   reaperFlake,
   ...
 }:
-{
-  config = lib.mkIf config.dotfiles.programs.reaper.enable {
+let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementProgram;
+in
+implementProgram {
+  inherit config;
+  name = "reaper";
+  implementation = {
     programs = {
       reaper = {
         theme = {

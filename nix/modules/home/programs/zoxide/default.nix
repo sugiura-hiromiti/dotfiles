@@ -1,18 +1,13 @@
 { config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.zoxide;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.zoxide.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable zoxide.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.zoxide = {
-      enable = true;
-      enableNushellIntegration = true;
-    };
+mkProgram {
+  inherit config;
+  name = "zoxide";
+  description = "zoxide";
+  implementation.programs.zoxide = {
+    enable = true;
+    enableNushellIntegration = true;
   };
 }

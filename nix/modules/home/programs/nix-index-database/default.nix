@@ -1,32 +1,12 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.nix-index-database;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options = {
-    dotfiles = {
-      programs = {
-        nix-index-database = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "whether to install nix-index-database and enables comma";
-          };
-        };
-      };
-    };
-  };
-  config = lib.mkIf cfg.enable {
-    programs = {
-      nix-index-database = {
-        comma = {
-          enable = true;
-        };
-      };
-    };
-  };
+mkProgram {
+  inherit config;
+  name = "nix-index-database";
+  description = "nix-index-database and comma";
+  # It enables itself instead of waiting for a request.
+  always.dotfiles.programs.nix-index-database.enable = lib.mkDefault true;
+  implementation.programs.nix-index-database.comma.enable = true;
 }

@@ -316,9 +316,13 @@ let
         ../../modules/home/programs/ironbar
         ../../modules/home/programs/omniwm
         {
-          options.xdg.configFile = lib.mkOption {
-            type = lib.types.attrsOf lib.types.anything;
-            default = { };
+          options = {
+            # The constructors write their reports here.
+            assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
+            xdg.configFile = lib.mkOption {
+              type = lib.types.attrsOf lib.types.anything;
+              default = { };
+            };
           };
           config.dotfiles.programs = {
             ironbar.enable = true;

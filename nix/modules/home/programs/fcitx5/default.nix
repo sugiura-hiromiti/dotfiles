@@ -1,27 +1,18 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.fcitx5;
 in
-{
-  options.dotfiles.programs.fcitx5 = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to install additional Fcitx 5 user packages.";
-    };
+mkProgram {
+  inherit config;
+  name = "fcitx5";
+  description = "additional Fcitx 5 user packages";
 
-    packages = lib.mkOption {
-      type = lib.types.listOf lib.types.package;
-      default = [ ];
-      description = "Additional Fcitx 5 user packages to install.";
-    };
+  options.packages = lib.mkOption {
+    type = lib.types.listOf lib.types.package;
+    default = [ ];
+    description = "Additional Fcitx 5 user packages to install.";
   };
 
-  config = lib.mkIf cfg.enable {
-    home.packages = cfg.packages;
-  };
+  implementation.home.packages = cfg.packages;
 }

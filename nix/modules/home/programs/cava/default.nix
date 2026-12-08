@@ -1,19 +1,10 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.cava;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.cava.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable CAVA.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.cava.enable = true;
-  };
+mkProgram {
+  inherit config;
+  name = "cava";
+  description = "CAVA";
+  implementation.programs.cava.enable = true;
 }

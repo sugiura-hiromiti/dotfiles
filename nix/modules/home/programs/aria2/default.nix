@@ -1,15 +1,10 @@
 { config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.aria2;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.aria2.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable aria2.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    programs.aria2.enable = true;
-  };
+mkProgram {
+  inherit config;
+  name = "aria2";
+  description = "aria2";
+  implementation.programs.aria2.enable = true;
 }

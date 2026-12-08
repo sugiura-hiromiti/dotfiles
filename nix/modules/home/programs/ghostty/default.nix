@@ -1,22 +1,13 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.ghostty;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.ghostty.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to install the repository-managed Ghostty configuration.";
-  };
-
-  config = lib.mkIf cfg.enable {
-    xdg.configFile."ghostty" = {
-      source = ./config;
-      recursive = true;
-    };
+mkProgram {
+  inherit config;
+  name = "ghostty";
+  description = "the repository-managed Ghostty configuration";
+  implementation.xdg.configFile."ghostty" = {
+    source = ./config;
+    recursive = true;
   };
 }

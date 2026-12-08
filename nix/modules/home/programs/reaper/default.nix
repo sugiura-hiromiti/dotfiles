@@ -5,9 +5,12 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.reaper;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
+mkProgram {
+  inherit config;
+  name = "reaper";
+  description = "repository-managed REAPER configuration";
   imports = [
     ./lua-lsp.nix
     ./actions.nix
@@ -15,17 +18,7 @@ in
     ./smooth6.nix
     # ./reaclassical.nix
   ];
-  options = {
-    dotfiles = {
-      programs = {
-        reaper = {
-          enable = lib.mkEnableOption "repository-managed REAPER configuration";
-        };
-      };
-    };
-  };
-
-  config = lib.mkIf cfg.enable {
+  implementation = {
     programs = {
       reaper = {
         layout = {

@@ -5,17 +5,14 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.ssh;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   sshAccount = account.ssh or { };
 in
-{
-  options.dotfiles.programs.ssh.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to install the repository-managed OpenSSH client configuration.";
-  };
-
-  config = lib.mkIf cfg.enable {
+mkProgram {
+  inherit config;
+  name = "ssh";
+  description = "the repository-managed OpenSSH client configuration";
+  implementation = {
     programs.ssh = {
       enable = true;
       enableDefaultConfig = false;

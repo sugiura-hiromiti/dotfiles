@@ -6,19 +6,18 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.nushell;
   sqliteLibrary = "${pkgs.sqlite.out}/lib/${
     if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"
   }";
 in
-{
-  options.dotfiles.programs.nushell = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to install and configure Nushell.";
-    };
+mkProgram {
+  inherit config;
+  name = "nushell";
+  description = "Nushell";
 
+  options = {
     sqliteLibrary = lib.mkOption {
       type = lib.types.str;
       default = sqliteLibrary;
@@ -29,7 +28,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  implementation = {
     home = {
       shell.enableNushellIntegration = lib.mkDefault true;
       sessionVariables = {

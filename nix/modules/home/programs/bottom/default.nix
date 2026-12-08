@@ -1,15 +1,12 @@
 { config, lib, ... }:
 let
-  cfg = config.dotfiles.programs.bottom;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.bottom.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to enable bottom.";
-  };
-
-  config = lib.mkIf cfg.enable {
+mkProgram {
+  inherit config;
+  name = "bottom";
+  description = "bottom";
+  implementation = {
     programs = {
       bottom = {
         enable = true;

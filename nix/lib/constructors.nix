@@ -66,31 +66,35 @@ let
         };
       };
 
-      config = lib.mkMerge [
-        {
-          dotfiles.${kind}.${name}.active = cfg.enable && (!gui || config.dotfiles.runtime.session == "gui");
+      config = lib.mkMerge (
+        [
+          {
+            dotfiles.${kind}.${name}.active = cfg.enable && (!gui || config.dotfiles.runtime.session == "gui");
 
-          assertions = [
-            {
-              assertion = cfg.enable || cfg.requestedBy == { };
-              message = "${path}.enable is false, but requested by: ${
-                lib.concatStringsSep ", " (
-                  lib.mapAttrsToList (requester: reason: "${requester} (${reason})") cfg.requestedBy
-                )
-              }";
-            }
-          ]
-          ++ lib.optional (platforms != null) {
-            assertion = !cfg.enable || lib.elem pkgs.stdenv.hostPlatform.parsed.kernel.name platforms;
-            message = "${path} is ${
-              lib.concatMapStringsSep " and " (platform: platformLabels.${platform}) platforms
-            }-only, but it is enabled on ${pkgs.stdenv.hostPlatform.system}.";
-          };
-        }
-        (lib.mkIf cfg.active {
-          dotfiles.features = lib.mapAttrs (_: reason: { requestedBy.${name} = reason; }) (requests cfg);
-        })
-      ];
+            assertions = [
+              {
+                assertion = cfg.enable || cfg.requestedBy == { };
+                message = "${path}.enable is false, but requested by: ${
+                  lib.concatStringsSep ", " (
+                    lib.mapAttrsToList (requester: reason: "${requester} (${reason})") cfg.requestedBy
+                  )
+                }";
+              }
+            ]
+            ++ lib.optional (platforms != null) {
+              assertion = !cfg.enable || lib.elem pkgs.stdenv.hostPlatform.parsed.kernel.name platforms;
+              message = "${path} is ${
+                lib.concatMapStringsSep " and " (platform: platformLabels.${platform}) platforms
+              }-only, but it is enabled on ${pkgs.stdenv.hostPlatform.system}.";
+            };
+          }
+        ]
+        ++ lib.optional (requests != null) (
+          lib.mkIf cfg.active {
+            dotfiles.features = lib.mapAttrs (_: reason: { requestedBy.${name} = reason; }) (requests cfg);
+          }
+        )
+      );
     };
 
   implement =
@@ -130,7 +134,7 @@ in
       gui ? false,
       platforms ? null,
       options ? { },
-      requests ? (_: { }),
+      requests ? null,
     }:
     mkInterface {
       kind = "features";
@@ -192,7 +196,8 @@ in
             platforms
             ;
           options = { };
-          requests = _: { };
+          # Programs do not touch Features, so a Program evaluates without them.
+          requests = null;
         })
       ]
       ++ imports;

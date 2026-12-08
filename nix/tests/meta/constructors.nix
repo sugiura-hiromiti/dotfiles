@@ -105,6 +105,11 @@ let
     platforms = [ "darwin" ];
   };
 
+  declarations.options = {
+    assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
+    # Which definitions of the fakes take effect.
+    effects = lib.mkOption { type = lib.types.attrsOf lib.types.bool; };
+  };
   evaluate =
     {
       system ? "x86_64-linux",
@@ -113,18 +118,12 @@ let
     selection:
     (lib.evalModules {
       modules = [
+        declarations
         {
-          options = {
-            assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
-            # Which definitions of the fakes take effect.
-            effects = lib.mkOption { type = lib.types.attrsOf lib.types.bool; };
-          };
-          config = {
-            _module.args.pkgs.stdenv.hostPlatform = lib.systems.elaborate system;
-            dotfiles.runtime = {
-              theme = "dark";
-              inherit session;
-            };
+          _module.args.pkgs.stdenv.hostPlatform = lib.systems.elaborate system;
+          dotfiles.runtime = {
+            theme = "dark";
+            inherit session;
           };
         }
         player
@@ -164,6 +163,15 @@ let
       actual == expected
     ) "meta-constructors: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
 
+  # Only the Program: no Feature, no runtime context, and no `pkgs`.
+  alone =
+    (lib.evalModules {
+      modules = [
+        declarations
+        player
+        { dotfiles.programs.player.enable = true; }
+      ];
+    }).config;
   none = evaluate { } { };
   requested = evaluate { } { features.media.enable = true; };
   selected = evaluate { } {
@@ -217,6 +225,12 @@ assert expect "a Host enables a Program without a request" selected.effects (
   }
 );
 assert expect "a Program declares its own options" none.dotfiles.programs.player.volume 1;
+assert expect "a Program needs no Feature" (reports alone) [ ];
+assert expect "a Program takes effect without a Feature" alone.effects {
+  player = true;
+  playerAlways = true;
+  playerPart = true;
+};
 
 # Requests between Features.
 assert expect "a Feature enables the Feature that it requests"

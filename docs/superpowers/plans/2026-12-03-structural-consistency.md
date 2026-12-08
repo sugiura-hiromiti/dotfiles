@@ -535,11 +535,11 @@ Expected: 同じ drvPath が 2 組ある。
 - geonkick の `isLinux` の条件は `platforms` に替える。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg --files-without-match '\bmkProgram\b' nix/modules/{home,nixos}/programs/*/default.nix` — Expected: `nix/modules/nixos/programs/prismlauncher/default.nix` だけ（「計画で決めたこと」26。今は 42 個）。Run: `rg -n 'mkIf \(?(cfg|config\.dotfiles\.programs\.[a-z0-9-]+)\.(enable|active)\b' nix/modules/{home,nixos}/programs` — Expected: 何も出ない
-- [ ] **Step 3:** `record t17`、`compare t16 t17` — Expected: 違いがない
-- [ ] **Step 4:** check を 1 つずつ build する: `terminal-home`、`game-home`、`dtm-home`、`media-home`、`session-gui-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(programs): declare every Program with mkProgram"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg --files-without-match '\bmkProgram\b' nix/modules/{home,nixos}/programs/*/default.nix` — Expected: `nix/modules/nixos/programs/prismlauncher/default.nix` だけ（「計画で決めたこと」26。今は 42 個）。Run: `rg -n 'mkIf \(?(cfg|config\.dotfiles\.programs\.[a-z0-9-]+)\.(enable|active)\b' nix/modules/{home,nixos}/programs` — Expected: 何も出ない
+- [x] **Step 3:** `record t17`、`compare t16 t17` — Expected: 違いがない
+- [x] **Step 4:** check を 1 つずつ build する: `terminal-home`、`game-home`、`dtm-home`、`media-home`、`session-gui-home`、`desktop-integration-home`、`desktop-integration-wrapper`、`desktop-integration-mime`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(programs): declare every Program with mkProgram"`
 
 ### Task 18: Program の `enable` の書き込みを要求に替える
 
@@ -730,3 +730,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 16: `requests` が返す鍵（相手の Feature の名前）は、option の値で変えられない。module system は、option の値を決める前に定義の鍵を読むので、無限再帰になる。条件は、理由に `lib.mkIf` で付ける（構成子のコメントに書いた）。Task 19 もこの形で書く。
 - Task 16: media-home は、option の値の確認に加えて、生成した `mpv.conf` を mpv に読ませ、mpv の知らない option があると落ちる。仕様は 4.3 で media-home を消すが、この確認の行き先を決めていなかった。利用者の判断で、`niri validate` と同じように、mpv Program が build 時に確かめることにした（仕様の「`mpv.conf`」）。
 - Task 17: `niri validate` を走らせているのは session-gui-home と desktop-integration-home だけで、どちらも 4.3 で消える。仕様が build に入れるのは 6 段なので、その間はどこでも走らない。`mpv.conf` と同じく、この 2 つを消す 4.3 で入れる形を推奨する（利用者の判断を待つ）。
+- Task 17: 前の Task との間に Emacs の設定を 1 行直したので（`fix(emacs): call delete-other-windows`）、基準を `t16b` として取り直した（24 構成の drvPath が変わっていた）。
+- Task 17: Task 16 の構成子は、Program の interface でも空の `dotfiles.features` を定義していた。Feature を読み込まない評価（session-gui-hosts の `independentPrograms`）では option がなく、評価が止まった。`requests` がない interface は `dotfiles.features` を定義しないように直し、Program だけの評価（Feature・実行時文脈・`pkgs` なし）を meta-constructors のケースに足した。

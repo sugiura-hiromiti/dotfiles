@@ -5,56 +5,48 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.wezterm;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   wezterm = lib.getExe config.dotfiles.terminalProviders.wezterm.package;
 in
-{
-  options = {
+mkProgram {
+  inherit config;
+  name = "wezterm";
+  description = "wezterm terminal emulator";
+  always = {
     dotfiles = {
-      programs = {
+      terminalProviders = {
         wezterm = {
-          enable = lib.mkEnableOption "wezterm terminal emulator";
+          package = pkgs.wezterm;
+          appId = "org.wezfurlong.wezterm";
+          mkCommand =
+            {
+              appId ? null,
+              wait ? false,
+              ...
+            }:
+            lib.escapeShellArgs (
+              [
+                wezterm
+                "start"
+              ]
+              ++ lib.optional wait "--always-new-process"
+              ++ lib.optionals (appId != null) [
+                "--class"
+                appId
+              ]
+            );
         };
       };
     };
   };
-  config = lib.mkMerge [
-    {
-      dotfiles = {
-        terminalProviders = {
-          wezterm = {
-            package = pkgs.wezterm;
-            appId = "org.wezfurlong.wezterm";
-            mkCommand =
-              {
-                appId ? null,
-                wait ? false,
-                ...
-              }:
-              lib.escapeShellArgs (
-                [
-                  wezterm
-                  "start"
-                ]
-                ++ lib.optional wait "--always-new-process"
-                ++ lib.optionals (appId != null) [
-                  "--class"
-                  appId
-                ]
-              );
-          };
+  implementation = {
+    xdg = {
+      configFile = {
+        "wezterm" = {
+          source = ./config;
+          recursive = true;
         };
       };
-    }
-    (lib.mkIf cfg.enable {
-      xdg = {
-        configFile = {
-          "wezterm" = {
-            source = ./config;
-            recursive = true;
-          };
-        };
-      };
-    })
-  ];
+    };
+  };
 }

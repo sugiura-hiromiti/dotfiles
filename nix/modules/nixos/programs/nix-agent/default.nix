@@ -6,20 +6,19 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.nix-agent;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
-{
-  options.dotfiles.programs.nix-agent.enable = lib.mkEnableOption "nix-agent";
-
-  config = lib.mkIf cfg.enable {
-    programs.nix-agent = {
+mkProgram {
+  inherit config;
+  name = "nix-agent";
+  description = "nix-agent";
+  implementation.programs.nix-agent = {
+    enable = true;
+    flake = config.dotfiles.paths.repository;
+    package = nixAgentPackage;
+    privilegedAutomation = {
       enable = true;
-      flake = config.dotfiles.paths.repository;
-      package = nixAgentPackage;
-      privilegedAutomation = {
-        enable = true;
-        user = accounts.primary;
-      };
+      user = accounts.primary;
     };
   };
 }

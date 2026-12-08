@@ -5,6 +5,7 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.niri;
   paths = config.dotfiles.paths;
   kdlString = builtins.toJSON;
@@ -81,14 +82,12 @@ let
     }
   '';
 in
-{
-  options.dotfiles.programs.niri = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to install the repository-managed niri configuration.";
-    };
+mkProgram {
+  inherit config;
+  name = "niri";
+  description = "the repository-managed niri configuration";
 
+  options = {
     absoluteInputOutput = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -96,7 +95,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  implementation = {
     assertions = [
       {
         assertion = config.home.file."${config.xdg.configHome}/niri".enable;

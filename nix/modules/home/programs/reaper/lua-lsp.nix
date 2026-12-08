@@ -5,6 +5,7 @@
   ...
 }:
 let
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementProgram;
   rev = "7e5c7b443e02995aad6d78ce10a3d307d6c010b6";
   baseUrl =
     "https://raw.githubusercontent.com/"
@@ -12,8 +13,10 @@ let
     + rev
     + "/resources";
 in
-{
-  config = lib.mkIf config.dotfiles.programs.reaper.enable {
+implementProgram {
+  inherit config;
+  name = "reaper";
+  implementation = {
     xdg.dataFile = {
       "reaper-lua-types/reaper.lua".source = pkgs.fetchurl {
         url = "${baseUrl}/Sexan_reaper_defs.lua";

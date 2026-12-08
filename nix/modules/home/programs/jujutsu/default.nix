@@ -5,7 +5,7 @@
   ...
 }:
 let
-  cfg = config.dotfiles.programs.jujutsu;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   jujutsuAccount = account.jujutsu or account.git or { };
   userSettings =
     lib.optionalAttrs (jujutsuAccount ? name) {
@@ -15,14 +15,11 @@ let
       inherit (jujutsuAccount) email;
     };
 in
-{
-  options.dotfiles.programs.jujutsu.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = false;
-    description = "Whether to configure Jujutsu.";
-  };
-
-  config = lib.mkIf cfg.enable {
+mkProgram {
+  inherit config;
+  name = "jujutsu";
+  description = "Jujutsu";
+  implementation = {
     programs.jujutsu = {
       enable = true;
       settings = {

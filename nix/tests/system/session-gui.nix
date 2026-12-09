@@ -42,36 +42,6 @@ let
   hasFile = name: config: builtins.hasAttr name config.xdg.configFile;
   hasUserService = name: config: builtins.hasAttr name config.systemd.user.services;
 
-  # Select by source before forcing booleans. Some upstream failure messages are
-  # only defined when their assertion fails, and unrelated Home assertions also
-  # evaluate Catppuccin Bottom's import-from-derivation source. Attribute source
-  # positions survive embedded Home Manager evaluation as well as standalone HM.
-  relevantAssertions =
-    config:
-    lib.filter (
-      assertion:
-      let
-        position = builtins.unsafeGetAttrPos "assertion" assertion;
-      in
-      position != null
-      && lib.any (source: lib.hasSuffix source position.file) [
-        "/nix/modules/nixos/features/session-gui.nix"
-        "/nix/modules/nixos/features/auto-rotation.nix"
-        "/nix/modules/home/features/session-gui.nix"
-        "/nix/modules/home/features/noctalia-shell.nix"
-        "/nix/modules/home/programs/niri/default.nix"
-      ]
-    ) config.assertions;
-  assertContracts =
-    name: config:
-    let
-      assertions = relevantAssertions config;
-    in
-    expect "${name}: GUI contract assertion metadata remains available" (
-      !config.dotfiles.features.sessionGui.active || assertions != [ ]
-    )
-    && lib.all (assertion: expect "${name}: ${assertion.message}" assertion.assertion) assertions;
-
   checkHome =
     name: case: config:
     let
@@ -155,8 +125,7 @@ let
       && hasPackage "neovim" config.home.packages
       && hasFile "nvim/init.lua" config
       && config.programs.ssh.enable
-    )
-    && assertContracts name config;
+    );
 
   checkSystem =
     case:
@@ -276,7 +245,6 @@ let
         config.services.displayManager.noctalia-greeter.passwordlessSyncUsers
         == (if gui then [ "a" ] else [ ])
     )
-    && assertContracts name config
     && checkHome "${name} embedded Home" case config.home-manager.users.a;
 
   # A no-gui boot keeps the GUI generation and its shared services installed.

@@ -50,6 +50,7 @@ let
   niriConfig =
     pkgs.runCommandLocal "niri-config"
       {
+        nativeBuildInputs = [ pkgs.niri ];
         inherit
           absoluteInputConfig
           sessionStartup
@@ -67,6 +68,8 @@ let
           --replace-fail "@sessionWindowRules@" "$sessionWindowRules" \
           --replace-fail "@sessionBinds@" "$sessionBinds" \
           --replace-fail "@absoluteInputConfig@" "$absoluteInputConfig"
+        # Niri does not start with a configuration that it rejects.
+        niri validate --config "$out/config.kdl"
       '';
   absoluteInputConfig = lib.optionalString (cfg.absoluteInputOutput != null) ''
     touch {
@@ -91,13 +94,6 @@ mkProgram {
   };
 
   implementation = {
-    assertions = [
-      {
-        assertion = config.home.file."${config.xdg.configHome}/niri".enable;
-        message = "dotfiles.programs.niri.enable requires the Niri configuration deployment to remain enabled.";
-      }
-    ];
-
     xdg.configFile."niri" = {
       source = niriConfig;
       recursive = true;

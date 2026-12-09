@@ -12,7 +12,6 @@
   ../modules/home/features/desktop-integration/termfilechooser.nix
   ../modules/home/features/dtm.nix
   ../modules/home/features/media.nix
-  ../modules/home/features/noctalia-shell.nix
   ../modules/nixos/features/auto-rotation.nix
   ../modules/nixos/features/dtm.nix
   ../modules/nixos/features/osk.nix

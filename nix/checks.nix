@@ -118,7 +118,6 @@ let
         ;
     };
     session-gui-nixos = import ./tests/nixos/session-gui.nix { inherit lib pkgs; };
-    session-gui-home = import ./tests/home/session-gui.nix { inherit lib pkgs home-manager; };
     session-gui-hosts = import ./tests/system/session-gui.nix { inherit lib pkgs self; };
     desktop-integration-home = import ./tests/home/desktop-integration.nix {
       inherit

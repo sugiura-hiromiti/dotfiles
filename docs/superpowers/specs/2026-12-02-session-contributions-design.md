@@ -50,6 +50,8 @@ GUI セッションへの寄与を、名前付きの項目の表 `dotfiles.sessi
 | noctaliaShell Feature         | `startup.noctalia`              | Feature が有効、`programs.noctalia.enable`、上流の systemd service を使わない |
 | noctaliaShell Feature         | `binds.noctalia-*`（10 個）     | Feature が有効、`programs.noctalia.enable`                                    |
 
+> [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: noctaliaShell の寄与の条件は、Feature が有効なことだけになる。Feature は上流を読まない。noctalia Program を要求するので、Feature が有効なら `programs.noctalia.enable` も有効で、上流の systemd service を使う option は Program にない
+
 - Terminal は、tiled role の端末を `sh -lc` で起動する行と、同じ端末を開く `Mod+T`（title「Open a Terminal」）を足す。window rule は、floating role の app ID の window を floating で開き、幅 0.8・高さ 0.6 にする。
 - Browser は、`browserProviders.<選択>.command` を `sh -lc` で起動する行を足す。
 - Noctalia は、`noctalia` を起動する行と、IPC のキー割り当て 10 個を足す。名前は `noctalia-launcher`・`noctalia-clipboard`・`noctalia-session`・`noctalia-notification-clear`・`noctalia-volume-up`・`noctalia-volume-down`・`noctalia-mic-volume-up`・`noctalia-mic-volume-down`・`noctalia-brightness-up`・`noctalia-brightness-down` とする。キーと IPC の内容は、今の Niri の設定と同じにする。
@@ -63,6 +65,8 @@ GUI セッションへの寄与を、名前付きの項目の表 `dotfiles.sessi
 - config.kdl の置き換え 6 つ（`@browserStartup@` など）を、起動行・window rule・キー割り当ての 3 つにまとめる。置く場所は今と同じにする。
 - 消すオプションは、`terminal.enable`・`terminal.startup.enable`・`terminal.floatingWindowRule.enable`・`terminal.keybind.enable`・`noctalia.enable`・`noctalia.startup.enable`。「`noctalia.enable` には `programs.noctalia.enable` が要る」の assertion も消す。どれも宣言ごと消し、明示設定は `does not exist` に任せる。
 - 残すのは、`enable`・`absoluteInputOutput` と、設定の配布が無効にされたときの assertion。
+
+  > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: 設定の配布を見る assertion は、書き込みの制限で不要になり、消す
 
 ## 移行
 
@@ -97,4 +101,5 @@ GUI セッションへの寄与を、名前付きの項目の表 `dotfiles.sessi
 - Niri 以外のセッション（Darwin の OmniWM など）での描画と、セッション間で共通のキー表記。
 - `spawn` 以外の Niri の action と、任意の KDL を足す手段。表にない設定は、今までどおり config.kdl に書く。
 - config.kdl に直接書かれたキー割り当てと、表のキーとの重複の、評価時の検出（テストの `niri validate` に任せる）。
+  > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: 全構成の build で、niri Program が生成した設定を `niri validate` で検証する
 - NixOS 側の表と、Home と NixOS の同期。

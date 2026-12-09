@@ -826,7 +826,7 @@ Expected: 同じ drvPath が 2 組ある。
 - Modify: `nix/lib/upstream-allowlist.nix`（`noctalia-shell.nix` を消す）
 - Delete: `nix/tests/home/session-gui.nix`（`session-gui-home`）
 - Modify: `nix/checks.nix`、`nix/tests/system/session-gui.nix`（assertion だけを見る `relevantAssertions`・`assertContracts` を消す。実構成の assertion は `build-*` がすべて評価する）
-- Modify: `docs/superpowers/specs/2026-12-02-session-contributions-design.md`（設定の配布を見る assertion がなくなるという注）
+- Modify: `docs/superpowers/specs/2026-12-02-session-contributions-design.md`（3 か所の注。設定の配布を見る assertion がなくなる。noctaliaShell の寄与の条件が、Feature が有効なことだけになる。非目標の `niri validate` が、テストではなく全構成の build で走る）
 
 **Interfaces:**
 
@@ -834,11 +834,11 @@ Expected: 同じ drvPath が 2 組ある。
 - 今は、上流の `programs.noctalia` が無効なら session に寄与せず、上流の systemd の service を使うなら startup に足さない。どちらの場合も実構成にない。無効にすると要求の報告で止まり、service を使う option は Program にないので、2 つの条件を消す。
 - 見込みの drvPath の違い: gui の `home/*` 4 つと `nixos/*` 6 つ（Linux）だけ。`niri-config` の build に、`niri` の入力と検証の段階が入る。noctalia の移動では何も変わらない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t27`、`compare t26 t27` — Expected: 上の 10 個だけが違う。`explain` で x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが `niri-config` の検証だけであることを確かめる
-- [ ] **Step 3: 検証が止めることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.session.binds.terminal.key = "Mod+NoSuchKey";` を一時的に足し、gui の Home 構成を build する — Expected: 評価は通り、`niri-config` の build が `niri validate` の error で失敗する。元に戻す
-- [ ] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`session-gui-hosts` — Expected: PASS。gui の Home 構成を 1 つ build し、生成した `config.kdl` の中身が前と同じことを確かめる
-- [ ] **Step 5: Commit** `jj commit -m "refactor(noctalia): move the settings to the Program"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t27`、`compare t26 t27` — Expected: 上の 10 個だけが違う。`explain` で x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが `niri-config` の検証だけであることを確かめる
+- [x] **Step 3: 検証が止めることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.session.binds.terminal.key = "Mod+NoSuchKey";` を一時的に足し、gui の Home 構成を build する — Expected: 評価は通り、`niri-config` の build が `niri validate` の error で失敗する。元に戻す
+- [x] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`session-gui-hosts` — Expected: PASS。gui の Home 構成を 1 つ build し、生成した `config.kdl` の中身が前と同じことを確かめる
+- [x] **Step 5: Commit** `jj commit -m "refactor(noctalia): move the settings to the Program"`
 
 ### Task 28: aiTools
 
@@ -1035,3 +1035,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 25: 試作のとおりに実装した。28 構成と impermanence-vm の drvPath は、Task 24 と同じだった。Step 2 の `README.md` は `README.org` の誤りだったので直した。
 - Task 25 の後（別の変更）: Linux の Glide のプロファイルを、リポジトリの外（`~/.local/share/glide`）に移した。`path:.` は ignore した file も store に写すので、プロファイル（cookie など）が全ユーザーに読める状態だった。NixOS では、desktopIntegration が preservation の寄与表に足す。選んだ Browser には依らない（Host は Glide を選ばずに有効にもできるため）。違うのは Linux の gui の 10 構成だけだった。Darwin の 2 つの Host は、まだリポジトリの中を使う。Task 26 の比較の基準は、この変更の後に取った `t25g` とする。
 - Task 26: 試作のとおりに実装した。28 構成の drvPath は `t25g` と同じだった。Program の報告と error は、Program の directory（`…/programs/fd`）を名前に使う。module system も、`imports` に入れた directory をその名前で呼ぶ。Task 22 のケース「mkForce outside dotfiles」は、架空の上流 `effects` を書いていたが、Feature が書ける上流は限られるので、`home.packages` を `mkForce` で書く「packages and a report」に含めた。Step 6 の読み取りは、Feature と Program では `always`、base では `config` の `assertions` に置いた。Feature や Program が有効でなくても評価されるため。
+- Task 27: 試作のとおりに実装した。違うのは見込みの 10 構成だけで、x86_64 と aarch64 の home と nixos を `explain` で見ると、違いは `niri-config` に `niri` の入力と検証の 1 行が入ったことだけだった。`niri validate` は `invalid key: NoSuchKey` を示して build を止めた。生成した `config.kdl` は前と同じだった。仕様の注は、計画の 1 か所に、同じ Task で古くなる 2 か所（noctaliaShell の寄与の条件と、非目標の `niri validate`）を足して 3 か所にした（利用者の判断）。

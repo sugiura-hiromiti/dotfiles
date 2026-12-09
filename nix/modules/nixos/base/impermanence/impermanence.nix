@@ -1,9 +1,4 @@
-{
-  lib,
-  config,
-  pkgs,
-  ...
-}:
+{ lib, pkgs, ... }:
 let
   layout = import ../storage/layout.nix;
   mountPoint = "/run/impermanence-root";
@@ -13,8 +8,7 @@ let
   );
 in
 {
-  options.dotfiles.features.impermanence.enable = lib.mkEnableOption "ephemeral Btrfs root";
-  config = lib.mkIf config.dotfiles.features.impermanence.enable {
+  config = {
     fileSystems."/nix".neededForBoot = true;
     fileSystems."/persist".neededForBoot = true;
     boot.initrd = {

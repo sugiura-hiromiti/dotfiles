@@ -13,6 +13,6 @@ implementFeature {
   imports = [ ../../shared/features/game.nix ];
 
   implementation = lib.mkIf cfg.prismlauncher.enable {
-    dotfiles.programs.prismlauncher.preserveData = lib.mkDefault true;
+    dotfiles.nixos.preservation.userDirectories = [ ".local/share/PrismLauncher" ];
   };
 }

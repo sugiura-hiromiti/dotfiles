@@ -117,7 +117,6 @@ let
         catppuccin
         ;
     };
-    game-nixos = import ./tests/nixos/game.nix { inherit lib pkgs preservation; };
     session-gui-nixos = import ./tests/nixos/session-gui.nix { inherit lib pkgs; };
     session-gui-home = import ./tests/home/session-gui.nix { inherit lib pkgs home-manager; };
     session-gui-hosts = import ./tests/system/session-gui.nix { inherit lib pkgs self; };
@@ -186,7 +185,7 @@ let
           ];
         }
         ''
-          python3 ${./tests/nixos/root-device.py} ${./modules/nixos/features/impermanence/root-device.sh}
+          python3 ${./tests/nixos/root-device.py} ${./modules/nixos/base/impermanence/root-device.sh}
           touch "$out"
         '';
   };

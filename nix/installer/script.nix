@@ -13,7 +13,7 @@
   efiArch,
 }:
 let
-  layout = import ../modules/nixos/features/storage/layout.nix;
+  layout = import ../modules/nixos/base/storage/layout.nix;
   defaults = {
     nix = lib.getExe pkgs.nix;
     nixStore = lib.getExe' pkgs.nix "nix-store";

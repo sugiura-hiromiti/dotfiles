@@ -88,12 +88,13 @@ let
     }
   '';
   source = pkgs.runCommand "dotfiles-installer-e2e-source" { } ''
-    mkdir -p "$out/nix/configurations" "$out/nix/modules/nixos/features" "$out/nix/modules/shared/base" "$out/nix/profiles/hosts/e2e/deployments/qemu"
+    mkdir -p "$out/nix/configurations" "$out/nix/modules/nixos/base" "$out/nix/modules/shared/base" "$out/nix/profiles/hosts/e2e/deployments/qemu"
     cp ${fixtureFlake} "$out/flake.nix"
     cp ${fixtureLockFile} "$out/flake.lock"
     cp ${../../configurations/nixos-bootstrap.nix} "$out/nix/configurations/nixos-bootstrap.nix"
-    cp -R ${../../modules/nixos/features/storage} "$out/nix/modules/nixos/features/storage"
-    cp -R ${../../modules/nixos/features/impermanence} "$out/nix/modules/nixos/features/impermanence"
+    cp -R ${../../modules/nixos/base/storage} "$out/nix/modules/nixos/base/storage"
+    cp -R ${../../modules/nixos/base/impermanence} "$out/nix/modules/nixos/base/impermanence"
+    cp ${../../modules/nixos/base/preservation.nix} "$out/nix/modules/nixos/base/preservation.nix"
     cp ${../../modules/shared/base/paths.nix} "$out/nix/modules/shared/base/paths.nix"
     cp ${./target.nix} "$out/target.nix"
     cp ${seedReport} "$out/${facterRelativePath}"

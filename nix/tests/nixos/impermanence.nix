@@ -7,12 +7,9 @@ let
   system = lib.nixosSystem {
     system = pkgs.stdenv.hostPlatform.system;
     modules = [
-      (import ../../modules/nixos/features/storage/provisioning.nix { inherit disko; })
-      ../../modules/nixos/features/impermanence/impermanence.nix
-      {
-        dotfiles.features.impermanence.enable = true;
-        system.stateVersion = "26.05";
-      }
+      (import ../../modules/nixos/base/storage/provisioning.nix { inherit disko; })
+      ../../modules/nixos/base/impermanence/impermanence.nix
+      { system.stateVersion = "26.05"; }
     ];
   };
   service = system.config.boot.initrd.systemd.services.impermanence-reset;

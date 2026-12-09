@@ -53,7 +53,7 @@ let
       message = "Installer requires the primary dotfiles directory preserved under /persist.";
     }
     {
-      assertion = config.dotfiles.features.impermanence.enable;
+      assertion = config.boot.initrd.systemd.services ? impermanence-reset;
       message = "Installer requires impermanent root.";
     }
     {
@@ -64,8 +64,8 @@ let
 in
 {
   imports = [
-    (import ../modules/nixos/features/storage/provisioning.nix { inherit disko; })
-    ../modules/nixos/features/impermanence
+    (import ../modules/nixos/base/storage/provisioning.nix { inherit disko; })
+    ../modules/nixos/base/impermanence
     ../modules/shared/base/paths.nix
     preservation.nixosModules.default
   ];
@@ -82,43 +82,37 @@ in
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = false;
     assertions = contracts;
-    dotfiles = {
-      features = {
-        impermanence.enable = true;
-        preservation.enable = true;
-      };
-      installer.metadata =
-        assert lib.assertMsg (lib.all (contract: contract.assertion) contracts) (
-          lib.concatMapStringsSep "\n" (contract: contract.message) (
-            lib.filter (contract: !contract.assertion) contracts
-          )
-        );
-        {
-          primaryUser = {
-            name = primary;
-            inherit (user)
-              home
-              uid
-              group
-              isNormalUser
-              extraGroups
-              hashedPasswordFile
-              ;
-            gid = config.users.groups.${user.group}.gid;
-          };
-          sudoEnabled = config.security.sudo.enable;
-          mutableUsers = config.users.mutableUsers;
-          networkManagerEnabled = config.networking.networkmanager.enable;
-          boot = {
-            systemdBoot = config.boot.loader.systemd-boot.enable;
-            canTouchEfiVariables = config.boot.loader.efi.canTouchEfiVariables;
-            efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
-          };
-          preservation = {
-            inherit runtimePath;
-            backingPath = persistent.persistentStoragePath + (lib.head dotfiles).directory;
-          };
+    dotfiles.installer.metadata =
+      assert lib.assertMsg (lib.all (contract: contract.assertion) contracts) (
+        lib.concatMapStringsSep "\n" (contract: contract.message) (
+          lib.filter (contract: !contract.assertion) contracts
+        )
+      );
+      {
+        primaryUser = {
+          name = primary;
+          inherit (user)
+            home
+            uid
+            group
+            isNormalUser
+            extraGroups
+            hashedPasswordFile
+            ;
+          gid = config.users.groups.${user.group}.gid;
         };
-    };
+        sudoEnabled = config.security.sudo.enable;
+        mutableUsers = config.users.mutableUsers;
+        networkManagerEnabled = config.networking.networkmanager.enable;
+        boot = {
+          systemdBoot = config.boot.loader.systemd-boot.enable;
+          canTouchEfiVariables = config.boot.loader.efi.canTouchEfiVariables;
+          efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
+        };
+        preservation = {
+          inherit runtimePath;
+          backingPath = persistent.persistentStoragePath + (lib.head dotfiles).directory;
+        };
+      };
   };
 }

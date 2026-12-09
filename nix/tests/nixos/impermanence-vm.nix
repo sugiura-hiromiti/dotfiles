@@ -16,8 +16,8 @@ let
     };
 
     modules = [
-      (import ../../modules/nixos/features/storage/provisioning.nix { inherit disko; })
-      ../../modules/nixos/features/impermanence
+      (import ../../modules/nixos/base/storage/provisioning.nix { inherit disko; })
+      ../../modules/nixos/base/impermanence
       preservation.nixosModules.default
       home-manager.nixosModules.home-manager
 
@@ -79,17 +79,7 @@ let
             };
           };
         };
-        dotfiles = {
-          features = {
-            preservation = {
-              enable = true;
-            };
-            impermanence = {
-              enable = true;
-            };
-
-          };
-        };
+        dotfiles.paths.repository = "/home/a/dotfiles";
       }
     ];
   };

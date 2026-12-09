@@ -773,11 +773,11 @@ Expected: 同じ drvPath が 2 組ある。
 - `dotfiles.nixos.preservation.directories`（上流の `preserveAt.<path>.directories` の項目）と `userDirectories`（primary account の home からの相対 path）。どちらも list。この表だけを宣言する file に置く（「計画で決めたこと」28）。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n 'nixos/features/(impermanence|storage)|features\.(impermanence|preservation)|preserveData' nix README.md` — Expected: 何も出ない
-- [ ] **Step 3:** `record t25`、`compare t24 t25` — Expected: 違いがない
-- [ ] **Step 4:** check を 1 つずつ build する: `bootstrap`、`impermanence`、`storage-provisioning`、`root-device`、`installer-fixture`、`installer-runtime`、`session-gui-nixos`、`recovery-boot` — Expected: PASS。`nix eval --no-update-lock-file --raw path:.#checks.x86_64-linux.impermanence-vm.drvPath` は、Task 24 の commit と同じ値
-- [ ] **Step 5: Commit** `jj commit -m "refactor(nixos): move impermanence and storage to base"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n 'nixos/features/(impermanence|storage)|features\.(impermanence|preservation)|preserveData' nix README.org` — Expected: 何も出ない
+- [x] **Step 3:** `record t25`、`compare t24 t25` — Expected: 違いがない
+- [x] **Step 4:** check を 1 つずつ build する: `bootstrap`、`impermanence`、`storage-provisioning`、`root-device`、`installer-fixture`、`installer-runtime`、`session-gui-nixos`、`recovery-boot` — Expected: PASS。`nix eval --no-update-lock-file --raw path:.#checks.x86_64-linux.impermanence-vm.drvPath` は、Task 24 の commit と同じ値
+- [x] **Step 5: Commit** `jj commit -m "refactor(nixos): move impermanence and storage to base"`
 
 ### Task 26: 層の制限
 
@@ -1032,3 +1032,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 23: 試作に合わせて、仕様を直した。Program と base が Feature や他の Program を書くことも止める（「計画で決めたこと」29）。allowlist は file の一覧とし、4 段の最後に消す（30）。media の `firefoxIntegration` は移さずに消す（31）。`mpv.conf` の検証は Linux だけにする（32）。drvPath が変わる変更に、Task 24 の `widget.osk` を足した。
 - Task 23 の後: 利用者の指摘で、`nix flake check` の時間の計測と比較をやめた。これまでの 4 回の差は、GC や flake inputs の更新の後の作り直しでほとんど決まり、移行の効果が分からないため。段の終わりの全体の check は続け、結果だけを記録する。仕様の指標、0 段と 6 段、受入条件からも消した。
 - Task 24: 試作のとおりに実装した。`t22` と違うのは見込みの 6 構成だけで、aarch64 の gui の Home で生成前の値を比べると、消えたのは `widget.osk` だけだった。重複キーの報告は `Mod+Space: noctalia-launcher, terminal` を示して止まった。terminal Feature の `selected`（読み取り専用）は、表の項目をそのまま持つので、型を `raw` にした。
+- Task 25: 試作のとおりに実装した。28 構成と impermanence-vm の drvPath は、Task 24 と同じだった。Step 2 の `README.md` は `README.org` の誤りだったので直した。

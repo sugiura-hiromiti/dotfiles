@@ -5,7 +5,7 @@ import tempfile
 import sys
 import unittest
 
-SCRIPT = Path(sys.argv.pop(1)) if len(sys.argv) > 1 else Path(__file__).parents[2] / 'modules/nixos/features/impermanence/root-device.sh'
+SCRIPT = Path(sys.argv.pop(1)) if len(sys.argv) > 1 else Path(__file__).parents[2] / 'modules/nixos/base/impermanence/root-device.sh'
 
 
 class RootDeviceTest(unittest.TestCase):

@@ -5,19 +5,16 @@
   ...
 }:
 let
-  cfg = config.dotfiles.features.preservation;
+  cfg = config.dotfiles.nixos.preservation;
+  home = config.users.users.${accounts.primary}.home;
 in
 {
-  options = {
-    dotfiles = {
-      features = {
-        preservation = {
-          enable = lib.mkEnableOption "declarative persistent state";
-        };
-      };
-    };
-  };
-  config = lib.mkIf cfg.enable {
+  imports = [
+    ../preservation.nix
+    ../../../shared/base/paths.nix
+  ];
+
+  config = {
     boot.initrd.systemd.services = {
       initrd-switch-root.unitConfig.RequiresMountsFor = [ "/sysroot/var/lib/nixos" ];
       initrd-nixos-activation = lib.mkIf (!config.system.nixos-init.enable) {
@@ -30,8 +27,9 @@ in
         "/persist" = {
           users = {
             ${accounts.primary} = {
-              directories = [
-                "dotfiles"
+              directories = cfg.userDirectories ++ [
+                # Upstream joins these to the home directory.
+                (lib.removePrefix "${home}/" config.dotfiles.paths.repository)
                 "Downloads/awa"
                 "Downloads/media"
               ];
@@ -59,7 +57,8 @@ in
               group = config.users.users.${config.services.greetd.settings.default_session.user}.group;
               mode = "0750";
             }
-          ];
+          ]
+          ++ cfg.directories;
           files = [
             {
               file = "/etc/machine-id";

@@ -7,7 +7,7 @@
 let
   system = lib.nixosSystem {
     system = pkgs.stdenv.hostPlatform.system;
-    modules = [ (import ../../modules/nixos/features/storage/provisioning.nix { inherit disko; }) ];
+    modules = [ (import ../../modules/nixos/base/storage/provisioning.nix { inherit disko; }) ];
   };
   disk = system.config.disko.devices.disk.main;
   partition = disk.content.partitions.system;

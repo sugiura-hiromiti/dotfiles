@@ -1,7 +1,8 @@
+{ lib, ... }:
 {
   imports = [
     ../modules/shared/runtime.nix
     ../modules/home
-    ./base.nix
+    ((import ../lib/layer-module.nix { inherit lib; }).base ./base.nix)
   ];
 }

@@ -8,11 +8,11 @@
 # is the first root. A directory under `features/` or `base/` is not loaded:
 # the module that owns it imports it.
 #
-# The modules of the Feature layer are wrapped (`feature-module.nix`).
+# The modules are wrapped with the rules of their layer (`layer-module.nix`).
 { lib }:
 roots:
 let
-  featureModule = import ./feature-module.nix { inherit lib; };
+  layerModule = import ./layer-module.nix { inherit lib; };
   entries = directory: lib.optionalAttrs (builtins.pathExists directory) (builtins.readDir directory);
   # Regular `.nix` files, by name.
   files =
@@ -31,15 +31,15 @@ let
   layers = [
     {
       name = "features";
-      load = directory: map featureModule (files directory);
+      load = directory: map layerModule.feature (files directory);
     }
     {
       name = "programs";
-      load = directories;
+      load = directory: map (path: layerModule.program (baseNameOf path) path) (directories directory);
     }
     {
       name = "base";
-      load = files;
+      load = directory: map layerModule.base (files directory);
     }
   ];
 in

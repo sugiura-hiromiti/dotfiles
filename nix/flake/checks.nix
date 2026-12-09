@@ -2,7 +2,6 @@
   catppuccin,
   glide,
   home-manager,
-  reaper-flake,
   lib,
   self,
   disko,
@@ -34,7 +33,6 @@
           catppuccin
           glide
           home-manager
-          reaper-flake
           nixosTargetEntries
           preservation
           lib

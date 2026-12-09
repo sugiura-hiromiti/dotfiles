@@ -18,9 +18,15 @@ mkProgram {
     ./smooth6.nix
     # ./reaclassical.nix
   ];
+  options.packages = lib.mkOption {
+    type = lib.types.listOf lib.types.package;
+    default = [ ];
+    description = "Packages whose libraries only REAPER finds, such as PipeWire's JACK libraries.";
+  };
   implementation = {
     programs = {
       reaper = {
+        inherit (config.dotfiles.programs.reaper) packages;
         layout = {
           docks = {
             bottom = {

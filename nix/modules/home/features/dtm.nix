@@ -60,8 +60,8 @@ implementFeature {
         );
     }
 
-    (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable && config.programs.reaper.enable) {
-      programs.reaper.packages = [ pkgs.pipewire.jack ];
+    (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable) {
+      dotfiles.programs.reaper.packages = [ pkgs.pipewire.jack ];
     })
 
     (lib.mkIf cfg.geonkick.enable {

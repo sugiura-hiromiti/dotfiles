@@ -13,11 +13,10 @@ in
           default = pkgs.stdenv.hostPlatform.isLinux;
           defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
           description = ''
-            Whether to use PipeWire's JACK compatibility on Linux. NixOS provides
-            PipeWire audio and pw-jack; Home provides pw-jack and PipeWire's JACK
-            libraries to enabled REAPER instances. Disabling stops only this
-            Feature's JACK contributions; independently configured JACK support
-            is kept.
+            Whether to use PipeWire's JACK compatibility on Linux. NixOS and Home
+            install pw-jack, and Home gives REAPER PipeWire's JACK libraries.
+            Disabling stops only this Feature's JACK contributions; independently
+            configured JACK support is kept.
           '';
         };
       };

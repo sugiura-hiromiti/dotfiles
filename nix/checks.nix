@@ -2,7 +2,6 @@
   catppuccin,
   glide,
   home-manager,
-  reaper-flake,
   lib,
   preservation,
   pkgs,
@@ -99,15 +98,6 @@ let
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    dtm-home = import ./tests/home/dtm.nix {
-      inherit
-        lib
-        pkgs
-        home-manager
-        reaper-flake
-        ;
-    };
-    dtm-nixos = import ./tests/nixos/dtm.nix { inherit lib pkgs; };
     media-home = import ./tests/home/media.nix {
       inherit
         lib

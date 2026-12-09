@@ -63,13 +63,13 @@
 
 ### 層ごとの制限
 
-| 層         | 置き場所                                            | 書けない                                                                       | 読めない            |
-| ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------- |
-| Host       | `nix/profiles/hosts/<name>/{common,<target>}.nix`   | `dotfiles` 以外のすべて                                                        | —                   |
-| Feature    | `nix/modules/<target>/features/` と共通の interface | `dotfiles.programs.*.enable`、`dotfiles.features.*.enable`、上流（例外は下記） | 上流（例外は下記）  |
-| Program    | `nix/modules/<target>/programs/`                    | —                                                                              | `dotfiles.features` |
-| base       | `nix/modules/<target>/base/`、`nix/home/base.nix`   | —                                                                              | 下記                |
-| deployment | `nix/profiles/hosts/<name>/deployments/`            | —                                                                              | —                   |
+| 層         | 置き場所                                            | 書けない                                                                       | 読めない                                              |
+| ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Host       | `nix/profiles/hosts/<name>/{common,<target>}.nix`   | `dotfiles` 以外のすべて                                                        | —                                                     |
+| Feature    | `nix/modules/<target>/features/` と共通の interface | `dotfiles.programs.*.enable`、`dotfiles.features.*.enable`、上流（例外は下記） | 上流（例外は下記）                                    |
+| Program    | `nix/modules/<target>/programs/`                    | `dotfiles.features`、自分以外の `dotfiles.programs.*`                          | `dotfiles.features`、自分以外の `dotfiles.programs.*` |
+| base       | `nix/modules/<target>/base/`、`nix/home/base.nix`   | `dotfiles.features`、`dotfiles.programs`                                       | `dotfiles.features`、`dotfiles.programs`              |
+| deployment | `nix/profiles/hosts/<name>/deployments/`            | —                                                                              | —                                                     |
 
 決定: Program は `dotfiles.features` に option も宣言しない。今は Browser の 3 Program が、`browser.provider` の enum に型を再宣言して自分の名前を足している（Feature API の設計）。これは Program から Feature への依存になる。選択肢は Feature の interface が列挙し、Provider の Program は登録表（`dotfiles.browserProviders`）に自分を登録するだけにする。Provider を足すときは Feature の interface も直す。包み方で、Program の module が `options.dotfiles.features` を宣言したら止める。
 
@@ -86,12 +86,12 @@
 
 | Feature                        | 今書いている上流                                                                                                 | 移動先                                                                                                                                                                    |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| aiTools                        | `programs.claude-code`・`programs.codex`・`programs.mcp`・`mcp-servers`・`home.file.".agents/skills"`            | claude-code・codex・mcp の Program（新設）。skills は使う Program へ                                                                                                      |
+| aiTools                        | `programs.claude-code`・`programs.codex`・`programs.mcp`・`mcp-servers`・`home.file.".agents/skills"`            | claude-code・codex・mcp の Program（新設）。skills は codex Program へ                                                                                                    |
 | aiTools（NixOS。今は variant） | `programs.nix-agent`                                                                                             | nix-agent Program（NixOS、新設）                                                                                                                                          |
 | desktopIntegration             | `xdg.mimeApps`、Portal の設定 file と `dbus.packages`、termfilechooser の設定、`xdg.desktopEntries.org-protocol` | mime は base の寄与表（Phase 3 の fileAssociations はこれに寄与する）、Portal の方針は session の Program、termfilechooser Program（新設）、org-protocol は emacs Program |
 | dtm                            | `programs.reaper.packages`                                                                                       | reaper Program の option                                                                                                                                                  |
 | dtm（NixOS）                   | `services.pipewire.*`                                                                                            | base audio の option                                                                                                                                                      |
-| media                          | `programs.firefox.nativeMessagingHosts`、`xdg.mimeApps`                                                          | firefox Program の option、mime は base の寄与表                                                                                                                          |
+| media                          | `programs.firefox.nativeMessagingHosts`、`xdg.mimeApps`                                                          | firefox は消す（firefox Program が同じ `ff2mpv-rust` を自分で登録している）、mime は base の寄与表                                                                        |
 | noctaliaShell                  | `programs.noctalia.*`、`systemd.user.*`                                                                          | noctalia Program（新設）                                                                                                                                                  |
 | theme                          | `catppuccin.*`、`home.pointerCursor`                                                                             | base（「Theme」）                                                                                                                                                         |
 | autoRotation（NixOS）          | `services.iio-niri.*`、`services.udev.extraRules`                                                                | iio-niri Program（NixOS、新設）                                                                                                                                           |
@@ -127,9 +127,9 @@
 
 ### allowlist
 
-- 層の制限を入れたとき、残る違反を（file、規則）の組で載せる。移行中だけ置く。
+- 層の制限を入れたとき、残る違反を file の一覧で載せる（残るのは「Feature の上流の読み書き」だけ）。移行中だけ置く。
 - 新しい項目は足さない。違反しなくなった項目が残っていれば失敗する。
-- 0 件になったら仕組みごと消す。恒久的な例外は、理由とともにこの文書の規則に書く。
+- 0 件になったら（4 段の最後）仕組みごと消す。恒久的な例外は、理由とともにこの文書の規則に書く。
 
 ## 要求表
 
@@ -293,12 +293,12 @@ kitty は、構造の変更の間は今の対応（dark で Mocha）を保つ。
 
 ### 全実構成への検査
 
-| 検査            | 内容                                                                            | 状態                       |
-| --------------- | ------------------------------------------------------------------------------- | -------------------------- |
-| `build-*`       | 全実構成を build する                                                           | 既存                       |
-| `niri validate` | niri Program が、生成した設定を build 時に検証する。全構成の build で走る       | 新設（今はテストの中だけ） |
-| `mpv.conf`      | mpv Program が、生成した設定を build 時に mpv に読ませる。全構成の build で走る | 新設（今はテストの中だけ） |
-| shellcheck      | 残るスクリプトを `writeShellApplication` で作り、build 時に走らせる             | 新設（別の変更）           |
+| 検査            | 内容                                                                                    | 状態                       |
+| --------------- | --------------------------------------------------------------------------------------- | -------------------------- |
+| `build-*`       | 全実構成を build する                                                                   | 既存                       |
+| `niri validate` | niri Program が、生成した設定を build 時に検証する。全構成の build で走る               | 新設（今はテストの中だけ） |
+| `mpv.conf`      | mpv Program が、生成した設定を build 時に mpv に読ませる。Linux の全構成の build で走る | 新設（今はテストの中だけ） |
+| shellcheck      | 残るスクリプトを `writeShellApplication` で作り、build 時に走らせる                     | 新設（別の変更）           |
 
 #### `niri validate`
 
@@ -306,7 +306,7 @@ niri Program が、生成した設定を build 時に `niri validate` で検証�
 
 #### `mpv.conf`
 
-mpv Program が、生成した `mpv.conf` を build 時に mpv に読ませ、mpv の知らない option や読めない値があれば build を止める。今は media-home の中でしか走らないので、media-home を消す変更（4.3）で入れる。生成物の中身は変わらない（drvPath は変わる）。
+mpv Program が、生成した `mpv.conf` を build 時に mpv に読ませ、mpv の知らない option や読めない値があれば build を止める。今は media-home の中でしか走らないので、media-home を消す変更（4.3）で入れる。Darwin の build の中で mpv が動くかは確かめていないので、Linux だけにする。生成物の中身は変わらない（drvPath は変わる）。
 
 #### スクリプト
 
@@ -387,11 +387,11 @@ Feature が、別の Feature や system 側が有効であることを前提に�
 
 完了は、次の 3 つがすべて 0 になったとき。
 
-| 数                                                                                | 今                         | 目標                      |
-| --------------------------------------------------------------------------------- | -------------------------- | ------------------------- |
-| meta 以外の手書きの値テスト                                                       | 17 本                      | 0                         |
-| module の防御的な assertion（自分の option 値の確認と、共通の仕組みの報告を除く） | 28 件                      | 0                         |
-| allowlist の項目                                                                  | 層の制限を入れたときに確定 | 0（その後、仕組みを消す） |
+| 数                                                                                | 今      | 目標                      |
+| --------------------------------------------------------------------------------- | ------- | ------------------------- |
+| meta 以外の手書きの値テスト                                                       | 17 本   | 0                         |
+| module の防御的な assertion（自分の option 値の確認と、共通の仕組みの報告を除く） | 28 件   | 0                         |
+| allowlist の項目                                                                  | 15 file | 0（その後、仕組みを消す） |
 
 時間は副次的な指標とし、`nix flake check` 全体の wall time を移行の前後で比べる。
 
@@ -417,10 +417,10 @@ Feature が、別の Feature や system 側が有効であることを前提に�
 4. **読み書きの層の制限。**
    1. 登録表と寄与表を base で宣言し、仕組みを `nix/lib/` へ移す（重複キーの検出を含む）。preservation とバーの寄与表を足す。Browser の選択肢を Feature の interface に移し、Program が `dotfiles.features` を宣言したら止める。
    2. Program の `dotfiles.features` の読み取りを止める（prismlauncher は preservation の寄与表へ）。消すもの: game-nixos。
-   3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。media-home を消す変更で `mpv.conf` の検証を、session-gui-home・desktop-integration-home の最初の 1 つを消す変更で `niri validate` を、build へ移す。
+   3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。media-home を消す変更で `mpv.conf` の検証を、session-gui-home・desktop-integration-home の最初の 1 つを消す変更で `niri validate` を、build へ移す。allowlist が 0 件になったら、仕組みごと消す。
 5. **残りの単一の情報源と設定の上書き。** OSK のコマンド、エディタのコマンド、設定の上書きの方法を 1 つにする（共通の補助関数）、`nix-index-database` が自分で有効になるのをやめる。
 6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。wall time を測る。
-7. **allowlist の撤去と仕上げ。** allowlist の仕組みを消し、完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す（「AGENTS.md への追記」）。
+7. **仕上げ。** 完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す（「AGENTS.md への追記」）。
 
 ## 監査で見つかった問題の割り当て
 
@@ -512,7 +512,7 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
 
 ## 振る舞いの変化
 
-構造の変更（0–7 段）では振る舞いを変えない。drvPath が変わるのは、4.3 の `niri validate` と `mpv.conf` の検証（build に検証の段階が入る）、ラッパーを独立した file に出す変更だけで、どれも振る舞いは変えない。次は別の変更で行う。
+構造の変更（0–7 段）では振る舞いを変えない。drvPath が変わるのは、list の並びだけが変わる変更、4.1 のバーの寄与表（osk を使わない構成の noctalia の設定から、使われていない `widget.osk` が消える）、4.3 の `niri validate` と `mpv.conf` の検証（build に検証の段階が入る）、ラッパーを独立した file に出す変更だけで、どれも振る舞いは変えない。次は別の変更で行う。
 
 - kitty の色を flavor に従わせる（dark が Mocha から Frappé になる）。quick access の Frappé 固定もやめる。
 - noctalia の cachix を、noctalia を使う構成だけに置く。
@@ -522,7 +522,7 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
 
 - `nix/profiles/` に variants・os・systems がない。meta.nix と account に `variants`・`roles` がなく、resolver に variant の分岐がない。
 - specialArg に `theme`・`session`・`hasGui` がない。実行時文脈は `dotfiles.runtime.*` から読む。
-- 次のどれも評価で止まり、それぞれ 1 回示した: Host file が `dotfiles` 以外を書く、Feature が `dotfiles.programs.*.enable`・`dotfiles.features.*.enable` を書く、Feature が要求表を優先度を変えて書く、Feature が許されない上流を読み書きする、Program が `dotfiles.features` を読む・宣言する、Program が他の Program を読む、base が Feature・Program を読む、base・Program が統合しない上流の値を二重に書く。
+- 次のどれも評価で止まり、それぞれ 1 回示した: Host file が `dotfiles` 以外を書く、Feature が `dotfiles.programs.*.enable`・`dotfiles.features.*.enable` を書く、Feature が要求表を優先度を変えて書く、Feature が許されない上流を読み書きする、Program が `dotfiles.features` を読む・書く・宣言する、Program が他の Program を読む・書く、base が Feature・Program を読む・書く、base・Program が統合しない上流の値を二重に書く。
 - すべての Program と Feature の interface を構成子で作っている。Host が、要求のある Program・Feature を `false` にすると、要求元と理由を列挙して止まる。
 - flavor の対応、home ディレクトリ、リポジトリの場所、OSK のコマンドが、それぞれ 1 か所にある。
 - バロメータの 3 つが 0 で、allowlist の仕組みがない。

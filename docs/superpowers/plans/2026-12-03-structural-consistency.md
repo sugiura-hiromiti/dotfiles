@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。Host が上流を書かないようにし、評価で止める（2 段）。Feature が Program や他の Feature を `enable` せず、要求表に理由を足すようにし、`enable` の書き込みを評価で止める（3 段）。
+**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。Host が上流を書かないようにし、評価で止める（2 段）。Feature が Program や他の Feature を `enable` せず、要求表に理由を足すようにし、`enable` の書き込みを評価で止める（3 段）。寄与表と登録表を base に置き、Feature の上流の読み書きを Program と base へ移し、Feature・Program・base の層の制限を評価で強制する（4 段）。
 
-**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。2 段では、noctalia Program が上流の `programs.noctalia` を書き、resolver が Host file を包んで、`dotfiles` 以外への書き込みを評価で止める。3 段では、構成子が要求表 `requestedBy`・`platforms`・報告・実装の `mkIf` を持つ。読み込みの関数（`nix/lib/module-tree.nix`）が Feature の module を包んで、`enable` の書き込みを評価で止める。
+**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。2 段では、noctalia Program が上流の `programs.noctalia` を書き、resolver が Host file を包んで、`dotfiles` 以外への書き込みを評価で止める。3 段では、構成子が要求表 `requestedBy`・`platforms`・報告・実装の `mkIf` を持つ。読み込みの関数（`nix/lib/module-tree.nix`）が Feature の module を包んで、`enable` の書き込みを評価で止める。4 段では、Program と base の module も包む。禁止した書き込みは assertion で、禁止した読み取りは throw で、file 名と path を示して止める。
 
 **Tech Stack:** Nix module system、Home Manager、NixOS、nix-darwin、nix-eval-jobs、jq、nix-diff
 
-**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0〜3 段）。4 段から後は、前の段が終わってから詳しくする（「残りの段」）。
+**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0〜4 段）。5 段から後は、前の段が終わってから詳しくする（「残りの段」）。
 
 ## Global Constraints
 
@@ -17,8 +17,8 @@
 - 各 Task の終わりに `jj commit` で区切り、止めて報告する。次の Task には進まない。`main` は動かさない。
 - commit の前に、変えた file を `nix fmt --no-update-lock-file -- <file>...` で整え、`deadnix` と `statix` の check を build する。
 - 確かめ方は「確かめ方」に従う。構造だけの変更では drvPath を前後で比べ、違いをすべて説明する。違いが Task に書いた見込みと合わなければ、止めて報告する。
-- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15・Task 23）。
-- 手書きのテストは meta だけ足す（Task 1 の app、Task 14 の Host file の制限、Task 16 の構成子、Task 22 の Feature の書き込みの制限）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`、要求される Program の代わりに置く interface だけの Program、`assertions` の宣言、既定値が変わる option の明示）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。ただし、値を写しただけの assert が値の変更で落ちたら、期待値を直さずに消す（AGENTS.md）。
+- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15・Task 23・Task 34）。
+- 手書きのテストは meta だけ足す（Task 1 の app、Task 14 の Host file の制限、Task 16 の構成子、Task 22 の Feature の書き込みの制限、Task 24 の寄与表、Task 26 の層の制限）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`、要求される Program の代わりに置く interface だけの Program、`assertions` の宣言、既定値が変わる option の明示、表を宣言する base の file の import、移した file と option の場所の読み替え）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。ただし、値を写しただけの assert が値の変更で落ちたら、期待値を直さずに消す（AGENTS.md）。
 - シェルスクリプトに逃げない。新しいスクリプトは Task 1 の app と、そのテストが使う偽の nix-eval-jobs だけとし、どちらも `writeShellApplication` で作る。
 - 消す option は宣言ごと消し、明示設定は `does not exist` に任せる。
 - file を消すときは `rip` を使う。
@@ -41,7 +41,7 @@ explain() {
 }
 ```
 
-- 各 Task の「前」は、直前の Task の記録とする（最初は Task 4 の `base`。3 段の最初は、Task 16 で取り直す `t15`）。
+- 各 Task の「前」は、直前の Task の記録とする（最初は Task 4 の `base`。3 段の最初は、Task 16 で取り直す `t15`。4 段の最初は、Task 22 の `t22`）。
 - 違いを説明するときは、違う構成について `explain` を走らせ、違いが Task に書いた見込みのものだけであることを確かめる。同じ原因で違う構成は、種類（home・nixos・darwin）と system ごとに 1 つずつ見ればよい。
 - 前の `.drv` が GC で消えていたら、そのリビジョンで app を走らせ直して作り直す: `nix run --no-update-lock-file "git+file://$PWD?rev=$(jj log --no-graph -r <リビジョン> -T commit_id)#drv-paths" >/dev/null`。
 - 影響する check は `nix build --no-update-lock-file path:.#checks.x86_64-linux.<名前>` で 1 つずつ build する。
@@ -53,7 +53,10 @@ explain() {
 2. Host などが `dotfiles.runtime.theme` や `dotfiles.features.<名前>.active` を書くと、評価が止まる（Task 5・Task 6）。
 3. `drv-paths` は、評価に失敗した構成・欠けた構成・一覧にない構成があると、その名前を示して失敗する（Task 1）。
 4. `common.nix` に Home にしかない option を書くと、NixOS と nix-darwin の評価が `does not exist` で止まる（Task 11）。
-5. drvPath が変わるのは list の並びだけで、Task 7（NixOS・nix-darwin の base と、nix-hazkey の module の位置。起こりうる）、Task 10（wl-clipboard-rs）、Task 11（xwayland-satellite）、Task 21（geonkick）に限る。ほかの Task では変わらない。
+5. drvPath が変わるのは次の Task に限り、ほかの Task では変わらない。
+   - list の並び: Task 7（NixOS・nix-darwin の base と、nix-hazkey の module の位置。起こりうる）、Task 10（wl-clipboard-rs）、Task 11（xwayland-satellite）、Task 21（geonkick）
+   - 使われていない定義: Task 24（noctalia の `widget.osk`）
+   - build 時の検証: Task 27（`niri validate`）、Task 30（`mpv.conf`）
 6. installer の契約は `dotfiles.paths.repository` を読み、installer の fixture が作る偽のリポジトリでも評価できる（Task 9）。
 7. Host file が `dotfiles` 以外を書くと、file 名と鍵を示して評価が止まる。最上位の `mkIf`・`mkMerge` の中も、条件に関係なく止まる（Task 14）。
 8. 上流の `programs.noctalia` を書くのは noctalia Program だけになる。Host のモニターごとの設定は、Program の `settings` を通る（Task 13）。
@@ -61,6 +64,9 @@ explain() {
 10. 要求は、要求元が `active` のときだけ入る。tty の構成には、GUI が要る Feature の要求が入らない（Task 16・Task 18）。
 11. cli から外した Program も、ほかの Feature が要求していれば有効のまま残る（Task 20）。
 12. Feature の module が `enable` を書くか、優先度を変えて `requestedBy` を書くと、file 名と path を示して評価が止まる。`mkIf` の中も、条件に関係なく止まる（Task 22）。
+13. Feature が許されない上流を読み書きするか、Program が Feature や他の Program を、base が Feature や Program を読み書きすると、file 名と path を示して評価が止まる（Task 26）。
+14. `/persist` に残す directory は、項目も並びも変わらない（Task 25・Task 32）。
+15. 生成した Niri の設定か `mpv.conf` が壊れていると、Home の build が失敗する（Task 27・Task 30）。
 
 ## 計画で決めたこと（要確認）
 
@@ -100,6 +106,37 @@ explain() {
     - Feature が自分の `active` の下で自分の `enable` を書いたときは、報告の前に無限再帰で止まる。
     - `features/impermanence`・`features/storage` は読み込みの関数を通らないので、包まない。4.3 で base に移る。
 26. NixOS の prismlauncher は `preserveData` だけを持ち、`enable` がない。4.2 で preservation の寄与表に移すまで、今の形のままにする。
+27. 寄与表の仕組み（Task 24）は `nix/lib/tables.nix` に置く。`tableOf`（項目ごとに `enable` を持つ表の型）、`enabled`（有効な項目）、`uniqueField`（有効な項目の 2 つ以上が同じ値を持つと止める assertion）の 3 つとし、`dotfiles.session` の `startup`・`binds`・`windowRules`・`barButtons` に使う。ほかの寄与表（`session.portals`、`mimeApps.defaultApplications`、`nixos.preservation`、`nixos.inputMethod.addons`）と登録表の項目は `enable` を持たない。寄与元の option で切れるため。
+28. 表は base だけが宣言し、Feature と Program は表の file を import しない。読み込みの関数が base も読み込むので、実構成では要らない。import すると、その file は import した側の層として包まれ、上流を書く base の file が Feature の規則で止まる。手で組み立てるテストは、要る表を自分で import する。`base/impermanence`・`base/storage` は `nixos-bootstrap.nix` が読み込むので、包まない。preservation の表は、上流の `preservation` を書く file と分ける。bootstrap を読み込まないテスト（recovery-boot）でも、表に足す Program を評価できるようにするため。
+29. 層の制限（Task 26）は `nix/lib/layer-module.nix` に置く。書き込みと宣言は assertion にして、違反をすべて並べる。読み取りは throw にして、最初の 1 つで止まる。
+
+    | 層      | 書けない・宣言できない                                                                                                                                                    | 読めない                                                               |
+    | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+    | Feature | 「計画で決めたこと」25 のもの。`dotfiles` の外（`assertions`・`warnings`・`home.packages`・`environment.systemPackages` を除く。報告は `programs.mpv` のように 2 段まで） | `config` の `dotfiles` 以外、`osConfig`・`nixosConfig`・`darwinConfig` |
+    | Program | `dotfiles.features`（書き込みも宣言も）、自分以外の `dotfiles.programs.*`                                                                                                 | `dotfiles.features`、自分以外の `dotfiles.programs.*`                  |
+    | base    | `dotfiles.features`（書き込みも宣言も）、`dotfiles.programs.*`                                                                                                            | `dotfiles.features`、`dotfiles.programs`                               |
+
+    - Program と base の書き込みは、仕様にはなかったが止める。`enable` の所有者は Host で、Program 同士の配線は Feature が行うと決めているため。今の違反は 0 件。
+    - Program の「自分」は、`programs/` の下の directory の名前とする。
+    - module の引数 `options` を通して値を読むことは止めない。今使っている module はない。
+30. allowlist（Task 26）は `nix/lib/upstream-allowlist.nix` に、file の一覧として置く。残る違反は「Feature の上流の読み書き」の 1 種類なので、仕様の（file、規則）の組にはしない。上流を書かなくなった file か、存在しない file が載っていると止まる。Task 33 で 0 件になるので、7 段を待たずに仕組みごと消す。
+31. Feature から移る option と消す option（`dotfiles.` と `features.` を省いて書く）。Host が使っているのは `autoRotation` の 2 つだけで、x86_64 の `nixos.nix` を直す。
+
+    | 今の option                                       | 行き先                                                                        | Task |
+    | ------------------------------------------------- | ----------------------------------------------------------------------------- | ---- |
+    | `impermanence.enable`・`preservation.enable`      | 消す。どの NixOS 構成でも bootstrap が有効にしている                          | 25   |
+    | NixOS の `programs.prismlauncher.preserveData`    | 消す。game Feature が preservation の寄与表に足す                             | 25   |
+    | `aiTools.{claudeCode,codex}.*`（`enable` を除く） | `programs.{claude-code,codex}`                                                | 28   |
+    | `aiTools.agentSkills.*`                           | 消す。codex Program が `agents/skills` を `~/.agents/skills` に置く           | 28   |
+    | `dtm.{alsaTuning,buffer}.*`                       | `nixos.audio.{alsaTuning,buffer}`。既定では無効で、dtm が有効にする           | 29   |
+    | `media.firefoxIntegration.*`                      | 消す。firefox Program が、同じ `ff2mpv-rust` を自分で登録している             | 30   |
+    | `autoRotation.{monitor,pollingSensorName}`        | `programs.iio-niri`                                                           | 31   |
+    | `sessionGui.greeter.tuigreet.*`                   | `programs.tuigreet`                                                           | 32   |
+    | `desktopIntegration.termfilechooser.*`            | `programs.termfilechooser`                                                    | 33   |
+    | `desktopIntegration.portal.selectedProviders`     | 消す。`session.portals`（portal の interface から Provider への対応）に替える | 33   |
+    | `desktopIntegration.orgProtocol.emacsPackage`     | 消す。emacs Program の package を使う                                         | 33   |
+
+32. `mpv.conf` の検証（Task 30）は、Home の `home.checks` に入れ、Linux だけで走らせる。Darwin の build の中で mpv が動くかを、この環境では確かめられないため。
 
 ## 0 段
 
@@ -682,18 +719,269 @@ Expected: 同じ drvPath が 2 組ある。
 
 ### Task 23: 3 段の締め
 
-- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
-- [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。4 段の Task を、この計画の続きとして書く（「残りの段」）。
-- [ ] **Step 3: Commit** `jj commit -m "docs: record step 3 of the structural consistency migration"`
+- [x] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。
+- [x] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。4 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [x] **Step 3: Commit** `jj commit -m "docs: record step 3 of the structural consistency migration"`
+
+## 4 段
+
+この段の Task は、作業用の複製で最後まで試作してから書いた（「実装時の変更」の Task 23）。見込みの drvPath の違いは、試作で見たもの。
+
+### Task 24: 寄与表と登録表
+
+**Files:**
+
+- Create: `nix/lib/tables.nix`、`nix/tests/meta/tables.nix`（check の名前は `meta-tables`）
+- Create: `nix/modules/home/base/providers.nix`（`browserProviders`・`portalProviders`・`terminalProviders` の宣言を、`features/desktop-integration/{browser,portal}.nix` と `features/terminal.nix` から移す）
+- Modify: `nix/modules/home/base/session.nix`（表の型を `tables.nix` で作り、`barButtons` と重複キーの報告を足す）、`nix/modules/home/programs/niri/default.nix`（重複キーの assertion を消す）
+- Modify: `nix/modules/home/features/{noctalia-shell,osk}.nix`（osk がバーのボタンを表に足し、noctaliaShell が表からバーを作る）
+- Modify: `nix/modules/shared/features/desktop-integration.nix`（`browser.provider` の選択肢を列挙する）、`nix/modules/home/programs/{firefox,glide,qutebrowser}/default.nix`（型の再宣言を消す）、Linux の 2 つの Host の `{common,home}.nix`（`browser.provider` を `common.nix` に移す）
+- Modify: `nix/checks.nix`（`nonVm` に `meta-tables` を足す）、`nix/tests/home/{desktop-integration-fixture,session-gui}.nix`（`base/providers.nix` を import する）
+- Modify: `docs/superpowers/specs/2026-12-02-session-contributions-design.md`（重複キーを止めるのが Niri Program ではなくなるという注）
+
+**Interfaces:**
+
+- `nix/lib/tables.nix` は「計画で決めたこと」27。報告の例: `dotfiles.session.binds has the same key in more than one item (Mod+Space: browser, launcher); set enable = false on all but one of them, or change the key.`
+- `dotfiles.session.barButtons.<名前> = { enable; glyph; tooltip; command; }`（Home）。
+- `dotfiles.features.desktopIntegration.browser.provider : nullOr (enum [ "firefox" "glide" "qutebrowser" ])`。既定値は null。全 target で宣言する。
+- テストは、2 つの module が項目を足す偽の表で、次を確かめる。有効な項目が名前順に並ぶ。Host が 1 つを切り、別の 1 つの値を変えられる。同じ値の項目が 2 つあると報告する（文の全体を比べる）。値が違うとき、片方が切られているときは報告しない。
+- 見込みの drvPath の違い: aarch64-linux の gui（`home/*` 2 つ、`nixos/*` 4 つ）だけ。noctalia の `config.toml` から、使われていない `widget.osk` の定義が消える。今は osk を使わない Host にも定義だけが入り、バーには出ていない。
+
+- [ ] **Step 1: テストを書く**
+- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-tables` — Expected: FAIL（`nix/lib/tables.nix` がない）
+- [ ] **Step 3: 実装する**
+- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-tables` — Expected: PASS
+- [ ] **Step 5:** `record t24`、`compare t22 t24` — Expected: 上の 6 つだけが違う。`explain` で home と nixos を 1 つずつ見て、違いが `widget.osk` だけであることを確かめる
+- [ ] **Step 6: 重複キーを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.session.binds.terminal.key = "Mod+Space";` を一時的に足し、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `Mod+Space` と 2 つの項目の名前を示して止まる。元に戻す
+- [ ] **Step 7:** check を 1 つずつ build する: `session-gui-home`、`desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`media-home`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 8: Commit** `jj commit -m "refactor(home): declare the contribution and Provider tables in base"`
+
+### Task 25: preservation の寄与表と、impermanence・storage
+
+**Files:**
+
+- Create: `nix/modules/nixos/base/preservation.nix`（寄与表の宣言だけ）
+- Move: `nix/modules/nixos/features/{impermanence,storage}/` → `nix/modules/nixos/base/`
+- Modify: `nix/modules/nixos/base/impermanence/{impermanence,preservation}.nix`（`enable` を消す。寄与表を読み、`"dotfiles"` を `dotfiles.paths.repository` から作る。「計画で決めたこと」13）
+- Modify: `nix/configurations/nixos-bootstrap.nix`（2 つの `enable` を消す。契約の impermanence の確認は、`enable` の代わりに reset service があることを見る）
+- Modify: `nix/modules/nixos/features/game.nix`（PrismLauncher のデータを寄与表に足す）
+- Delete: `nix/modules/nixos/programs/prismlauncher/default.nix`、`nix/tests/nixos/game.nix`（`game-nixos`）
+- Modify: 移した file を使う `nix/checks.nix`、`nix/installer/script.nix`、`nix/tests/installer/fixture.nix`（`base/preservation.nix` も写す）、`nix/tests/nixos/{impermanence,impermanence-vm,storage-provisioning}.nix`、`nix/tests/nixos/root-device.py`
+
+**Interfaces:**
+
+- `dotfiles.nixos.preservation.directories`（上流の `preserveAt.<path>.directories` の項目）と `userDirectories`（primary account の home からの相対 path）。どちらも list。この表だけを宣言する file に置く（「計画で決めたこと」28）。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** Run: `rg -n 'nixos/features/(impermanence|storage)|features\.(impermanence|preservation)|preserveData' nix README.md` — Expected: 何も出ない
+- [ ] **Step 3:** `record t25`、`compare t24 t25` — Expected: 違いがない
+- [ ] **Step 4:** check を 1 つずつ build する: `bootstrap`、`impermanence`、`storage-provisioning`、`root-device`、`installer-fixture`、`installer-runtime`、`session-gui-nixos`、`recovery-boot` — Expected: PASS。`nix eval --no-update-lock-file --raw path:.#checks.x86_64-linux.impermanence-vm.drvPath` は、Task 24 の commit と同じ値
+- [ ] **Step 5: Commit** `jj commit -m "refactor(nixos): move impermanence and storage to base"`
+
+### Task 26: 層の制限
+
+**Files:**
+
+- Create: `nix/lib/layer-module.nix`（`nix/lib/feature-module.nix` を置き換える）、`nix/lib/upstream-allowlist.nix`（下の 15 個）、`nix/tests/meta/layer-modules.nix`（check の名前は `meta-layer-modules`。`feature-modules.nix` のケースを引き継ぐ）
+- Delete: `nix/lib/feature-module.nix`、`nix/tests/meta/feature-modules.nix`
+- Modify: `nix/lib/module-tree.nix`（Feature・Program・base を、それぞれの層の規則で包む）、`nix/home/default.nix`（`./base.nix` を base として包む）、`nix/checks.nix`
+
+**Interfaces:**
+
+- 止めるものと報告の仕方は「計画で決めたこと」29、allowlist は 30。
+- 書き込みと宣言の報告の例（assertion。すべての違反が並ぶ）
+  - `Feature module '<file>': programs.mpv is written; move it to a Program or to base.`
+  - `Program module '<file>': dotfiles.features.media is declared.`
+  - `Program module '<file>': dotfiles.programs.firefox is written; only Hosts and Features write it.`
+- 読み取りの error の例（throw。最初の 1 つで止まる）
+  - `Feature module '<file>' reads config.home; a Feature reads only dotfiles.`
+  - `Program module '<file>' reads dotfiles.features.media; a Program reads no Feature and no other Program.`
+  - `base module '<file>' reads dotfiles.programs.mpv; base reads no Feature and no Program.`
+- allowlist に載せる file（15 個）: Home の `features/{ai-tools,dtm,media,noctalia-shell}.nix`・`features/ai-tools/{claude-code,codex,mcp}.nix`・`features/desktop-integration/{mime-apps,org-protocol,portal,termfilechooser}.nix`、NixOS の `features/{auto-rotation,dtm,osk,session-gui}.nix`
+- テストは、Task 22 のケースに次を足す。
+  - 通る: Feature が `home.packages`・`assertions` を書く（`mkForce` も）、ほかの Feature と Program の option を読む。Program が自分の entry と上流を読み書きする。Feature を読み込まない評価でも Program が動く。base が上流を読み書きする。
+  - 報告する: Feature が上流を書く（`mkIf false` の中も）。Program がほかの Program・Feature を書く、`imports` の中で Feature に option を宣言する。base が Program を書く。
+  - 止まる（`builtins.tryEval`。包まない module は評価できることも確かめる）: Feature が上流・`osConfig` を読む。Program が Feature・ほかの Program を読む。base が Program・Feature を読む。
+  - allowlist: 載っている file は上流を読み書きできる。上流を書かない file と、存在しない file が載っていると止まる。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: テストを書く**
+- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-layer-modules` — Expected: FAIL（`nix/lib/layer-module.nix` がない）
+- [ ] **Step 3: 実装する**
+- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-layer-modules` — Expected: PASS
+- [ ] **Step 5:** `record t26`、`compare t25 t26` — Expected: 違いがない
+- [ ] **Step 6: 違反を 1 回ずつ示す。** 次を一時的に足し、x86_64 の gui の Home 構成の `activationPackage.drvPath` を評価する。済んだら元に戻す。
+  - 書き込みと宣言（1 回の評価）: Home の `features/game.nix` の実装に `programs.fd.hidden = true;`、`programs/fd/default.nix` に `imports = [ { options.dotfiles.features.game.sample = lib.mkEnableOption "sample"; } ];` を足す。`programs/fd/default.nix` の実装と `base/paths.nix` の両方に、`dotfiles.programs.bottom.enable = lib.mkDefault true;` と `dotfiles.features.game.enable = lib.mkDefault true;` も足す — Expected: 6 つの違反が、file 名と path とともに並ぶ
+  - 読み取り（1 つずつ評価する）: `features/game.nix` が `config.home.homeDirectory` を、`programs/fd/default.nix` が `config.dotfiles.features.game.active` か `config.dotfiles.programs.bottom.active` を、`base/paths.nix` が `config.dotfiles.features.game.active` か `config.dotfiles.programs.fd.active` を読む — Expected: 5 つとも、file 名と読んだ path を示して止まる
+- [ ] **Step 7:** check を 1 つずつ build する: `meta-constructors`、`session-gui-home`、`desktop-integration-home`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 8: Commit** `jj commit -m "feat(lib): restrict what Features, Programs and base read and write"`
+
+### Task 27: noctalia の設定と `niri validate`
+
+**Files:**
+
+- Modify: `nix/modules/home/programs/noctalia/default.nix`（settings の中身、avatar-sync の unit、`ddc.enable` を Feature から移す）、`nix/modules/home/features/noctalia-shell.nix`（Program の要求、`ddcutil`、session への寄与だけを残す）
+- Modify: `nix/modules/home/programs/niri/default.nix`（生成した設定を build の中で `niri validate` に通す。設定の配布を見る assertion を消す）
+- Modify: `nix/lib/upstream-allowlist.nix`（`noctalia-shell.nix` を消す）
+- Delete: `nix/tests/home/session-gui.nix`（`session-gui-home`）
+- Modify: `nix/checks.nix`、`nix/tests/system/session-gui.nix`（assertion だけを見る `relevantAssertions`・`assertContracts` を消す。実構成の assertion は `build-*` がすべて評価する）
+- Modify: `docs/superpowers/specs/2026-12-02-session-contributions-design.md`（設定の配布を見る assertion がなくなるという注）
+
+**Interfaces:**
+
+- `dotfiles.programs.noctalia.ddc.enable`。noctaliaShell が `mkDefault` で、自分の `ddc.enable` を写す。
+- 今は、上流の `programs.noctalia` が無効なら session に寄与せず、上流の systemd の service を使うなら startup に足さない。どちらの場合も実構成にない。無効にすると要求の報告で止まり、service を使う option は Program にないので、2 つの条件を消す。
+- 見込みの drvPath の違い: gui の `home/*` 4 つと `nixos/*` 6 つ（Linux）だけ。`niri-config` の build に、`niri` の入力と検証の段階が入る。noctalia の移動では何も変わらない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t27`、`compare t26 t27` — Expected: 上の 10 個だけが違う。`explain` で x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが `niri-config` の検証だけであることを確かめる
+- [ ] **Step 3: 検証が止めることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.session.binds.terminal.key = "Mod+NoSuchKey";` を一時的に足し、gui の Home 構成を build する — Expected: 評価は通り、`niri-config` の build が `niri validate` の error で失敗する。元に戻す
+- [ ] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`session-gui-hosts` — Expected: PASS。gui の Home 構成を 1 つ build し、生成した `config.kdl` の中身が前と同じことを確かめる
+- [ ] **Step 5: Commit** `jj commit -m "refactor(noctalia): move the settings to the Program"`
+
+### Task 28: aiTools
+
+**Files:**
+
+- Move: `nix/modules/home/features/ai-tools/{claude-code,codex,mcp}.nix` → `nix/modules/home/programs/{claude-code,codex,mcp}/default.nix`（`mkProgram` で作る）
+- Modify: `nix/modules/home/features/ai-tools.nix`（3 つの Program と gh の要求だけにする）、`nix/lib/upstream-allowlist.nix`（4 つを消す）
+
+**Interfaces:**
+
+- `dotfiles.features.aiTools.{claudeCode,codex}.enable` は、要求のスイッチとして残る（既定値は true）。ほかの option（package・context・settings・acp・serena の context）は、`dotfiles.programs.{claude-code,codex}` に移る。
+- `agentSkills.*` は消し、codex Program が `agents/skills` を `~/.agents/skills` に置く。Codex を要求しなければ置かれなくなるが、今そうする Host はない。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t28`、`compare t27 t28` — Expected: 違いがない
+- [ ] **Step 3:** check を 1 つずつ build する: `deployment-model` — Expected: PASS
+- [ ] **Step 4: Commit** `jj commit -m "refactor(ai-tools): move the agents to Programs"`
+
+### Task 29: dtm
+
+**Files:**
+
+- Modify: `nix/modules/home/programs/reaper/default.nix`（`packages` を足す）、`nix/modules/home/features/dtm.nix`（`programs.reaper.packages` の代わりに、Program の option に書く）
+- Modify: `nix/modules/nixos/base/audio.nix`（`alsaTuning`・`buffer` を足す）、`nix/modules/nixos/features/dtm.nix`（2 つを有効にし、`services.pipewire` を書かない）、`nix/modules/shared/features/dtm.nix`（`jack.enable` の説明）
+- Modify: `nix/lib/upstream-allowlist.nix`（2 つを消す）
+- Delete: `nix/tests/home/dtm.nix`（`dtm-home`）、`nix/tests/nixos/dtm.nix`（`dtm-nixos`）
+- Modify: `nix/checks.nix`、`nix/flake/{checks,default}.nix`（dtm-home に渡していた `reaper-flake` を消す）
+
+**Interfaces:**
+
+- `dotfiles.nixos.audio.alsaTuning.{enable,periodSize,headroom}` と `buffer.{enable,defaultRate,allowedRates,quantum,minQuantum,maxQuantum}`。既定では無効で、dtm が 2 つの `enable` を `mkDefault true` にする。数値の既定値は、今の `dtm.{alsaTuning,buffer}` と同じ。
+- dtm の NixOS 側は、`services.pipewire.enable` と `audio.enable` を書かなくなる。1 つ目は base audio が有効にし、2 つ目は、ALSA か PulseAudio の互換が有効なら上流が有効にするため。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t29`、`compare t28 t29` — Expected: 違いがない
+- [ ] **Step 3:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts` — Expected: PASS
+- [ ] **Step 4: Commit** `jj commit -m "refactor(dtm): write PipeWire and REAPER through their owners"`
+
+### Task 30: media と `mpv.conf` の検証
+
+**Files:**
+
+- Create: `nix/modules/home/base/mime-apps.nix`（既定のアプリの寄与表。上流の `xdg.mimeApps` を書く）
+- Modify: `nix/modules/home/features/media.nix`（既定のアプリを寄与表に足し、`firefoxIntegration` を消す）、`nix/modules/home/programs/mpv/default.nix`（`home.checks` に `mpv-conf-check` を足す）
+- Modify: `nix/lib/upstream-allowlist.nix`（`media.nix` を消す）
+- Delete: `nix/tests/home/media.nix`（`media-home`）
+- Modify: `nix/checks.nix`、`nix/tests/home/desktop-integration-fixture.nix`（`base/mime-apps.nix` を import する）
+
+**Interfaces:**
+
+- `dotfiles.mimeApps.defaultApplications`（型は上流と同じ）。1 つでもあれば `xdg.mimeApps.enable` を true にする。
+- `firefoxIntegration` は「計画で決めたこと」31、`mpv.conf` の検証は 32。
+- 見込みの drvPath の違い: Linux の `home/*` 8 つと `nixos/*` 12 個。home-manager-generation の build に `mpv-conf-check` が入る。Darwin は変わらない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t30`、`compare t29 t30` — Expected: 上の 20 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが `mpv-conf-check` だけであることを確かめる
+- [ ] **Step 3: 検証が止めることを 1 回示す。** `nix/modules/home/programs/mpv/default.nix` の `config` に、mpv の知らない option（`no-such-option = "yes"`）を一時的に足し、Home 構成を build する — Expected: 評価は通り、`mpv-conf-check` が option の名前を出して失敗する。元に戻す
+- [ ] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 5: Commit** `jj commit -m "refactor(media): add the default applications through base"`
+
+### Task 31: autoRotation と osk
+
+**Files:**
+
+- Create: `nix/modules/nixos/programs/iio-niri/default.nix`
+- Modify: `nix/modules/nixos/features/auto-rotation.nix`（iio-niri の要求だけにする）、`nix/profiles/hosts/x86_64-linux-a/nixos.nix`（`monitor`・`pollingSensorName` を `dotfiles.programs.iio-niri` に移す）
+- Modify: `nix/modules/nixos/base/input-method.nix`（`addons` の寄与表を足す）、`nix/modules/nixos/features/osk.nix`（`i18n.inputMethod.fcitx5` の代わりに、寄与表に足す）
+- Modify: `nix/lib/upstream-allowlist.nix`（2 つを消す）、`nix/checks.nix`
+- Delete: `nix/tests/nixos/auto-rotation.nix`（`auto-rotation`）
+
+**Interfaces:**
+
+- `dotfiles.programs.iio-niri.monitor : nonEmptyStr`（既定値なし。書かないと、`monitor` に値がないという error で止まる）、`pollingSensorName : nullOr (strMatching "[A-Za-z0-9_.-]+")`。今の 2 つの assertion は、この型になる。
+- `dotfiles.nixos.inputMethod.addons.<名前> = { package; globalSection; }`
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t31`、`compare t30 t31` — Expected: 違いがない
+- [ ] **Step 3:** check を 1 つずつ build する: `session-gui-nixos`、`deployment-model` — Expected: PASS
+- [ ] **Step 4: Commit** `jj commit -m "refactor(nixos): move iio-niri and the input method add-on to their owners"`
+
+### Task 32: NixOS の session と Greeter
+
+**Files:**
+
+- Create: `nix/modules/nixos/programs/{niri,noctalia-greeter,tuigreet}/default.nix`
+- Modify: `nix/modules/nixos/features/session-gui.nix`（session と Greeter の Program を要求し、session の情報を Greeter に渡す）、`nix/modules/nixos/base/impermanence/preservation.nix`（noctalia-greeter の項目を、Program が寄与表に足す形に替える）
+- Modify: `nix/lib/upstream-allowlist.nix`（`session-gui.nix` を消す）、`nix/checks.nix`
+- Delete: `nix/tests/nixos/session-gui.nix`（`session-gui-nixos`）
+- Modify: `nix/tests/nixos/recovery-boot.nix`（3 つの Program と `base/preservation.nix` を import する）
+
+**Interfaces:**
+
+- niri Program（NixOS）は、読み取り専用の `session.desktopName`・`session.command` を持つ。sessionGui がそれを読み、選んだ Greeter の Program（`noctalia-greeter.defaultSession`、`tuigreet.sessionCommand`）に `mkDefault` で書く。
+- `sessionGui.greeter.tuigreet.*` は、tuigreet Program の option（`package`・`user`）に移る。`user` が存在することを確かめる assertion は残す（自分の option の値の確認）。
+- 見込みの drvPath の違い: ない。`/persist` の項目の並びも変わらない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t32`、`compare t31 t32` — Expected: 違いがない
+- [ ] **Step 3: 使っていない tuigreet も 1 回評価する。** x86_64 の gui の NixOS 構成に `dotfiles.features.sessionGui.greeter.backend = lib.mkForce "tuigreet";` を一時的に足して、`config.system.build.toplevel.drvPath` を評価する — Expected: 評価が通る。元に戻す
+- [ ] **Step 4:** check を 1 つずつ build する: `recovery-boot`、`deployment-model`、`session-gui-hosts` — Expected: PASS
+- [ ] **Step 5: Commit** `jj commit -m "refactor(session-gui): move the NixOS session and greeters to Programs"`
+
+### Task 33: desktopIntegration
+
+**Files:**
+
+- Create: `nix/modules/home/programs/termfilechooser/default.nix`、`nix/modules/home/programs/niri/portals.nix`、`nix/modules/home/features/desktop-integration/file-chooser.nix`
+- Delete: `nix/modules/home/features/desktop-integration/{portal,termfilechooser}.nix`
+- Modify: `nix/modules/home/base/session.nix`（`portals` を足す）、`nix/modules/home/features/desktop-integration/{mime-apps,org-protocol}.nix`、`nix/modules/home/features/desktop-integration.nix`、`nix/modules/home/programs/{emacs,niri,yazi}/default.nix`（org-protocol の desktop entry、`portals.nix` の import、読み取り専用の `package`）
+- Delete: `nix/lib/upstream-allowlist.nix`。`nix/lib/layer-module.nix` と `nix/tests/meta/layer-modules.nix` から allowlist の仕組みを消す（「計画で決めたこと」30）
+- Delete: `nix/tests/home/{desktop-integration,desktop-integration-mime,stub-portal-provider}.nix`（`desktop-integration-home`・`desktop-integration-mime`）
+- Modify: `nix/checks.nix`、`nix/flake/{checks,default}.nix`（desktop-integration-home に渡していた `glide` を消す）、`nix/tests/home/{desktop-integration-fixture,desktop-integration-wrapper}.nix`（emacs と termfilechooser の実物の Program を使う）、`nix/tests/system/desktop-integration.nix`（assertion だけを見る `assertContracts` と、`portal.selectedProviders` の 2 つの確認を消す。生成した file の中身は今どおり確かめる）
+
+**Interfaces:**
+
+- `dotfiles.session.portals : attrsOf str`。portal の interface から、session が使う Provider（`dotfiles.portalProviders` の名前）への対応。niri Program が、選ばれた Provider を登録し、`niri-portals.conf` を書く。
+- termfilechooser Program は `package`・`fileManager.package`・`terminal.{package,command}` を持ち、自分を `portalProviders` に登録する。desktopIntegration が、Yazi の package と、terminal が選んだ Terminal のコマンドを `mkDefault` で書く。
+- emacs Program の `orgProtocol.enable` が、org-protocol の desktop entry を作る。
+- なくなる option: `desktopIntegration.portal.selectedProviders`（`session.portals` が代わり）、`desktopIntegration.orgProtocol.emacsPackage`（emacs Program の package を使う）。`desktopIntegration.termfilechooser.*` は Program に移る。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** Run: `rg -n 'allowlist' nix` — Expected: 何も出ない
+- [ ] **Step 3:** `record t33`、`compare t32 t33` — Expected: 違いがない
+- [ ] **Step 4:** check を 1 つずつ build する: `meta-layer-modules`、`desktop-integration-wrapper`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [ ] **Step 5: Commit** `jj commit -m "refactor(desktop-integration): move the portal and MIME settings to their owners"`
+
+### Task 34: 4 段の締め
+
+- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。Task 25 が installer の e2e の fixture を変えるので、e2e の ISO と VM テストの作り直しが入る。
+- [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。5 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [ ] **Step 3: Commit** `jj commit -m "docs: record step 4 of the structural consistency migration"`
 
 ## 残りの段
 
 前の段が終わってから、その段の締めの Task で、次の段を Task に分ける。仕様の「移行」の順に従う。
 
-- 4 段: 登録表と寄与表、層の読み書きの制限、allowlist。Browser の選択肢を Feature の interface に移す（「計画で決めたこと」4。FileChooser は Task 19 で移す）。preservation の寄与表で、`"dotfiles"` を `dotfiles.paths.repository` から作り（「計画で決めたこと」13）、NixOS の prismlauncher もこの表に移す（「計画で決めたこと」26）。noctalia のバーの項目を寄与表から作り、settings の中身を noctalia Program に移す（「計画で決めたこと」15）。media の `firefoxIntegration` が要るかを見直す（firefox Program が `ff2mpv-rust` を自分で足すようになったため）。media-home を消す変更で、mpv Program が、生成した `mpv.conf` を build 時に mpv に読ませるようにする（仕様の「`mpv.conf`」）。session-gui-home・desktop-integration-home の最初の 1 つを消す変更で、niri Program が、生成した設定を build 時に `niri validate` で検証するようにする（仕様の「`niri validate`」）。
-- 5 段: 残りの単一の情報源（glide Program が直書きしている `dotfiles/nix/modules/home/programs/glide/config/` を含む）と、設定の上書きの方法（noctalia の settings を含む。「計画で決めたこと」15）。nix-index-database が自分で有効になるのをやめる（「計画で決めたこと」23）。
-- 6 段: 検査の整理と、上流の値の書き手の検査。`meta-host-files`・`meta-constructors`・`meta-feature-modules` も directory から作る check に移す（「計画で決めたこと」17）。
-- 7 段: allowlist の撤去と仕上げ。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。
+- 5 段: 残りの単一の情報源（glide Program が直書きしている `dotfiles/nix/modules/home/programs/glide/config/` を含む）と、設定の上書きの方法（noctalia の settings を含む。「計画で決めたこと」15）。mpv の設定は、今は Host から変えられない（Host は上流を書けず、mpv Program に設定の option がない）ので、ここで決める。nix-index-database が自分で有効になるのをやめる（「計画で決めたこと」23）。
+- 6 段: 検査の整理と、上流の値の書き手の検査（fcitx5 の入力メソッドの値は、今は base と hazkey Program の両方が書いている）。`meta-host-files`・`meta-constructors`・`meta-tables`・`meta-layer-modules` も directory から作る check に移す（「計画で決めたこと」17）。
+- 7 段: 仕上げ（allowlist は Task 33 で消す）。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。
 
 ## 記録
 
@@ -703,6 +991,7 @@ Expected: 同じ drvPath が 2 組ある。
 | `nix flake check` の経過時間（Task 4）     | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外）                                                                                                          |
 | `nix flake check` の経過時間（Task 12）    | 通った。21 分 7 秒（x86_64-linux だけ）。うち約 13 分は installer の e2e の ISO の作り直しと VM テスト（「実装時の変更」の Task 12）                                                     |
 | `nix flake check` の経過時間（Task 15）    | 通った。52 分 4 秒（x86_64-linux だけ）。check の前の GC（`nh clean all`）で前の check の出力が消え、前と同じ derivation の VM テスト 3 本などを作り直した（「実装時の変更」の Task 15） |
+| `nix flake check` の経過時間（Task 23）    | 通った。54 分 25 秒、最大 RSS 12.2 GiB（x86_64-linux だけ）。Task 15 と同じく、GC の後で VM テスト 3 本と ISO を作り直した（「実装時の変更」の Task 23）                                 |
 
 ## 実装時の変更
 
@@ -738,3 +1027,6 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 22: 違反は 1 つずつ別の assertion にした。テストには、計画の一覧にない 5 つを足した。`active` でない実装の中の `enable`、空の表での `mkForce`、`mkBefore` の中の要求 1 つの `mkDefault`、file でない module が import 元の場所を引き継ぐこと、module が自分の `key` を保つこと。包む関数を 20 通りに壊し、どれもテストが落ちることを確かめた。
 - Task 22: 包んだ module に印を付けて評価し、読み込みの関数を通る Feature の file がすべて、ちょうど 1 回ずつ包まれることを確かめた（x86_64 の gui の Home で 31 個、gui の NixOS で 18 個、aarch64-darwin-a の nix-darwin で 13 個）。
 - Task 22: 検査は条件が false の定義も読む。鍵は module system も条件に依らず読むので、止まる構成は増えない。要求の理由の文字列は検査だけが読むので、条件が false のときに評価できない値（null の属性など）を理由に埋め込まない。
+- Task 23: 全体の check は通り、54 分 25 秒かかった。Task 15 の check の後に GC が 2 回走り（12-07 00:00 の `nh-clean.timer` と、12-08 05:48 の `nh clean all --optimise`）、3 段の始めに flake inputs も更新していた（`7f953ea3`）ので、VM テスト 3 本と ISO を作り直した。nix の build log の時刻で見ると、評価が約 7 分、VM 以外の check が約 8 分（小さな derivation 約 740 個を含む）、deployment-identity-vm が約 1 分、impermanence-vm が約 6 分、e2e の ISO が約 13 分、その VM テストが約 4 分だった。残りの約 16 分は build の log がない。うち VM 以外の check の直後の約 8 分は、cache からの取り直しと見られる。
+- Task 23: 4 段の Task は、リポジトリの外の複製で Task 33 まで試作してから書いた。Task ごとに commit を分け、途中に残る古いテストも、その commit で build して通した。最後の状態で 28 構成の drvPath を取ると、`t22` と違うのは Linux の 20 構成だけで、違いは Task 24・27・30 に書いたものだけだった（Darwin の 8 構成は同じ）。Task 24 の重複キー、Task 26 の違反、Task 27・30 の検証、Task 32 の tuigreet も、試作で 1 回ずつ確かめた。session-gui-hosts・desktop-integration-hosts・deployment-model は、最後の状態でだけ build した。installer-e2e は評価だけで、installer-iso は評価もしていない。試作は `/tmp` にあるので、再起動すると消える。
+- Task 23: 試作に合わせて、仕様を直した。Program と base が Feature や他の Program を書くことも止める（「計画で決めたこと」29）。allowlist は file の一覧とし、4 段の最後に消す（30）。media の `firefoxIntegration` は移さずに消す（31）。`mpv.conf` の検証は Linux だけにする（32）。drvPath が変わる変更に、Task 24 の `widget.osk` を足した。

@@ -41,23 +41,11 @@ implementFeature {
   name = "osk";
   imports = [ ../../shared/features/osk.nix ];
 
-  implementation = {
-    i18n = {
-      inputMethod = {
-        fcitx5 = {
-          addons = [ focusAdapter ];
-          settings = {
-            addons = {
-              virtualkeyboardadapter = {
-                globalSection = {
-                  ActivateCmd = ''"${lib.getExe autoShow}"'';
-                  DeactivateCmd = ''"${controlCommand} --signal=SIGUSR1 wvkbd.service"'';
-                };
-              };
-            };
-          };
-        };
-      };
+  implementation.dotfiles.nixos.inputMethod.addons.virtualkeyboardadapter = {
+    package = focusAdapter;
+    globalSection = {
+      ActivateCmd = ''"${lib.getExe autoShow}"'';
+      DeactivateCmd = ''"${controlCommand} --signal=SIGUSR1 wvkbd.service"'';
     };
   };
 }

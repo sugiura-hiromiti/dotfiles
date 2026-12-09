@@ -10,11 +10,33 @@ in
 {
   imports = [ ../../shared/runtime.nix ];
 
-  options.dotfiles.nixos.inputMethod.enable = lib.mkOption {
-    type = lib.types.bool;
-    default = config.dotfiles.runtime.session == "gui";
-    defaultText = lib.literalExpression ''config.dotfiles.runtime.session == "gui"'';
-    description = "Whether to configure the Fcitx5 and SKK input method. Defaults to true in a graphical session.";
+  options.dotfiles.nixos.inputMethod = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = config.dotfiles.runtime.session == "gui";
+      defaultText = lib.literalExpression ''config.dotfiles.runtime.session == "gui"'';
+      description = "Whether to configure the Fcitx5 and SKK input method. Defaults to true in a graphical session.";
+    };
+
+    addons = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            package = lib.mkOption {
+              type = lib.types.package;
+              description = "Package of the add-on.";
+            };
+            globalSection = lib.mkOption {
+              type = lib.types.attrsOf lib.types.anything;
+              default = { };
+              description = "Settings of the add-on, as in `i18n.inputMethod.fcitx5.settings.addons.<name>.globalSection`.";
+            };
+          };
+        }
+      );
+      default = { };
+      description = "Fcitx5 add-ons that Features add to the baseline, by the name that Fcitx5 gives them.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -23,12 +45,13 @@ in
       type = lib.mkDefault "fcitx5";
       fcitx5 = {
         waylandFrontend = lib.mkDefault true;
-        addons = with pkgs; [
-          fcitx5-skk
-          fcitx5-gtk
-        ];
+        addons = [
+          pkgs.fcitx5-skk
+          pkgs.fcitx5-gtk
+        ]
+        ++ lib.mapAttrsToList (_: addon: addon.package) cfg.addons;
         settings = {
-          addons = {
+          addons = lib.mapAttrs (_: addon: { inherit (addon) globalSection; }) cfg.addons // {
             classicui.globalSection = {
               "Vertical Candidate List" = true;
               WheelForPaging = true;

@@ -4,9 +4,7 @@
       hazkey = {
         enable = true;
       };
-    };
-    features = {
-      autoRotation = {
+      iio-niri = {
         monitor = "eDP-1";
         pollingSensorName = "accel_3d";
       };

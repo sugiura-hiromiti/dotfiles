@@ -917,10 +917,10 @@ Expected: 同じ drvPath が 2 組ある。
 - `dotfiles.nixos.inputMethod.addons.<名前> = { package; globalSection; }`
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t31`、`compare t30 t31` — Expected: 違いがない
-- [ ] **Step 3:** check を 1 つずつ build する: `session-gui-nixos`、`deployment-model` — Expected: PASS
-- [ ] **Step 4: Commit** `jj commit -m "refactor(nixos): move iio-niri and the input method add-on to their owners"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t31`、`compare t30 t31` — Expected: 違いがない
+- [x] **Step 3:** check を 1 つずつ build する: `session-gui-nixos`、`deployment-model` — Expected: PASS
+- [x] **Step 4: Commit** `jj commit -m "refactor(nixos): move iio-niri and the input method add-on to their owners"`
 
 ### Task 32: NixOS の session と Greeter
 
@@ -1039,3 +1039,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 28: 試作のとおりに実装した。28 構成の drvPath は `t27` と同じだった。
 - Task 29: 試作のとおりに実装した。28 構成の drvPath は `t28` と同じだった。
 - Task 30: 試作のとおりに実装した。違うのは見込みの 20 構成だけで、x86_64 と aarch64 の home と nixos（gui と tty を混ぜた）を `explain` で見ると、違いは home-manager-generation に `mpv-conf-check` が入ったことだけだった。mpv の知らない option を足すと、`mpv-conf-check` が `Error parsing option no-such-option (option not found)` を示して build を止めた。計画にない確認として、x86_64 の gui の Home 構成を build し、実際の `mpv.conf` で検証が通ることも確かめた。
+- Task 31: 試作のとおりに実装した。28 構成の drvPath は `t30` と同じだった。計画には手順がなかったが、AGENTS.md の規則に従い、2 つの assertion の代わりになる型が止めることを 1 回ずつ示した。x86_64 の Host から `monitor` を消すと「`dotfiles.programs.iio-niri.monitor` was accessed but has no value defined」で、`pollingSensorName` を `"accel broken"` にすると、Host の file と値を示す型の error で、評価が止まった。

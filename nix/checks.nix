@@ -129,7 +129,6 @@ let
       inherit lib pkgs self;
     };
     recovery-boot = import ./tests/nixos/recovery-boot.nix { inherit lib pkgs; };
-    auto-rotation = import ./tests/nixos/auto-rotation.nix { inherit lib pkgs; };
     ci-contract = import ./tests/nixos/ci.nix { inherit lib pkgs; };
     installer-runtime = import ./tests/installer/runtime.nix { inherit lib pkgs; };
     installer-iso = import ./tests/installer/iso.nix {

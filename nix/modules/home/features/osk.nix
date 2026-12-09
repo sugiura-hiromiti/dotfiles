@@ -13,7 +13,14 @@ implementFeature {
   imports = [ ../../shared/features/osk.nix ];
 
   implementation = {
-    dotfiles.programs.wvkbd.requestedBy.osk = "osk shows and hides wvkbd";
+    dotfiles = {
+      programs.wvkbd.requestedBy.osk = "osk shows and hides wvkbd";
+      session.barButtons.osk = lib.mapAttrs (_: lib.mkDefault) {
+        glyph = "keyboard";
+        tooltip = "Toggle on-screen keyboard";
+        command = [ "osk-toggle" ];
+      };
+    };
     home = {
       packages = [
         (pkgs.writeShellScriptBin "osk-toggle" ''

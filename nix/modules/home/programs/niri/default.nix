@@ -6,6 +6,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  tables = import ../../../../lib/tables.nix { inherit lib; };
   cfg = config.dotfiles.programs.niri;
   paths = config.dotfiles.paths;
   kdlString = builtins.toJSON;
@@ -14,7 +15,7 @@ let
   session = config.dotfiles.session;
   kdlArgs = lib.concatMapStringsSep " " kdlString;
   # attrValues lists the items in name order.
-  enabled = items: lib.filter (item: item.enable) (lib.attrValues items);
+  enabled = table: lib.attrValues (tables.enabled table);
   sessionStartup = lib.concatMapStringsSep "\n" (item: "spawn-at-startup ${kdlArgs item.command}") (
     enabled session.startup
   );
@@ -46,12 +47,6 @@ let
       ++ [ "}" ]
     )
   ) (enabled session.windowRules);
-  # Niri rejects the whole configuration when one key is bound twice.
-  duplicateKeys = lib.filterAttrs (_: names: lib.length names > 1) (
-    lib.groupBy (name: session.binds.${name}.key) (
-      lib.attrNames (lib.filterAttrs (_: bind: bind.enable) session.binds)
-    )
-  );
   niriConfig =
     pkgs.runCommandLocal "niri-config"
       {
@@ -100,14 +95,6 @@ mkProgram {
       {
         assertion = config.home.file."${config.xdg.configHome}/niri".enable;
         message = "dotfiles.programs.niri.enable requires the Niri configuration deployment to remain enabled.";
-      }
-      {
-        assertion = duplicateKeys == { };
-        message = "dotfiles.session.binds binds one key more than once (${
-          lib.concatStringsSep "; " (
-            lib.mapAttrsToList (key: names: "${key}: ${lib.concatStringsSep ", " names}") duplicateKeys
-          )
-        }); set enable = false on all but one item for each key, or give the items different keys.";
       }
     ];
 

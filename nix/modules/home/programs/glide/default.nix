@@ -13,15 +13,6 @@ mkProgram {
   name = "glide";
   description = "Glide Browser";
 
-  # Adds Glide to the Browser choices declared by desktopIntegration.
-  imports = [
-    {
-      options.dotfiles.features.desktopIntegration.browser.provider = lib.mkOption {
-        type = lib.types.nullOr (lib.types.enum [ "glide" ]);
-      };
-    }
-  ];
-
   always = {
     dotfiles = {
       browserProviders = {

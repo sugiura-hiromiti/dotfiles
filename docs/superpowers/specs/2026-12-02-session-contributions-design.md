@@ -37,6 +37,8 @@ GUI セッションへの寄与を、名前付きの項目の表 `dotfiles.sessi
 - 項目は名前順に描く。Niri の window rule は後のものが先のものを上書きするので、同じ window に当たる rule の優先順も名前で決まる。
 - 有効な 2 つの項目が同じ `key` を使うと、Niri は設定ファイル全体を読み込まない。Niri Program は、重複したキーと項目名を示す理由付き assertion で、評価時に止める。
 
+  > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: 重複は、表を宣言する base が寄与表の共通の仕組みで報告する
+
 ## 寄与
 
 | 寄与元                        | 項目                            | 条件                                                                          |

@@ -1,19 +1,6 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
-  # Each item stands alone, so a Host turns off one contribution with
-  # enable = false and keeps the rest.
-  item =
-    options:
-    lib.types.submodule {
-      options = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Whether the session receives this item.";
-        };
-      }
-      // options;
-    };
+  inherit (import ../../../lib/tables.nix { inherit lib; }) tableOf uniqueField;
   command = lib.mkOption {
     type = lib.types.nonEmptyListOf lib.types.str;
     description = "Program and its arguments, run without a shell.";
@@ -21,21 +8,36 @@ let
 in
 {
   # dotfiles.session collects what Features contribute to the GUI session. It is
-  # not a Feature: contributors add named items, and the session Program (Niri)
-  # draws the enabled ones in name order without knowing who added them.
+  # not a Feature: contributors add named items, and one Program uses the enabled
+  # ones in name order without knowing who added them. Niri draws the session,
+  # and Noctalia the bar.
   # Contributors define each field with lib.mkDefault, so a Host replaces a field
   # at normal priority; command is a list and would otherwise be concatenated.
   options.dotfiles.session = {
-    startup = lib.mkOption {
-      type = lib.types.attrsOf (item {
+    barButtons = lib.mkOption {
+      type = tableOf {
+        glyph = lib.mkOption {
+          type = lib.types.str;
+          description = "Name of the icon in the bar's icon set.";
+        };
+        tooltip = lib.mkOption {
+          type = lib.types.str;
+          description = "Text shown while the pointer is over the button.";
+        };
         inherit command;
-      });
+      };
+      default = { };
+      description = "Buttons of the session's bar, each of which runs a command.";
+    };
+
+    startup = lib.mkOption {
+      type = tableOf { inherit command; };
       default = { };
       description = "Programs the GUI session starts.";
     };
 
     binds = lib.mkOption {
-      type = lib.types.attrsOf (item {
+      type = tableOf {
         key = lib.mkOption {
           type = lib.types.str;
           description = "Key in Niri's notation, such as Mod+T.";
@@ -56,13 +58,13 @@ in
           default = false;
           description = "Whether the key works while the session is locked.";
         };
-      });
+      };
       default = { };
       description = "Keys the GUI session binds to commands. One key takes at most one enabled item.";
     };
 
     windowRules = lib.mkOption {
-      type = lib.types.attrsOf (item {
+      type = tableOf {
         appId = lib.mkOption {
           type = lib.types.str;
           description = "Application ID the rule matches exactly.";
@@ -82,7 +84,7 @@ in
           default = null;
           description = "Default height as a proportion of the output; null leaves it to the session.";
         };
-      });
+      };
       default = { };
       description = ''
         Window rules of the GUI session. Niri applies later rules over earlier
@@ -90,4 +92,13 @@ in
       '';
     };
   };
+
+  # Niri rejects the whole configuration when one key is bound twice.
+  config.assertions = [
+    (uniqueField {
+      path = "dotfiles.session.binds";
+      field = "key";
+      table = config.dotfiles.session.binds;
+    })
+  ];
 }

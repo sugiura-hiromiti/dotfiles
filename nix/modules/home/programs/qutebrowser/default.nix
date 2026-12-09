@@ -8,15 +8,6 @@ mkProgram {
   name = "qutebrowser";
   description = "qutebrowser";
 
-  # Adds Qutebrowser to the Browser choices declared by desktopIntegration.
-  imports = [
-    {
-      options.dotfiles.features.desktopIntegration.browser.provider = lib.mkOption {
-        type = lib.types.nullOr (lib.types.enum [ "qutebrowser" ]);
-      };
-    }
-  ];
-
   always = {
     dotfiles = {
       browserProviders = {

@@ -11,6 +11,7 @@ let
       modules = [
         ../../modules/shared/runtime.nix
         ../../modules/home/base/paths.nix
+        ../../modules/home/base/providers.nix
         ../../modules/home/base/session.nix
         ../../modules/home/features/session-gui.nix
         ../../modules/home/features/noctalia-shell.nix

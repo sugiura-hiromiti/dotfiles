@@ -61,47 +61,13 @@ let
   '';
 in
 {
-  options = {
-    dotfiles = {
-      portalProviders = lib.mkOption {
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options = {
-              package = lib.mkOption {
-                type = lib.types.package;
-                description = ''
-                  Package providing share/xdg-desktop-portal/portals/<name>.portal,
-                  the D-Bus service named by its DBusName, and the systemd user
-                  unit named by that service's SystemdService.
-                '';
-              };
-            };
-          }
-        );
-        default = { };
-        description = ''
-          Portal Providers: user portal backends that this Home can register,
-          named after their .portal file. Each Provider registers itself here.
-          The interface of desktopIntegration lists the names that a selection
-          option accepts, such as
-          dotfiles.features.desktopIntegration.fileChooser.provider.
-        '';
-      };
-      features = {
-        desktopIntegration = {
-          portal = {
-            selectedProviders = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              readOnly = true;
-              description = ''
-                Portal Providers that the selection options select while desktop
-                integration is active; empty otherwise.
-              '';
-            };
-          };
-        };
-      };
-    };
+  options.dotfiles.features.desktopIntegration.portal.selectedProviders = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    readOnly = true;
+    description = ''
+      Portal Providers that the selection options select while desktop
+      integration is active; empty otherwise.
+    '';
   };
 
   config = lib.mkMerge [

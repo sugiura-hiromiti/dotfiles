@@ -4,47 +4,10 @@ let
   inherit (cfg.browser) selected;
 in
 {
-  options = {
-    dotfiles = {
-      browserProviders = lib.mkOption {
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options = {
-              command = lib.mkOption {
-                type = lib.types.str;
-                description = ''
-                  Shell-escaped command that starts the Browser, derived from its
-                  Program's final package.
-                '';
-              };
-            };
-          }
-        );
-        default = { };
-        description = ''
-          Browser Providers, named after their dotfiles.programs entry. Each
-          Browser Program registers itself here and adds its name to
-          dotfiles.features.desktopIntegration.browser.provider.
-        '';
-      };
-      features = {
-        desktopIntegration = {
-          browser = {
-            provider = lib.mkOption {
-              # Each Browser Program adds its name by re-declaring only the type.
-              type = lib.types.nullOr (lib.types.enum [ ]);
-              default = null;
-              description = "Browser that desktop integration selects; null selects none.";
-            };
-            selected = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              readOnly = true;
-              description = "Effective Browser: provider while desktop integration is active, otherwise null.";
-            };
-          };
-        };
-      };
-    };
+  options.dotfiles.features.desktopIntegration.browser.selected = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    readOnly = true;
+    description = "Effective Browser: provider while desktop integration is active, otherwise null.";
   };
 
   config = lib.mkMerge [

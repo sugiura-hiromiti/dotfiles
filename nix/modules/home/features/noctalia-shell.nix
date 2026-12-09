@@ -6,6 +6,7 @@
 }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
+  tables = import ../../../lib/tables.nix { inherit lib; };
   inherit (lib)
     mkEnableOption
     mkIf
@@ -13,6 +14,7 @@ let
     ;
   cfg = config.dotfiles.features.noctaliaShell;
   noctalia = config.programs.noctalia;
+  buttons = tables.enabled config.dotfiles.session.barButtons;
   # Commands that reach the running Shell over its IPC.
   message =
     arguments:
@@ -134,7 +136,7 @@ let
           "launcher"
           "workspaces"
         ]
-        ++ optionals config.dotfiles.features.osk.active [ "osk" ];
+        ++ lib.attrNames buttons;
         center = [
         ];
         end = [
@@ -157,38 +159,36 @@ let
       };
     };
 
-    widget = {
-      osk = {
+    widget =
+      lib.mapAttrs (_: button: {
         type = "custom_button";
-        glyph = "keyboard";
-        tooltip = "Toggle on-screen keyboard";
-        actions = {
-          left = "exec osk-toggle";
+        inherit (button) glyph tooltip;
+        actions.left = "exec ${lib.escapeShellArgs button.command}";
+      }) buttons
+      // {
+        clock = {
+          format = "{:%-m/%-d %a %H:%M}";
+        };
+
+        keyboard_layout = {
+          hide_when_single_layout = true;
+        };
+        network = {
+          show_label = false;
+          peek = true;
+        };
+        privacy = {
+          hide_inactive = true;
+        };
+        media = {
+          artist_first = true;
+          hide_when_no_media = true;
+        };
+        taskbar = {
+          group_by_workspace = true;
+          workspace_group_content = "icons";
         };
       };
-      clock = {
-        format = "{:%-m/%-d %a %H:%M}";
-      };
-
-      keyboard_layout = {
-        hide_when_single_layout = true;
-      };
-      network = {
-        show_label = false;
-        peek = true;
-      };
-      privacy = {
-        hide_inactive = true;
-      };
-      media = {
-        artist_first = true;
-        hide_when_no_media = true;
-      };
-      taskbar = {
-        group_by_workspace = true;
-        workspace_group_content = "icons";
-      };
-    };
 
     theme = {
       mode = config.dotfiles.runtime.theme;

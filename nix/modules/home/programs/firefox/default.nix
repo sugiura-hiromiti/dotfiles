@@ -15,15 +15,6 @@ mkProgram {
   name = "firefox";
   description = "Firefox";
 
-  # Adds Firefox to the Browser choices declared by desktopIntegration.
-  imports = [
-    {
-      options.dotfiles.features.desktopIntegration.browser.provider = lib.mkOption {
-        type = lib.types.nullOr (lib.types.enum [ "firefox" ]);
-      };
-    }
-  ];
-
   options = {
     addons = {
       force = lib.mkOption {

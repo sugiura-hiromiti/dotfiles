@@ -747,14 +747,14 @@ Expected: 同じ drvPath が 2 組ある。
 - テストは、2 つの module が項目を足す偽の表で、次を確かめる。有効な項目が名前順に並ぶ。Host が 1 つを切り、別の 1 つの値を変えられる。同じ値の項目が 2 つあると報告する（文の全体を比べる）。値が違うとき、片方が切られているときは報告しない。
 - 見込みの drvPath の違い: aarch64-linux の gui（`home/*` 2 つ、`nixos/*` 4 つ）だけ。noctalia の `config.toml` から、使われていない `widget.osk` の定義が消える。今は osk を使わない Host にも定義だけが入り、バーには出ていない。
 
-- [ ] **Step 1: テストを書く**
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-tables` — Expected: FAIL（`nix/lib/tables.nix` がない）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-tables` — Expected: PASS
-- [ ] **Step 5:** `record t24`、`compare t22 t24` — Expected: 上の 6 つだけが違う。`explain` で home と nixos を 1 つずつ見て、違いが `widget.osk` だけであることを確かめる
-- [ ] **Step 6: 重複キーを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.session.binds.terminal.key = "Mod+Space";` を一時的に足し、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `Mod+Space` と 2 つの項目の名前を示して止まる。元に戻す
-- [ ] **Step 7:** check を 1 つずつ build する: `session-gui-home`、`desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`media-home`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 8: Commit** `jj commit -m "refactor(home): declare the contribution and Provider tables in base"`
+- [x] **Step 1: テストを書く**
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-tables` — Expected: FAIL（`nix/lib/tables.nix` がない）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-tables` — Expected: PASS
+- [x] **Step 5:** `record t24`、`compare t22 t24` — Expected: 上の 6 つだけが違う。`explain` で home と nixos を 1 つずつ見て、違いが `widget.osk` だけであることを確かめる
+- [x] **Step 6: 重複キーを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.session.binds.terminal.key = "Mod+Space";` を一時的に足し、gui の Home 構成の `activationPackage.drvPath` を評価する — Expected: `Mod+Space` と 2 つの項目の名前を示して止まる。元に戻す
+- [x] **Step 7:** check を 1 つずつ build する: `session-gui-home`、`desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`media-home`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 8: Commit** `jj commit -m "refactor(home): declare the contribution and Provider tables in base"`
 
 ### Task 25: preservation の寄与表と、impermanence・storage
 
@@ -1031,3 +1031,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 23: 4 段の Task は、リポジトリの外の複製で Task 33 まで試作してから書いた。Task ごとに commit を分け、途中に残る古いテストも、その commit で build して通した。最後の状態で 28 構成の drvPath を取ると、`t22` と違うのは Linux の 20 構成だけで、違いは Task 24・27・30 に書いたものだけだった（Darwin の 8 構成は同じ）。Task 24 の重複キー、Task 26 の違反、Task 27・30 の検証、Task 32 の tuigreet も、試作で 1 回ずつ確かめた。session-gui-hosts・desktop-integration-hosts・deployment-model は、最後の状態でだけ build した。installer-e2e は評価だけで、installer-iso は評価もしていない。試作は `/tmp` にあるので、再起動すると消える。
 - Task 23: 試作に合わせて、仕様を直した。Program と base が Feature や他の Program を書くことも止める（「計画で決めたこと」29）。allowlist は file の一覧とし、4 段の最後に消す（30）。media の `firefoxIntegration` は移さずに消す（31）。`mpv.conf` の検証は Linux だけにする（32）。drvPath が変わる変更に、Task 24 の `widget.osk` を足した。
 - Task 23 の後: 利用者の指摘で、`nix flake check` の時間の計測と比較をやめた。これまでの 4 回の差は、GC や flake inputs の更新の後の作り直しでほとんど決まり、移行の効果が分からないため。段の終わりの全体の check は続け、結果だけを記録する。仕様の指標、0 段と 6 段、受入条件からも消した。
+- Task 24: 試作のとおりに実装した。`t22` と違うのは見込みの 6 構成だけで、aarch64 の gui の Home で生成前の値を比べると、消えたのは `widget.osk` だけだった。重複キーの報告は `Mod+Space: noctalia-launcher, terminal` を示して止まった。terminal Feature の `selected`（読み取り専用）は、表の項目をそのまま持つので、型を `raw` にした。

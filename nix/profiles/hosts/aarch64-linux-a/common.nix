@@ -4,6 +4,7 @@
     cli.enable = true;
     desktopIntegration = {
       enable = true;
+      browser.provider = "glide";
       fileChooser.provider = "termfilechooser";
     };
     # dtm.enable = true;

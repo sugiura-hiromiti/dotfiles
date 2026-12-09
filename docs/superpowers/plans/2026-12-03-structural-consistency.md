@@ -810,7 +810,7 @@ Expected: 同じ drvPath が 2 組ある。
 - [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-layer-modules` — Expected: FAIL（`nix/lib/layer-module.nix` がない）
 - [ ] **Step 3: 実装する**
 - [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-layer-modules` — Expected: PASS
-- [ ] **Step 5:** `record t26`、`compare t25 t26` — Expected: 違いがない
+- [ ] **Step 5:** `record t26`、`compare t25g t26` — Expected: 違いがない
 - [ ] **Step 6: 違反を 1 回ずつ示す。** 次を一時的に足し、x86_64 の gui の Home 構成の `activationPackage.drvPath` を評価する。済んだら元に戻す。
   - 書き込みと宣言（1 回の評価）: Home の `features/game.nix` の実装に `programs.fd.hidden = true;`、`programs/fd/default.nix` に `imports = [ { options.dotfiles.features.game.sample = lib.mkEnableOption "sample"; } ];` を足す。`programs/fd/default.nix` の実装と `base/paths.nix` の両方に、`dotfiles.programs.bottom.enable = lib.mkDefault true;` と `dotfiles.features.game.enable = lib.mkDefault true;` も足す — Expected: 6 つの違反が、file 名と path とともに並ぶ
   - 読み取り（1 つずつ評価する）: `features/game.nix` が `config.home.homeDirectory` を、`programs/fd/default.nix` が `config.dotfiles.features.game.active` か `config.dotfiles.programs.bottom.active` を、`base/paths.nix` が `config.dotfiles.features.game.active` か `config.dotfiles.programs.fd.active` を読む — Expected: 5 つとも、file 名と読んだ path を示して止まる
@@ -1033,3 +1033,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 23 の後: 利用者の指摘で、`nix flake check` の時間の計測と比較をやめた。これまでの 4 回の差は、GC や flake inputs の更新の後の作り直しでほとんど決まり、移行の効果が分からないため。段の終わりの全体の check は続け、結果だけを記録する。仕様の指標、0 段と 6 段、受入条件からも消した。
 - Task 24: 試作のとおりに実装した。`t22` と違うのは見込みの 6 構成だけで、aarch64 の gui の Home で生成前の値を比べると、消えたのは `widget.osk` だけだった。重複キーの報告は `Mod+Space: noctalia-launcher, terminal` を示して止まった。terminal Feature の `selected`（読み取り専用）は、表の項目をそのまま持つので、型を `raw` にした。
 - Task 25: 試作のとおりに実装した。28 構成と impermanence-vm の drvPath は、Task 24 と同じだった。Step 2 の `README.md` は `README.org` の誤りだったので直した。
+- Task 25 の後（別の変更）: Linux の Glide のプロファイルを、リポジトリの外（`~/.local/share/glide`）に移した。`path:.` は ignore した file も store に写すので、プロファイル（cookie など）が全ユーザーに読める状態だった。NixOS では、desktopIntegration が preservation の寄与表に足す。選んだ Browser には依らない（Host は Glide を選ばずに有効にもできるため）。違うのは Linux の gui の 10 構成だけだった。Darwin の 2 つの Host は、まだリポジトリの中を使う。Task 26 の比較の基準は、この変更の後に取った `t25g` とする。

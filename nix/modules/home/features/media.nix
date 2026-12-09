@@ -17,10 +17,7 @@ implementFeature {
     mpv.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = ''
-        Whether Media requests the mpv program (`dotfiles.programs.mpv.enable`).
-        Adjust mpv settings through `programs.mpv.config`.
-      '';
+      description = "Whether Media requests the mpv program (`dotfiles.programs.mpv.enable`).";
     };
 
     graphics.krita.enable = lib.mkOption {
@@ -50,20 +47,6 @@ implementFeature {
       };
     };
 
-    firefoxIntegration = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "Whether to register media-related Firefox native messaging hosts. This requests Firefox.";
-      };
-      ff2mpvPackage = lib.mkOption {
-        type = lib.types.package;
-        default = pkgs.ff2mpv-rust;
-        defaultText = lib.literalExpression "pkgs.ff2mpv-rust";
-        description = "ff2mpv native messaging host package.";
-      };
-    };
-
     mimeApps = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -78,7 +61,7 @@ implementFeature {
           "image/*" = "mpv.desktop";
           "audio/*" = "mpv.desktop";
         };
-        description = "Media default applications registered with xdg.mimeApps.";
+        description = "Media default applications added to `dotfiles.mimeApps.defaultApplications`.";
       };
     };
   };
@@ -97,19 +80,8 @@ implementFeature {
         "dotfiles.features.media.graphics.krita.enable selects it";
     })
 
-    (lib.mkIf cfg.firefoxIntegration.enable {
-      dotfiles.programs.firefox.requestedBy.media =
-        "dotfiles.features.media.firefoxIntegration.enable registers ff2mpv with Firefox";
-      programs.firefox.nativeMessagingHosts = [
-        cfg.firefoxIntegration.ff2mpvPackage
-      ];
-    })
-
     (lib.mkIf cfg.mimeApps.enable {
-      xdg.mimeApps = {
-        enable = true;
-        defaultApplications = cfg.mimeApps.defaultApplications;
-      };
+      dotfiles.mimeApps = { inherit (cfg.mimeApps) defaultApplications; };
     })
   ];
 }

@@ -31,6 +31,7 @@ feature: extra:
     catppuccin.homeModules.catppuccin
     ../../modules/shared/runtime.nix
     ../../modules/shared/base/theme.nix
+    ../../modules/home/base/mime-apps.nix
     ../../modules/home/base/providers.nix
     ../../modules/home/base/session.nix
     ../../modules/home/features/desktop-integration.nix

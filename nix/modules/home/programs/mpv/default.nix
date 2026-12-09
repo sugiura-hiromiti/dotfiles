@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
 in
@@ -6,29 +11,46 @@ mkProgram {
   inherit config;
   name = "mpv";
   description = "mpv media player";
-  implementation.programs.mpv = {
-    enable = true;
-    # Default each key separately so a Host can adjust single keys through
-    # programs.mpv.config without discarding the rest.
-    config = lib.mapAttrs (_: lib.mkDefault) {
-      ytdl = true;
-      ytdl-format = "best";
-      hwdec = "auto-safe";
-      force-window = "yes";
-      save-position-on-quit = "yes";
-      keepaspect-window = "yes";
-      auto-window-resize = "yes";
-      autofit-larger = "30%x30%";
-      vo = "gpu-next";
-      gpu-api = "auto";
-      scale = "spline36";
-      cscale = "spline36";
-      dscale = "mitchell";
-      deband = "yes";
-      deband-iterations = 1;
-      deband-threshold = 48;
-      deband-range = 16;
-      dither-depth = "auto";
+  implementation = {
+    programs.mpv = {
+      enable = true;
+      config = lib.mapAttrs (_: lib.mkDefault) {
+        ytdl = true;
+        ytdl-format = "best";
+        hwdec = "auto-safe";
+        force-window = "yes";
+        save-position-on-quit = "yes";
+        keepaspect-window = "yes";
+        auto-window-resize = "yes";
+        autofit-larger = "30%x30%";
+        vo = "gpu-next";
+        gpu-api = "auto";
+        scale = "spline36";
+        cscale = "spline36";
+        dscale = "mitchell";
+        deband = "yes";
+        deband-iterations = 1;
+        deband-threshold = 48;
+        deband-range = 16;
+        dither-depth = "auto";
+      };
     };
+
+    # mpv ignores an option that it does not know and still starts, so one run
+    # has to read the generated file without an error. Darwin does not have the
+    # check, because it was only tried on Linux.
+    home.checks = lib.optional pkgs.stdenv.hostPlatform.isLinux (
+      pkgs.runCommandLocal "mpv-conf-check" { } ''
+        mkdir config
+        cp ${config.xdg.configFile."mpv/mpv.conf".source} config/mpv.conf
+        if ! ${lib.getExe config.programs.mpv.finalPackage} --config-dir="$PWD/config" \
+          --idle=no --vo=null --ao=null --frames=1 av://lavfi:testsrc > mpv.log 2>&1 ||
+          grep -q 'Error parsing option' mpv.log; then
+          cat mpv.log
+          exit 1
+        fi
+        touch "$out"
+      ''
+    );
   };
 }

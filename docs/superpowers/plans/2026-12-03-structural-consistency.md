@@ -895,11 +895,11 @@ Expected: 同じ drvPath が 2 組ある。
 - `firefoxIntegration` は「計画で決めたこと」31、`mpv.conf` の検証は 32。
 - 見込みの drvPath の違い: Linux の `home/*` 8 つと `nixos/*` 12 個。home-manager-generation の build に `mpv-conf-check` が入る。Darwin は変わらない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t30`、`compare t29 t30` — Expected: 上の 20 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが `mpv-conf-check` だけであることを確かめる
-- [ ] **Step 3: 検証が止めることを 1 回示す。** `nix/modules/home/programs/mpv/default.nix` の `config` に、mpv の知らない option（`no-such-option = "yes"`）を一時的に足し、Home 構成を build する — Expected: 評価は通り、`mpv-conf-check` が option の名前を出して失敗する。元に戻す
-- [ ] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(media): add the default applications through base"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t30`、`compare t29 t30` — Expected: 上の 20 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos を 1 つずつ見て、違いが `mpv-conf-check` だけであることを確かめる
+- [x] **Step 3: 検証が止めることを 1 回示す。** `nix/modules/home/programs/mpv/default.nix` の `config` に、mpv の知らない option（`no-such-option = "yes"`）を一時的に足し、Home 構成を build する — Expected: 評価は通り、`mpv-conf-check` が option の名前を出して失敗する。元に戻す
+- [x] **Step 4:** check を 1 つずつ build する: `desktop-integration-home`、`desktop-integration-mime`、`desktop-integration-wrapper`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(media): add the default applications through base"`
 
 ### Task 31: autoRotation と osk
 
@@ -1038,3 +1038,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 27: 試作のとおりに実装した。違うのは見込みの 10 構成だけで、x86_64 と aarch64 の home と nixos を `explain` で見ると、違いは `niri-config` に `niri` の入力と検証の 1 行が入ったことだけだった。`niri validate` は `invalid key: NoSuchKey` を示して build を止めた。生成した `config.kdl` は前と同じだった。仕様の注は、計画の 1 か所に、同じ Task で古くなる 2 か所（noctaliaShell の寄与の条件と、非目標の `niri validate`）を足して 3 か所にした（利用者の判断）。
 - Task 28: 試作のとおりに実装した。28 構成の drvPath は `t27` と同じだった。
 - Task 29: 試作のとおりに実装した。28 構成の drvPath は `t28` と同じだった。
+- Task 30: 試作のとおりに実装した。違うのは見込みの 20 構成だけで、x86_64 と aarch64 の home と nixos（gui と tty を混ぜた）を `explain` で見ると、違いは home-manager-generation に `mpv-conf-check` が入ったことだけだった。mpv の知らない option を足すと、`mpv-conf-check` が `Error parsing option no-such-option (option not found)` を示して build を止めた。計画にない確認として、x86_64 の gui の Home 構成を build し、実際の `mpv.conf` で検証が通ることも確かめた。

@@ -393,7 +393,7 @@ Feature が、別の Feature や system 側が有効であることを前提に�
 | module の防御的な assertion（自分の option 値の確認と、共通の仕組みの報告を除く） | 28 件   | 0                         |
 | allowlist の項目                                                                  | 15 file | 0（その後、仕組みを消す） |
 
-時間は副次的な指標とし、`nix flake check` 全体の wall time を移行の前後で比べる。
+`nix flake check` の時間は比べない。store に残っている出力と flake inputs の更新でほとんど決まり、移行の効果が分からないため。
 
 ## 変更の確かめ方
 
@@ -405,7 +405,7 @@ Feature が、別の Feature や system 側が有効であることを前提に�
 
 順に入れる。各段は 1 つ以上の変更からなる。構造だけの変更では drvPath が変わらないことを確かめる。
 
-0. **規則の記録と確かめ方の準備。** AGENTS.md に規則を足す（「AGENTS.md への追記」）。基準の文書に、この文書が置き換える箇所を書く（「既存の文書の改訂」）。全実構成の drvPath を一覧で出す app を足す（「変更の確かめ方」）。`nix flake check` の wall time を測る（利用者が走らせる）。
+0. **規則の記録と確かめ方の準備。** AGENTS.md に規則を足す（「AGENTS.md への追記」）。基準の文書に、この文書が置き換える箇所を書く（「既存の文書の改訂」）。全実構成の drvPath を一覧で出す app を足す（「変更の確かめ方」）。
 1. **profile の整理。** variant 7 個と os 2 個の違反 file がなくなり、残る違反は Host の 2 か所になる。
    1. 実行時文脈を `dotfiles.runtime.*` にし、specialArg の `theme`・`session`・`hasGui` を消す。
    2. 構成子 `mkFeature`、全 target の Feature の interface、GUI が必要かの宣言と `active`。NixOS も directory から読み込む。
@@ -419,7 +419,7 @@ Feature が、別の Feature や system 側が有効であることを前提に�
    2. Program の `dotfiles.features` の読み取りを止める（prismlauncher は preservation の寄与表へ）。消すもの: game-nixos。
    3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。media-home を消す変更で `mpv.conf` の検証を、session-gui-home・desktop-integration-home の最初の 1 つを消す変更で `niri validate` を、build へ移す。allowlist が 0 件になったら、仕組みごと消す。
 5. **残りの単一の情報源と設定の上書き。** OSK のコマンド、エディタのコマンド、設定の上書きの方法を 1 つにする（共通の補助関数）、`nix-index-database` が自分で有効になるのをやめる。
-6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。wall time を測る。
+6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。
 7. **仕上げ。** 完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す（「AGENTS.md への追記」）。
 
 ## 監査で見つかった問題の割り当て
@@ -527,7 +527,7 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
 - flavor の対応、home ディレクトリ、リポジトリの場所、OSK のコマンドが、それぞれ 1 か所にある。
 - バロメータの 3 つが 0 で、allowlist の仕組みがない。
 - 構造の変更ごとに drvPath を比べ、違いを説明した。
-- `nix flake check --no-update-lock-file path:.` が通る。wall time を移行の前後で記録した。
+- `nix flake check --no-update-lock-file path:.` が通る。
 - AGENTS.md に規則がある。基準の文書と Phase 3–4 計画が、この文書に合っている。
 
 ## 非目標

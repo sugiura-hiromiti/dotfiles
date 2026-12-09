@@ -971,8 +971,8 @@ Expected: 同じ drvPath が 2 組ある。
 
 ### Task 34: 4 段の締め
 
-- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `time nix flake check --no-update-lock-file path:.` の結果と経過時間を報告してもらう。Task 25 が installer の e2e の fixture を変えるので、e2e の ISO と VM テストの作り直しが入る。
-- [ ] **Step 2:** 結果と経過時間を「記録」に書き、「実装時の変更」を見直す。5 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `nix flake check --no-update-lock-file path:.` の結果を報告してもらう。Task 25 が installer の e2e の fixture を変えるので、e2e の ISO と VM テストの作り直しが入る。
+- [ ] **Step 2:** 結果を「記録」に書き、「実装時の変更」を見直す。5 段の Task を、この計画の続きとして書く（「残りの段」）。
 - [ ] **Step 3: Commit** `jj commit -m "docs: record step 4 of the structural consistency migration"`
 
 ## 残りの段
@@ -1030,3 +1030,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 23: 全体の check は通り、54 分 25 秒かかった。Task 15 の check の後に GC が 2 回走り（12-07 00:00 の `nh-clean.timer` と、12-08 05:48 の `nh clean all --optimise`）、3 段の始めに flake inputs も更新していた（`7f953ea3`）ので、VM テスト 3 本と ISO を作り直した。nix の build log の時刻で見ると、評価が約 7 分、VM 以外の check が約 8 分（小さな derivation 約 740 個を含む）、deployment-identity-vm が約 1 分、impermanence-vm が約 6 分、e2e の ISO が約 13 分、その VM テストが約 4 分だった。残りの約 16 分は build の log がない。うち VM 以外の check の直後の約 8 分は、cache からの取り直しと見られる。
 - Task 23: 4 段の Task は、リポジトリの外の複製で Task 33 まで試作してから書いた。Task ごとに commit を分け、途中に残る古いテストも、その commit で build して通した。最後の状態で 28 構成の drvPath を取ると、`t22` と違うのは Linux の 20 構成だけで、違いは Task 24・27・30 に書いたものだけだった（Darwin の 8 構成は同じ）。Task 24 の重複キー、Task 26 の違反、Task 27・30 の検証、Task 32 の tuigreet も、試作で 1 回ずつ確かめた。session-gui-hosts・desktop-integration-hosts・deployment-model は、最後の状態でだけ build した。installer-e2e は評価だけで、installer-iso は評価もしていない。試作は `/tmp` にあるので、再起動すると消える。
 - Task 23: 試作に合わせて、仕様を直した。Program と base が Feature や他の Program を書くことも止める（「計画で決めたこと」29）。allowlist は file の一覧とし、4 段の最後に消す（30）。media の `firefoxIntegration` は移さずに消す（31）。`mpv.conf` の検証は Linux だけにする（32）。drvPath が変わる変更に、Task 24 の `widget.osk` を足した。
+- Task 23 の後: 利用者の指摘で、`nix flake check` の時間の計測と比較をやめた。これまでの 4 回の差は、GC や flake inputs の更新の後の作り直しでほとんど決まり、移行の効果が分からないため。段の終わりの全体の check は続け、結果だけを記録する。仕様の指標、0 段と 6 段、受入条件からも消した。

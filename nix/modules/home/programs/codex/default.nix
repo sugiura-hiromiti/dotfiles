@@ -8,8 +8,8 @@
   ...
 }:
 let
-  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
-  cfg = config.dotfiles.features.aiTools.codex;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  cfg = config.dotfiles.programs.codex;
 
   serenaMcp = config.programs.mcp.servers.serena;
   codexSerenaMcp = {
@@ -88,73 +88,63 @@ let
     };
   };
 in
-implementFeature {
+mkProgram {
   inherit config;
-  name = "aiTools";
+  name = "codex";
+  description = "Codex";
+
   options = {
-    dotfiles = {
-      features = {
-        aiTools = {
-          codex = {
-            enable = lib.mkOption {
-              type = lib.types.bool;
-              default = true;
-              description = "Whether to configure Codex.";
-            };
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.codex;
+      description = "Codex package.";
+    };
 
-            package = lib.mkOption {
-              type = lib.types.package;
-              default = pkgs.codex;
-              description = "Codex package.";
-            };
+    context = lib.mkOption {
+      type = lib.types.lines;
+      default = ''
+        if command execution failed and repository contains flake.nix at root, retry with nix's devshell or execute via `direnv exec`.
+        if the repository is managed with Jujutsu(jj), prefer using jj over git for version-control operations.
+        use serena if possible. if anything is unclear, please make sure to ask for clarification.
+      '';
+      description = "AGENTS.md-style context injected into Codex.";
+    };
 
-            context = lib.mkOption {
-              type = lib.types.lines;
-              default = ''
-                if command execution failed and repository contains flake.nix at root, retry with nix's devshell or execute via `direnv exec`.
-                if the repository is managed with Jujutsu(jj), prefer using jj over git for version-control operations.
-                use serena if possible. if anything is unclear, please make sure to ask for clarification.
-              '';
-              description = "AGENTS.md-style context injected into Codex.";
-            };
+    settings = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+      description = "Additional Codex settings, recursively merged over the dotfiles defaults.";
+    };
 
-            settings = lib.mkOption {
-              type = lib.types.attrsOf lib.types.anything;
-              default = { };
-              description = "Additional Codex settings, recursively merged over the dotfiles defaults.";
-            };
+    acp = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        # NOTE: codex-acp is currently archived
+        default = false;
+        description = "Whether to install the Codex ACP package.";
+      };
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.codex-acp;
+        defaultText = lib.literalExpression "pkgs.codex-acp";
+        description = "Codex ACP package.";
+      };
+    };
 
-            acp = {
-              enable = lib.mkOption {
-                type = lib.types.bool;
-                # NOTE: codex-acp is currently archived
-                default = false;
-                description = "Whether to install the Codex ACP package.";
-              };
-              package = lib.mkOption {
-                type = lib.types.package;
-                default = pkgs.codex-acp;
-                defaultText = lib.literalExpression "pkgs.codex-acp";
-                description = "Codex ACP package.";
-              };
-            };
-
-            mcp = {
-              serena = {
-                context = lib.mkOption {
-                  type = lib.types.str;
-                  default = "codex";
-                  description = "Serena context passed to the Codex MCP server.";
-                };
-              };
-            };
-          };
+    mcp = {
+      serena = {
+        context = lib.mkOption {
+          type = lib.types.str;
+          default = "codex";
+          description = "Serena context passed to the Codex MCP server.";
         };
       };
     };
   };
-  implementation = lib.mkIf cfg.enable {
+
+  implementation = {
     home = {
+      file.".agents/skills".source = ../../../../../agents/skills;
       packages = lib.optional cfg.acp.enable cfg.acp.package;
     };
 

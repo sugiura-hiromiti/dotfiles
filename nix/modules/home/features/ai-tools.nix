@@ -1,8 +1,4 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.aiTools;
@@ -10,45 +6,29 @@ in
 implementFeature {
   inherit config;
   name = "aiTools";
-  imports = [
-    ../../shared/features/ai-tools.nix
-    ./ai-tools/mcp.nix
-    ./ai-tools/codex.nix
-    ./ai-tools/claude-code.nix
-  ];
-  options = {
-    dotfiles = {
-      features = {
-        aiTools = {
-          agentSkills = {
-            enable = lib.mkOption {
-              type = lib.types.bool;
-              default = true;
-              description = "Whether to install shared agent skills.";
-            };
+  imports = [ ../../shared/features/ai-tools.nix ];
 
-            source = lib.mkOption {
-              type = lib.types.path;
-              default = ../../../../agents/skills;
-              description = "Repository-managed shared agent skills directory.";
-            };
-
-            target = lib.mkOption {
-              type = lib.types.str;
-              default = ".agents/skills";
-              description = "Home-relative path where agent skills are exposed.";
-            };
-          };
-
-        };
-      };
+  options.dotfiles.features.aiTools = {
+    claudeCode.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to request Claude Code.";
+    };
+    codex.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to request Codex.";
     };
   };
-  implementation = {
-    dotfiles.programs.gh.requestedBy.aiTools = "the GitHub MCP server gets its token from gh";
 
-    home.file = lib.mkIf cfg.agentSkills.enable {
-      ${cfg.agentSkills.target}.source = cfg.agentSkills.source;
+  implementation.dotfiles.programs = {
+    claude-code.requestedBy = lib.mkIf cfg.claudeCode.enable {
+      aiTools = "dotfiles.features.aiTools.claudeCode.enable selects it";
     };
+    codex.requestedBy = lib.mkIf cfg.codex.enable {
+      aiTools = "dotfiles.features.aiTools.codex.enable selects it";
+    };
+    gh.requestedBy.aiTools = "the GitHub MCP server gets its token from gh";
+    mcp.requestedBy.aiTools = "the agents share its servers";
   };
 }

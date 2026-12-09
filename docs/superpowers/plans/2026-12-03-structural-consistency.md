@@ -853,10 +853,10 @@ Expected: 同じ drvPath が 2 組ある。
 - `agentSkills.*` は消し、codex Program が `agents/skills` を `~/.agents/skills` に置く。Codex を要求しなければ置かれなくなるが、今そうする Host はない。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t28`、`compare t27 t28` — Expected: 違いがない
-- [ ] **Step 3:** check を 1 つずつ build する: `deployment-model` — Expected: PASS
-- [ ] **Step 4: Commit** `jj commit -m "refactor(ai-tools): move the agents to Programs"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t28`、`compare t27 t28` — Expected: 違いがない
+- [x] **Step 3:** check を 1 つずつ build する: `deployment-model` — Expected: PASS
+- [x] **Step 4: Commit** `jj commit -m "refactor(ai-tools): move the agents to Programs"`
 
 ### Task 29: dtm
 
@@ -1036,3 +1036,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 25 の後（別の変更）: Linux の Glide のプロファイルを、リポジトリの外（`~/.local/share/glide`）に移した。`path:.` は ignore した file も store に写すので、プロファイル（cookie など）が全ユーザーに読める状態だった。NixOS では、desktopIntegration が preservation の寄与表に足す。選んだ Browser には依らない（Host は Glide を選ばずに有効にもできるため）。違うのは Linux の gui の 10 構成だけだった。Darwin の 2 つの Host は、まだリポジトリの中を使う。Task 26 の比較の基準は、この変更の後に取った `t25g` とする。
 - Task 26: 試作のとおりに実装した。28 構成の drvPath は `t25g` と同じだった。Program の報告と error は、Program の directory（`…/programs/fd`）を名前に使う。module system も、`imports` に入れた directory をその名前で呼ぶ。Task 22 のケース「mkForce outside dotfiles」は、架空の上流 `effects` を書いていたが、Feature が書ける上流は限られるので、`home.packages` を `mkForce` で書く「packages and a report」に含めた。Step 6 の読み取りは、Feature と Program では `always`、base では `config` の `assertions` に置いた。Feature や Program が有効でなくても評価されるため。
 - Task 27: 試作のとおりに実装した。違うのは見込みの 10 構成だけで、x86_64 と aarch64 の home と nixos を `explain` で見ると、違いは `niri-config` に `niri` の入力と検証の 1 行が入ったことだけだった。`niri validate` は `invalid key: NoSuchKey` を示して build を止めた。生成した `config.kdl` は前と同じだった。仕様の注は、計画の 1 か所に、同じ Task で古くなる 2 か所（noctaliaShell の寄与の条件と、非目標の `niri validate`）を足して 3 か所にした（利用者の判断）。
+- Task 28: 試作のとおりに実装した。28 構成の drvPath は `t27` と同じだった。

@@ -1,21 +1,22 @@
 {
+  config,
   lib,
   pkgs,
-  config,
   systemTargetKind,
   ...
 }:
 let
-  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   nixAgentMcpServers = lib.optionalAttrs (systemTargetKind == "nixos") {
     nix-agent = {
       command = "nix-agent";
     };
   };
 in
-implementFeature {
+mkProgram {
   inherit config;
-  name = "aiTools";
+  name = "mcp";
+  description = "the MCP servers that the coding agents share";
   implementation = {
     programs = {
       mcp = {

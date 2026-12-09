@@ -2,10 +2,6 @@
 # migration: no file is added, and a file that no longer writes an upstream
 # option has to be removed.
 [
-  ../modules/home/features/ai-tools.nix
-  ../modules/home/features/ai-tools/claude-code.nix
-  ../modules/home/features/ai-tools/codex.nix
-  ../modules/home/features/ai-tools/mcp.nix
   ../modules/home/features/desktop-integration/mime-apps.nix
   ../modules/home/features/desktop-integration/org-protocol.nix
   ../modules/home/features/desktop-integration/portal.nix

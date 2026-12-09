@@ -5,8 +5,8 @@
   ...
 }:
 let
-  inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
-  cfg = config.dotfiles.features.aiTools.claudeCode;
+  inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  cfg = config.dotfiles.programs.claude-code;
 
   serenaMcp = config.programs.mcp.servers.serena;
   claudeSerenaMcp = {
@@ -19,40 +19,30 @@ let
     ];
   };
 in
-implementFeature {
+mkProgram {
   inherit config;
-  name = "aiTools";
+  name = "claude-code";
+  description = "Claude Code";
+
   options = {
-    dotfiles = {
-      features = {
-        aiTools = {
-          claudeCode = {
-            enable = lib.mkOption {
-              type = lib.types.bool;
-              default = true;
-              description = "Whether to install Claude Code.";
-            };
-            package = lib.mkOption {
-              type = lib.types.package;
-              default = pkgs.claude-code;
-              defaultText = lib.literalExpression "pkgs.claude-code";
-              description = "Claude Code package";
-            };
-            mcp = {
-              serena = {
-                context = lib.mkOption {
-                  type = lib.types.str;
-                  default = "claude-code";
-                  description = "Serena context passed to the Claude Code MCP server.";
-                };
-              };
-            };
-          };
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.claude-code;
+      defaultText = lib.literalExpression "pkgs.claude-code";
+      description = "Claude Code package";
+    };
+    mcp = {
+      serena = {
+        context = lib.mkOption {
+          type = lib.types.str;
+          default = "claude-code";
+          description = "Serena context passed to the Claude Code MCP server.";
         };
       };
     };
   };
-  implementation = lib.mkIf cfg.enable {
+
+  implementation = {
     programs = {
       claude-code = {
         enable = true;

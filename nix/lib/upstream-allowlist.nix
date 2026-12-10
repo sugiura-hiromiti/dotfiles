@@ -6,5 +6,4 @@
   ../modules/home/features/desktop-integration/org-protocol.nix
   ../modules/home/features/desktop-integration/portal.nix
   ../modules/home/features/desktop-integration/termfilechooser.nix
-  ../modules/nixos/features/session-gui.nix
 ]

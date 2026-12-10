@@ -98,7 +98,6 @@ let
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    session-gui-nixos = import ./tests/nixos/session-gui.nix { inherit lib pkgs; };
     session-gui-hosts = import ./tests/system/session-gui.nix { inherit lib pkgs self; };
     desktop-integration-home = import ./tests/home/desktop-integration.nix {
       inherit

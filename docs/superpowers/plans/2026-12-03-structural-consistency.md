@@ -938,11 +938,11 @@ Expected: 同じ drvPath が 2 組ある。
 - `sessionGui.greeter.tuigreet.*` は、tuigreet Program の option（`package`・`user`）に移る。`user` が存在することを確かめる assertion は残す（自分の option の値の確認）。
 - 見込みの drvPath の違い: ない。`/persist` の項目の並びも変わらない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t32`、`compare t31 t32` — Expected: 違いがない
-- [ ] **Step 3: 使っていない tuigreet も 1 回評価する。** x86_64 の gui の NixOS 構成に `dotfiles.features.sessionGui.greeter.backend = lib.mkForce "tuigreet";` を一時的に足して、`config.system.build.toplevel.drvPath` を評価する — Expected: 評価が通る。元に戻す
-- [ ] **Step 4:** check を 1 つずつ build する: `recovery-boot`、`deployment-model`、`session-gui-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(session-gui): move the NixOS session and greeters to Programs"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t32`、`compare t31 t32` — Expected: 違いがない
+- [x] **Step 3: 使っていない tuigreet も 1 回評価する。** x86_64 の gui の NixOS 構成に `dotfiles.features.sessionGui.greeter.backend = lib.mkForce "tuigreet";` を一時的に足して、`config.system.build.toplevel.drvPath` を評価する — Expected: 評価が通る。元に戻す
+- [x] **Step 4:** check を 1 つずつ build する: `recovery-boot`、`deployment-model`、`session-gui-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(session-gui): move the NixOS session and greeters to Programs"`
 
 ### Task 33: desktopIntegration
 
@@ -1040,3 +1040,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 29: 試作のとおりに実装した。28 構成の drvPath は `t28` と同じだった。
 - Task 30: 試作のとおりに実装した。違うのは見込みの 20 構成だけで、x86_64 と aarch64 の home と nixos（gui と tty を混ぜた）を `explain` で見ると、違いは home-manager-generation に `mpv-conf-check` が入ったことだけだった。mpv の知らない option を足すと、`mpv-conf-check` が `Error parsing option no-such-option (option not found)` を示して build を止めた。計画にない確認として、x86_64 の gui の Home 構成を build し、実際の `mpv.conf` で検証が通ることも確かめた。
 - Task 31: 試作のとおりに実装した。28 構成の drvPath は `t30` と同じだった。計画には手順がなかったが、AGENTS.md の規則に従い、2 つの assertion の代わりになる型が止めることを 1 回ずつ示した。x86_64 の Host から `monitor` を消すと「`dotfiles.programs.iio-niri.monitor` was accessed but has no value defined」で、`pollingSensorName` を `"accel broken"` にすると、Host の file と値を示す型の error で、評価が止まった。
+- Task 32: 試作のとおりに実装した。28 構成の drvPath は `t31` と同じだった。Step 3 では file を書き換えず、リポジトリのテストと同じく `extendModules` で module を足して評価した。評価は通り、greetd は tuigreet を `greeter` で動かし、`--cmd` には niri Program の `niri-session` が入っていた。計画には手順がなかったが、AGENTS.md の規則に従い、消した assertion の代わりになる書き込みの制限が違反を止めることを 1 回示した。sessionGui Feature に `programs.niri.enable = true` を一時的に足すと、「`programs.niri is written; move it to a Program or to base.`」という assertion で評価が止まった。

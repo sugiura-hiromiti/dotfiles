@@ -8,7 +8,11 @@ let
       specialArgs.accounts.primary = primary;
       modules = [
         ../../modules/nixos/base/boot.nix
+        ../../modules/nixos/base/preservation.nix
         ../../modules/nixos/features/session-gui.nix
+        ../../modules/nixos/programs/niri
+        ../../modules/nixos/programs/noctalia-greeter
+        ../../modules/nixos/programs/tuigreet
         {
           boot.isContainer = true;
           fileSystems."/".fsType = "tmpfs";

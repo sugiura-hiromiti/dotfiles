@@ -4,8 +4,8 @@
   nixpkgs,
   nixos,
   darwin,
-  nixosTargetEntries,
-  darwinTargetEntries,
+  deploymentNixosTargetEntries,
+  deploymentDarwinTargetEntries,
 }:
 let
   probe = {
@@ -39,7 +39,7 @@ let
       }
     ) "System target '${entry.name}' identity must contain exactly its logical host and deployment";
     true;
-  priorityTarget = withDeploymentModules (builtins.head nixosTargetEntries).config [
+  priorityTarget = withDeploymentModules (builtins.head deploymentNixosTargetEntries).config [
     { services.qemuGuest.enable = true; }
   ];
   sharedDefault = {
@@ -52,10 +52,14 @@ let
       inherit modules;
     }).config.services.qemuGuest.enable;
 in
-assert lib.assertMsg (nixosTargetEntries != [ ]) "Deployment checks require a real NixOS target";
-assert lib.assertMsg (darwinTargetEntries != [ ]) "Deployment checks require a real Darwin target";
-assert lib.all (checkTarget nixos) nixosTargetEntries;
-assert lib.all (checkTarget darwin) darwinTargetEntries;
+assert lib.assertMsg (
+  deploymentNixosTargetEntries != [ ]
+) "Deployment checks require a real NixOS target";
+assert lib.assertMsg (
+  deploymentDarwinTargetEntries != [ ]
+) "Deployment checks require a real Darwin target";
+assert lib.all (checkTarget nixos) deploymentNixosTargetEntries;
+assert lib.all (checkTarget darwin) deploymentDarwinTargetEntries;
 assert evaluatePriority ([ sharedDefault ] ++ priorityTarget.deployment.modules);
 assert evaluatePriority (priorityTarget.deployment.modules ++ [ sharedDefault ]);
 pkgs.runCommandLocal "deployment-model-test" { } ''touch "$out"''

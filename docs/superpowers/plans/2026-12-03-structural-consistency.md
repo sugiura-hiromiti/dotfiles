@@ -1225,13 +1225,13 @@ Expected: 同じ drvPath が 2 組ある。
 - 「計画で決めたこと」40・41。
 - 見込みの drvPath の違い: 28 構成はない。check は名前だけが変わり、VM テスト 3 本の drvPath も前と同じ。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `nix run --no-update-lock-file path:.#render-workflows`、`jj diff --stat .github` — Expected: 3 つの workflow で、e2e の check の名前の 1 行ずつだけが変わる
-- [ ] **Step 3:** `record t44`、`compare t43 t44` — Expected: 違いがない
-- [ ] **Step 4:** x86_64-linux と aarch64-darwin の check の名前を評価する — Expected: Linux では「計画で決めたこと」41 のとおりに名前が変わり、ほかは同じ。Darwin では deployment-model と meta の 4 つがなくなり、ほかは同じ
-- [ ] **Step 5:** VM テスト 3 本（`meta-installer-e2e-vm`・`behavior-impermanence-vm`・`meta-deployment-identity-vm`）の drvPath を評価する — Expected: Task 43 の `installer-e2e`・`impermanence-vm`・`deployment-identity-vm` と同じ
-- [ ] **Step 6:** check を 1 つずつ build する: `meta-bootstrap`、`meta-ci-contract`、`meta-constructors`、`meta-deployment-model`、`meta-facter-readiness`、`meta-host-files`、`meta-installer-fixture`、`meta-installer-runtime`、`meta-layer-modules`、`meta-tables`、`behavior-root-device`、`behavior-termfilechooser-wrapper` — Expected: PASS。`meta-installer-iso` と VM テストは全体の check に任せる
-- [ ] **Step 7: Commit** `jj commit -m "test: make the checks from the test directories"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `nix run --no-update-lock-file path:.#render-workflows`、`jj diff --stat .github` — Expected: 3 つの workflow で、e2e の check の名前の 1 行ずつだけが変わる
+- [x] **Step 3:** `record t44`、`compare t43 t44` — Expected: 違いがない
+- [x] **Step 4:** x86_64-linux と aarch64-darwin の check の名前を評価する — Expected: Linux では「計画で決めたこと」41 のとおりに名前が変わり、ほかは同じ。Darwin では deployment-model と meta の 4 つがなくなり、ほかは同じ
+- [x] **Step 5:** VM テスト 3 本（`meta-installer-e2e-vm`・`behavior-impermanence-vm`・`meta-deployment-identity-vm`）の drvPath を評価する — Expected: Task 43 の `installer-e2e`・`impermanence-vm`・`deployment-identity-vm` と同じ
+- [x] **Step 6:** check を 1 つずつ build する: `meta-bootstrap`、`meta-ci-contract`、`meta-constructors`、`meta-deployment-model`、`meta-facter-readiness`、`meta-host-files`、`meta-installer-fixture`、`meta-installer-runtime`、`meta-layer-modules`、`meta-tables`、`behavior-root-device`、`behavior-termfilechooser-wrapper` — Expected: PASS。`meta-installer-iso` と VM テストは全体の check に任せる
+- [x] **Step 7: Commit** `jj commit -m "test: make the checks from the test directories"`
 
 ### Task 45: テストの境界
 
@@ -1387,3 +1387,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 41 の後（利用者の変更）: flake inputs を更新した（`chore(flake): update inputs`）。28 構成の drvPath がすべて変わったので、Task 42 の比較の基準は、この変更の後に取った `t41` とする。
 - Task 42: 試作の patch をそのまま当て、5 つの file は `rip` で消した。5 つのテストは実 module だけを読み、補助の file をほかのテストと共有していなかったので、ほかに消す file はなかった。rg は何も出さなかった。28 構成の drvPath は `t41` と同じだった。x86_64-linux の check は 42 個から 37 個になり、消えたのは 5 つの名前だけだった。
 - Task 43: 試作の patch をそのまま当て、3 つの file と、空になった `nix/tests/home` を `rip` で消した。新しいテストは、今のテストのうち 4 つの mode でラッパーを動かす部分と同じ中身で、偽の Terminal と Yazi を `writeShellApplication` で作ることだけが違う。28 構成の drvPath は `t42` と同じだった。Step 3 では、同じ derivation の出力がすでに store にあったので、`--rebuild` で走らせ直して通ることも確かめた。Step 4 では、空白を含む入力の path が分かれて引数がずれ、上流のラッパーが `$literal` をコマンドとして実行しようとして、build が exit 127 で止まった。`wrapper.nix` は親の commit にないので、`jj restore` ではなく退避した写しから戻し、`jj diff --from` で Step 2 の tree と同じであることを確かめた。
+- Task 44: 試作の patch を `.github` の 3 つの workflow を除いて当て、workflow は Step 2 の `render-workflows` で作り直した。結果は試作の patch と同じになった。patch（2.8.1）は、空になった `nix/tests/{nixos,system,installer}` を自分で消した。古い check の名前と古いテストの path を指す所は、計画と仕様のほかに残っていない。28 構成の drvPath は `t43` と同じだった。Step 4 では、Linux の check は 37 個のままで、「計画で決めたこと」41 の 11 個だけが名前を変えた。Darwin では deployment-model と meta の 4 つだけがなくなった（22 個から 17 個）。Step 6 の check は、derivation が名前の変更の前と同じものは store の出力をそのまま使い、新たに build したのは `meta-installer-fixture` だけだった。評価の時に走るテストは、この評価で走った。

@@ -19,7 +19,7 @@ jobs:
     - name: Evaluate ready NixOS targets
       run: |-
         nix eval --no-update-lock-file --raw .#checks.aarch64-linux.non-vm.drvPath
-        nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#checks.aarch64-linux.installer-e2e.drvPath
+        nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#checks.aarch64-linux.meta-installer-e2e-vm.drvPath
         nix eval --no-update-lock-file --raw .#nixosConfigurations.aarch64-linux-a--deployment-parallels--theme-dark--session-gui.config.system.build.toplevel.drvPath
         nix eval --no-update-lock-file --raw .#nixosConfigurations.aarch64-linux-a--deployment-parallels--theme-dark--session-tty.config.system.build.toplevel.drvPath
         nix eval --no-update-lock-file --raw .#nixosConfigurations.aarch64-linux-a--deployment-parallels--theme-light--session-gui.config.system.build.toplevel.drvPath

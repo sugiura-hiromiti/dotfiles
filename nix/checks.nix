@@ -68,22 +68,32 @@ let
       value = mkEmbeddedHomeManagerCheck entry;
     }) nixosTargetEntries
   );
-  nonVm = {
-    deployment-model = import ./tests/system/deployment.nix {
+  # The hand-written tests, which run on Linux only. A test that only
+  # evaluates gives the same result on every platform, and fakes the platform
+  # where it tests Darwin; the other tests run Linux programs and VMs.
+  tests = import ./lib/test-tree.nix { inherit lib; } {
+    directories = {
+      meta = ./tests/meta;
+      behavior = ./tests/behavior;
+    };
+    args = {
       inherit
         lib
         pkgs
+        self
         nixpkgs
         nixos
         darwin
+        disko
+        preservation
+        home-manager
+        deploymentNixosTargetEntries
+        deploymentDarwinTargetEntries
         ;
-      nixosTargetEntries = deploymentNixosTargetEntries;
-      darwinTargetEntries = deploymentDarwinTargetEntries;
     };
-    meta-constructors = import ./tests/meta/constructors.nix { inherit lib pkgs; };
-    meta-host-files = import ./tests/meta/host-files.nix { inherit lib pkgs; };
-    meta-layer-modules = import ./tests/meta/layer-modules.nix { inherit lib pkgs; };
-    meta-tables = import ./tests/meta/tables.nix { inherit lib pkgs; };
+  };
+  linuxTests = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux tests;
+  nonVm = {
     treefmt = formattingCheck;
     deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";
     statix = mkLintCheck "statix" pkgs.statix "statix check .";
@@ -95,68 +105,8 @@ let
   // (import ./apps/update/tests { inherit lib pkgs; })
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
-  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    behavior-termfilechooser-wrapper = import ./tests/behavior/termfilechooser-wrapper.nix {
-      inherit lib pkgs;
-    };
-    ci-contract = import ./tests/nixos/ci.nix { inherit lib pkgs; };
-    installer-runtime = import ./tests/installer/runtime.nix { inherit lib pkgs; };
-    installer-iso = import ./tests/installer/iso.nix {
-      inherit lib pkgs nixpkgs;
-      source = self.outPath;
-    };
-    installer-fixture = import ./tests/installer/fixture-contract.nix {
-      inherit
-        lib
-        pkgs
-        nixpkgs
-        disko
-        preservation
-        ;
-    };
-    bootstrap = import ./tests/nixos/bootstrap.nix {
-      inherit
-        lib
-        pkgs
-        disko
-        preservation
-        ;
-    };
-    facter-readiness = import ./tests/nixos/readiness.nix { inherit lib pkgs; };
-    root-device =
-      pkgs.runCommandLocal "root-device-test"
-        {
-          nativeBuildInputs = [
-            pkgs.python3
-            pkgs.bash
-          ];
-        }
-        ''
-          python3 ${./tests/nixos/root-device.py} ${./modules/nixos/base/impermanence/root-device.sh}
-          touch "$out"
-        '';
-  };
-  vm = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    deployment-identity-vm = import ./tests/nixos/deployment-identity-vm.nix { inherit pkgs; };
-    installer-e2e = import ./tests/installer/e2e.nix {
-      inherit
-        lib
-        pkgs
-        nixpkgs
-        disko
-        preservation
-        ;
-    };
-    impermanence-vm = import ./tests/nixos/impermanence-vm.nix {
-      inherit
-        home-manager
-        pkgs
-        lib
-        disko
-        preservation
-        ;
-    };
-  };
+  // linuxTests.nonVm or { };
+  vm = linuxTests.vm or { };
 in
 (lib.removeAttrs nonVm [ "treefmt" ])
 // vm

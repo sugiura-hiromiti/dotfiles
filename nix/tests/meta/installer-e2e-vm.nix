@@ -6,7 +6,7 @@
   preservation,
 }:
 let
-  fixture = import ./fixture.nix {
+  fixture = import ./installer/fixture.nix {
     inherit
       lib
       pkgs

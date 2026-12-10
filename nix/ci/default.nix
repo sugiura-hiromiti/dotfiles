@@ -33,7 +33,7 @@ let
   # Flake check traverses every NixOS configuration, including other systems.
   linuxEvaluation = ''
     nix eval --no-update-lock-file --raw .#checks.${linuxPlatform}.non-vm.drvPath
-    nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#checks.${linuxPlatform}.installer-e2e.drvPath
+    nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#checks.${linuxPlatform}.meta-installer-e2e-vm.drvPath
     ${nixosEvaluation}
     nix flake check --no-build --no-update-lock-file .
   '';

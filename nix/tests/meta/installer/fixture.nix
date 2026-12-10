@@ -14,7 +14,7 @@ let
   seedTarget = nixpkgs.lib.nixosSystem {
     inherit system;
     modules = [
-      (import ../../configurations/nixos-bootstrap.nix {
+      (import ../../../configurations/nixos-bootstrap.nix {
         inherit disko preservation;
         hostConfig = {
           accounts.primary = "operator";
@@ -91,11 +91,11 @@ let
     mkdir -p "$out/nix/configurations" "$out/nix/modules/nixos/base" "$out/nix/modules/shared/base" "$out/nix/profiles/hosts/e2e/deployments/qemu"
     cp ${fixtureFlake} "$out/flake.nix"
     cp ${fixtureLockFile} "$out/flake.lock"
-    cp ${../../configurations/nixos-bootstrap.nix} "$out/nix/configurations/nixos-bootstrap.nix"
-    cp -R ${../../modules/nixos/base/storage} "$out/nix/modules/nixos/base/storage"
-    cp -R ${../../modules/nixos/base/impermanence} "$out/nix/modules/nixos/base/impermanence"
-    cp ${../../modules/nixos/base/preservation.nix} "$out/nix/modules/nixos/base/preservation.nix"
-    cp ${../../modules/shared/base/paths.nix} "$out/nix/modules/shared/base/paths.nix"
+    cp ${../../../configurations/nixos-bootstrap.nix} "$out/nix/configurations/nixos-bootstrap.nix"
+    cp -R ${../../../modules/nixos/base/storage} "$out/nix/modules/nixos/base/storage"
+    cp -R ${../../../modules/nixos/base/impermanence} "$out/nix/modules/nixos/base/impermanence"
+    cp ${../../../modules/nixos/base/preservation.nix} "$out/nix/modules/nixos/base/preservation.nix"
+    cp ${../../../modules/shared/base/paths.nix} "$out/nix/modules/shared/base/paths.nix"
     cp ${./target.nix} "$out/target.nix"
     cp ${seedReport} "$out/${facterRelativePath}"
     printf '#!/bin/sh\nexit 0\n' > "$out/executable-probe"

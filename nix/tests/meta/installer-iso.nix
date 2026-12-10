@@ -2,9 +2,10 @@
   lib,
   pkgs,
   nixpkgs,
-  source,
+  self,
 }:
 let
+  source = self.outPath;
   system = pkgs.stdenv.hostPlatform.system;
   mkEntry = host: deployment: theme: {
     name = "${host}--deployment-${deployment}--theme-${theme}--session-tty";

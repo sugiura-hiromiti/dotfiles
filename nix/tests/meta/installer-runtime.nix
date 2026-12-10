@@ -12,7 +12,7 @@ let
     chmod 0555 "$out/bin/probe"
   '';
 
-  fakeNix = pkgs.writeShellScriptBin "nix" (builtins.readFile ./fake-nix.sh);
+  fakeNix = pkgs.writeShellScriptBin "nix" (builtins.readFile ./installer/fake-nix.sh);
   fakeNixStore = pkgs.writeShellScriptBin "nix-store" ''
     set -eu
     state=''${TEST_STATE:?}
@@ -265,6 +265,6 @@ pkgs.runCommandLocal "installer-runtime-check"
     TEST_ROOT = testRoot;
   }
   ''
-    bash ${./run.sh}
+    bash ${./installer/run.sh}
     touch "$out"
   ''

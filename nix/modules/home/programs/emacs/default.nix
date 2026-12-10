@@ -40,6 +40,7 @@ let
     ;;; -*- lexical-binding: t; -*-
     ;; Generated from dotfiles.paths by Home Manager.
 
+    (defconst my/dotfiles-repository ${builtins.toJSON paths.repository})
     (defconst my/dotfiles-downloads ${builtins.toJSON paths.downloads})
     (defconst my/dotfiles-media-directory ${builtins.toJSON paths.mediaDirectory})
     (defconst my/dotfiles-workspace-root ${builtins.toJSON paths.workspaceRoot})

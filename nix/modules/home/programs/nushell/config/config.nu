@@ -9,7 +9,6 @@ if (sys host | get name) == "Darwin" {
 		]
 	)
 }
-$env.WALLPAPER_DIR = ($env.DOTFILES_WALLPAPER_DIR? | default $'($env.HOME)/Downloads/media/wallpapers')
 $env.XDG_CONFIG_HOME = $'($env.HOME)/.config'
 $env.path = ($env.path | prepend $'($env.HOME)/.cargo/bin')
 $env.config.hooks.env_change.PWD = ( $env.config.hooks.env_change.PWD? | default [] | append { code: { |_,_|
@@ -73,10 +72,10 @@ def --wrapped u [...args: string] {
 	use std/dirs
 	let flake_roots = (
 		[
-			$'($env.HOME)/dotfiles'
-			$'($env.HOME)/dotfiles/nix'
+			$env.DOTFILES_REPOSITORY?
 			$'($env.HOME)/.config/nix'
 		]
+		| compact
 		| where {|candidate| (($'($candidate)/flake.nix' | path type) == "file") }
 	)
 	if ($flake_roots | is-empty) {

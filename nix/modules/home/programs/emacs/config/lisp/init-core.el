@@ -4,7 +4,9 @@
 
 ;; Flymake may execute project code; trust only the development directories.
 (setopt trusted-content
-	(list "~/dotfiles/"
+	(list
+		(abbreviate-file-name
+			(file-name-as-directory my/dotfiles-repository))
 		(abbreviate-file-name
 			(file-name-as-directory my/dotfiles-workspace-root))))
 

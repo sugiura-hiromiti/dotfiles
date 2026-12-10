@@ -7,6 +7,10 @@
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   shared = import ../firefox-common.nix { inherit pkgs; };
+  # This Program's configuration in the working copy of the repository, and the
+  # same path relative to the home directory, which home.file takes.
+  configDirectory = "${config.dotfiles.paths.repository}/nix/modules/home/programs/glide/config";
+  homeConfigDirectory = lib.removePrefix "${config.home.homeDirectory}/" configDirectory;
 in
 mkProgram {
   inherit config;
@@ -26,7 +30,7 @@ mkProgram {
   implementation = {
     home = {
       file = {
-        "dotfiles/nix/modules/home/programs/glide/config/tsconfig.json".text = builtins.toJSON {
+        "${homeConfigDirectory}/tsconfig.json".text = builtins.toJSON {
           include = [ "glide.ts" ];
           compilerOptions = {
             target = "ESNext";
@@ -60,10 +64,7 @@ mkProgram {
         # across boots.
         # TODO: move the profiles out of the repository on Darwin too.
         configPath =
-          if pkgs.stdenv.hostPlatform.isLinux then
-            ".local/share/glide"
-          else
-            "dotfiles/nix/modules/home/programs/glide/config/glide";
+          if pkgs.stdenv.hostPlatform.isLinux then ".local/share/glide" else "${homeConfigDirectory}/glide";
 
         profiles = {
           dflt = {
@@ -85,7 +86,7 @@ mkProgram {
     xdg = {
       configFile = {
         "glide" = {
-          source = config.lib.file.mkOutOfStoreSymlink "${config.dotfiles.paths.repository}/nix/modules/home/programs/glide/config";
+          source = config.lib.file.mkOutOfStoreSymlink configDirectory;
         };
       };
     };

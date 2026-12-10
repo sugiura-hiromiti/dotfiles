@@ -1072,15 +1072,15 @@ Expected: 同じ drvPath が 2 組ある。
 - 「計画で決めたこと」36。
 - 見込みの drvPath の違い: home と nixos の 24 構成。emacs の `init-paths.el` と設定の directory（`init-core.el`）、nushell の `config.nu` が変わる。glide の file の名前と中身は変わらない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n '~/dotfiles|HOME\)/dotfiles|home\)/dotfiles|"dotfiles/' nix/modules nix/installer` — Expected: `nix/modules/shared/base/paths.nix` の冒頭のコメント（module は `~/dotfiles` を書かずに読む、という文）だけ
-- [ ] **Step 3:** `record t38`、`compare t37 t38` — Expected: 上の 24 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos、aarch64-darwin の home を 1 つずつ見て、違いが上のものだけであることを確かめる
-- [ ] **Step 4: 情報源が 1 つであることを 1 回示す。** `nix/configurations/common.nix` の `paths.repository` を一時的に `<home>/src/dotfiles` に変え、次を評価する — Expected: すべて `src/dotfiles` を使う。元に戻す
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n '~/dotfiles|HOME\)/dotfiles|home\)/dotfiles|"dotfiles/' nix/modules nix/installer` — Expected: `nix/modules/shared/base/paths.nix` の冒頭のコメント（module は `~/dotfiles` を書かずに読む、という文）だけ
+- [x] **Step 3:** `record t38`、`compare t37 t38` — Expected: 上の 24 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos、aarch64-darwin の home を 1 つずつ見て、違いが上のものだけであることを確かめる
+- [x] **Step 4: 情報源が 1 つであることを 1 回示す。** `nix/configurations/common.nix` の `paths.repository` を一時的に `<home>/src/dotfiles` に変え、次を評価する — Expected: すべて `src/dotfiles` を使う。元に戻す
   - x86_64 の gui の Home: glide の `tsconfig.json` の `home.file` の鍵と `xdg.configFile.glide` の link 先、`emacs/lisp/init-paths.el` の `my/dotfiles-repository`、nushell の `DOTFILES_REPOSITORY`
   - aarch64-darwin-a の Home: `programs.glide-browser.configPath`（Darwin の profile は、まだリポジトリの中にある）
   - x86_64 の gui の NixOS: preservation の primary account の directory と、`dotfiles.installer.metadata.preservation.runtimePath`
-- [ ] **Step 5:** check を 1 つずつ build する: `update-launcher-lock-safety`、`installer-runtime`、`installer-fixture`、`bootstrap`、`desktop-integration-wrapper`、`deployment-model` — Expected: PASS。`installer-e2e` は drvPath を評価するだけにする（VM テストは全体の check に任せる）
-- [ ] **Step 6: Commit** `jj commit -m "refactor(home): build the repository paths from dotfiles.paths.repository"`
+- [x] **Step 5:** check を 1 つずつ build する: `update-launcher-lock-safety`、`installer-runtime`、`installer-fixture`、`bootstrap`、`desktop-integration-wrapper`、`deployment-model` — Expected: PASS。`installer-e2e` は drvPath を評価するだけにする（VM テストは全体の check に任せる）
+- [x] **Step 6: Commit** `jj commit -m "refactor(home): build the repository paths from dotfiles.paths.repository"`
 
 ### Task 39: nix-index-database と firefox の `defaultText`
 
@@ -1193,3 +1193,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 35: 試作の patch をそのまま当てた。28 構成の drvPath は `t33` と同じだった。Step 3 では、Host の 2 行を足した x86_64 の gui の Home 構成で、mpv の `autofit-larger` が `50%x50%`、noctalia の `bar.main.auto_hide` が true になった。ほかの鍵（mpv の残りの 17 個と catppuccin が足す `include`、noctalia の `smart_auto_hide` と Host の `monitor`）は残った。Host の file は `jj restore` で戻した。利用者は、「計画で決めたこと」38 の範囲の外を、範囲の外のままとした。38 と仕様の「Theme」にそう書いた。「確かめ方」に、実リポジトリでは `path:.` の代わりに `git+file` の rev を使うことを書いた。Glide の profile を store に写さないためで、この Task の記録・評価・check もそうした。
 - Task 36: 試作の patch をそのまま当てた。`kill-whom` は `signals.nix` の 1 行だけになり、`controlCommand` を使う所も残っていない。28 構成の drvPath は `t35` と同じだった。
 - Task 37: 試作の patch をそのまま当てた。違うのは見込みの 24 構成だけで、記録は試作の Task 37 の後のものと同じだった。x86_64 と aarch64 の home と nixos（gui と tty、light と dark を混ぜた）と aarch64-darwin の home を `explain` で見た。消えたのは、git の設定の `[core] editor`、jujutsu の設定の `ui.editor`、`config.nu` の `buffer_editor` の行だけだった。Darwin の Home では、`config.nu` が source の `hm_config.nu` としても現れる。実リポジトリでは、`explain` の `nix shell --inputs-from path:.` の代わりに、nix-diff を直接使った。
+- Task 38: 試作の patch をそのまま当てた。rg が見つけたのは `paths.nix` のコメントだけだった。違うのは見込みの 24 構成だけで、記録は試作の Task 38 の後のものと同じだった。Task 37 とは別の組み合わせで、x86_64 と aarch64 の home と nixos と aarch64-darwin の home を `explain` で見た。違いは、`init-paths.el` に足した `my/dotfiles-repository`、`init-core.el` の `trusted-content`、`config.nu`（`load-env` の `DOTFILES_REPOSITORY`、`u` の候補、消した壁紙の既定値の行）だけで、glide の derivation は変わらなかった。Step 4 では、7 つの値がすべて `src/dotfiles` に従った。組み立ての file は `jj restore` で戻した。

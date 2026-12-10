@@ -10,6 +10,7 @@ touch "$launcher_home/dotfiles/flake.nix"
 
 if env \
   HOME="$launcher_home" \
+  DOTFILES_REPOSITORY="$launcher_home/dotfiles" \
   LAUNCHER_STATE="$launcher_state" \
   nu --config "$LAUNCHER_CONFIG" \
     --commands '$env.PATH = ($env.PATH | prepend $"($env.LAUNCHER_BIN)/bin"); u'

@@ -62,6 +62,7 @@ mkProgram {
         ];
         environmentVariables = {
           CLAP_PATH = lib.mkDefault "~/.nix-profile/lib/clap";
+          DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
           DOTFILES_WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
           LIBSQLITE = lib.mkDefault cfg.sqliteLibrary;
           WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;

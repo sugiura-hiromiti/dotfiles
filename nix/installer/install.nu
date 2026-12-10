@@ -62,8 +62,6 @@ def validate-metadata [metadata: record] {
 	normalized-absolute-path $metadata.preservation.backingPath "Preservation backing path"
 	require (($metadata.preservation.runtimePath | describe) == "string") "Preservation runtime path must be a string"
 	normalized-absolute-path $metadata.preservation.runtimePath "Preservation runtime path"
-	let expected_runtime = $"($user.home)/dotfiles"
-	require ($metadata.preservation.runtimePath == $expected_runtime) $"Preservation runtime path must be ($expected_runtime)"
 	require ($metadata.preservation.backingPath | str starts-with "/persist/") "Preservation backing path must be below /persist"
 }
 def configure-wifi [] {

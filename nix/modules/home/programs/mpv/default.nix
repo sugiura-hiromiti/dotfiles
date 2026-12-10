@@ -1,39 +1,51 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  inherit (import ../../../../lib/settings.nix { inherit lib; }) defaults;
+  cfg = config.dotfiles.programs.mpv;
 in
 mkProgram {
   inherit config;
   name = "mpv";
   description = "mpv media player";
+
+  options.settings = lib.mkOption {
+    inherit (options.programs.mpv.config) type;
+    default = { };
+    description = "mpv settings written to mpv.conf, merged with the ones that this Program defines.";
+  };
+
   implementation = {
+    dotfiles.programs.mpv.settings = defaults {
+      ytdl = true;
+      ytdl-format = "best";
+      hwdec = "auto-safe";
+      force-window = "yes";
+      save-position-on-quit = "yes";
+      keepaspect-window = "yes";
+      auto-window-resize = "yes";
+      autofit-larger = "30%x30%";
+      vo = "gpu-next";
+      gpu-api = "auto";
+      scale = "spline36";
+      cscale = "spline36";
+      dscale = "mitchell";
+      deband = "yes";
+      deband-iterations = 1;
+      deband-threshold = 48;
+      deband-range = 16;
+      dither-depth = "auto";
+    };
+
     programs.mpv = {
       enable = true;
-      config = lib.mapAttrs (_: lib.mkDefault) {
-        ytdl = true;
-        ytdl-format = "best";
-        hwdec = "auto-safe";
-        force-window = "yes";
-        save-position-on-quit = "yes";
-        keepaspect-window = "yes";
-        auto-window-resize = "yes";
-        autofit-larger = "30%x30%";
-        vo = "gpu-next";
-        gpu-api = "auto";
-        scale = "spline36";
-        cscale = "spline36";
-        dscale = "mitchell";
-        deband = "yes";
-        deband-iterations = 1;
-        deband-threshold = 48;
-        deband-range = 16;
-        dither-depth = "auto";
-      };
+      config = cfg.settings;
     };
 
     # mpv ignores an option that it does not know and still starts, so one run

@@ -9,6 +9,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  inherit (import ../../../../lib/settings.nix { inherit lib; }) defaults;
   cfg = config.dotfiles.programs.codex;
 
   serenaMcp = config.programs.mcp.servers.serena;
@@ -111,9 +112,10 @@ mkProgram {
     };
 
     settings = lib.mkOption {
-      type = lib.types.attrsOf lib.types.anything;
+      # The attribute set form of the upstream option.
+      inherit (pkgs.formats.toml { }) type;
       default = { };
-      description = "Additional Codex settings, recursively merged over the dotfiles defaults.";
+      description = "Codex settings, merged with the ones that this Program defines.";
     };
 
     acp = {
@@ -143,6 +145,8 @@ mkProgram {
   };
 
   implementation = {
+    dotfiles.programs.codex.settings = defaults defaultCodexSettings;
+
     home = {
       file.".agents/skills".source = ../../../../../agents/skills;
       packages = lib.optional cfg.acp.enable cfg.acp.package;
@@ -152,8 +156,7 @@ mkProgram {
       codex = {
         enable = true;
         enableMcpIntegration = true;
-        settings = lib.recursiveUpdate defaultCodexSettings cfg.settings;
-        inherit (cfg) package;
+        inherit (cfg) package settings;
         skills = {
           i-have-adhd = iHaveAdhdImplicit;
           interview-me = interviewMeAlways;

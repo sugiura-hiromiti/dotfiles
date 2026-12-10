@@ -6,6 +6,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  inherit (import ../../../../lib/settings.nix { inherit lib; }) defaults;
   tables = import ../../../../lib/tables.nix { inherit lib; };
   cfg = config.dotfiles.programs.noctalia;
   buttons = tables.enabled config.dotfiles.session.barButtons;
@@ -57,7 +58,7 @@ mkProgram {
   };
 
   implementation = {
-    dotfiles.programs.noctalia.settings = {
+    dotfiles.programs.noctalia.settings = defaults {
       shell = {
         greeter_sync = {
           auto_sync = true;

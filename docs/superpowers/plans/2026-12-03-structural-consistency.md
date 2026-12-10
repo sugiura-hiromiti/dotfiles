@@ -45,6 +45,7 @@ explain() {
 - 違いを説明するときは、違う構成について `explain` を走らせ、違いが Task に書いた見込みのものだけであることを確かめる。同じ原因で違う構成は、種類（home・nixos・darwin）と system ごとに 1 つずつ見ればよい。
 - 前の `.drv` が GC で消えていたら、そのリビジョンで app を走らせ直して作り直す: `nix run --no-update-lock-file "git+file://$PWD?rev=$(jj log --no-graph -r <リビジョン> -T commit_id)#drv-paths" >/dev/null`。
 - 影響する check は `nix build --no-update-lock-file path:.#checks.x86_64-linux.<名前>` で 1 つずつ build する。
+- 実リポジトリには、git が無視する Glide の profile（ログインを含む）が、利用者が移すまで残っている。`path:.` は無視された file も Nix store に写すので、実リポジトリでは `path:.` の代わりに、作業中の commit を `"git+file://$PWD?rev=$(jj log --no-graph -r @ -T commit_id)"` で指す。作業用の複製には profile がないので、`path:.` のままでよい。
 - 違反が評価で止まることを示すときは、違反を一時的に書いて評価し、止まったら元に戻す（`jj diff` で戻ったことを確かめる）。示したものはテストとして残さない。
 
 ## Review Focus
@@ -157,7 +158,7 @@ explain() {
     - installer は、`runtimePath` が `~/dotfiles` であることを確かめるのをやめる（利用者の判断）。`runtimePath` は契約が `dotfiles.paths.repository` から作り、場所の規則は組み立て（`nix/configurations/common.nix`）にだけ残る。
 37. nix-index-database（Task 39）は、cli が要求すると有効になる（「計画で決めたこと」23 の続き）。全 Host が cli を有効にしているので、構成は変わらない。firefox の `addons.packages` の `defaultText` に、既定値にある `ublock-origin` を足す（仕様の監査の表）。
 38. flavor の対応（Task 40）。glide と qutebrowser は、flavor が `latte` かどうかで light・dark を決めていた。Theme の対応を逆に引くので、2 つ目の情報源になる。noctalia と同じく `dotfiles.runtime.theme` を読む。試作の途中で見つけたもので、仕様の「移行」の 5 段と監査の表に書き足した。kitty は、仕様どおり今の対応（dark で Mocha）を保つ。
-    - 範囲の外（要確認）: Emacs・WezTerm・Neovim・Ghostty は、OS の外観に合わせて自分で色を切り替えるので、light と dark の flavor を自分の設定 file に書いている（Ghostty の dark は Mocha）。Alacritty は Macchiato に固定している。どれも Nix の Theme とは別の仕組みで、そろえると色が変わるものもあるので、5 段では扱わない。仕様の受入条件の「flavor の対応が 1 か所にある」を、これらにも求めるかは利用者に確かめる。
+    - 範囲の外（利用者の判断）: Emacs・WezTerm・Neovim・Ghostty は、OS の外観に合わせて自分で色を切り替えるので、light と dark の flavor を自分の設定 file に書いている（Ghostty の dark は Mocha）。Alacritty は Macchiato に固定している。どれも Nix の Theme とは別の仕組みで、そろえると色が変わるものもあるので、扱わない。仕様の受入条件の「flavor の対応が 1 か所にある」も、これらには求めない（仕様の「Theme」）。
 39. 範囲の外: NixOS の `base/impermanence/preservation.nix` は、`Downloads/awa` と `Downloads/media` を直書きしている。Home の `dotfiles.paths.workspaceRoot`・`mediaDirectory` の既定値と同じ場所だが、どちらも Home の option で NixOS からは読めず、仕様の「単一の情報源」の表にもない。5 段では扱わず、7 段で扱いを決める（「残りの段」）。
 
 ## 0 段
@@ -1016,11 +1017,11 @@ Expected: 同じ drvPath が 2 組ある。
 - 5 つとも、今の値を `defaults` を通して自分の `settings` に書く。noctalia は今、通常の優先度で書いている。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t35`、`compare t33 t35` — Expected: 違いがない
-- [ ] **Step 3: Host が鍵ごとに変えられることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.programs.mpv.settings.autofit-larger = "50%x50%";` と `dotfiles.programs.noctalia.settings.bar.main.auto_hide = true;` を一時的に足し、gui の Home 構成で、上流の `programs.mpv.config` と `programs.noctalia.settings.bar.main` を評価する — Expected: 2 つの値が Host のものになり、ほかの鍵（mpv の `ytdl`、noctalia の `smart_auto_hide` と、Host が書くモニターごとの設定）は残る。Task 34 の commit では、noctalia の 1 行だけでも定義の衝突で止まり、mpv には `settings` がない。元に戻す
-- [ ] **Step 4:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(home): let Hosts change Program settings key by key"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t35`、`compare t33 t35` — Expected: 違いがない
+- [x] **Step 3: Host が鍵ごとに変えられることを 1 回示す。** `nix/profiles/hosts/x86_64-linux-a/home.nix` に `dotfiles.programs.mpv.settings.autofit-larger = "50%x50%";` と `dotfiles.programs.noctalia.settings.bar.main.auto_hide = true;` を一時的に足し、gui の Home 構成で、上流の `programs.mpv.config` と `programs.noctalia.settings.bar.main` を評価する — Expected: 2 つの値が Host のものになり、ほかの鍵（mpv の `ytdl`、noctalia の `smart_auto_hide` と、Host が書くモニターごとの設定）は残る。Task 34 の commit では、noctalia の 1 行だけでも定義の衝突で止まり、mpv には `settings` がない。元に戻す
+- [x] **Step 4:** check を 1 つずつ build する: `deployment-model`、`session-gui-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(home): let Hosts change Program settings key by key"`
 
 ### Task 36: OSK のコマンド
 
@@ -1189,3 +1190,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 32: 試作のとおりに実装した。28 構成の drvPath は `t31` と同じだった。Step 3 では file を書き換えず、リポジトリのテストと同じく `extendModules` で module を足して評価した。評価は通り、greetd は tuigreet を `greeter` で動かし、`--cmd` には niri Program の `niri-session` が入っていた。計画には手順がなかったが、AGENTS.md の規則に従い、消した assertion の代わりになる書き込みの制限が違反を止めることを 1 回示した。sessionGui Feature に `programs.niri.enable = true` を一時的に足すと、「`programs.niri is written; move it to a Program or to base.`」という assertion で評価が止まった。
 - Task 33: 試作のとおりに実装した。違うのは、`nix/tests/home/desktop-integration-fixture.nix` の `in` の前に残った空行を消したことだけで、構成には響かない。28 構成の drvPath は `t32` と同じだった。計画には手順がなかったが、AGENTS.md の規則に従い、消した assertion の代わりになる構造が止めることを 1 回ずつ示した。x86_64 の gui の Home 構成で、file chooser の Feature に `xdg.portal.enable = true` を一時的に足すと「`xdg.portal is written; move it to a Program or to base.`」という assertion で、`termfilechooser.fileManager.package` に null を渡すと型の error で、評価が止まった。
 - Task 34: 全体の check は通った。5 段の Task は、リポジトリの外の複製で Task 40 まで試作してから書いた。28 構成の drvPath は、Task 35・36・39・40 では前と同じで、Task 37・38 では home と nixos の 24 構成が変わった。nix-darwin の 4 構成は Home Manager を含まないので、どちらでも変わらなかった。`explain` で見た違いは、Task 37・38 に書いたものだけだった。Task 35 の Host の上書きと、Task 38 の情報源が 1 つであることも、試作で 1 回ずつ確かめた。仕様が決めていなかった 5 つを利用者に確かめた。settings の list は全体を置き換える。エディタは emacs Program の `EDITOR`・`VISUAL` だけにする。1.3 で残ったリポジトリの場所の直書きは 5 段で直す。`config.nu` は既定値を持たず、Nix が渡す環境変数だけを読む。installer の `~/dotfiles` の確認は消す。これに合わせて、仕様の「移行」の 5 段、監査の表、「振る舞いの変化」を直した。glide・qutebrowser の flavor の読み方は、試作の途中で見つけて 5 段に足した（「計画で決めたこと」38）。試作の patch は、`/tmp` が消えても残るように `~/Downloads/awa/stage5-prototype/` に置いた。
+- Task 35: 試作の patch をそのまま当てた。28 構成の drvPath は `t33` と同じだった。Step 3 では、Host の 2 行を足した x86_64 の gui の Home 構成で、mpv の `autofit-larger` が `50%x50%`、noctalia の `bar.main.auto_hide` が true になった。ほかの鍵（mpv の残りの 17 個と catppuccin が足す `include`、noctalia の `smart_auto_hide` と Host の `monitor`）は残った。Host の file は `jj restore` で戻した。利用者は、「計画で決めたこと」38 の範囲の外を、範囲の外のままとした。38 と仕様の「Theme」にそう書いた。「確かめ方」に、実リポジトリでは `path:.` の代わりに `git+file` の rev を使うことを書いた。Glide の profile を store に写さないためで、この Task の記録・評価・check もそうした。

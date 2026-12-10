@@ -1186,11 +1186,11 @@ Expected: 同じ drvPath が 2 組ある。
 - session-gui-hosts・desktop-integration-hosts は、仕様の「今の検査の行き先」が、移行のあとで消すと決めたもの。impermanence・storage-provisioning・recovery-boot が確かめていた性質の行き先は、仕様の「守られなくなる性質」（VM テストが確かめるか、確かめない）。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n 'session-gui-hosts|desktop-integration-hosts|recovery-boot|storage-provisioning|tests/nixos/impermanence\.nix' nix .github` — Expected: 何も出ない
-- [ ] **Step 3:** `record t42`、`compare t40 t42` — Expected: 違いがない
-- [ ] **Step 4:** x86_64-linux の check の名前を評価する: `nix eval --no-update-lock-file --json path:.#checks.x86_64-linux --apply builtins.attrNames` — Expected: 5 つの名前だけが消えている
-- [ ] **Step 5: Commit** `jj commit -m "test: remove the value tests of Hosts and base"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n 'session-gui-hosts|desktop-integration-hosts|recovery-boot|storage-provisioning|tests/nixos/impermanence\.nix' nix .github` — Expected: 何も出ない
+- [x] **Step 3:** `record t42`、`compare t41 t42` — Expected: 違いがない
+- [x] **Step 4:** x86_64-linux の check の名前を評価する: `nix eval --no-update-lock-file --json path:.#checks.x86_64-linux --apply builtins.attrNames` — Expected: 5 つの名前だけが消えている
+- [x] **Step 5: Commit** `jj commit -m "test: remove the value tests of Hosts and base"`
 
 ### Task 43: termfilechooser のラッパーを実際に動かすテスト
 
@@ -1384,3 +1384,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 40: 試作の patch をそのまま当てた。rg が見つけたのは、Theme（`shared/base/theme.nix` と、`home/base/theme.nix` のコメント）と kitty だけだった。28 構成の drvPath は `t39` と同じで、試作の最後の記録とも同じだった。Step 4 では、dark の構成で `preferred_color_scheme` が `dark`、`darkmode.enabled` が true になった。計画にない確認として light の構成も評価し、`light` と false になった。計画にない check として、glide を読む実構成のテスト `session-gui-hosts`・`desktop-integration-hosts` も build した。
 - Task 41: 全体の check は通った。仕様の受入条件のうち、4 つの情報源が 1 か所にあることを確かめた。flavor の対応は、`nix/modules/shared/base/theme.nix` の 2 行（light は latte、dark は frappe）だけにある。kitty は仕様どおり、dark で Mocha を自分で選ぶ。omniwm の `settings.toml` の `mode = "dark"` は外観の固定で、flavor の対応ではない。home ディレクトリの既定値は `nix/lib/hosts.nix` の 1 か所で補い、Home では `nix/home/base.nix` がそれを書く。リポジトリの場所は、`nix/configurations/common.nix` だけが作る。OSK の signal のコマンドは、wvkbd Program の `signals.nix` だけにある。エディタのコマンドも、emacs Program の `EDITOR`・`VISUAL` だけになった（nushell は Home の session 変数を写すだけ）。ほかに見つかった値は、テストの fixture のものだけだった。
 - Task 41: 6 段の Task は、リポジトリの外の複製で Task 47 まで試作してから書いた。28 構成の drvPath は、Task 46 の後も Task 47 の後も Task 40 と同じだった。上流の値の書き手の検査は、Task 46 で直す fcitx5 のほかに、二重の書き込みを見つけなかった。check の drvPath は、Task 44 で名前が変わっても VM テスト 3 本とも変わらず、Task 45 で e2e テストだけが変わった（fixture のリポジトリの中身は同じ）。Task 43 のテストが壊れたラッパーで落ちること、Task 45 の境界と Task 47 の検査が違反を止めることも、試作で 1 回ずつ確かめた。drv-paths の時間とメモリは、検査があってもほとんど変わらなかった（「記録」）。仕様が決めていなかった 4 つと、仕様と違っていた 1 つを、利用者に確かめた。手書きのテストは Linux だけで作る（利用者は、Darwin で走らせないという余計な規則にならないかを気にしたので、規則ではなく理由を仕様に書いた）。境界は補助の file とコメントの中まで見て、installer の fixture が写す file は組み立ての一覧に置き、facter-readiness の実 Host を読む assert は消す。書き手の検査は優先度を問わず、file を 1 つの書き手とし、包む関数が検査を持ち込む。fcitx5 は、hazkey Program が base の一覧に足す。termfilechooser のラッパーは、スクリプト file ではなく Nix の関数にする。試作のテストは、仕様が残すとしていた kitty のコマンドで動かす確認も消していたが、利用者の判断でそのままにした（値の確認に近く、ラッパーの引数の受け渡しは偽の Terminal で確かめるため）。これに合わせて、仕様の「上流の値の書き手」「テストの置き場所・登録・名前」「今の検査の行き先」「守られなくなる性質」と、「移行」の 6 段、監査の表を直した。試作の patch は `~/Downloads/awa/stage6-prototype/` に置いた。
+- Task 41 の後（利用者の変更）: flake inputs を更新した（`chore(flake): update inputs`）。28 構成の drvPath がすべて変わったので、Task 42 の比較の基準は、この変更の後に取った `t41` とする。
+- Task 42: 試作の patch をそのまま当て、5 つの file は `rip` で消した。5 つのテストは実 module だけを読み、補助の file をほかのテストと共有していなかったので、ほかに消す file はなかった。rg は何も出さなかった。28 構成の drvPath は `t41` と同じだった。x86_64-linux の check は 42 個から 37 個になり、消えたのは 5 つの名前だけだった。

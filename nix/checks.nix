@@ -97,7 +97,6 @@ let
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    session-gui-hosts = import ./tests/system/session-gui.nix { inherit lib pkgs self; };
     desktop-integration-wrapper = import ./tests/home/desktop-integration-wrapper.nix {
       inherit
         lib
@@ -106,10 +105,6 @@ let
         catppuccin
         ;
     };
-    desktop-integration-hosts = import ./tests/system/desktop-integration.nix {
-      inherit lib pkgs self;
-    };
-    recovery-boot = import ./tests/nixos/recovery-boot.nix { inherit lib pkgs; };
     ci-contract = import ./tests/nixos/ci.nix { inherit lib pkgs; };
     installer-runtime = import ./tests/installer/runtime.nix { inherit lib pkgs; };
     installer-iso = import ./tests/installer/iso.nix {
@@ -134,8 +129,6 @@ let
         ;
     };
     facter-readiness = import ./tests/nixos/readiness.nix { inherit lib pkgs; };
-    impermanence = import ./tests/nixos/impermanence.nix { inherit lib pkgs disko; };
-    storage-provisioning = import ./tests/nixos/storage-provisioning.nix { inherit lib pkgs disko; };
     root-device =
       pkgs.runCommandLocal "root-device-test"
         {

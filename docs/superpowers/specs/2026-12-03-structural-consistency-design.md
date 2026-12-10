@@ -418,7 +418,7 @@ Feature が、別の Feature や system 側が有効であることを前提に�
    1. 登録表と寄与表を base で宣言し、仕組みを `nix/lib/` へ移す（重複キーの検出を含む）。preservation とバーの寄与表を足す。Browser の選択肢を Feature の interface に移し、Program が `dotfiles.features` を宣言したら止める。
    2. Program の `dotfiles.features` の読み取りを止める（prismlauncher は preservation の寄与表へ）。消すもの: game-nixos。
    3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。media-home を消す変更で `mpv.conf` の検証を、session-gui-home・desktop-integration-home の最初の 1 つを消す変更で `niri validate` を、build へ移す。allowlist が 0 件になったら、仕組みごと消す。
-5. **残りの単一の情報源と設定の上書き。** OSK のコマンド、エディタのコマンド、設定の上書きの方法を 1 つにする（共通の補助関数）、`nix-index-database` が自分で有効になるのをやめる。
+5. **残りの単一の情報源と設定の上書き。** OSK のコマンド、エディタのコマンド、設定の上書きの方法を 1 つにする（共通の補助関数）、`nix-index-database` が自分で有効になるのをやめる。1.3 で残ったリポジトリの場所の直書き（glide・emacs・nushell・installer）を消す。glide・qutebrowser が flavor から light・dark を逆に引くのをやめ、実行時文脈を読む。
 6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。
 7. **仕上げ。** 完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す（「AGENTS.md への追記」）。
 
@@ -435,8 +435,8 @@ Feature が、別の Feature や system 側が有効であることを前提に�
 | Provider の登録表が Feature の file にある                                                                     | 4.1                                                      |
 | prismlauncher が Feature を読む                                                                                | 4.2                                                      |
 | org-protocol・mime-apps が上流を読む、aiTools が上流を書く                                                     | 4.3                                                      |
-| テーマの情報源が 2 つ                                                                                          | 1.3                                                      |
-| homeDirectory が 4 か所、`~/dotfiles` の直書き                                                                 | 1.3                                                      |
+| テーマの情報源が 2 つ                                                                                          | 1.3（残りは 5）                                          |
+| homeDirectory が 4 か所、`~/dotfiles` の直書き                                                                 | 1.3（残りは 5）                                          |
 | Darwin アプリの導入元が 3 か所                                                                                 | 1.4（darwinApps の Darwin 実装）。アプリごとの所有は後で |
 | Linux 限定の書き方がばらばら、宣言の書き方（enable・description・defaultText）がばらばら                       | 3（構成子）                                              |
 | geonkick のパッケージが dtm にある                                                                             | 3                                                        |
@@ -512,7 +512,11 @@ Phase 3–4 計画がすでに扱う項目（Terminal の provider の enum な�
 
 ## 振る舞いの変化
 
-構造の変更（0–7 段）では振る舞いを変えない。drvPath が変わるのは、list の並びだけが変わる変更、4.1 のバーの寄与表（osk を使わない構成の noctalia の設定から、使われていない `widget.osk` が消える）、4.3 の `niri validate` と `mpv.conf` の検証（build に検証の段階が入る）、ラッパーを独立した file に出す変更だけで、どれも振る舞いは変えない。次は別の変更で行う。
+構造の変更（0–7 段）では、下の 5 段の例外を除いて振る舞いを変えない。drvPath が変わるのは、list の並びだけが変わる変更、4.1 のバーの寄与表（osk を使わない構成の noctalia の設定から、使われていない `widget.osk` が消える）、4.3 の `niri validate` と `mpv.conf` の検証（build に検証の段階が入る）、ラッパーを独立した file に出す変更、5 段のエディタのコマンドとリポジトリの場所（git・jujutsu・emacs・nushell の設定 file）だけとする。
+
+5 段の例外: エディタとリポジトリの場所は、Nix が渡す環境変数から読むようになる。環境変数のない起動（Darwin で `XDG_CONFIG_HOME` のない起動など）では、git は vi、jujutsu は nano、nushell は自分の既定のエディタを使い、nushell の `u` は止まる。installer は、`dotfiles.paths.repository` が `~/dotfiles` でなくても止まらなくなる。
+
+次は別の変更で行う。
 
 - kitty の色を flavor に従わせる（dark が Mocha から Frappé になる）。quick access の Frappé 固定もやめる。
 - noctalia の cachix を、noctalia を使う構成だけに置く。

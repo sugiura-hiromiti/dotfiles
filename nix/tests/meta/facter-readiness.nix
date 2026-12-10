@@ -15,16 +15,6 @@ let
   names = entries: map (entry: entry.name) entries;
   forHost = host: entries: lib.filter (entry: entry.config.host == host) entries;
   fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
-  production = import ../../lib/hosts.nix {
-    inherit lib runtimeContexts;
-    hostDir = ../../profiles/hosts;
-  };
-  productionTargets = import ../../lib/targets.nix {
-    inherit lib;
-    inherit (production) hosts hostNames;
-    runtime = import ../../lib/runtime.nix { inherit lib runtimeContexts; };
-    targetNames = import ../../lib/target-names.nix { inherit lib; };
-  };
 in
 assert
   registry.facterRelativePath "pending" "vm"
@@ -83,21 +73,4 @@ assert fails (
 );
 assert fails (invalidRegistry ../fixtures/invalid-hosts/no-deployments).hosts.bad;
 assert fails (invalidRegistry ../fixtures/invalid-hosts/bad-default).hosts.bad;
-assert production.hosts.aarch64-linux-a.defaultDeploymentName == "parallels";
-assert production.hosts.aarch64-linux-a.deployments.parallels.facterReady;
-assert production.hosts.aarch64-linux-a.deployments.qemu.facterReady;
-assert lib.elem "aarch64-linux-a--deployment-qemu--theme-dark--session-gui" (
-  names productionTargets.declaredNixosTargetEntries
-);
-assert
-  names (
-    lib.filter (entry: entry.config.deploymentName == "qemu") (
-      forHost "aarch64-linux-a" productionTargets.readyNixosTargetEntries
-    )
-  ) == [
-    "aarch64-linux-a--deployment-qemu--theme-dark--session-gui"
-    "aarch64-linux-a--deployment-qemu--theme-dark--session-tty"
-    "aarch64-linux-a--deployment-qemu--theme-light--session-gui"
-    "aarch64-linux-a--deployment-qemu--theme-light--session-tty"
-  ];
 pkgs.runCommandLocal "facter-readiness-test" { } ''touch "$out"''

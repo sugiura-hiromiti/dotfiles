@@ -3,7 +3,7 @@ let
   runtimeContexts = import ../../runtime-contexts.nix;
   registry = import ../../lib/hosts.nix {
     inherit lib runtimeContexts;
-    hostDir = ../../profiles/hosts;
+    hostDir = ../fixtures/hosts;
   };
   targets = import ../../lib/targets.nix {
     inherit lib;

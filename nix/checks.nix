@@ -72,9 +72,18 @@ let
   # evaluates gives the same result on every platform, and fakes the platform
   # where it tests Darwin; the other tests run Linux programs and VMs.
   tests = import ./lib/test-tree.nix { inherit lib; } {
-    directories = {
-      meta = ./tests/meta;
-      behavior = ./tests/behavior;
+    root = ../.;
+    groups = {
+      # A meta test builds what it needs from fixtures, not from the real
+      # modules and Hosts.
+      meta = {
+        directory = ./tests/meta;
+        forbidden = [
+          ./modules
+          ./profiles/hosts
+        ];
+      };
+      behavior.directory = ./tests/behavior;
     };
     args = {
       inherit

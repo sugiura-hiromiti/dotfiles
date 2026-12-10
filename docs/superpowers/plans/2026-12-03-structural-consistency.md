@@ -1250,15 +1250,15 @@ Expected: 同じ drvPath が 2 組ある。
   - 止まる: 群の 1 つの file が `forbidden` の file を名指しすると、名指ししていない file の check も止まる。
 - 見込みの drvPath の違い: 28 構成はない。check では `meta-installer-e2e-vm` が変わる（fixture のリポジトリを作る derivation が変わる。中身は同じ）。
 
-- [ ] **Step 1: テストを書く**
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-test-tree` — Expected: FAIL（`test-tree.nix` が `groups` を取らない）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-test-tree` — Expected: PASS
-- [ ] **Step 5:** `record t45`、`compare t44 t45` — Expected: 違いがない
-- [ ] **Step 6: 境界が止めることを 1 回示す。** `nix/tests/meta/ci-contract.nix` の `hostDir` を一時的に `../../profiles/hosts` に戻し、`meta-ci-contract` と `meta-tables` の drvPath を評価する — Expected: どちらも上の例の error で止まる。元に戻す
-- [ ] **Step 7: fixture のリポジトリの中身が変わらないことを確かめる。** e2e テストの derivation が使う `dotfiles-installer-e2e-source` を、Task 44 と Task 45 で build し、`diff -r` で比べる — Expected: 違いがない
-- [ ] **Step 8:** check を 1 つずつ build する: Task 44 の Step 6 の meta の check — Expected: PASS
-- [ ] **Step 9: Commit** `jj commit -m "test: keep the meta tests away from the real modules and Hosts"`
+- [x] **Step 1: テストを書く**
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-test-tree` — Expected: FAIL（`test-tree.nix` が `groups` を取らない）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-test-tree` — Expected: PASS
+- [x] **Step 5:** `record t45`、`compare t44 t45` — Expected: 違いがない
+- [x] **Step 6: 境界が止めることを 1 回示す。** `nix/tests/meta/ci-contract.nix` の `hostDir` を一時的に `../../profiles/hosts` に戻し、`meta-ci-contract` と `meta-tables` の drvPath を評価する — Expected: どちらも上の例の error で止まる。元に戻す
+- [x] **Step 7: fixture のリポジトリの中身が変わらないことを確かめる。** e2e テストの derivation が使う `dotfiles-installer-e2e-source` を、Task 44 と Task 45 で build し、`diff -r` で比べる — Expected: 違いがない
+- [x] **Step 8:** check を 1 つずつ build する: Task 44 の Step 6 の meta の check — Expected: PASS
+- [x] **Step 9: Commit** `jj commit -m "test: keep the meta tests away from the real modules and Hosts"`
 
 ### Task 46: fcitx5 の入力メソッドの書き手
 
@@ -1388,3 +1388,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 42: 試作の patch をそのまま当て、5 つの file は `rip` で消した。5 つのテストは実 module だけを読み、補助の file をほかのテストと共有していなかったので、ほかに消す file はなかった。rg は何も出さなかった。28 構成の drvPath は `t41` と同じだった。x86_64-linux の check は 42 個から 37 個になり、消えたのは 5 つの名前だけだった。
 - Task 43: 試作の patch をそのまま当て、3 つの file と、空になった `nix/tests/home` を `rip` で消した。新しいテストは、今のテストのうち 4 つの mode でラッパーを動かす部分と同じ中身で、偽の Terminal と Yazi を `writeShellApplication` で作ることだけが違う。28 構成の drvPath は `t42` と同じだった。Step 3 では、同じ derivation の出力がすでに store にあったので、`--rebuild` で走らせ直して通ることも確かめた。Step 4 では、空白を含む入力の path が分かれて引数がずれ、上流のラッパーが `$literal` をコマンドとして実行しようとして、build が exit 127 で止まった。`wrapper.nix` は親の commit にないので、`jj restore` ではなく退避した写しから戻し、`jj diff --from` で Step 2 の tree と同じであることを確かめた。
 - Task 44: 試作の patch を `.github` の 3 つの workflow を除いて当て、workflow は Step 2 の `render-workflows` で作り直した。結果は試作の patch と同じになった。patch（2.8.1）は、空になった `nix/tests/{nixos,system,installer}` を自分で消した。古い check の名前と古いテストの path を指す所は、計画と仕様のほかに残っていない。28 構成の drvPath は `t43` と同じだった。Step 4 では、Linux の check は 37 個のままで、「計画で決めたこと」41 の 11 個だけが名前を変えた。Darwin では deployment-model と meta の 4 つだけがなくなった（22 個から 17 個）。Step 6 の check は、derivation が名前の変更の前と同じものは store の出力をそのまま使い、新たに build したのは `meta-installer-fixture` だけだった。評価の時に走るテストは、この評価で走った。
+- Task 45: 試作の patch を、テスト（`nix/tests/meta/test-tree.nix` と `nix/tests/fixtures/test-tree/`）と実装に分けて当てた。結果は試作の patch と同じになった。Step 2 は、`test-tree.nix` が `directories` を求める error で止まった。28 構成の drvPath は `t44` と同じだった。Step 6 では、`meta-ci-contract` と `meta-tables` が、どちらも例の error で止まった。`ci-contract.nix` は、親の commit の版が違反している版なので、`jj restore` ではなく退避した写しから戻した。Step 7 では、`dotfiles-installer-e2e-source` の derivation は変わったが、出力は `diff -r` でも file の mode でも同じだった。テストの check の drvPath を Task 44 と比べると、見込みの `meta-installer-e2e-vm` と新しい `meta-test-tree` のほかに、2 つが変わった。`meta-installer-fixture` は、同じ fixture のリポジトリを読むので変わった。`meta-installer-iso` は、リポジトリ全体（`self.outPath`）を読むので、どの変更でも変わる（2 つの derivation で違う入力は、それぞれの版のリポジトリだけだった）。Step 8 で新たに build したのは `meta-installer-fixture` だけだった。

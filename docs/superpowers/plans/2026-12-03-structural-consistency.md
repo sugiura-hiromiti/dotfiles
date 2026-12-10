@@ -1334,12 +1334,12 @@ Expected: 同じ drvPath が 2 組ある。
 - 「計画で決めたこと」47。
 - 見込みの drvPath の違い: 28 構成はない（値は前と同じ）。check では、fixture のリポジトリが写す file（shared の `paths.nix`・preservation）と `target.nix` が変わるので、`meta-installer-fixture`・`meta-installer-e2e-vm` が変わる。`meta-installer-iso` は、リポジトリ全体を読むので変わる。
 
-- [ ] **Step 1:** Task 48 のリビジョンで `record t48` を取る（この段の基準）
-- [ ] **Step 2: 実装する**
-- [ ] **Step 3:** Run: `rg -n 'Downloads/(awa|media)' nix` — Expected: niri の `config.kdl` と、それを置き換える `niri/default.nix` の `--replace-fail` のほかに出ない
-- [ ] **Step 4:** `record t49`、`compare t48 t49` — Expected: 違いがない
-- [ ] **Step 5:** meta の check を 1 つずつ build する（`meta-installer-iso` と VM テストのほかのすべて） — Expected: PASS。`meta-installer-iso` と VM テストは全体の check に任せる
-- [ ] **Step 6: Commit** `jj commit -m "refactor(paths): let the preservation read the workspace and media directories"`
+- [x] **Step 1:** Task 48 のリビジョンで `record t48` を取る（この段の基準）
+- [x] **Step 2: 実装する**
+- [x] **Step 3:** Run: `rg -n 'Downloads/(awa|media)' nix` — Expected: niri の `config.kdl` と、それを置き換える `niri/default.nix` の `--replace-fail` のほかに出ない
+- [x] **Step 4:** `record t49`、`compare t48 t49` — Expected: 違いがない
+- [x] **Step 5:** meta の check を 1 つずつ build する（`meta-installer-iso` と VM テストのほかのすべて） — Expected: PASS。`meta-installer-iso` と VM テストは全体の check に任せる
+- [x] **Step 6: Commit** `jj commit -m "refactor(paths): let the preservation read the workspace and media directories"`
 
 ### Task 50: CI の Darwin の job の Host を registry から選ぶ
 
@@ -1493,3 +1493,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 46 の後（利用者の変更）: 利用者が、どの Nix の file も読まない `nix/modules/home/programs/fcitx5/config/` を消した。Task 47 の作業コピーに入っていたので、Task 47 の前の別の commit（`chore(fcitx5): remove the profile that nothing reads`）にした。28 構成の drvPath は、Task 47 の Step 5 の `compare t46 t47` で、この変更と合わせて確かめた。
 - Task 47: 試作の patch を、テスト（`nix/tests/meta/upstream-writers.nix`）と実装に分けて当てた。結果は試作の patch と同じになった。Step 2 は、`nix/lib/upstream-writers.nix` がない error で止まった。28 構成の drvPath は `t46` と同じで、`drv-paths` の評価で error は出なかった。flake inputs を更新した後でも、検査はどの実構成も止めなかった。Step 6 では、計画の例と同じ error で止まり、ほかの assertion は出なかった。元に戻し、tree が Step 4 と同じであることを確かめた。Step 7 の 4 つの check は、derivation が前と同じなので store の出力をそのまま使った。評価の時に走るテストは、この評価で走った。
 - Task 48: 全体の check は通った。仕様の受入条件のうち、base・Program が統合しない上流の値を二重に書くと評価で止まることは、Task 47 の Step 6 で 1 回示した（hazkey Program が fcitx5 の既定の入力メソッドを書くと、base の input-method と 2 つの書き手になって止まった）。7 段で扱いを決めるとしていた 2 つを、利用者に確かめた。「計画で決めたこと」39 は 1 か所にすることにし（47）、46 は Darwin の Host を registry から選ぶことにした（48）。7 段の Task は、試作せずに書いた。6 段の試作の directory（`~/Downloads/awa/stage6-prototype/`）は、利用者の判断で、この Task の commit の後に `rip` で消す。
+- Task 49: 計画のとおりに実装した。Step 3 では、niri の 2 行のほかに出なかった。28 構成の drvPath は `t48` と同じだった。テストの check の drvPath を Task 48 と比べると、変わったのは見込みの `meta-installer-fixture`・`meta-installer-e2e-vm`・`meta-installer-iso` だけで、保つ値が同じ `behavior-impermanence-vm` と `meta-bootstrap` は変わらなかった。ほかに、リポジトリ全体を読む `deadnix`・`statix`・`treefmt` と、非 VM の check をまとめる `non-vm` が変わった。Step 5 で新たに build したのは `meta-installer-fixture` だけだった。

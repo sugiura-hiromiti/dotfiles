@@ -79,7 +79,10 @@ let
             };
           };
         };
-        dotfiles.paths.repository = "/home/a/dotfiles";
+        dotfiles.paths = {
+          repository = "/home/a/dotfiles";
+          downloads = "/home/a/Downloads";
+        };
       }
     ];
   };

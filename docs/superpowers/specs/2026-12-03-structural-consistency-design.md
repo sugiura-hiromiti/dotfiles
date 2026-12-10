@@ -274,13 +274,14 @@ target に依らない option は Host の `common.nix`、target 固有の optio
 
 ## 単一の情報源
 
-| 情報                   | 情報源                                                                                              | 今                                           |
-| ---------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| 色（flavor）           | Theme。light・dark から flavor への対応はここだけ                                                   | specialArg の `theme` と `catppuccin.flavor` |
-| home ディレクトリ      | account。既定値（Linux は `/home/<name>`、Darwin は `/Users/<name>`）の補完は 1 か所で、base が書く | 4 か所で計算                                 |
-| リポジトリの場所       | `dotfiles.paths.repository`（新設、全 target）                                                      | 4 か所で `~/dotfiles` を直書き               |
-| OSK の signal コマンド | 1 つの定義を Home と NixOS が使う                                                                   | 2 か所                                       |
-| エディタのコマンド     | 1 か所（置き場所は計画で決める）                                                                    | git・jujutsu が `emacsclient` を直書き       |
+| 情報                     | 情報源                                                                                                                                                    | 今                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 色（flavor）             | Theme。light・dark から flavor への対応はここだけ                                                                                                         | specialArg の `theme` と `catppuccin.flavor`                                                   |
+| home ディレクトリ        | account。既定値（Linux は `/home/<name>`、Darwin は `/Users/<name>`）の補完は 1 か所で、base が書く                                                       | 4 か所で計算                                                                                   |
+| リポジトリの場所         | `dotfiles.paths.repository`（新設、全 target）                                                                                                            | 4 か所で `~/dotfiles` を直書き                                                                 |
+| 作業場所とメディアの場所 | `dotfiles.paths.workspaceRoot`・`mediaDirectory`（全 target。`downloads` はリポジトリの場所と同じく組み立てが書く）。Home と NixOS の preservation が読む | Home の既定値と、NixOS の preservation の直書き（`Downloads/awa`・`Downloads/media`）の 2 か所 |
+| OSK の signal コマンド   | 1 つの定義を Home と NixOS が使う                                                                                                                         | 2 か所                                                                                         |
+| エディタのコマンド       | 1 か所（置き場所は計画で決める）                                                                                                                          | git・jujutsu が `emacsclient` を直書き                                                         |
 
 ### Theme
 

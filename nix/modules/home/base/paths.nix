@@ -9,26 +9,10 @@ in
 {
   # dotfiles.paths is the home-layout contract. Host/profile modules may override
   # these options, while program modules should consume them instead of hard-coding
-  # local directory rules.
+  # local directory rules. `downloads`, `mediaDirectory` and `workspaceRoot`
+  # are declared with the repository in `nix/modules/shared/base/paths.nix`,
+  # which the NixOS preservation also reads.
   options.dotfiles.paths = {
-    downloads = lib.mkOption {
-      type = lib.types.str;
-      default = "${config.home.homeDirectory}/Downloads";
-      description = "Directory used as the base for personal downloads and local media.";
-    };
-
-    mediaDirectory = lib.mkOption {
-      type = lib.types.str;
-      default = "${cfg.downloads}/media";
-      description = "Directory used as the base for local media assets.";
-    };
-
-    workspaceRoot = lib.mkOption {
-      type = lib.types.str;
-      default = "${cfg.downloads}/awa";
-      description = "Root directory for local workspaces and cloned repositories.";
-    };
-
     orgDirectory = lib.mkOption {
       type = lib.types.str;
       default = "${cfg.workspaceRoot}/org";

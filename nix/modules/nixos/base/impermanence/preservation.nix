@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.dotfiles.nixos.preservation;
+  inherit (config.dotfiles) paths;
   home = config.users.users.${accounts.primary}.home;
 in
 {
@@ -27,12 +28,14 @@ in
         "/persist" = {
           users = {
             ${accounts.primary} = {
-              directories = cfg.userDirectories ++ [
+              directories =
+                cfg.userDirectories
                 # Upstream joins these to the home directory.
-                (lib.removePrefix "${home}/" config.dotfiles.paths.repository)
-                "Downloads/awa"
-                "Downloads/media"
-              ];
+                ++ map (lib.removePrefix "${home}/") [
+                  paths.repository
+                  paths.workspaceRoot
+                  paths.mediaDirectory
+                ];
             };
           };
           directories = [

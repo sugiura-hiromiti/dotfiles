@@ -12,17 +12,25 @@ let
       inherit (config) host;
     };
   # Sets what the assembly decides for each configuration: the runtime context
-  # (`nix/modules/shared/runtime.nix`) and the repository location
-  # (`nix/modules/shared/base/paths.nix`). The repository is in the home
-  # directory of a Home's account, or of a system's primary account.
-  runtimeModule = config: {
-    dotfiles = {
-      runtime = {
-        inherit (config) theme session;
+  # (`nix/modules/shared/runtime.nix`) and the locations in the home directory
+  # (`nix/modules/shared/base/paths.nix`). They are in the home directory of a
+  # Home's account, or of a system's primary account.
+  runtimeModule =
+    config:
+    let
+      home = (config.account or config.primaryAccount).homeDirectory;
+    in
+    {
+      dotfiles = {
+        runtime = {
+          inherit (config) theme session;
+        };
+        paths = {
+          repository = "${home}/dotfiles";
+          downloads = "${home}/Downloads";
+        };
       };
-      paths.repository = "${(config.account or config.primaryAccount).homeDirectory}/dotfiles";
     };
-  };
   commonSpecialArgs =
     config:
     {

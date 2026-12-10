@@ -20,7 +20,10 @@
     };
     groups.operators.gid = 1442;
   };
-  dotfiles.paths.repository = "/srv/operator/dotfiles";
+  dotfiles.paths = {
+    repository = "/srv/operator/dotfiles";
+    downloads = "/srv/operator/Downloads";
+  };
   security.sudo.enable = true;
   security.sudo.wheelNeedsPassword = true;
   services.getty.autologinUser = lib.mkForce null;

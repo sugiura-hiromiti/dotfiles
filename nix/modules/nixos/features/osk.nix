@@ -7,7 +7,7 @@
 }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
-  controlCommand = "${pkgs.systemd}/bin/systemctl --user kill --kill-whom=main";
+  signals = import ../../home/programs/wvkbd/signals.nix { inherit pkgs; };
   autoShow = pkgs.writeShellApplication {
     name = "osk-auto-show";
     text = ''
@@ -24,7 +24,7 @@ let
       fi
 
       # Keep OSK available if the device query fails.
-      exec ${controlCommand} --signal=SIGUSR2 wvkbd.service
+      exec ${signals.show}
     '';
   };
   focusAdapter = virtualKeyboardAdapter.overrideAttrs (old: {
@@ -45,7 +45,7 @@ implementFeature {
     package = focusAdapter;
     globalSection = {
       ActivateCmd = ''"${lib.getExe autoShow}"'';
-      DeactivateCmd = ''"${controlCommand} --signal=SIGUSR1 wvkbd.service"'';
+      DeactivateCmd = ''"${signals.hide}"'';
     };
   };
 }

@@ -6,6 +6,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  signals = import ./signals.nix { inherit pkgs; };
 in
 mkProgram {
   inherit config;
@@ -15,8 +16,7 @@ mkProgram {
   options.toggleCommand = lib.mkOption {
     type = lib.types.str;
     readOnly = true;
-    default =
-      "${pkgs.systemd}/bin/systemctl --user kill " + "--kill-whom=main --signal=SIGRTMIN wvkbd.service";
+    default = signals.toggle;
     description = "Command to toggle wvkbd visibility.";
   };
 

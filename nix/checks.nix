@@ -1,5 +1,4 @@
 {
-  catppuccin,
   home-manager,
   lib,
   preservation,
@@ -97,13 +96,8 @@ let
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    desktop-integration-wrapper = import ./tests/home/desktop-integration-wrapper.nix {
-      inherit
-        lib
-        pkgs
-        home-manager
-        catppuccin
-        ;
+    behavior-termfilechooser-wrapper = import ./tests/behavior/termfilechooser-wrapper.nix {
+      inherit lib pkgs;
     };
     ci-contract = import ./tests/nixos/ci.nix { inherit lib pkgs; };
     installer-runtime = import ./tests/installer/runtime.nix { inherit lib pkgs; };

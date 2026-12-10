@@ -1,5 +1,4 @@
 {
-  catppuccin,
   home-manager,
   lib,
   self,
@@ -29,7 +28,6 @@
 
       checks = import ../checks.nix {
         inherit
-          catppuccin
           home-manager
           nixosTargetEntries
           preservation

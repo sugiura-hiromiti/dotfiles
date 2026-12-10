@@ -7,20 +7,10 @@
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.termfilechooser;
-  termfilechooserRuntimePath = lib.makeBinPath [
-    cfg.fileManager.package
-    cfg.terminal.package
-    pkgs.bash
-    pkgs.coreutils
-  ];
-  termfilechooserWrapper = pkgs.writeShellScript "termfilechooser-yazi-wrapper" ''
-    export PATH=${lib.escapeShellArg termfilechooserRuntimePath}
-    # The daemon appends its own terminal argv after these six inputs. Replace
-    # that tail with the selected provider's waiting command; setting TERMCMD
-    # here would be too late for the daemon's expansion.
-    exec ${cfg.package}/share/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh \
-      "$1" "$2" "$3" "$4" "$5" "$6" ${cfg.terminal.command}
-  '';
+  termfilechooserWrapper = import ./wrapper.nix { inherit lib pkgs; } {
+    inherit (cfg) package terminal;
+    fileManager = cfg.fileManager.package;
+  };
 in
 mkProgram {
   inherit config;

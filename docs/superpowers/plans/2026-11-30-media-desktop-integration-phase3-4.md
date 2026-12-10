@@ -2,31 +2,37 @@
 
 **前提:** [設計仕様](../specs/2026-11-21-media-desktop-integration-design.md) を提供契約の正とし、[Phase 1–2 の実装計画](./2026-11-21-media-desktop-integration-refactor.md) の完了後に着手する。本計画で導入する API の名前と型（fileAssociations、`handlers` の拡張点、Terminal Provider の Desktop ID、Emacs の Server 提供条件など）は着手前に本計画で確定する。
 
+選択・要求・確かめ方は [構造による一貫性の保証](../specs/2026-12-03-structural-consistency-design.md) に従う。この計画は、その移行の 7 段で書き換えた（variant の記述を Host に、`mkDefault` による要求を要求表に、値のテストによる受入条件を構造と全実構成への検査に置き換えた）。
+
+- 選択（Feature の有効化と Provider の選択）は Host が書く。target に依らない option は Host の `common.nix`、target 固有の option は `<target>.nix` に書く。
+- Feature は、必要な Program と Feature を要求表（`requestedBy`）で要求する。Host の `enable = false` は定義の衝突なしに勝ち、要求が残っていれば、共通の assertion が要求元と理由を示して止める。
+- Feature の interface は全 target で宣言し、Provider の選択肢を列挙する。Provider の Program は登録表に自分を登録するだけにする。GUI が要る Feature・Program はそれを宣言し、tty の構成では `active` が false になる。対応しない platform で有効にすると、構成子の `platforms` が理由を示して止める。
+- Feature・Program・Host の option の値を確かめる手書きのテストは書かない。受入条件は、構造（型・構成子・要求表・寄与表）、全実構成への検査（build と、build 時の検証）、実際に動かして確かめること（`nix/tests/behavior/` のテストか実機）で満たす。保証するのは、実構成が使う組み合わせだけ。
+
 ## Phase 3 の前 — Phase 1–2 のレビュー対応
 
 ### `media.programs` の撤去
 
-Phase 4 に置いていた `media.programs` の撤去を前倒しする。Darwin で効いていた要求は Glide だけだった（Krita の Program は Linux 限定で、Darwin の Krita は Homebrew cask から入る）。
+**結果:** 実装済み。
 
-**対象:** `nix/modules/home/features/media.nix`、`nix/modules/home/programs/krita/default.nix`、`nix/profiles/variants/desktop-integration/home.nix`、`nix/tests/home/media.nix`、`nix/tests/system/desktop-integration.nix`。
+Phase 4 に置いていた `media.programs` の撤去を前倒しした。Darwin で効いていた要求は Glide だけだった（Krita の Program は Linux 限定で、Darwin の Krita は Homebrew cask から入る）。
 
-- `media.programs` を宣言ごと削除し、Linux で定義を止めていた assertion（`highestPrio` の判定）も外す。明示設定は Linux・Darwin とも `does not exist` で止まり、「削除するオプションは宣言ごと消す」の例外がなくなる。
-- Darwin の Glide は、gui セッションの variant が `dotfiles.programs.glide.enable` を mkDefault で直接要求する。Phase 4 で `browser.provider` 経由に置き換える。
-- Krita の Program に Linux 限定の assertion を足す。Darwin で `media.graphics.krita.enable` を ON にすると、黙って何もしないのではなく理由付きで止まる。
-- `nix/tests/home/media.nix` は仮の option ではなく本物の Krita Program を読む。`media.programs` の定義を調べていたケースは、宣言が存在しないことの確認に置き換える。
+- `media.programs` は宣言ごと削除した。明示設定は Linux・Darwin とも `does not exist` で止まり、「削除するオプションは宣言ごと消す」の例外がなくなった。
+- Darwin の Glide は、Darwin の Host の `home.nix` が `dotfiles.programs.glide.enable` で直接有効にする。Phase 4 で `browser.provider` 経由に置き換える。
+- Krita の Program は Linux だけに対応する（構成子の `platforms`）。Darwin で `media.graphics.krita.enable` を ON にすると、黙って何もしないのではなく理由付きで止まる。
 
-**受入条件:** Home・NixOS・nix-darwin の全構成で、drvPath が変更前と一致する（Darwin の Krita の要求は何も出力していなかった）。Darwin の 4 Home は Glide を要求し、Krita を要求しない。
+実装した時は、Darwin の Glide を gui セッションの variant が `mkDefault` で要求し、Krita を Program の assertion で止め、`media.programs` がないことを値のテスト（`nix/tests/home/media.nix`）で確かめていた。構造による一貫性の保証の移行で、variant を Host に、assertion を構成子の `platforms` に置き換え、値のテストを消した。
 
 ### Terminal の Program 要求
 
-Terminal Feature は、選んだ Provider の Program を通常の優先度の `true` で要求していた。Host が `dotfiles.programs.kitty.enable = false` と書くと定義衝突になる。Phase 1–2 計画の「Program は `lib.mkDefault true` で要求する」の漏れで、Task 3 の Niri と同じ失敗。
+**結果:** 実装済み。今は要求表に置き換わっている。
 
-**対象:** `nix/modules/home/features/terminal.nix`、`nix/tests/home/terminal.nix`（新規、`terminal-home`）、`nix/checks.nix`。
+Terminal Feature は、選んだ Provider の Program を通常の優先度の `true` で要求していた。Host が `dotfiles.programs.kitty.enable = false` と書くと、定義衝突になっていた（Task 3 の Niri と同じ失敗）。
 
-- Provider の Program を `lib.mkDefault true` で要求し、Host の通常の false には理由付き assertion で応じる。メッセージは Browser と同じく、選択・必要な Program・回避策を示す。
-- `provider` / `selected` の形は変えない（Phase 3 で揃える）。
+- Terminal Feature は、選んだ Provider の Program を要求表で要求する（`requestedBy.terminal`）。Host の `enable = false` は定義の衝突なしに勝ち、共通の assertion が要求元と理由を示して止める。
+- `provider` / `selected` の形は変えていない（Phase 3 で揃える）。
 
-**受入条件:** Host の通常の false が勝ち、assertion が理由を示す（`terminal-home`）。全構成の drvPath が変更前と一致する（端末の Program を定義するのは各 Program と Terminal Feature だけ）。
+実装した時は、Program を `lib.mkDefault true` で要求し、Host の false を Feature の assertion で止め、値のテスト（`terminal-home`）で確かめていた。構造による一貫性の保証の移行で、要求表とその共通の assertion に置き換え、テストを消した。
 
 ### セッションへの寄与（自動起動・キー割り当て・window rule）
 
@@ -43,75 +49,67 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
 
 ## Phase 3 — 独立 fileAssociations Feature と Linux adapters
 
-**対象:** `nix/modules/home/features/media.nix`、`nix/modules/home/features/file-associations/`（新規、内部 Linux adapter 含む）、`desktop-integration/{mime-apps,portal,termfilechooser}.nix`、Feature の import / variant 構成、Browser 共通設定、関連テスト、`nix/modules/home/programs/{yazi,mpv}/default.nix`、`nix/modules/home/features/terminal.nix` と Terminal Provider。
+**対象:** `nix/modules/home/features/media.nix`、fileAssociations Feature（新規。interface は `nix/modules/shared/features/file-associations.nix`、実装は `nix/modules/home/features/file-associations.nix` と、内部 Linux adapter を含む `file-associations/`）、`desktop-integration/{mime-apps,file-chooser}.nix`、termfilechooser Program、Browser 共通設定、`nix/modules/home/programs/{yazi,mpv}/default.nix`、Terminal Feature（`nix/modules/{shared,home}/features/terminal.nix`）と Terminal Provider、Host の `common.nix`・`home.nix`（fileAssociations と Terminal の選択）。
 
 ### 実装・移行
 
-- fileAssociations と Linux adapter を追加し、gui セッションの Linux Home の既定として独立に mkDefault 有効化する（置き場所の variant は着手時に決める。Darwin では有効化しない）。旧 media.mimeApps / desktopIntegration.mimeApps と管理対象 Host の利用者向け直接指定を一括移行。詳細 API 型を確定し、設計の合成順と提供条件を適用する。
+- 独立の fileAssociations Feature と Linux adapter を追加する。Feature は GUI が要ることを宣言し（tty の構成では `active` が false）、`platforms` は Linux にする（Darwin は Phase 4 で足す）。Linux の Host が `common.nix` で有効にする。旧 media.mimeApps / desktopIntegration.mimeApps と管理対象 Host の利用者向け直接指定を一括移行。詳細 API 型を確定し、設計の合成順と提供条件を適用する（外部の独立した寄与は消さない）。
 - mpv Program に画像 MIME 追加登録を実装し、固定版 Desktop Entry・表示確認に基づく有限の対応型集合を明示・自動双方に使用。
 - `fileAssociations.handlers` と `autoDefaults.enable` の description に、明示 handler が Program を要求し、その Program の提供で他カテゴリの自動既定にも波及すること（止めるには autoDefaults OFF）を明記する。
-- Terminal と FileChooser の選択 API を、[契約の設計書](../specs/2026-11-10-feature-capability-provider-contract-design.md) の「Provider の選択 API」（Browser の形）に揃える。
-  - Terminal は、`provider` を `str` から、各 Terminal Program が名前を足す enum にする（`null` は許さない）。`selected` は Provider の属性セットから名前に変え、無効時は `null` にする。Provider の情報は `terminalProviders.${selected}` で引くように、利用側（`termfilechooser.nix`、Terminal Feature のセッションへの寄与、テスト）を書き換える。
-  - FileChooser は、読み取り専用の `fileChooser.selected` を足す。`portal.selectedProviders` は Portal 用のまとめとして残す。
-- Terminal Provider の Desktop ID を xdg.terminal-exec に渡し、Yazi Provider の enable 要求を mkDefault にする。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
+- Terminal と FileChooser の選択 API を、[契約の設計書](../specs/2026-11-10-feature-capability-provider-contract-design.md) の「Provider の選択 API」（Browser の形）に揃える。選択肢は、各 Provider が足すのではなく、Feature の interface が列挙する。
+  - Terminal は、`provider` を `str` から enum にする（`null` は許さない）。enum は interface（`nix/modules/shared/features/terminal.nix`）で宣言するので、Host は選択を `home.nix` から `common.nix` に移す。知らない名前は型が止めるので、`unknown terminal provider` の assertion を消す。`selected` は Provider の属性セットから名前に変え、無効時は `null` にする。Provider の情報は `terminalProviders.${selected}` で引くように、利用側（`file-chooser.nix` が termfilechooser Program に渡す Terminal のコマンド、Terminal Feature のセッションへの寄与）を書き換える。
+  - FileChooser は、読み取り専用の `fileChooser.selected` を足す。Portal の選択は、今までどおり session の portal の寄与表（`dotfiles.session.portals`）に入る。
+- Terminal Provider の Desktop ID を xdg.terminal-exec に渡す。Yazi が要る選択（FileChooser の termfilechooser、fileAssociations の directory の handler）をした Feature は、yazi Program を要求表で要求する（desktopIntegration は移行でそうなった）。`inode/directory` と `text/uri-list` の自動規則は、Yazi を提供する構成でだけ作る（今は desktopIntegration が常に書いている。旧動作からの変更）。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
 - Browser 別 Web Playback adapter を実装し、Linux の旧 media.firefoxIntegration を移行。Darwin 旧経路は Phase 4 まで維持。
 
 ### 受入条件
 
-**独立構成:** Media-only（TTY / Terminal OFF 含む）、desktopIntegration-only、fileAssociations-only、gui セッションの既定、個別 Program ON/OFF の評価で依存循環・暗黙の他 Feature 要求がないこと。desktopIntegration OFF で provider=glide が残っても Browser 由来の自動4種・Web Playback が停止し、独立 Glide と明示 Browser handler は成立。Browser null も確認。明示 `handlers.browser` が `browser.provider` と異なる場合（例: provider=glide、handlers.browser=qutebrowser）は、明示 handler がその Program を mkDefault で要求して既定 Browser になり、Host の通常 false では理由付き assertion に到達すること。
+保証するのは実構成が使う組み合わせだけで、次の 3 つで満たす。実構成が使わない組み合わせの構成（Media だけを選んだ構成、desktopIntegration を有効にして Browser を選ばない構成、desktopIntegration なしで Browser を選んだ構成、Alacritty・WezTerm・Qutebrowser、mpv・Yazi・terminal-exec の package null、明示カスタム・overlay の mpv、Emacs のサービス・client・起動経路を個別に変えた構成、Program を個別に ON/OFF した構成、外部の寄与（Radicle など）や `defaultApplicationPackages` との共存など）は確かめない。合成の規則（自動既定と、明示 handler・外部の寄与・`defaultApplicationPackages` との合成）も、実構成の組み合わせを動かして確かめるだけにし、偽の入力で確かめるテストは足さない。
 
-**選択 API:** Terminal・Browser・FileChooser の `provider` / `selected` が契約の形（enum・名前・無効時 `null`）になっていること。Terminal の知らない名前は型エラーで止まり、Terminal OFF で `selected` が `null` になる。`fileChooser.selected` は desktopIntegration OFF または provider = null で `null` になる。
+**構造:**
 
-**mpv:** Linux GUI・自動既定 ON・競合なしの Fixture を共通前提とする。
+- Feature は、必要な Program と Feature を要求表で要求する。明示 handler は、`browser.provider` と違う Program でも（例: provider=glide、handlers.browser=qutebrowser）、その Program を要求して既定にする。directory の handler の Yazi、Web Playback の mpv も同じ。Host の `enable = false` は、共通の assertion が要求元と理由を示して止める。
+- Feature は `enable` を書けない（層の包み方が止める）ので、要求はすべて要求表を通り、暗黙の要求はない。要求は循環させない。循環は、Host が循環のどの Feature の `enable` も書かない構成の評価を infinite recursion で止めるが、どれかを書いた構成では止めない（その `enable` が要求から既定値を取らないため）。
+- Terminal・Browser・FileChooser の `provider` は、Feature の interface が選択肢を列挙する enum（Browser と FileChooser は `null` も許す）で、知らない名前は型が止める。`selected` は名前で、無効時は `null`。
+- fileAssociations は上流の `xdg.mimeApps` を書けない（層の包み方が止める）ので、base の MIME の寄与表（`dotfiles.mimeApps.defaultApplications`）に寄与する（仕様の「Feature が触れてよい上流」）。
+- Program の追加登録（Added Associations）は Program が書く。Program は `dotfiles.features` を読めない（層の包み方が止める）ので、追加登録は fileAssociations と autoDefaults に依らない。
 
-| 構成                           | 既定結果                       |
-| ------------------------------ | ------------------------------ |
-| media.mpv OFF + 明示 video=mpv | video 明示、audio / image 自動 |
-| 独立 mpv ON                    | 3カテゴリ自動                  |
-| 最終 OFF / package null        | 自動なし、明示要求はエラー     |
-| autoDefaults OFF + 明示 video  | 動画のみ                       |
+**全実構成への検査:**
 
-IFD 禁止で標準・契約を満たす明示カスタム・overlay の同等性を評価。標準最終パッケージの bin/mpv と mpv.desktop をビルド検査する。録画用 Web Playback Fixture も提供契約を満たす。Program の Added Associations は fileAssociations / autoDefaults OFF でも維持。Added Associations / Default Applications、GIO 既定・登録照会と実際の PNG / JPEG 表示、対応動画・音声の代表例を検証する。
+- 全実構成を build する（`build-*`）。mpv Program は、生成した `mpv.conf` を build 時に mpv に読ませる。
+- 足す生成物の検証（mpv の標準の最終パッケージの `bin/mpv` と `mpv.desktop` など）は、その Program の build に入れ、全実構成の build で走らせる。
+- 振る舞いを変えない変更は、前後の drvPath を比べて、違いをすべて説明する。
 
-**合成・共存:** 外部寄与なしの Fixture と共存 Fixture を区別する。
+**動かして確かめる:** `nix/tests/behavior/` のテスト（VM、偽のコマンドでのスクリプト実行）か実機で、実構成の組み合わせを確かめる。
 
-| 入力                                                                                    | 期待結果                                                                        |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| handlers.browser=glide + linux.mime."text/html" = ["reader.desktop" "fallback.desktop"] | HTML は reader → fallback、XHTML・HTTP・HTTPS は Glide                          |
-| video/* = mkForce "chosen.desktop" + 外部 video/mp4 = mkDefault "external.desktop"      | WebM は chosen、MP4 は external（text/* と text/html も確認）                   |
-| HTML chosen + HTML/PDF を提供する defaultApplicationPackages                            | HTML は chosen → from-package、PDF は from-package。複数 package の末尾順も確認 |
-| Radicle ON + fileAssociations OFF                                                       | rad の設定値保持。他の出力要求なしは生成なし、xdg.mimeApps.enable=true なら生成 |
-
-競合するシステム規則の実効値は OS / XDG の適用確認として検証。外部独立寄与を削除しない。
-
-**Emacs:** 通常 Home 入口で Media / desktopIntegration OFF・Emacs ON と fileAssociations ON/OFF を評価。未生成 org-protocol.desktop への自動規則なし。サービスのみ / client のみ / 両方 ON と Server 起動経路の有無を比較し、text/plain の条件を検証。明示 textEditor は autoDefaults OFF でも適用、依存の明示 OFF で理由付きエラー。サービス・client ON かつ socketActivation / startWithUserSession 両方 OFF も負例。Org Protocol の既定 OFF / 明示エラーを確認。Server 未起動・socket 待受中に生成 Desktop Entry から URL が Org handler に届くこと、初回の実ファイルが Emacs バッファに届くことを別々に検証。セッション起動経路も確認する。
-
-**Yazi:** GUI 端末経路ありの明示 directory= yazi から Program が提供され、Host の通常 false で理由付き assertion に到達すること。Yazi 未提供なら inode/directory / text/uri-list 自動規則なし（旧動作からの変更）。Yazi と terminal-exec の enable=true / package=null を個別・両方で検証し、外部提供なしなら自動既定なし・明示エラー（型エラーで隠さない）。Kitty / Alacritty / WezTerm の Desktop Entry・子コマンド起動、GIO の既定・登録・実際のディレクトリ引き渡しを検証する。
-
-**Web Playback:** Browser なし / adapter なし / mpv なしで既定 OFF・明示 ON エラー、独立 mpv で成立。契約を満たす録画用 finalPackage への URL 到達、OFF / Browser 切替後の設定撤去を検証する。Firefox 新規プロファイルで ff2mpv が有効となり Browser 操作で送信できること（native host 直接呼出しのみでは不可）。Qutebrowser は `,m` で現在 URL を最終 mpv へ渡す。Phase 2 Portal / wrapper の回帰テストを維持。
+- mpv: Added Associations / Default Applications、GIO の既定・登録の照会と、実際の PNG / JPEG の表示、対応する動画・音声の代表例。
+- MIME の既定: 競合するシステムの規則があるときの実効値は、OS / XDG が適用した結果として確かめる。
+- Emacs: Server 未起動のときと socket 待受中に、生成した Desktop Entry から URL が Org handler に届くこと、初回の実ファイルが Emacs のバッファに届くことを、別々に確かめる。セッションの起動経路も確かめる。
+- Yazi: Kitty の Desktop Entry と子コマンドの起動、GIO の既定・登録、実際のディレクトリの引き渡し。
+- Web Playback: 録画用の偽の mpv（契約を満たす `finalPackage`）へ URL が届くこと。Firefox 系の Browser（実構成では Glide）の新規プロファイルで ff2mpv が有効になり、Browser の操作で送れること（native host の直接呼び出しだけでは不可）。
+- termfilechooser のラッパーのテスト（`behavior-termfilechooser-wrapper`）を維持する。
 
 ## Phase 4 — Darwin adapters と旧経路撤去
 
-**対象:** `desktop-integration.nix`、`desktop-integration/org-protocol.nix`、独立 `file-associations/` の Darwin adapter、FileChooser の内部 adapter、`nix/modules/home/programs/emacs/darwin-app.nix`、`nix/profiles/variants/desktop-integration/home.nix`、`media.nix`、Browser Program、Darwin Home テスト、`nix/tests/home/media.nix`、`nix/ci/default.nix`。
+**対象:** desktopIntegration Feature（`nix/modules/{shared,home}/features/desktop-integration.nix`。interface の `platforms` を含む）、`desktop-integration/org-protocol.nix`、fileAssociations の Darwin adapter と既定設定ノードの書き手（base か新設の Program）、FileChooser の内部 adapter、`nix/modules/home/programs/emacs/darwin-app.nix`、Darwin の Host の `common.nix`・`home.nix`、`media.nix`、Browser Program、`nix/ci/default.nix`。
 
-- gui セッションの Darwin Home でも、既定で desktopIntegration を有効にし Browser に Glide を選ぶ（`variants/desktop-integration/home.nix` の Linux 限定条件を外し、Darwin の Glide の直接要求を消す。fileAssociations は有効化しない）。FileChooser の null は無寄与、Provider の指定は理由付きエラー。Org Protocol は既定 OFF、明示 ON はエラー。`fileAssociations.autoDefaults.enable` は Darwin で既定 OFF、明示 ON は理由付き未対応エラー。XDG Portal / MIME / Desktop Entry を生成しない。
-- Darwin fileAssociations adapter と activation DAG を導入し、registerEmacsApp の duti -s を移す。`copyApps` → `registerEmacsApp` → 既定設定ノード（新規）の順と、独自の登録ノードを持つ Provider があればその依存を、生成 activation で確認する。新規ユーザーで初回要求・必要な OS 同意の承認後の実効値確認を分け、未承認・拒否を成功扱いしない。
+- Darwin の Host も、`common.nix` で desktopIntegration を有効にし、Browser に Glide を選ぶ（desktopIntegration の `platforms` に Darwin を足し、Darwin の Host の `home.nix` から Glide の直接の有効化を消す。fileAssociations は有効にしない）。FileChooser の null は無寄与、Provider の指定は理由付きエラー。Org Protocol は既定 OFF、明示 ON はエラー。`fileAssociations.autoDefaults.enable` は Darwin で既定 OFF、明示 ON は理由付き未対応エラー。mpv の画像の明示も理由付き未対応エラー。XDG Portal / MIME / Desktop Entry を生成しない。
+- Darwin fileAssociations adapter と activation DAG を導入し、registerEmacsApp（emacs Program）の duti -s を既定設定ノード（新規）へ移す。Feature は上流の `home.activation` を書けないので、adapter は既定設定を入口（base の寄与表か、新設の Program の option。着手時に決める）に足し、ノードはその読み手が書く。`copyApps` → `registerEmacsApp` → 既定設定ノードの順と、独自の登録ノードを持つ Provider があればその依存は、activation の DAG（`entryAfter`・`entryBefore`）で表す。新規ユーザーで初回要求・必要な OS 同意の承認後の実効値確認を分け、未承認・拒否を成功扱いしない。
 
 ### 実機・生成物の受入条件
 
-| 対象                                      | 確認                                                                                                                                                                                |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Emacs 単独、fileAssociations 未指定 / OFF | 新規ユーザーで旧3種 UTI を設定しない                                                                                                                                                |
-| fileAssociations ON + handlers 未指定     | 既定設定を変更しない（自動既定なし）                                                                                                                                                |
-| `autoDefaults.enable` を明示 ON           | 理由付き未対応エラー                                                                                                                                                                |
-| 明示 textEditor=emacs                     | 初回 activation で要求、承認後に3種 UTI を個別照会                                                                                                                                  |
-| Emacs ON + 別 editor                      | Fixture の公開 handlers.textEditor="test-editor" から登録済みテストアプリを選択、再 activation 後も3種が別 Bundle ID のまま。テスト Provider は本番に混ぜない                       |
-| Browser 切替                              | 明示 `handlers.browser` を切り替え、HTML / XHTML / HTTP / HTTPS をそれぞれ承認後に実効照会                                                                                          |
-| mpv                                       | 標準 .app の Bundle ID と動画・音声登録をビルド検証。明示 video/audio の既定設定、画像の明示は理由付き未対応エラー                                                                  |
-| Qutebrowser                               | 独立 Fixture の選択と Web Playback ON、,m から finalPackage の実行ファイルへ URL 到達。明示選択は理由付きエラー、関連付け OFF / 他 Provider 選択でも Program と Web Playback は維持 |
-| Glide                                     | 4 Home 全件で Glide.app、使用プロファイルの ff2mpv、manifest allowed_extensions と拡張 ID の一致、URL が最終 mpv へ到達                                                             |
+実構成（Darwin の 4 Home）の組み合わせで確かめる。Darwin の Host は fileAssociations を有効にしないので、Darwin adapter と `handlers` の既定設定は実構成が使わない。確かめるなら、どの Darwin の Host が fileAssociations と handlers を選ぶかを着手時に決め、その構成で確かめる（表の「選んだ Host」）。
 
-テスト用 editor は実ファイルを受け取れる登録済みアプリを用いる。Qutebrowser の文書型・URL スキーム登録と OS 経由の URL 受け取りは将来の関連付け対応時に検証する。Darwin 切替と同時に media.firefoxIntegration の旧経路を撤去する（`media.programs` は Phase 3 の前に撤去済み）。
+| 対象                                             | 確認                                                                                                                                                             |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Emacs 単独、fileAssociations 未指定 / OFF        | 新規ユーザーで旧3種 UTI を設定しない                                                                                                                             |
+| 選んだ Host の fileAssociations、handlers 未指定 | 既定設定を変更しない（自動既定なし）                                                                                                                             |
+| 選んだ Host の明示 textEditor=emacs              | 初回 activation で要求、承認後に3種 UTI を個別照会                                                                                                               |
+| 選んだ Host の明示 `handlers.browser`            | HTML / XHTML / HTTP / HTTPS をそれぞれ承認後に実効照会                                                                                                           |
+| mpv                                              | 標準 .app の Bundle ID と動画・音声登録を、mpv Program の build 時に検証する（全実構成の build で走る）。選んだ Host では、明示 video/audio の既定設定も確かめる |
+| Glide                                            | 4 Home 全件で Glide.app、使用プロファイルの ff2mpv、manifest allowed_extensions と拡張 ID の一致、URL が最終 mpv へ到達                                          |
+
+実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、`autoDefaults.enable` の明示 ON）は確かめない。Darwin 切替と同時に media.firefoxIntegration の旧経路を撤去する（`media.programs` は Phase 3 の前に撤去済み）。
 
 ### 必須 Darwin Home ビルド
 
@@ -129,4 +127,4 @@ nix build --no-update-lock-file \
 
 ## 完了条件
 
-`nix/tests/home/desktop-integration-mime.nix`（移行後の独立 Feature テストを追加）と Darwin テストを更新して `nix/checks.nix` に登録する。
+全実構成の build と全体の check（`nix flake check`）が通る。動かして確かめるテストは `nix/tests/behavior/` に置く。directory の file がそのまま check になるので、`nix/checks.nix` に並べない。Feature・Program の値のテストと、合成の規則を偽の入力で確かめるテストは置かない。

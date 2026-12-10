@@ -19,6 +19,7 @@ let
     "git"
     "jujutsu"
     "nh"
+    "nix-index-database"
     "nushell"
     "nvim"
     "ripgrep"

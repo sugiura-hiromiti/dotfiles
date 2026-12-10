@@ -39,6 +39,7 @@ mkProgram {
             ff2mpv
             org-capture
             vimium-c
+            ublock-origin
           ]
         '';
         example = lib.literalExpression ''

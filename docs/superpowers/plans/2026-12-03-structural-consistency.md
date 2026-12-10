@@ -1094,10 +1094,10 @@ Expected: 同じ drvPath が 2 組ある。
 - 「計画で決めたこと」37。要求の理由は、ほかの cli の Program と同じ文になる。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t39`、`compare t38 t39` — Expected: 違いがない
-- [ ] **Step 3:** check を 1 つずつ build する: `deployment-model` — Expected: PASS
-- [ ] **Step 4: Commit** `jj commit -m "refactor(home): request nix-index-database from cli"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t39`、`compare t38 t39` — Expected: 違いがない
+- [x] **Step 3:** check を 1 つずつ build する: `deployment-model` — Expected: PASS
+- [x] **Step 4: Commit** `jj commit -m "refactor(home): request nix-index-database from cli"`
 
 ### Task 40: flavor の対応
 
@@ -1194,3 +1194,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 36: 試作の patch をそのまま当てた。`kill-whom` は `signals.nix` の 1 行だけになり、`controlCommand` を使う所も残っていない。28 構成の drvPath は `t35` と同じだった。
 - Task 37: 試作の patch をそのまま当てた。違うのは見込みの 24 構成だけで、記録は試作の Task 37 の後のものと同じだった。x86_64 と aarch64 の home と nixos（gui と tty、light と dark を混ぜた）と aarch64-darwin の home を `explain` で見た。消えたのは、git の設定の `[core] editor`、jujutsu の設定の `ui.editor`、`config.nu` の `buffer_editor` の行だけだった。Darwin の Home では、`config.nu` が source の `hm_config.nu` としても現れる。実リポジトリでは、`explain` の `nix shell --inputs-from path:.` の代わりに、nix-diff を直接使った。
 - Task 38: 試作の patch をそのまま当てた。rg が見つけたのは `paths.nix` のコメントだけだった。違うのは見込みの 24 構成だけで、記録は試作の Task 38 の後のものと同じだった。Task 37 とは別の組み合わせで、x86_64 と aarch64 の home と nixos と aarch64-darwin の home を `explain` で見た。違いは、`init-paths.el` に足した `my/dotfiles-repository`、`init-core.el` の `trusted-content`、`config.nu`（`load-env` の `DOTFILES_REPOSITORY`、`u` の候補、消した壁紙の既定値の行）だけで、glide の derivation は変わらなかった。Step 4 では、7 つの値がすべて `src/dotfiles` に従った。組み立ての file は `jj restore` で戻した。
+- Task 39: 試作の patch をそのまま当てた。28 構成の drvPath は `t38` と同じだった。firefox の既定値は、`firefox-common.nix` の 3 つ（bitwarden・darkreader・ublock-origin）に 4 つを足した 7 つで、`defaultText` の 7 つと合う。計画にない確認として、aarch64-darwin の Home 構成を評価した。nix-index-database は有効で、要求元は cli だけだった。

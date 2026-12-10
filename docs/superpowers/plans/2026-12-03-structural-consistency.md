@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。Host が上流を書かないようにし、評価で止める（2 段）。Feature が Program や他の Feature を `enable` せず、要求表に理由を足すようにし、`enable` の書き込みを評価で止める（3 段）。寄与表と登録表を base に置き、Feature の上流の読み書きを Program と base へ移し、Feature・Program・base の層の制限を評価で強制する（4 段）。Program の設定を Host が鍵ごとに変えられるようにし、OSK とエディタのコマンド、リポジトリの場所、flavor の対応を 1 か所にし、nix-index-database を cli の要求で有効にする（5 段）。
+**Goal:** 規則を AGENTS.md と基準の文書に記録し、全実構成の drvPath を比べる app を足す（0 段）。続けて profile を Host だけにする（1 段）。実行時文脈を読み取り専用の option にし、Feature の interface を全 target で宣言し、GUI が要るものを tty の構成で止め、単一の情報源を作り、os・systems・variants を消す。Host が上流を書かないようにし、評価で止める（2 段）。Feature が Program や他の Feature を `enable` せず、要求表に理由を足すようにし、`enable` の書き込みを評価で止める（3 段）。寄与表と登録表を base に置き、Feature の上流の読み書きを Program と base へ移し、Feature・Program・base の層の制限を評価で強制する（4 段）。Program の設定を Host が鍵ごとに変えられるようにし、OSK とエディタのコマンド、リポジトリの場所、flavor の対応を 1 か所にし、nix-index-database を cli の要求で有効にする（5 段）。テストを directory から check にして置き場所・名前・境界をそろえ、Program と base が統合しない上流の値を二重に書くと評価で止める（6 段）。
 
-**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。2 段では、noctalia Program が上流の `programs.noctalia` を書き、resolver が Host file を包んで、`dotfiles` 以外への書き込みを評価で止める。3 段では、構成子が要求表 `requestedBy`・`platforms`・報告・実装の `mkIf` を持つ。読み込みの関数（`nix/lib/module-tree.nix`）が Feature の module を包んで、`enable` の書き込みを評価で止める。4 段では、Program と base の module も包む。禁止した書き込みは assertion で、禁止した読み取りは throw で、file 名と path を示して止める。5 段では、Host が変える設定を持つ Program が `settings` を宣言し、自分の値を `nix/lib/settings.nix` の `defaults` で `mkDefault` にして書く。
+**Architecture:** 組み立て（`nix/configurations/`）が、実行時文脈 `dotfiles.runtime.*` とリポジトリの場所 `dotfiles.paths.repository` を構成ごとに 1 回だけ書く。Feature の interface は `nix/modules/shared/features/` に置き、構成子 `mkFeature`（`nix/lib/`）で作る。interface は全 target で読み込み、実装は target ごとの directory に残す。GUI が要る Feature・Program は tty の構成で `active` が false になり、実装は `active` のときだけ効く。Host は `common.nix` に選択を、`<target>.nix` に target 固有の値を書く。2 段では、noctalia Program が上流の `programs.noctalia` を書き、resolver が Host file を包んで、`dotfiles` 以外への書き込みを評価で止める。3 段では、構成子が要求表 `requestedBy`・`platforms`・報告・実装の `mkIf` を持つ。読み込みの関数（`nix/lib/module-tree.nix`）が Feature の module を包んで、`enable` の書き込みを評価で止める。4 段では、Program と base の module も包む。禁止した書き込みは assertion で、禁止した読み取りは throw で、file 名と path を示して止める。5 段では、Host が変える設定を持つ Program が `settings` を宣言し、自分の値を `nix/lib/settings.nix` の `defaults` で `mkDefault` にして書く。6 段では、`nix/lib/test-tree.nix` が `nix/tests/meta`・`nix/tests/behavior` の file から check を作り、meta のテストが実 module と Host の file を名指しすると止める。包む関数が Program と base の定義を記録し、`nix/lib/upstream-writers.nix` が、統合しない値を 2 つの module が書くと assertion で止める。
 
 **Tech Stack:** Nix module system、Home Manager、NixOS、nix-darwin、nix-eval-jobs、jq、nix-diff
 
-**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0〜5 段）。6 段から後は、前の段が終わってから詳しくする（「残りの段」）。
+**Spec:** `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`（「移行」の 0〜6 段）。7 段は、6 段が終わってから詳しくする（「残りの段」）。
 
 ## Global Constraints
 
@@ -17,12 +17,12 @@
 - 各 Task の終わりに `jj commit` で区切り、止めて報告する。次の Task には進まない。`main` は動かさない。
 - commit の前に、変えた file を `nix fmt --no-update-lock-file -- <file>...` で整え、`deadnix` と `statix` の check を build する。
 - 確かめ方は「確かめ方」に従う。構造だけの変更では drvPath を前後で比べ、違いをすべて説明する。違いが Task に書いた見込みと合わなければ、止めて報告する。
-- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15・Task 23・Task 34・Task 41）。
-- 手書きのテストは meta だけ足す（Task 1 の app、Task 14 の Host file の制限、Task 16 の構成子、Task 22 の Feature の書き込みの制限、Task 24 の寄与表、Task 26 の層の制限）。5 段では足さない（「計画で決めたこと」33）。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`、要求される Program の代わりに置く interface だけの Program、`assertions` の宣言、既定値が変わる option の明示、表を宣言する base の file の import、移した file と option の場所の読み替え）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。ただし、値を写しただけの assert が値の変更で落ちたら、期待値を直さずに消す（AGENTS.md）。
-- シェルスクリプトに逃げない。新しいスクリプトは Task 1 の app と、そのテストが使う偽の nix-eval-jobs だけとし、どちらも `writeShellApplication` で作る。
+- 評価と build は 1 つずつ順に走らせる。並べると、メモリ不足で強制終了される。全体の `nix flake check` はエージェントは走らせず、各段の終わりに利用者に頼む（Task 4・Task 12・Task 15・Task 23・Task 34・Task 41・Task 48）。
+- 手書きのテストは meta だけ足す（Task 1 の app、Task 14 の Host file の制限、Task 16 の構成子、Task 22 の Feature の書き込みの制限、Task 24 の寄与表、Task 26 の層の制限、Task 45 のテストの読み込み、Task 47 の上流の値の書き手の検査）。5 段では足さない（「計画で決めたこと」33）。Task 43 は、今の desktop-integration-wrapper のうち、偽の Terminal と Yazi でラッパーを動かす部分を behavior のテストに移すだけで、ケースを足さない。meta 以外の既存のテストは、評価が通るための追従（import、実行時文脈やリポジトリの場所の定義、`enable` から `active` への読み替え、実構成の Host の値を覆す定義に付ける `lib.mkForce`、要求される Program の代わりに置く interface だけの Program、`assertions` の宣言、既定値が変わる option の明示、表を宣言する base の file の import、移した file と option の場所の読み替え）だけ行い、ケースを足さない。ケースを消すのは、それを置き換える構造を足す Task で、Task に挙げたものだけとする。ただし、値を写しただけの assert が値の変更で落ちたら、期待値を直さずに消す（AGENTS.md）。
+- シェルスクリプトに逃げない。新しいスクリプトは Task 1 の app と、そのテストが使う偽の nix-eval-jobs、Task 43 のテストが使う偽の Terminal と Yazi（今のテストから移す）だけとし、どれも `writeShellApplication` で作る。
 - 消す option は宣言ごと消し、明示設定は `does not exist` に任せる。
 - file を消すときは `rip` を使う。
-- Linux CI の範囲（評価と非 VM の build）は変えない。新しい meta テストは `non-vm` に入る。
+- Linux CI の範囲（評価と非 VM の build）は変えない。新しい meta テストは `non-vm` に入る。6 段で check の名前が変わっても、Linux CI が評価し build するものは名前のほかは変わらない。Darwin では、手書きのテストを作らなくなる（「計画で決めたこと」40）。
 
 ## 確かめ方
 
@@ -72,6 +72,10 @@ explain() {
 16. Host が Program の `settings` の鍵を 1 つ書くと、その値だけが変わり、ほかの鍵は Program の値のまま残る。list は全体が置き換わる（Task 35）。
 17. `dotfiles.paths.repository` を変えると、glide・emacs・nushell・preservation・installer の契約が従う。`~/dotfiles` を直書きした所は残らない（Task 38）。
 18. OSK の signal のコマンド、エディタのコマンド、flavor の対応が、それぞれ 1 か所にある（Task 36・Task 37・Task 40）。
+19. `nix/tests/meta`・`nix/tests/behavior` の直下の `.nix` file は、手で並べなくても check になり、名前が `-vm` で終わるものだけが VM の組に入る。どちらも Linux だけで作る（Task 44）。
+20. meta のテストの file（補助を含む）が `nix/modules/`・`nix/profiles/hosts/` の path を書くと、file と path を示して、meta の check がすべて評価で止まる（Task 45）。
+21. Program と base の 2 つの file が統合しない上流の値を書くと、option と 2 つの module を示して評価が止まる。優先度は問わない。list・lines、attrset の別々の鍵、条件が false の `mkIf` の中は数えない（Task 47）。
+22. check の drvPath は、名前が変わっても変わらない。変わるのは、Task 45 の installer の e2e テスト（fixture のリポジトリを作る derivation が変わる。中身は同じ）と、source を写すので commit ごとに変わる installer の ISO のテストだけ（Task 44・Task 45）。
 
 ## 計画で決めたこと（要確認）
 
@@ -160,6 +164,50 @@ explain() {
 38. flavor の対応（Task 40）。glide と qutebrowser は、flavor が `latte` かどうかで light・dark を決めていた。Theme の対応を逆に引くので、2 つ目の情報源になる。noctalia と同じく `dotfiles.runtime.theme` を読む。試作の途中で見つけたもので、仕様の「移行」の 5 段と監査の表に書き足した。kitty は、仕様どおり今の対応（dark で Mocha）を保つ。
     - 範囲の外（利用者の判断）: Emacs・WezTerm・Neovim・Ghostty は、OS の外観に合わせて自分で色を切り替えるので、light と dark の flavor を自分の設定 file に書いている（Ghostty の dark は Mocha）。Alacritty は Macchiato に固定している。どれも Nix の Theme とは別の仕組みで、そろえると色が変わるものもあるので、扱わない。仕様の受入条件の「flavor の対応が 1 か所にある」も、これらには求めない（仕様の「Theme」）。
 39. 範囲の外: NixOS の `base/impermanence/preservation.nix` は、`Downloads/awa` と `Downloads/media` を直書きしている。Home の `dotfiles.paths.workspaceRoot`・`mediaDirectory` の既定値と同じ場所だが、どちらも Home の option で NixOS からは読めず、仕様の「単一の情報源」の表にもない。5 段では扱わず、7 段で扱いを決める（「残りの段」）。
+40. テストの置き場所と登録（Task 44）。
+    - `nix/lib/test-tree.nix` が、群（`meta`・`behavior`）の directory の直下の `.nix` file を、`<群>-<file 名>` の check にする。下の directory とほかの file は補助で、check にならない。名前が `-vm` で終わる check は VM の組に入る（仕様の「テストの置き場所・登録・名前」）。
+    - テストの file は関数で、`nix/checks.nix` が渡す引数のうち、自分が名前を挙げたものだけを受け取る（`builtins.functionArgs`）。手で並べていたときの、check ごとの引数の渡し方をなくすため。
+    - 群のテストは Linux だけで作る（利用者の判断。理由は仕様）。今は Darwin でも作っている 5 つ（deployment-model と meta の 4 つ）を、Darwin では作らなくなる。どれも評価だけのテストで、Linux で作る deployment-model も Darwin の target を評価する。
+    - meta の 4 つ（`meta-constructors`・`meta-host-files`・`meta-layer-modules`・`meta-tables`）も directory から作る（「計画で決めたこと」17 の続き）。名前は変わらない。
+    - derivation の名前（`deployment-model-test` など）は変えない。新しいテストの derivation は、check と同じ名前にする。
+41. check の名前と file の移動（Task 43・Task 44）。
+
+    | 今の check                  | 新しい check                     | file（`nix/tests/` から）                                                                  |
+    | --------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+    | bootstrap                   | meta-bootstrap                   | `nixos/bootstrap.nix` → `meta/bootstrap.nix`                                               |
+    | ci-contract                 | meta-ci-contract                 | `nixos/ci.nix` → `meta/ci-contract.nix`                                                    |
+    | deployment-identity-vm      | meta-deployment-identity-vm      | `nixos/deployment-identity-vm.nix` → `meta/deployment-identity-vm.nix`                     |
+    | deployment-model            | meta-deployment-model            | `system/deployment.nix` → `meta/deployment-model.nix`                                      |
+    | facter-readiness            | meta-facter-readiness            | `nixos/readiness.nix` → `meta/facter-readiness.nix`                                        |
+    | installer-e2e               | meta-installer-e2e-vm            | `installer/e2e.nix` → `meta/installer-e2e-vm.nix`                                          |
+    | installer-fixture           | meta-installer-fixture           | `installer/fixture-contract.nix` → `meta/installer-fixture.nix`                            |
+    | installer-iso               | meta-installer-iso               | `installer/iso.nix` → `meta/installer-iso.nix`                                             |
+    | installer-runtime           | meta-installer-runtime           | `installer/runtime.nix` → `meta/installer-runtime.nix`                                     |
+    | impermanence-vm             | behavior-impermanence-vm         | `nixos/impermanence-vm.nix` → `behavior/impermanence-vm.nix`                               |
+    | root-device                 | behavior-root-device             | `nix/checks.nix` の中 → `behavior/root-device.nix`（`nixos/root-device.py` も移す）        |
+    | desktop-integration-wrapper | behavior-termfilechooser-wrapper | `home/desktop-integration-wrapper.nix` → `behavior/termfilechooser-wrapper.nix`（Task 43） |
+
+    - installer の補助（`facter.json`・`fake-nix.sh`・`fixture.nix`・`run.sh`・`target.nix`）は、`meta/installer/` に移す。
+    - installer-iso は `self` を受け取り、`self.outPath` を自分で source にする（今は `nix/checks.nix` が渡す）。deployment-model は、引数の名前を `nix/checks.nix` の名前（`deploymentNixosTargetEntries`・`deploymentDarwinTargetEntries`）にそろえる。
+    - CI の生成（`nix/ci/default.nix`）と ci-contract の期待は、e2e の check の名前を直す。workflow は `render-workflows` で作り直す。
+42. 境界の検査（Task 45、利用者の判断）。
+    - `test-tree.nix` は、群ごとに `forbidden`（directory の list）を取る。meta は `nix/modules`・`nix/profiles/hosts` で、behavior にはない。
+    - 群の `.nix` file（補助を含む）から、上へ向かう相対 path（`../` で始まるもの）を読み、file の directory から解いて、`forbidden` の下にあれば違反とする。文字列やコメントの中も数える。import だけを見分けるには Nix の構文を解くことになるので、多めに止めるほうを選んだ。
+    - 違反があると、その群の check がすべて、file と path を並べた error で止まる。
+    - 境界を越えていた 4 つを直す。bootstrap は installer の fixture の `facter.json` を、ci-contract は fixture の Host（`nix/tests/fixtures/hosts`）を使う。facter-readiness は、実 Host を読む 6 つの assert（aarch64-linux-a の既定の deployment、parallels・qemu の `facterReady`、qemu の target の一覧）を消す（仕様の「守られなくなる性質」）。installer の fixture は、bootstrap の構成が読む file を、組み立ての一覧 `nix/configurations/nixos-bootstrap-files.nix` から写す。
+    - 一覧から漏れた file は、e2e テスト（VM）でしか見つからない。fixture の check（`meta-installer-fixture`）は、source の closure を作るだけだから。
+    - 全実構成を見る deployment-model は、構成を引数で受け取るので、境界に触れない（仕様）。
+43. fcitx5 の入力メソッド（Task 46、利用者の判断）。今は base が既定の入力メソッドと 1 つ目の項目を `mkDefault` で書き、hazkey Program がそれを上書きしているので、Task 47 の検査で止まる。base の inputMethod に `inputMethods`（キーボードの後に並ぶ入力メソッドの list。最初が既定）を足し、base が `[ "skk" ]` を書く。hazkey Program は `lib.mkBefore [ "hazkey" ]` で足す。`Groups/0` の `DefaultIM` と項目は、base がこの list から作る。Program が base の option に書くのは、ほかの寄与表と同じく層の規則に合う。
+44. 上流の値の書き手の検査（Task 47、利用者の判断）。決めたことは、仕様の「上流の値の書き手」。
+    - 仕組みは `nix/lib/upstream-writers.nix` に置く。包む関数（`layer-module.nix`）が、Program と base の module の定義を `dotfiles.meta.upstreamWrites` に記録し、検査の module を import する。
+    - 型のたどり方: `listOf`・`separatedString`（`lines`）・`deferredModule` は数えない。`attrsOf`・`lazyAttrsOf`・`anything`・`attrs` は鍵ごとに数える。submodule（freeform の型を含む）と `nullOr`・`either`・`coercedTo` は中をたどる。ほかの型は 1 つの値と数える。
+    - 報告は、`<option> is written by Program module '<file>' and base module '<file>'; a value that does not merge has one owner.` の形にする（module は名前順）。
+45. termfilechooser のラッパー（Task 43、利用者の判断）。
+    - `nix/modules/home/programs/termfilechooser/wrapper.nix` は、`{ lib, pkgs }` と `{ package, fileManager, terminal }` を取り、今と同じ中身のラッパーを返す。Program もテストもこれを呼び、構成の drvPath は変わらない。
+    - ラッパーは `writeShellScript` のままにする。`writeShellApplication` にするのは、仕様の「振る舞いの変化」。
+    - テストは、上流の Yazi のラッパー（shebang を sandbox で動くものに替える）と、偽の Terminal・Yazi を渡す。4 つの mode で、引数と選んだ path の受け渡しを確かめる。今のテストの option の値の確認と、Terminal ごとのコマンド（kitty・alacritty・wezterm）で動かす確認は消す（仕様。kitty の部分も消すのは利用者の判断）。
+    - 消したテストだけが使っていた `nix/tests/home/{desktop-integration-fixture,stand-in-program}.nix` と、`nix/checks.nix` の `catppuccin` の引数も消す。
+46. 範囲の外: CI の生成（`nix/ci/default.nix`）の Darwin の job は、Host の名前（`aarch64-darwin-a`）を直書きしている。ci-contract は Darwin の job を確かめない（今も同じ）ので、Host の名前が変わっても check では気づけない。6 段では扱わず、7 段で扱いを決める（「残りの段」）。
 
 ## 0 段
 
@@ -1118,27 +1166,165 @@ Expected: 同じ drvPath が 2 組ある。
 
 ### Task 41: 5 段の締め
 
-- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `nix flake check --no-update-lock-file path:.` の結果を報告してもらう。Task 38 が installer の script を変えるので、e2e の ISO と VM テストの作り直しが入る。
-- [ ] **Step 2:** 結果を「記録」に書き、「実装時の変更」を見直す。仕様の受入条件のうち、flavor の対応・home ディレクトリ・リポジトリの場所・OSK のコマンドが 1 か所にあることを確かめて書く。6 段の Task を、この計画の続きとして書く（「残りの段」）。
-- [ ] **Step 3: Commit** `jj commit -m "docs: record step 5 of the structural consistency migration"`
+- [x] **Step 1: 止めて、利用者に全体の check を頼む。** `nix flake check --no-update-lock-file path:.` の結果を報告してもらう。Task 38 が installer の script を変えるので、e2e の ISO と VM テストの作り直しが入る。
+- [x] **Step 2:** 結果を「記録」に書き、「実装時の変更」を見直す。仕様の受入条件のうち、flavor の対応・home ディレクトリ・リポジトリの場所・OSK のコマンドが 1 か所にあることを確かめて書く。6 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [x] **Step 3: Commit** `jj commit -m "docs: record step 5 of the structural consistency migration"`
+
+## 6 段
+
+この段の Task は、作業用の複製で最後まで試作してから書いた（「実装時の変更」の Task 41）。見込みの drvPath の違いは、試作で見たもの。28 構成の drvPath は、どの Task でも変わらない。check の新しい名前は「計画で決めたこと」41 にあり、Task 44 から後の手順は新しい名前で書いた。
+
+### Task 42: 移行のあとで消すテスト
+
+**Files:**
+
+- Delete: `nix/tests/system/{session-gui,desktop-integration}.nix`、`nix/tests/nixos/{impermanence,storage-provisioning,recovery-boot}.nix`
+- Modify: `nix/checks.nix`（5 つの登録を消す）
+
+**Interfaces:**
+
+- session-gui-hosts・desktop-integration-hosts は、仕様の「今の検査の行き先」が、移行のあとで消すと決めたもの。impermanence・storage-provisioning・recovery-boot が確かめていた性質の行き先は、仕様の「守られなくなる性質」（VM テストが確かめるか、確かめない）。
+- 見込みの drvPath の違い: ない。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** Run: `rg -n 'session-gui-hosts|desktop-integration-hosts|recovery-boot|storage-provisioning|tests/nixos/impermanence\.nix' nix .github` — Expected: 何も出ない
+- [ ] **Step 3:** `record t42`、`compare t40 t42` — Expected: 違いがない
+- [ ] **Step 4:** x86_64-linux の check の名前を評価する: `nix eval --no-update-lock-file --json path:.#checks.x86_64-linux --apply builtins.attrNames` — Expected: 5 つの名前だけが消えている
+- [ ] **Step 5: Commit** `jj commit -m "test: remove the value tests of Hosts and base"`
+
+### Task 43: termfilechooser のラッパーを実際に動かすテスト
+
+**Files:**
+
+- Create: `nix/modules/home/programs/termfilechooser/wrapper.nix`、`nix/tests/behavior/termfilechooser-wrapper.nix`（check の名前は `behavior-termfilechooser-wrapper`）
+- Modify: `nix/modules/home/programs/termfilechooser/default.nix`（ラッパーを `wrapper.nix` で作る）、`nix/checks.nix`（登録を替え、`catppuccin` の引数を消す）、`nix/flake/{checks,default}.nix`（`catppuccin` を渡さない）
+- Delete: `nix/tests/home/{desktop-integration-wrapper,desktop-integration-fixture,stand-in-program}.nix`
+
+**Interfaces:**
+
+- 「計画で決めたこと」45。Task 44 までは、`nix/checks.nix` の Linux の組に手で並べる。
+- 見込みの drvPath の違い: ない。ラッパーの中身は前と同じ。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t43`、`compare t42 t43` — Expected: 違いがない
+- [ ] **Step 3:** check を build する: `behavior-termfilechooser-wrapper` — Expected: PASS
+- [ ] **Step 4: 壊れたラッパーでテストが落ちることを 1 回示す。** `wrapper.nix` の 6 つの入力（`"$1"`〜`"$6"`）の引用符を一時的に外し、`behavior-termfilechooser-wrapper` を build する — Expected: FAIL（空白を含む path が分かれる）。元に戻す
+- [ ] **Step 5: Commit** `jj commit -m "test(termfilechooser): run the wrapper with a fake Terminal and Yazi"`
+
+### Task 44: テストの置き場所と登録
+
+**Files:**
+
+- Create: `nix/lib/test-tree.nix`、`nix/tests/behavior/root-device.nix`（`nix/checks.nix` の中の root-device の check を移す）
+- Move: 「計画で決めたこと」41 の表の file と、installer の補助
+- Modify: `nix/checks.nix`（手で並べた登録を消し、`test-tree.nix` で作る）、移した file の中の相対 path、`nix/tests/meta/deployment-model.nix`（引数の名前）、`nix/tests/meta/installer-iso.nix`（`self` を受け取る）
+- Modify: `nix/ci/default.nix`・`nix/tests/meta/ci-contract.nix`（e2e の check の名前）、`.github/workflows/{ci,eval-nix-version,full-build}.yml`（`render-workflows` で作り直す）
+
+**Interfaces:**
+
+- 「計画で決めたこと」40・41。
+- 見込みの drvPath の違い: 28 構成はない。check は名前だけが変わり、VM テスト 3 本の drvPath も前と同じ。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** Run: `nix run --no-update-lock-file path:.#render-workflows`、`jj diff --stat .github` — Expected: 3 つの workflow で、e2e の check の名前の 1 行ずつだけが変わる
+- [ ] **Step 3:** `record t44`、`compare t43 t44` — Expected: 違いがない
+- [ ] **Step 4:** x86_64-linux と aarch64-darwin の check の名前を評価する — Expected: Linux では「計画で決めたこと」41 のとおりに名前が変わり、ほかは同じ。Darwin では deployment-model と meta の 4 つがなくなり、ほかは同じ
+- [ ] **Step 5:** VM テスト 3 本（`meta-installer-e2e-vm`・`behavior-impermanence-vm`・`meta-deployment-identity-vm`）の drvPath を評価する — Expected: Task 43 の `installer-e2e`・`impermanence-vm`・`deployment-identity-vm` と同じ
+- [ ] **Step 6:** check を 1 つずつ build する: `meta-bootstrap`、`meta-ci-contract`、`meta-constructors`、`meta-deployment-model`、`meta-facter-readiness`、`meta-host-files`、`meta-installer-fixture`、`meta-installer-runtime`、`meta-layer-modules`、`meta-tables`、`behavior-root-device`、`behavior-termfilechooser-wrapper` — Expected: PASS。`meta-installer-iso` と VM テストは全体の check に任せる
+- [ ] **Step 7: Commit** `jj commit -m "test: make the checks from the test directories"`
+
+### Task 45: テストの境界
+
+**Files:**
+
+- Create: `nix/tests/meta/test-tree.nix`（check の名前は `meta-test-tree`）、`nix/tests/fixtures/test-tree/`（偽のテストの directory）、`nix/configurations/nixos-bootstrap-files.nix`
+- Modify: `nix/lib/test-tree.nix`（群ごとの `forbidden`）、`nix/checks.nix`（meta の群は `nix/modules`・`nix/profiles/hosts` を禁じる）
+- Modify: `nix/tests/meta/installer/fixture.nix`（一覧から写す）、`nix/tests/meta/bootstrap.nix`（fixture の `facter.json`）、`nix/tests/meta/ci-contract.nix`（fixture の Host）、`nix/tests/meta/facter-readiness.nix`（実 Host を読む 6 つの assert を消す）
+
+**Interfaces:**
+
+- 「計画で決めたこと」42。
+- error の例（throw。meta の check がすべて止まる）: `The meta tests do not name nix/modules or nix/profiles/hosts: nix/tests/meta/ci-contract.nix names nix/profiles/hosts.`
+- テストのケース（偽の directory）:
+  - 通る: 直下の `.nix` file だけが check になり、下の directory の file と `.nix` でない file はならない。`-vm` で終わる file は VM の組に入る。file は名前を挙げた引数だけを受け取る（挙げていない引数は、評価すると止まる値にする）。`forbidden` のない群では、同じ file が止まらない。
+  - 止まる: 群の 1 つの file が `forbidden` の file を名指しすると、名指ししていない file の check も止まる。
+- 見込みの drvPath の違い: 28 構成はない。check では `meta-installer-e2e-vm` が変わる（fixture のリポジトリを作る derivation が変わる。中身は同じ）。
+
+- [ ] **Step 1: テストを書く**
+- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-test-tree` — Expected: FAIL（`test-tree.nix` が `groups` を取らない）
+- [ ] **Step 3: 実装する**
+- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-test-tree` — Expected: PASS
+- [ ] **Step 5:** `record t45`、`compare t44 t45` — Expected: 違いがない
+- [ ] **Step 6: 境界が止めることを 1 回示す。** `nix/tests/meta/ci-contract.nix` の `hostDir` を一時的に `../../profiles/hosts` に戻し、`meta-ci-contract` と `meta-tables` の drvPath を評価する — Expected: どちらも上の例の error で止まる。元に戻す
+- [ ] **Step 7: fixture のリポジトリの中身が変わらないことを確かめる。** e2e テストの derivation が使う `dotfiles-installer-e2e-source` を、Task 44 と Task 45 で build し、`diff -r` で比べる — Expected: 違いがない
+- [ ] **Step 8:** check を 1 つずつ build する: Task 44 の Step 6 の meta の check — Expected: PASS
+- [ ] **Step 9: Commit** `jj commit -m "test: keep the meta tests away from the real modules and Hosts"`
+
+### Task 46: fcitx5 の入力メソッドの書き手
+
+**Files:**
+
+- Modify: `nix/modules/nixos/base/input-method.nix`（`inputMethods` を宣言し、`Groups/0` を作る）、`nix/modules/nixos/programs/hazkey/default.nix`（`inputMethods` に足す）
+
+**Interfaces:**
+
+- 「計画で決めたこと」43。
+- 見込みの drvPath の違い: ない。生成する fcitx5 の設定は前と同じ。
+
+- [ ] **Step 1: 実装する**
+- [ ] **Step 2:** `record t46`、`compare t45 t46` — Expected: 違いがない。Task 47 と比べるため、`record` は Task 1 の Step 5 と同じく `time -v` で測る
+- [ ] **Step 3:** x86_64 と aarch64 の gui の NixOS 構成で、`i18n.inputMethod.fcitx5.settings.inputMethod` を評価する — Expected: Task 45 と同じ。x86_64 では既定が hazkey で、項目は keyboard-us・hazkey・skk の順。aarch64 では既定が skk で、項目は keyboard-us・skk
+- [ ] **Step 4: Commit** `jj commit -m "refactor(nixos): let hazkey add its input method to the base list"`
+
+### Task 47: 上流の値の書き手の検査
+
+**Files:**
+
+- Create: `nix/lib/upstream-writers.nix`、`nix/tests/meta/upstream-writers.nix`（check の名前は `meta-upstream-writers`）
+- Modify: `nix/lib/layer-module.nix`（Program と base の定義を記録し、検査の module を import する）
+
+**Interfaces:**
+
+- 「計画で決めたこと」44。
+- テストのケース（偽の option と module）:
+  - 数える: 文字列、attrset の鍵ごと（`attrsOf`・`anything`・`attrs`）、submodule の中の値、freeform の型と `either` の中の値、`nullOr` の null、`coercedTo` の変換前の値（全体）と変換後の値（鍵ごと）、`mkMerge`・`mkBefore`・`mkDefault`・条件が true の `mkIf` の中
+  - 数えない: list、lines、`deferredModule`、`dotfiles` の下、条件が false の `mkIf` の中
+  - 包む関数を通す: base の `mkDefault` と Program の通常の優先度は、2 つの書き手として報告する。設定から条件を決める `mkIf` は、条件が成り立つときだけ報告する。統合する値、別々の値、包まない module、同じ file の 2 つの定義は報告しない
+- 見込みの drvPath の違い: ない（Task 46 の後は、どの実構成にも二重の書き込みがない）。
+
+- [ ] **Step 1: テストを書く**
+- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: FAIL（`nix/lib/upstream-writers.nix` がない）
+- [ ] **Step 3: 実装する**
+- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: PASS
+- [ ] **Step 5:** `record t47`（Task 46 と同じく `time -v` で測る）、`compare t46 t47` — Expected: 違いがない。経過時間と最大 RSS を、Task 46 と並べて「記録」に書く
+- [ ] **Step 6: 違反を 1 回示す。** hazkey Program の実装に `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM = "hazkey";` を一時的に足し、x86_64 の gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM is written by Program module '<source>/nix/modules/nixos/programs/hazkey' and base module '<source>/nix/modules/nixos/base/input-method.nix'; a value that does not merge has one owner.` で止まる。元に戻す
+- [ ] **Step 7:** check を 1 つずつ build する: `meta-layer-modules`、`meta-constructors`、`meta-host-files`、`meta-tables` — Expected: PASS
+- [ ] **Step 8: Commit** `jj commit -m "feat(lib): stop two writers of an upstream value that does not merge"`
+
+### Task 48: 6 段の締め
+
+- [ ] **Step 1: 止めて、利用者に全体の check を頼む。** `nix flake check --no-update-lock-file path:.` の結果を報告してもらう。Task 45 で installer の fixture のリポジトリを作る derivation が変わるので、e2e の ISO と VM テストの作り直しが入る。ほかの VM テスト 2 本は、名前が変わっても derivation が同じなので、store に残っていれば作り直さない。
+- [ ] **Step 2:** 結果を「記録」に書き、「実装時の変更」を見直す。仕様の受入条件のうち、base・Program が統合しない上流の値を二重に書くと評価で止まることを 1 回示したこと（Task 47）を確かめて書く。7 段の Task を、この計画の続きとして書く（「残りの段」）。
+- [ ] **Step 3: Commit** `jj commit -m "docs: record step 6 of the structural consistency migration"`
 
 ## 残りの段
 
 前の段が終わってから、その段の締めの Task で、次の段を Task に分ける。仕様の「移行」の順に従う。
 
-- 6 段: 検査の整理と、上流の値の書き手の検査（fcitx5 の入力メソッドの値は、今は base と hazkey Program の両方が書いている）。`meta-host-files`・`meta-constructors`・`meta-tables`・`meta-layer-modules` も directory から作る check に移す（「計画で決めたこと」17）。
-- 7 段: 仕上げ（allowlist は Task 33 で消した）。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。5 段で範囲の外とした、preservation の `Downloads/awa`・`Downloads/media` の直書き（「計画で決めたこと」39）の扱いを決める。
+- 7 段: 仕上げ（allowlist は Task 33 で消した）。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す。5 段で範囲の外とした、preservation の `Downloads/awa`・`Downloads/media` の直書き（「計画で決めたこと」39）と、6 段で範囲の外とした、CI の Darwin の job の Host の名前の直書き（「計画で決めたこと」46）の扱いを決める。
 
 ## 記録
 
-| 項目                                       | 値                                                                                                                                                                                       |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `drv-paths` の経過時間と最大 RSS（Task 1） | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回）                                                                                                                              |
-| `nix flake check` の経過時間（Task 4）     | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外）                                                                                                          |
-| `nix flake check` の経過時間（Task 12）    | 通った。21 分 7 秒（x86_64-linux だけ）。うち約 13 分は installer の e2e の ISO の作り直しと VM テスト（「実装時の変更」の Task 12）                                                     |
-| `nix flake check` の経過時間（Task 15）    | 通った。52 分 4 秒（x86_64-linux だけ）。check の前の GC（`nh clean all`）で前の check の出力が消え、前と同じ derivation の VM テスト 3 本などを作り直した（「実装時の変更」の Task 15） |
-| `nix flake check` の経過時間（Task 23）    | 通った。54 分 25 秒、最大 RSS 12.2 GiB（x86_64-linux だけ）。Task 15 と同じく、GC の後で VM テスト 3 本と ISO を作り直した（「実装時の変更」の Task 23）                                 |
-| `nix flake check`（Task 34）               | 通った（x86_64-linux だけ）                                                                                                                                                              |
+| 項目                                           | 値                                                                                                                                                                                       |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `drv-paths` の経過時間と最大 RSS（Task 1）     | 4 分 23 秒、6.04 GiB（上限を超えた worker の作り直し 8 回）                                                                                                                              |
+| `nix flake check` の経過時間（Task 4）         | 通った。4 分 32 秒（x86_64-linux だけ。aarch64-darwin・aarch64-linux は対象外）                                                                                                          |
+| `nix flake check` の経過時間（Task 12）        | 通った。21 分 7 秒（x86_64-linux だけ）。うち約 13 分は installer の e2e の ISO の作り直しと VM テスト（「実装時の変更」の Task 12）                                                     |
+| `nix flake check` の経過時間（Task 15）        | 通った。52 分 4 秒（x86_64-linux だけ）。check の前の GC（`nh clean all`）で前の check の出力が消え、前と同じ derivation の VM テスト 3 本などを作り直した（「実装時の変更」の Task 15） |
+| `nix flake check` の経過時間（Task 23）        | 通った。54 分 25 秒、最大 RSS 12.2 GiB（x86_64-linux だけ）。Task 15 と同じく、GC の後で VM テスト 3 本と ISO を作り直した（「実装時の変更」の Task 23）                                 |
+| `nix flake check`（Task 34）                   | 通った（x86_64-linux だけ）                                                                                                                                                              |
+| `nix flake check`（Task 41）                   | 通った（x86_64-linux だけ）                                                                                                                                                              |
+| `drv-paths` の経過時間と最大 RSS（6 段の試作） | 上流の値の書き手の検査があると 5 分 39 秒、6.07 GiB。検査のない Task 46 の状態では 5 分 34 秒、6.06 GiB（「実装時の変更」の Task 41）                                                    |
 
 ## 実装時の変更
 
@@ -1196,3 +1382,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 38: 試作の patch をそのまま当てた。rg が見つけたのは `paths.nix` のコメントだけだった。違うのは見込みの 24 構成だけで、記録は試作の Task 38 の後のものと同じだった。Task 37 とは別の組み合わせで、x86_64 と aarch64 の home と nixos と aarch64-darwin の home を `explain` で見た。違いは、`init-paths.el` に足した `my/dotfiles-repository`、`init-core.el` の `trusted-content`、`config.nu`（`load-env` の `DOTFILES_REPOSITORY`、`u` の候補、消した壁紙の既定値の行）だけで、glide の derivation は変わらなかった。Step 4 では、7 つの値がすべて `src/dotfiles` に従った。組み立ての file は `jj restore` で戻した。
 - Task 39: 試作の patch をそのまま当てた。28 構成の drvPath は `t38` と同じだった。firefox の既定値は、`firefox-common.nix` の 3 つ（bitwarden・darkreader・ublock-origin）に 4 つを足した 7 つで、`defaultText` の 7 つと合う。計画にない確認として、aarch64-darwin の Home 構成を評価した。nix-index-database は有効で、要求元は cli だけだった。
 - Task 40: 試作の patch をそのまま当てた。rg が見つけたのは、Theme（`shared/base/theme.nix` と、`home/base/theme.nix` のコメント）と kitty だけだった。28 構成の drvPath は `t39` と同じで、試作の最後の記録とも同じだった。Step 4 では、dark の構成で `preferred_color_scheme` が `dark`、`darkmode.enabled` が true になった。計画にない確認として light の構成も評価し、`light` と false になった。計画にない check として、glide を読む実構成のテスト `session-gui-hosts`・`desktop-integration-hosts` も build した。
+- Task 41: 全体の check は通った。仕様の受入条件のうち、4 つの情報源が 1 か所にあることを確かめた。flavor の対応は、`nix/modules/shared/base/theme.nix` の 2 行（light は latte、dark は frappe）だけにある。kitty は仕様どおり、dark で Mocha を自分で選ぶ。omniwm の `settings.toml` の `mode = "dark"` は外観の固定で、flavor の対応ではない。home ディレクトリの既定値は `nix/lib/hosts.nix` の 1 か所で補い、Home では `nix/home/base.nix` がそれを書く。リポジトリの場所は、`nix/configurations/common.nix` だけが作る。OSK の signal のコマンドは、wvkbd Program の `signals.nix` だけにある。エディタのコマンドも、emacs Program の `EDITOR`・`VISUAL` だけになった（nushell は Home の session 変数を写すだけ）。ほかに見つかった値は、テストの fixture のものだけだった。
+- Task 41: 6 段の Task は、リポジトリの外の複製で Task 47 まで試作してから書いた。28 構成の drvPath は、Task 46 の後も Task 47 の後も Task 40 と同じだった。上流の値の書き手の検査は、Task 46 で直す fcitx5 のほかに、二重の書き込みを見つけなかった。check の drvPath は、Task 44 で名前が変わっても VM テスト 3 本とも変わらず、Task 45 で e2e テストだけが変わった（fixture のリポジトリの中身は同じ）。Task 43 のテストが壊れたラッパーで落ちること、Task 45 の境界と Task 47 の検査が違反を止めることも、試作で 1 回ずつ確かめた。drv-paths の時間とメモリは、検査があってもほとんど変わらなかった（「記録」）。仕様が決めていなかった 4 つと、仕様と違っていた 1 つを、利用者に確かめた。手書きのテストは Linux だけで作る（利用者は、Darwin で走らせないという余計な規則にならないかを気にしたので、規則ではなく理由を仕様に書いた）。境界は補助の file とコメントの中まで見て、installer の fixture が写す file は組み立ての一覧に置き、facter-readiness の実 Host を読む assert は消す。書き手の検査は優先度を問わず、file を 1 つの書き手とし、包む関数が検査を持ち込む。fcitx5 は、hazkey Program が base の一覧に足す。termfilechooser のラッパーは、スクリプト file ではなく Nix の関数にする。試作のテストは、仕様が残すとしていた kitty のコマンドで動かす確認も消していたが、利用者の判断でそのままにした（値の確認に近く、ラッパーの引数の受け渡しは偽の Terminal で確かめるため）。これに合わせて、仕様の「上流の値の書き手」「テストの置き場所・登録・名前」「今の検査の行き先」「守られなくなる性質」と、「移行」の 6 段、監査の表を直した。試作の patch は `~/Downloads/awa/stage6-prototype/` に置いた。

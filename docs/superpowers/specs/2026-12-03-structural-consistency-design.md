@@ -114,6 +114,14 @@
 
 決定: 入れる。包んだ module（base・Program）が書いた上流の path を記録し、統合しない値（真偽値・文字列など）を 2 つ以上の module が書いたら、評価で止める。一覧（`listOf`・`lines`）と、鍵ごとに統合される attrset の別々の鍵は対象外。option の型を見て submodule の中までたどり、`mkIf` の条件を評価する（選ばれていない Provider の書き込みを数えない）。仕組みは一番大きくなるので、6 段で入れる。
 
+2026-12-10 の試作で、次も決めた（利用者の判断）。
+
+- 優先度は問わない。`mkDefault` の値を別の module が上書きしていても、書き手は 2 つと数える。統合しない値の所有者は 1 つだから。
+- 1 つの file を 1 つの書き手と数える。同じ file の中の 2 つの定義は止めない。
+- 包む関数が、記録する module ごとに検査の module を import する（module system は、同じ key の module を 1 回だけ読む）。包んだ module を読み込む評価では、組み立てに関係なく検査が働く。
+- 型を知らない option（`dagOf` など）は、値の全体を 1 つの値と数える。attrset でない定義（submodule に渡す関数など）の中はたどらない。
+- Host と deployment の書き込みは数えない。Host は `dotfiles` だけを書き（2 段）、deployment は包まない。
+
 ### 包み方
 
 2026-12-03 の試作で確かめた方法。
@@ -328,8 +336,10 @@ mpv Program が、生成した `mpv.conf` を build 時に mpv に読ませ、mp
 | `nix/checks.nix` が実構成から作る | 全実構成への検査                                                  | `build-<構成>` など |
 
 - `behavior` は「実際に動かして振る舞いを確かめる」の意味。`runtime` にしないのは、実行時文脈の `dotfiles.runtime` と、installer の `installer-runtime` に重なるため。
-- `nix/checks.nix` は directory の中身をそのまま check にする（手で並べない）。VM を使うものは、今と同じく VM の組に入れる。
-- 境界は静的な検査で強制する: `nix/tests/meta/` の file は、`nix/modules/`・`nix/profiles/hosts/` の file を直接 import しない（構成が要るときは fixture の Host から組み立てる）。
+- `nix/checks.nix` は directory の中身をそのまま check にする（手で並べない）。directory の直下の `.nix` file が 1 つの check になり、下の directory とほかの file は補助になる（installer の補助は `nix/tests/meta/installer/`）。VM を使うものは、名前を `-vm` で終え、VM の組に入る。
+- この 2 つの directory のテストは、Linux だけで作る（利用者の判断）。評価だけのテストはどの platform でも結果が同じで、Darwin の振る舞いは platform を偽って確かめる（`meta-constructors`）。ほかのテストは Linux のプログラムか VM を動かす。Darwin で動かすテストが要るようになったら、そのときに仕組みを足す。
+- 境界は静的な検査で強制する: `nix/tests/meta/` の file は、`nix/modules/`・`nix/profiles/hosts/` の file を直接 import しない（構成が要るときは fixture の Host から組み立てる）。補助の file も含めて、上へ向かう相対 path（`../`）をすべて数える。文字列やコメントの中のものも数え、1 つでもあれば meta の check がすべて止まる。全実構成を見る meta のテスト（deployment-model）は、構成を `nix/checks.nix` から引数で受け取る。
+- installer の fixture は、bootstrap の構成が読む file を、組み立てが持つ一覧（`nix/configurations/nixos-bootstrap-files.nix`）から写す。一覧から漏れた file は、installer の e2e テストで見つかる。
 - 今の check の名前を変えると、CI の生成と ci-contract も直す。
 
 ### 今の検査の行き先
@@ -344,19 +354,21 @@ mpv Program が、生成した `mpv.conf` を build 時に mpv に読ませ、mp
 
 それぞれを消す変更は「移行」に書く。
 
-desktop-integration-wrapper: このテストは option の値の確認に加えて、ラッパーを偽の Terminal と Yazi で実際に動かし、空白・引用符・`$` を含むパスの受け渡しを確かめている。これは meta 以外に許した「実際に動かすテスト」なので、消さずに `nix/tests/behavior/` へ移す。ラッパーを独立したスクリプト file にし（`root-device.sh` と同じ形）、Home を組み立てずに直接動かす。option の値の確認と、実構成が使わない Terminal（wezterm など）の確認は除く。ラッパーは、portal が命令を受け取るために残すスクリプト（方針 6）。
+desktop-integration-wrapper: このテストは option の値の確認に加えて、ラッパーを偽の Terminal と Yazi で実際に動かし、空白・引用符・`$` を含むパスの受け渡しを確かめている。これは meta 以外に許した「実際に動かすテスト」なので、消さずに `nix/tests/behavior/` へ移す。ラッパーを作る Nix の関数を termfilechooser Program の directory の file（`wrapper.nix`）にし、Program とテストが同じ関数を呼ぶ（利用者の判断）。ラッパーは Nix が埋め込む値（`PATH`、上流のラッパー、Terminal のコマンド）からできていて、関数にすれば中身を変えずに済む。テストは Home を組み立てず、偽の Terminal と Yazi を渡して直接動かす。option の値の確認と、Terminal ごとのコマンド（kitty・alacritty・wezterm）で動かす確認は除く（利用者の判断）。alacritty と wezterm は実構成が使わない。実 Host がすべて使う kitty の確認は、kitty Program が返すコマンドの文字列を、受け取った引数をそのまま実行するだけの偽の kitty で確かめるもので、値の確認に近い。ラッパーの引数の受け渡しは、kitty のコマンドより込み入った偽の Terminal のコマンドで確かめ続ける。通常の起動で確かめていた空白を含む app-id は、実構成が使わない。ラッパーは、portal が命令を受け取るために残すスクリプト（方針 6）。
 
 ### 守られなくなる性質
 
 テストを消すと、次の性質は値として確かめなくなる。
 
-| 性質                                                               | 今のテスト                                 | 置き換え                                                                                             |
-| ------------------------------------------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| JACK 互換のライブラリが、全体のライブラリ検索パスに漏れない        | dtm-home・dtm-nixos                        | pipewire の所有者が base audio だけになり、dtm は base の option を通す（構造で弱く守る）            |
-| 非推奨の PipeWire JACK option で warning が出ない                  | dtm-nixos                                  | 確かめない（warning は評価のたびに表示される）                                                       |
-| 回復用の起動で tty1 に getty が出て、greetd は autovt を隠したまま | recovery-boot                              | 確かめない。greetd が隠すのは tty1 だけなので、壊れても tty1 が空になるだけで、tty2 でログインできる |
-| 引用符を含む値の KDL の escape                                     | session-gui-home・desktop-integration-home | 実構成の値は build 時の `niri validate` が確かめる。実構成にない値は確かめない                       |
-| impermanence の reset service の順序、storage の layout            | impermanence・storage-provisioning         | impermanence-vm と installer-e2e が、実際に動かして確かめている                                      |
+| 性質                                                                                                             | 今のテスト                                 | 置き換え                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JACK 互換のライブラリが、全体のライブラリ検索パスに漏れない                                                      | dtm-home・dtm-nixos                        | pipewire の所有者が base audio だけになり、dtm は base の option を通す（構造で弱く守る）                                                                   |
+| 非推奨の PipeWire JACK option で warning が出ない                                                                | dtm-nixos                                  | 確かめない（warning は評価のたびに表示される）                                                                                                              |
+| 回復用の起動で tty1 に getty が出て、greetd は autovt を隠したまま                                               | recovery-boot                              | 確かめない。greetd が隠すのは tty1 だけなので、壊れても tty1 が空になるだけで、tty2 でログインできる                                                        |
+| 引用符を含む値の KDL の escape                                                                                   | session-gui-home・desktop-integration-home | 実構成の値は build 時の `niri validate` が確かめる。実構成にない値は確かめない                                                                              |
+| impermanence の reset service の順序、storage の layout                                                          | impermanence・storage-provisioning         | impermanence-vm と installer-e2e が、実際に動かして確かめている                                                                                             |
+| 実 Host の deployment（aarch64-linux-a の parallels・qemu）が facter.json を持ち、評価できる構成になる           | facter-readiness                           | facter.json が消えると、その deployment の構成が drv-paths の一覧から消えるので、前後の比較で気づける。既定の deployment の名前は Host の値なので確かめない |
+| Terminal ごとのコマンド（kitty・alacritty・wezterm）で、ラッパーが子のコマンドを渡し、通常の起動が app-id を渡す | desktop-integration-wrapper                | ラッパーの引数の受け渡しは、偽の Terminal で確かめる。Terminal ごとのコマンドの文字列と、空白を含む app-id は確かめない（実構成の app-id に空白はない）     |
 
 ### assertion の行き先
 
@@ -421,7 +433,7 @@ Feature が、別の Feature や system 側が有効であることを前提に�
    2. Program の `dotfiles.features` の読み取りを止める（prismlauncher は preservation の寄与表へ）。消すもの: game-nixos。
    3. Feature の上流の読み書きを止め、残る違反を allowlist に載せる。Feature ごとに、上流の読み書きを Program・base へ移し、allowlist から消す。各変更で、その Feature の値テストと防御的な assertion を消す（dtm-home、dtm-nixos、media-home、session-gui-home、session-gui-nixos、desktop-integration-home・-mime、auto-rotation と、残りの assertion）。greetd・noctalia-greeter の定義の衝突がなくなる。media-home を消す変更で `mpv.conf` の検証を、session-gui-home・desktop-integration-home の最初の 1 つを消す変更で `niri validate` を、build へ移す。allowlist が 0 件になったら、仕組みごと消す。
 5. **残りの単一の情報源と設定の上書き。** OSK のコマンド、エディタのコマンド、設定の上書きの方法を 1 つにする（共通の補助関数）、`nix-index-database` が自分で有効になるのをやめる。1.3 で残ったリポジトリの場所の直書き（glide・emacs・nushell・installer）を消す。glide・qutebrowser が flavor から light・dark を逆に引くのをやめ、実行時文脈を読む。
-6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。
+6. **検査の整理。** テストの置き場所・登録・名前と境界の検査、上流の値の書き手の検査。desktop-integration-wrapper を実際に動かすテストに変える。session-gui-hosts、desktop-integration-hosts、impermanence、storage-provisioning、recovery-boot を消す。境界に合わせて、meta のテストが実 Host と実 module の file を読む所を、fixture と組み立ての一覧に替える。書き手の検査の前に、fcitx5 の既定の入力メソッドを base だけが書くようにする（hazkey Program は base の一覧に足す）。
 7. **仕上げ。** 完了条件を確かめる。Phase 3–4 計画の variant、`mkDefault` による要求、値テストによる受入条件を、この文書の方法に書き換える。AGENTS.md の層の規則の項目を、評価が強制するという文に戻す（「AGENTS.md への追記」）。
 
 ## 監査で見つかった問題の割り当て
@@ -449,6 +461,7 @@ Feature が、別の Feature や system 側が有効であることを前提に�
 | 設定の上書きの方法が 3 つ、`nix-index-database` の自己有効化、firefox の `defaultText` に ublock-origin がない | 5                                                        |
 | import の書き方がばらばら                                                                                      | 1.2（directory からの読み込み）                          |
 | 検査の名前がばらばら                                                                                           | 6                                                        |
+| fcitx5 の既定の入力メソッドを、base と hazkey Program の両方が書く                                             | 6                                                        |
 | TODO（`nix/lib/hosts.nix` の role/variant）                                                                    | 1.5                                                      |
 | kitty の Mocha と quick access の Frappé 固定、noctalia の cachix が無条件（`nixos/base/core.nix:50-53`）      | 別の変更（「振る舞いの変化」）                           |
 

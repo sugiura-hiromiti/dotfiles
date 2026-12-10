@@ -9,7 +9,6 @@ if (sys host | get name) == "Darwin" {
 		]
 	)
 }
-$env.config.buffer_editor = ($env.EDITOR? | default 'emacsclient')
 $env.WALLPAPER_DIR = ($env.DOTFILES_WALLPAPER_DIR? | default $'($env.HOME)/Downloads/media/wallpapers')
 $env.XDG_CONFIG_HOME = $'($env.HOME)/.config'
 $env.path = ($env.path | prepend $'($env.HOME)/.cargo/bin')

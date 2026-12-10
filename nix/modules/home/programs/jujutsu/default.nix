@@ -22,10 +22,8 @@ mkProgram {
   implementation = {
     programs.jujutsu = {
       enable = true;
-      settings = {
-        ui.editor = "emacsclient";
-      }
-      // lib.optionalAttrs (userSettings != { }) { user = userSettings; };
+      # The editor comes from VISUAL, which the emacs Program sets.
+      settings = lib.optionalAttrs (userSettings != { }) { user = userSettings; };
     };
   };
 }

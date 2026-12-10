@@ -1052,11 +1052,11 @@ Expected: 同じ drvPath が 2 組ある。
 - エディタのコマンドは、emacs Program が書く `EDITOR`・`VISUAL` だけになる（「計画で決めたこと」35）。
 - 見込みの drvPath の違い: home と nixos の 24 構成。git・jujutsu の設定から editor が消え、nushell の `config.nu` から `buffer_editor` の行が消える。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n 'core\.editor|ui\.editor|buffer_editor' nix` — Expected: 何も出ない
-- [ ] **Step 3:** `record t37`、`compare t36 t37` — Expected: 上の 24 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos、aarch64-darwin の home を 1 つずつ見て、違いが `hm_gitconfig`・`jujutsu-config`・nushell の `config.nu` だけであることを確かめる
-- [ ] **Step 4:** check を 1 つずつ build する: `update-launcher-lock-safety` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(home): take the editor from VISUAL"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n 'core\.editor|ui\.editor|buffer_editor' nix` — Expected: 何も出ない
+- [x] **Step 3:** `record t37`、`compare t36 t37` — Expected: 上の 24 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos、aarch64-darwin の home を 1 つずつ見て、違いが `hm_gitconfig`・`jujutsu-config`・nushell の `config.nu` だけであることを確かめる
+- [x] **Step 4:** check を 1 つずつ build する: `update-launcher-lock-safety` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(home): take the editor from VISUAL"`
 
 ### Task 38: リポジトリの場所
 
@@ -1192,3 +1192,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 34: 全体の check は通った。5 段の Task は、リポジトリの外の複製で Task 40 まで試作してから書いた。28 構成の drvPath は、Task 35・36・39・40 では前と同じで、Task 37・38 では home と nixos の 24 構成が変わった。nix-darwin の 4 構成は Home Manager を含まないので、どちらでも変わらなかった。`explain` で見た違いは、Task 37・38 に書いたものだけだった。Task 35 の Host の上書きと、Task 38 の情報源が 1 つであることも、試作で 1 回ずつ確かめた。仕様が決めていなかった 5 つを利用者に確かめた。settings の list は全体を置き換える。エディタは emacs Program の `EDITOR`・`VISUAL` だけにする。1.3 で残ったリポジトリの場所の直書きは 5 段で直す。`config.nu` は既定値を持たず、Nix が渡す環境変数だけを読む。installer の `~/dotfiles` の確認は消す。これに合わせて、仕様の「移行」の 5 段、監査の表、「振る舞いの変化」を直した。glide・qutebrowser の flavor の読み方は、試作の途中で見つけて 5 段に足した（「計画で決めたこと」38）。試作の patch は、`/tmp` が消えても残るように `~/Downloads/awa/stage5-prototype/` に置いた。
 - Task 35: 試作の patch をそのまま当てた。28 構成の drvPath は `t33` と同じだった。Step 3 では、Host の 2 行を足した x86_64 の gui の Home 構成で、mpv の `autofit-larger` が `50%x50%`、noctalia の `bar.main.auto_hide` が true になった。ほかの鍵（mpv の残りの 17 個と catppuccin が足す `include`、noctalia の `smart_auto_hide` と Host の `monitor`）は残った。Host の file は `jj restore` で戻した。利用者は、「計画で決めたこと」38 の範囲の外を、範囲の外のままとした。38 と仕様の「Theme」にそう書いた。「確かめ方」に、実リポジトリでは `path:.` の代わりに `git+file` の rev を使うことを書いた。Glide の profile を store に写さないためで、この Task の記録・評価・check もそうした。
 - Task 36: 試作の patch をそのまま当てた。`kill-whom` は `signals.nix` の 1 行だけになり、`controlCommand` を使う所も残っていない。28 構成の drvPath は `t35` と同じだった。
+- Task 37: 試作の patch をそのまま当てた。違うのは見込みの 24 構成だけで、記録は試作の Task 37 の後のものと同じだった。x86_64 と aarch64 の home と nixos（gui と tty、light と dark を混ぜた）と aarch64-darwin の home を `explain` で見た。消えたのは、git の設定の `[core] editor`、jujutsu の設定の `ui.editor`、`config.nu` の `buffer_editor` の行だけだった。Darwin の Home では、`config.nu` が source の `hm_config.nu` としても現れる。実リポジトリでは、`explain` の `nix shell --inputs-from path:.` の代わりに、nix-diff を直接使った。

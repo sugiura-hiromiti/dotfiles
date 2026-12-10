@@ -22,8 +22,8 @@ mkProgram {
   implementation = {
     programs.git = {
       enable = true;
+      # The editor comes from VISUAL, which the emacs Program sets.
       settings = {
-        core.editor = "emacsclient";
         init.defaultBranch = "main";
         pull = {
           rebase = false;

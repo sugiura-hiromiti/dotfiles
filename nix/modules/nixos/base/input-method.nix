@@ -37,9 +37,20 @@ in
       default = { };
       description = "Fcitx5 add-ons that Features add to the baseline, by the name that Fcitx5 gives them.";
     };
+
+    inputMethods = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = ''
+        Fcitx5 input methods of the default group after the keyboard, in
+        order; the first is the default. The baseline lists SKK, and a Program
+        that adds an input method puts it first with `lib.mkBefore`.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    dotfiles.nixos.inputMethod.inputMethods = [ "skk" ];
     i18n.inputMethod = {
       enable = lib.mkDefault true;
       type = lib.mkDefault "fcitx5";
@@ -147,15 +158,17 @@ in
             "Groups/0" = {
               Name = "Default";
               "Default Layout" = "us";
-              DefaultIM = lib.mkDefault "skk";
+              DefaultIM = builtins.head cfg.inputMethods;
             };
             "Groups/0/Items/0" = {
               Name = "keyboard-us";
             };
-            "Groups/0/Items/1" = {
-              Name = lib.mkDefault "skk";
-            };
-          };
+          }
+          // lib.listToAttrs (
+            lib.imap1 (
+              index: name: lib.nameValuePair "Groups/0/Items/${toString index}" { Name = name; }
+            ) cfg.inputMethods
+          );
           globalOptions = {
             Hotkey = {
               EnumerateWithTriggerKeys = true;

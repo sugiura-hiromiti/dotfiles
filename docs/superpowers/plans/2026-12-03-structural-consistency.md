@@ -1271,10 +1271,10 @@ Expected: 同じ drvPath が 2 組ある。
 - 「計画で決めたこと」43。
 - 見込みの drvPath の違い: ない。生成する fcitx5 の設定は前と同じ。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** `record t46`、`compare t45 t46` — Expected: 違いがない。Task 47 と比べるため、`record` は Task 1 の Step 5 と同じく `time -v` で測る
-- [ ] **Step 3:** x86_64 と aarch64 の gui の NixOS 構成で、`i18n.inputMethod.fcitx5.settings.inputMethod` を評価する — Expected: Task 45 と同じ。x86_64 では既定が hazkey で、項目は keyboard-us・hazkey・skk の順。aarch64 では既定が skk で、項目は keyboard-us・skk
-- [ ] **Step 4: Commit** `jj commit -m "refactor(nixos): let hazkey add its input method to the base list"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** `record t46`、`compare t45 t46` — Expected: 違いがない
+- [x] **Step 3:** x86_64 と aarch64 の gui の NixOS 構成で、`i18n.inputMethod.fcitx5.settings.inputMethod` を評価する — Expected: Task 45 と同じ。x86_64 では既定が hazkey で、項目は keyboard-us・hazkey・skk の順。aarch64 では既定が skk で、項目は keyboard-us・skk
+- [x] **Step 4: Commit** `jj commit -m "refactor(nixos): let hazkey add its input method to the base list"`
 
 ### Task 47: 上流の値の書き手の検査
 
@@ -1296,7 +1296,7 @@ Expected: 同じ drvPath が 2 組ある。
 - [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: FAIL（`nix/lib/upstream-writers.nix` がない）
 - [ ] **Step 3: 実装する**
 - [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: PASS
-- [ ] **Step 5:** `record t47`（Task 46 と同じく `time -v` で測る）、`compare t46 t47` — Expected: 違いがない。経過時間と最大 RSS を、Task 46 と並べて「記録」に書く
+- [ ] **Step 5:** `record t47`、`compare t46 t47` — Expected: 違いがない
 - [ ] **Step 6: 違反を 1 回示す。** hazkey Program の実装に `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM = "hazkey";` を一時的に足し、x86_64 の gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM is written by Program module '<source>/nix/modules/nixos/programs/hazkey' and base module '<source>/nix/modules/nixos/base/input-method.nix'; a value that does not merge has one owner.` で止まる。元に戻す
 - [ ] **Step 7:** check を 1 つずつ build する: `meta-layer-modules`、`meta-constructors`、`meta-host-files`、`meta-tables` — Expected: PASS
 - [ ] **Step 8: Commit** `jj commit -m "feat(lib): stop two writers of an upstream value that does not merge"`
@@ -1389,3 +1389,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 43: 試作の patch をそのまま当て、3 つの file と、空になった `nix/tests/home` を `rip` で消した。新しいテストは、今のテストのうち 4 つの mode でラッパーを動かす部分と同じ中身で、偽の Terminal と Yazi を `writeShellApplication` で作ることだけが違う。28 構成の drvPath は `t42` と同じだった。Step 3 では、同じ derivation の出力がすでに store にあったので、`--rebuild` で走らせ直して通ることも確かめた。Step 4 では、空白を含む入力の path が分かれて引数がずれ、上流のラッパーが `$literal` をコマンドとして実行しようとして、build が exit 127 で止まった。`wrapper.nix` は親の commit にないので、`jj restore` ではなく退避した写しから戻し、`jj diff --from` で Step 2 の tree と同じであることを確かめた。
 - Task 44: 試作の patch を `.github` の 3 つの workflow を除いて当て、workflow は Step 2 の `render-workflows` で作り直した。結果は試作の patch と同じになった。patch（2.8.1）は、空になった `nix/tests/{nixos,system,installer}` を自分で消した。古い check の名前と古いテストの path を指す所は、計画と仕様のほかに残っていない。28 構成の drvPath は `t43` と同じだった。Step 4 では、Linux の check は 37 個のままで、「計画で決めたこと」41 の 11 個だけが名前を変えた。Darwin では deployment-model と meta の 4 つだけがなくなった（22 個から 17 個）。Step 6 の check は、derivation が名前の変更の前と同じものは store の出力をそのまま使い、新たに build したのは `meta-installer-fixture` だけだった。評価の時に走るテストは、この評価で走った。
 - Task 45: 試作の patch を、テスト（`nix/tests/meta/test-tree.nix` と `nix/tests/fixtures/test-tree/`）と実装に分けて当てた。結果は試作の patch と同じになった。Step 2 は、`test-tree.nix` が `directories` を求める error で止まった。28 構成の drvPath は `t44` と同じだった。Step 6 では、`meta-ci-contract` と `meta-tables` が、どちらも例の error で止まった。`ci-contract.nix` は、親の commit の版が違反している版なので、`jj restore` ではなく退避した写しから戻した。Step 7 では、`dotfiles-installer-e2e-source` の derivation は変わったが、出力は `diff -r` でも file の mode でも同じだった。テストの check の drvPath を Task 44 と比べると、見込みの `meta-installer-e2e-vm` と新しい `meta-test-tree` のほかに、2 つが変わった。`meta-installer-fixture` は、同じ fixture のリポジトリを読むので変わった。`meta-installer-iso` は、リポジトリ全体（`self.outPath`）を読むので、どの変更でも変わる（2 つの derivation で違う入力は、それぞれの版のリポジトリだけだった）。Step 8 で新たに build したのは `meta-installer-fixture` だけだった。
+- Task 45 の後: 利用者の指示で、`drv-paths` の時間とメモリの計測をやめた。Task 46 と Task 47 の `record` も、ほかの Task と同じく測らずに走らせる。「記録」の 6 段の試作の値は、そのまま残す。
+- Task 46: 試作の patch をそのまま当てた。28 構成の drvPath は `t45` と同じだった。Step 3 では、gui の NixOS 構成 6 つ（x86_64 の 2 つと aarch64 の 4 つ）で、`i18n.inputMethod.fcitx5.settings.inputMethod` の全体が Task 45 と同じだった。ほかに `Groups/0` を持つのは `nix/modules/home/programs/fcitx5/config/profile`（既定は mozc）だけで、どの Nix の file も読まないので、値の書き手ではない。この Task では触らなかった。

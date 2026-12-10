@@ -6,6 +6,7 @@
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.desktopIntegration;
+  inherit (config.dotfiles) programs;
 in
 implementFeature {
   inherit config;
@@ -23,7 +24,7 @@ implementFeature {
             defaultApplications = lib.mkOption {
               type = lib.types.attrsOf (lib.types.either lib.types.str (lib.types.listOf lib.types.str));
               default =
-                lib.optionalAttrs (config.services.emacs.enable && config.services.emacs.client.enable) {
+                lib.optionalAttrs programs.emacs.active {
                   "text/plain" = "emacsclient.desktop";
                 }
                 // lib.optionalAttrs cfg.orgProtocol.enable {
@@ -33,13 +34,13 @@ implementFeature {
                   "inode/directory" = "yazi.desktop";
                   "text/uri-list" = "yazi.desktop";
                 }
-                // lib.optionalAttrs config.programs.qutebrowser.enable {
+                // lib.optionalAttrs programs.qutebrowser.active {
                   "text/html" = "org.qutebrowser.qutebrowser.desktop";
                   "application/xhtml+xml" = "org.qutebrowser.qutebrowser.desktop";
                   "x-scheme-handler/http" = "org.qutebrowser.qutebrowser.desktop";
                   "x-scheme-handler/https" = "org.qutebrowser.qutebrowser.desktop";
                 }
-                // lib.optionalAttrs config.dotfiles.programs.glide.enable {
+                // lib.optionalAttrs programs.glide.active {
                   "text/html" = "glide.desktop";
                   "application/xhtml+xml" = "glide.desktop";
                   "x-scheme-handler/http" = "glide.desktop";
@@ -60,11 +61,6 @@ implementFeature {
   };
 
   implementation = lib.mkIf cfg.mimeApps.enable {
-    xdg = {
-      mimeApps = {
-        enable = true;
-        defaultApplications = cfg.mimeApps.defaultApplications;
-      };
-    };
+    dotfiles.mimeApps = { inherit (cfg.mimeApps) defaultApplications; };
   };
 }

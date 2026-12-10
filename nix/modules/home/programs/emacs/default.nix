@@ -65,6 +65,8 @@ mkProgram {
   description = "Emacs";
   imports = [ ./darwin-app.nix ];
 
+  options.orgProtocol.enable = lib.mkEnableOption "the desktop entry that opens org-protocol URLs with emacsclient";
+
   implementation = {
     home.sessionVariables = {
       EDITOR = lib.mkDefault emacsEditor;
@@ -81,6 +83,16 @@ mkProgram {
       startWithUserSession = lib.mkDefault false;
       socketActivation.enable = lib.mkDefault true;
       client.enable = lib.mkDefault true;
+    };
+
+    xdg.desktopEntries.org-protocol = lib.mkIf config.dotfiles.programs.emacs.orgProtocol.enable {
+      name = "org-protocol";
+      comment = "handle org-protocol:// urls with emacsclient";
+      exec = "${config.programs.emacs.finalPackage}/bin/emacsclient -n -r -- %u";
+      terminal = false;
+      type = "Application";
+      categories = [ "Utility" ];
+      mimeType = [ "x-scheme-handler/org-protocol" ];
     };
 
     xdg.configFile = {

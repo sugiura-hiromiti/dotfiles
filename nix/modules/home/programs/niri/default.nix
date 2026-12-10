@@ -84,6 +84,7 @@ mkProgram {
   inherit config;
   name = "niri";
   description = "the repository-managed niri configuration";
+  imports = [ ./portals.nix ];
 
   options = {
     absoluteInputOutput = lib.mkOption {

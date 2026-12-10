@@ -20,18 +20,20 @@ let
       ../../modules/home/features/session-gui.nix
       ../../modules/home/programs/niri
     ];
-    dotfiles.features.sessionGui.enable = true;
+    dotfiles = {
+      features.sessionGui.enable = true;
+      programs.termfilechooser = {
+        package = chooserPackage;
+        fileManager.package = fileManagerPackage;
+      };
+    };
   };
   chooser = {
     enable = true;
     fileChooser.provider = "termfilechooser";
-    termfilechooser = {
-      package = chooserPackage;
-      fileManager.package = fileManagerPackage;
-    };
   };
   # Without a FileChooser selection there is no wrapper.
-  unselected = evaluate (removeAttrs chooser [ "fileChooser" ]) { imports = [ session ]; };
+  unselected = evaluate { enable = true; } { imports = [ session ]; };
   # Exercise the pinned upstream wrapper, replacing only the GUI processes.
   chooserPackage = pkgs.runCommandLocal "desktop-test-chooser" { } ''
     mkdir -p "$out/share/xdg-desktop-portal-termfilechooser"

@@ -30,6 +30,16 @@ in
       description = "Buttons of the session's bar, each of which runs a command.";
     };
 
+    portals = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example."org.freedesktop.impl.portal.FileChooser" = "termfilechooser";
+      description = ''
+        The Portal Provider (dotfiles.portalProviders) that the GUI session
+        prefers for each portal interface.
+      '';
+    };
+
     startup = lib.mkOption {
       type = tableOf { inherit command; };
       default = { };

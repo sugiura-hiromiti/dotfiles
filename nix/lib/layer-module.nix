@@ -22,11 +22,7 @@
 # its `imports` are wrapped too. A file keeps the key that the module system
 # gives it, so a file that is also imported without the wrapping is loaded
 # once.
-{
-  lib,
-  # The Feature files that may still use upstream options.
-  upstreamAllowlist ? import ./upstream-allowlist.nix,
-}:
+{ lib }:
 let
   # What a definition holds inside `mkIf`, `mkMerge`, `mkOrder` and
   # `mkOverride`. `overridden` records that a `mkOverride` was passed.
@@ -126,17 +122,6 @@ let
     "home.packages"
     "warnings"
   ];
-  listed =
-    file:
-    lib.elem file (
-      map (
-        path:
-        if builtins.pathExists path then
-          toString path
-        else
-          throw "The allowlist of upstream options names '${toString path}', which does not exist."
-      ) upstreamAllowlist
-    );
 
   # `values` with an error in place of each one that `allowed` rejects by name.
   restrictNames =
@@ -150,34 +135,24 @@ let
     name = "Feature";
     reads = "a Feature reads only dotfiles";
     arguments =
-      { file, error }:
-      args:
-      if listed file then
-        args
-      else
-        args
-        // {
-          config = restrictNames (name: name == "dotfiles") (name: error "config.${name}") args.config;
-        }
-        # The system's configuration in a Home that the system embeds.
-        // lib.mapAttrs (name: _: throw (error name)) (
-          builtins.intersectAttrs {
-            osConfig = null;
-            nixosConfig = null;
-            darwinConfig = null;
-          } args
-        );
+      error: args:
+      args
+      // {
+        config = restrictNames (name: name == "dotfiles") (name: error "config.${name}") args.config;
+      }
+      # The system's configuration in a Home that the system embeds.
+      // lib.mapAttrs (name: _: throw (error name)) (
+        builtins.intersectAttrs {
+          osConfig = null;
+          nixosConfig = null;
+          darwinConfig = null;
+        } args
+      );
     violations =
-      { file, config, ... }:
-      let
-        upstream = lib.subtractLists featureUpstream (upstreamWrites config);
-      in
+      { config, ... }:
       lib.concatMap requestViolations (entries config)
-      ++ (
-        if listed file then
-          lib.optional (upstream == [ ]) "it writes no upstream option; remove it from the allowlist"
-        else
-          map (option: "${option} is written; move it to a Program or to base") upstream
+      ++ map (option: "${option} is written; move it to a Program or to base") (
+        lib.subtractLists featureUpstream (upstreamWrites config)
       );
   };
   # A Program with the entry `own`, or base, which has none.
@@ -190,8 +165,7 @@ let
     {
       inherit name reads;
       arguments =
-        { error, ... }:
-        args:
+        error: args:
         let
           inherit (args.config) dotfiles;
           restrict = kind: allowed: restrictNames allowed (name: error "dotfiles.${kind}.${name}");
@@ -263,7 +237,7 @@ let
                   })
                   (
                     layer.violations {
-                      inherit file config;
+                      inherit config;
                       options = module.options or { };
                     }
                   );
@@ -286,10 +260,9 @@ let
             else
               { _file = importer; };
           content = if isFile then import module else module;
-          arguments = layer.arguments {
-            file = location._file;
-            error = what: "${layer.name} module '${location._file}' reads ${what}; ${layer.reads}.";
-          };
+          arguments = layer.arguments (
+            what: "${layer.name} module '${location._file}' reads ${what}; ${layer.reads}."
+          );
         in
         if lib.isFunction content then
           lib.setFunctionArgs (args: restrict location (content (arguments args))) (lib.functionArgs content)

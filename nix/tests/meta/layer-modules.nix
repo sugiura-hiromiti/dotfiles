@@ -8,9 +8,7 @@ let
     mkFeature
     mkProgram
     ;
-  layersWith =
-    upstreamAllowlist: import ../../lib/layer-module.nix { inherit lib upstreamAllowlist; };
-  layers = layersWith [ ];
+  layers = import ../../lib/layer-module.nix { inherit lib; };
 
   declarations = {
     options = {
@@ -129,15 +127,8 @@ let
     key = "keyed";
     home.packages = [ "keyed" ];
   };
-  # Modules in files.
+  # A module in a file.
   file = builtins.toFile "feature.nix" ''{ home.packages = [ "from a file" ]; }'';
-  upstreamFile = builtins.toFile "upstream.nix" ''
-    { config, ... }:
-    {
-      home.packages = [ config.home.shell ];
-      home.shell = "from a Feature";
-    }
-  '';
 
   enableWritten = option: "${option} is written; add a reason to requestedBy instead";
   otherPriority = option: "${option} is written at another priority";
@@ -270,35 +261,6 @@ assert readStops feature "a Feature that reads an upstream option" (
 assert readStops feature "a Feature that reads the system's configuration" (
   { osConfig, ... }: osConfig.home.shell
 );
-
-# The allowlist lifts the rules on upstream options from a Feature file that
-# still needs it.
-assert expect "a listed file uses upstream options"
-  (
-    let
-      evaluated = evaluate [ ((layersWith [ upstreamFile ]).feature upstreamFile) ];
-    in
-    {
-      reports = reports evaluated;
-      packages = evaluated.config.home.packages;
-    }
-  )
-  {
-    reports = [ ];
-    packages = [ "from a Feature" ];
-  };
-assert expect "a listed file without upstream options is reported" (reports (evaluate [
-  ((layersWith [ file ]).feature file)
-])) [ "Feature module '${file}': it writes no upstream option; remove it from the allowlist." ];
-assert expect "a listed file that does not exist stops the evaluation"
-  (builtins.tryEval (
-    builtins.deepSeq
-      (evaluate [
-        ((layersWith [ "/nonexistent/feature.nix" ]).feature file)
-      ]).config.assertions
-      true
-  )).success
-  false;
 
 # A Program uses upstream options and its own entry.
 assert passes player "its own entry and an upstream option"

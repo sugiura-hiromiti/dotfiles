@@ -65,36 +65,6 @@ let
     "x-scheme-handler/https" = [ "glide.desktop" ];
   };
 
-  # Select source positions before forcing booleans: unrelated embedded Home
-  # assertions evaluate Catppuccin Bottom's IFD source. Standalone HM's public
-  # config wrapper still checks all of its assertions and can require theme IFD
-  # sources. This is not a full host/Home build. Keep package checks to names;
-  # no home.packages or host-architecture builds are requested by this check.
-  relevantAssertions =
-    config:
-    lib.filter (
-      entry:
-      let
-        position = builtins.unsafeGetAttrPos "assertion" entry;
-      in
-      position != null
-      && lib.any (source: lib.hasSuffix source position.file) [
-        "/nix/modules/home/features/desktop-integration.nix"
-        "/nix/modules/home/features/desktop-integration/browser.nix"
-        "/nix/modules/home/features/desktop-integration/portal.nix"
-        "/nix/modules/home/features/desktop-integration/termfilechooser.nix"
-        "/nix/modules/home/features/desktop-integration/org-protocol.nix"
-      ]
-    ) config.assertions;
-  assertContracts =
-    name: config:
-    let
-      assertions = relevantAssertions config;
-    in
-    expect "${name}: contract assertion source metadata remains available" (
-      !config.dotfiles.features.desktopIntegration.active || assertions != [ ]
-    )
-    && lib.all (entry: expect "${name}: ${entry.message}" entry.assertion) assertions;
   checkHome =
     name: case: config:
     let
@@ -111,10 +81,6 @@ let
       && config.xdg.portal.config == { }
       && config.xdg.portal.extraPortals == [ ]
     )
-    && expect "${name}: GUI selects the termfilechooser Portal Provider" (
-      config.dotfiles.features.desktopIntegration.portal.selectedProviders
-      == (if gui then [ "termfilechooser" ] else [ ])
-    )
     && expect "${name}: Provider registration, chooser and selection follow GUI policy" (
       builtins.hasAttr providerPortal config.xdg.dataFile == gui
       && builtins.hasAttr chooserConfig files == gui
@@ -122,7 +88,6 @@ let
       && (!gui || files.${homePortal}.text == homeSelection)
       && !(builtins.hasAttr "xdg-desktop-portal/portals.conf" files)
     )
-    && assertContracts name config
     && expect "${name}: Org Protocol entry follows Feature distribution" (
       builtins.hasAttr "org-protocol" config.xdg.desktopEntries == gui
       && (
@@ -211,7 +176,6 @@ assert lib.all (
 assert lib.all checkSystem systemCases;
 assert expect "provider null leaves the FileChooser to the system's GTK" (
   !nullProvider.programs.niri.useNautilus
-  && nullHome.dotfiles.features.desktopIntegration.portal.selectedProviders == [ ]
   && !(builtins.hasAttr homePortal nullHome.xdg.configFile)
   && !(builtins.hasAttr chooserConfig nullHome.xdg.configFile)
   && lib.hasInfix "${chooser}=gtk" nullProvider.environment.etc.${systemPortal}.text

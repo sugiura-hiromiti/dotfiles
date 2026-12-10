@@ -1,6 +1,5 @@
 {
   catppuccin,
-  glide,
   home-manager,
   lib,
   preservation,
@@ -99,24 +98,7 @@ let
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
     session-gui-hosts = import ./tests/system/session-gui.nix { inherit lib pkgs self; };
-    desktop-integration-home = import ./tests/home/desktop-integration.nix {
-      inherit
-        lib
-        pkgs
-        home-manager
-        catppuccin
-        glide
-        ;
-    };
     desktop-integration-wrapper = import ./tests/home/desktop-integration-wrapper.nix {
-      inherit
-        lib
-        pkgs
-        home-manager
-        catppuccin
-        ;
-    };
-    desktop-integration-mime = import ./tests/home/desktop-integration-mime.nix {
       inherit
         lib
         pkgs

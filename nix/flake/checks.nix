@@ -1,6 +1,5 @@
 {
   catppuccin,
-  glide,
   home-manager,
   lib,
   self,
@@ -31,7 +30,6 @@
       checks = import ../checks.nix {
         inherit
           catppuccin
-          glide
           home-manager
           nixosTargetEntries
           preservation

@@ -963,11 +963,11 @@ Expected: 同じ drvPath が 2 組ある。
 - なくなる option: `desktopIntegration.portal.selectedProviders`（`session.portals` が代わり）、`desktopIntegration.orgProtocol.emacsPackage`（emacs Program の package を使う）。`desktopIntegration.termfilechooser.*` は Program に移る。
 - 見込みの drvPath の違い: ない。
 
-- [ ] **Step 1: 実装する**
-- [ ] **Step 2:** Run: `rg -n 'allowlist' nix` — Expected: 何も出ない
-- [ ] **Step 3:** `record t33`、`compare t32 t33` — Expected: 違いがない
-- [ ] **Step 4:** check を 1 つずつ build する: `meta-layer-modules`、`desktop-integration-wrapper`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
-- [ ] **Step 5: Commit** `jj commit -m "refactor(desktop-integration): move the portal and MIME settings to their owners"`
+- [x] **Step 1: 実装する**
+- [x] **Step 2:** Run: `rg -n 'allowlist' nix` — Expected: 何も出ない
+- [x] **Step 3:** `record t33`、`compare t32 t33` — Expected: 違いがない
+- [x] **Step 4:** check を 1 つずつ build する: `meta-layer-modules`、`desktop-integration-wrapper`、`deployment-model`、`session-gui-hosts`、`desktop-integration-hosts` — Expected: PASS
+- [x] **Step 5: Commit** `jj commit -m "refactor(desktop-integration): move the portal and MIME settings to their owners"`
 
 ### Task 34: 4 段の締め
 
@@ -1041,3 +1041,4 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 30: 試作のとおりに実装した。違うのは見込みの 20 構成だけで、x86_64 と aarch64 の home と nixos（gui と tty を混ぜた）を `explain` で見ると、違いは home-manager-generation に `mpv-conf-check` が入ったことだけだった。mpv の知らない option を足すと、`mpv-conf-check` が `Error parsing option no-such-option (option not found)` を示して build を止めた。計画にない確認として、x86_64 の gui の Home 構成を build し、実際の `mpv.conf` で検証が通ることも確かめた。
 - Task 31: 試作のとおりに実装した。28 構成の drvPath は `t30` と同じだった。計画には手順がなかったが、AGENTS.md の規則に従い、2 つの assertion の代わりになる型が止めることを 1 回ずつ示した。x86_64 の Host から `monitor` を消すと「`dotfiles.programs.iio-niri.monitor` was accessed but has no value defined」で、`pollingSensorName` を `"accel broken"` にすると、Host の file と値を示す型の error で、評価が止まった。
 - Task 32: 試作のとおりに実装した。28 構成の drvPath は `t31` と同じだった。Step 3 では file を書き換えず、リポジトリのテストと同じく `extendModules` で module を足して評価した。評価は通り、greetd は tuigreet を `greeter` で動かし、`--cmd` には niri Program の `niri-session` が入っていた。計画には手順がなかったが、AGENTS.md の規則に従い、消した assertion の代わりになる書き込みの制限が違反を止めることを 1 回示した。sessionGui Feature に `programs.niri.enable = true` を一時的に足すと、「`programs.niri is written; move it to a Program or to base.`」という assertion で評価が止まった。
+- Task 33: 試作のとおりに実装した。違うのは、`nix/tests/home/desktop-integration-fixture.nix` の `in` の前に残った空行を消したことだけで、構成には響かない。28 構成の drvPath は `t32` と同じだった。計画には手順がなかったが、AGENTS.md の規則に従い、消した assertion の代わりになる構造が止めることを 1 回ずつ示した。x86_64 の gui の Home 構成で、file chooser の Feature に `xdg.portal.enable = true` を一時的に足すと「`xdg.portal is written; move it to a Program or to base.`」という assertion で、`termfilechooser.fileManager.package` に null を渡すと型の error で、評価が止まった。

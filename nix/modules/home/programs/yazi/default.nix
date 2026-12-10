@@ -11,6 +11,13 @@ mkProgram {
   inherit config;
   name = "yazi";
   description = "Yazi";
+  options.package = lib.mkOption {
+    type = lib.types.package;
+    default = config.programs.yazi.package;
+    defaultText = lib.literalExpression "config.programs.yazi.package";
+    readOnly = true;
+    description = "The installed Yazi package.";
+  };
   implementation.programs.yazi = {
     enable = true;
     enableNushellIntegration = true;

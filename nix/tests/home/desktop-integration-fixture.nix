@@ -3,9 +3,6 @@
   pkgs,
   home-manager,
   catppuccin,
-  # The NixOS configuration a Home embedded in NixOS receives; null evaluates
-  # a standalone Home.
-  osConfig ? null,
 }:
 let
   hmLib = import "${home-manager}/modules/lib/stdlib-extended.nix" lib;
@@ -14,19 +11,11 @@ let
     lib = hmLib;
     useNixpkgsModule = false;
   };
-  standIn = import ./stand-in-program.nix { inherit lib; };
 in
 feature: extra:
 (hmLib.evalModules {
   class = "homeManager";
-  specialArgs = {
-    modulesPath = "${home-manager}/modules";
-  }
-  # Home Manager's NixOS module passes these two arguments.
-  // lib.optionalAttrs (osConfig != null) {
-    inherit osConfig;
-    osClass = "nixos";
-  };
+  specialArgs.modulesPath = "${home-manager}/modules";
   modules = hmModules ++ [
     catppuccin.homeModules.catppuccin
     ../../modules/shared/runtime.nix
@@ -36,9 +25,10 @@ feature: extra:
     ../../modules/home/base/session.nix
     ../../modules/home/features/desktop-integration.nix
     ../../modules/home/features/terminal.nix
+    ../../modules/home/programs/emacs
     ../../modules/home/programs/kitty
-    (standIn "emacs")
-    (standIn "yazi")
+    ../../modules/home/programs/termfilechooser
+    (import ./stand-in-program.nix { inherit lib; } "yazi")
     {
       home = {
         username = "desktop-integration-test";

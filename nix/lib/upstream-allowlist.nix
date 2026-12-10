@@ -1,9 +1,0 @@
-# The Feature files that still use upstream options. It exists only during the
-# migration: no file is added, and a file that no longer writes an upstream
-# option has to be removed.
-[
-  ../modules/home/features/desktop-integration/mime-apps.nix
-  ../modules/home/features/desktop-integration/org-protocol.nix
-  ../modules/home/features/desktop-integration/portal.nix
-  ../modules/home/features/desktop-integration/termfilechooser.nix
-]

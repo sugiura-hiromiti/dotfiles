@@ -1356,14 +1356,14 @@ Expected: 同じ drvPath が 2 組ある。
   - 止まる: Darwin の Host がない registry で、Darwin の job のコマンドを評価すると止まる。
 - 見込みの drvPath の違い: ない。`.github/workflows` も変わらない。
 
-- [ ] **Step 1: テストを書く**
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-ci-contract` — Expected: FAIL（CI の生成が `aarch64-darwin-a` を名指しし、偽の registry にその Host がない）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-ci-contract` — Expected: PASS
-- [ ] **Step 5:** Run: `nix run --no-update-lock-file path:.#render-workflows` の後で `jj diff --stat .github` — Expected: 違いがない
-- [ ] **Step 6:** `record t50`、`compare t49 t50` — Expected: 違いがない
-- [ ] **Step 7:** 偽の Host を変えたときは、同じ Host を読む meta の check（`meta-facter-readiness`・`meta-deployment-model` など）を 1 つずつ build する — Expected: PASS
-- [ ] **Step 8: Commit** `jj commit -m "ci: choose the representative Darwin Host from the registry"`
+- [x] **Step 1: テストを書く**
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-ci-contract` — Expected: FAIL（CI の生成が `aarch64-darwin-a` を名指しし、偽の registry にその Host がない）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-ci-contract` — Expected: PASS
+- [x] **Step 5:** Run: `nix run --no-update-lock-file path:.#render-workflows` の後で `jj diff --stat .github` — Expected: 違いがない
+- [x] **Step 6:** `record t50`、`compare t49 t50` — Expected: 違いがない
+- [x] **Step 7:** 偽の Host を変えたときは、同じ Host を読む meta の check（`meta-facter-readiness`・`meta-deployment-model` など）を 1 つずつ build する — Expected: PASS
+- [x] **Step 8: Commit** `jj commit -m "ci: choose the representative Darwin Host from the registry"`
 
 ### Task 51: Phase 3–4 計画を書き換える
 
@@ -1494,3 +1494,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 47: 試作の patch を、テスト（`nix/tests/meta/upstream-writers.nix`）と実装に分けて当てた。結果は試作の patch と同じになった。Step 2 は、`nix/lib/upstream-writers.nix` がない error で止まった。28 構成の drvPath は `t46` と同じで、`drv-paths` の評価で error は出なかった。flake inputs を更新した後でも、検査はどの実構成も止めなかった。Step 6 では、計画の例と同じ error で止まり、ほかの assertion は出なかった。元に戻し、tree が Step 4 と同じであることを確かめた。Step 7 の 4 つの check は、derivation が前と同じなので store の出力をそのまま使った。評価の時に走るテストは、この評価で走った。
 - Task 48: 全体の check は通った。仕様の受入条件のうち、base・Program が統合しない上流の値を二重に書くと評価で止まることは、Task 47 の Step 6 で 1 回示した（hazkey Program が fcitx5 の既定の入力メソッドを書くと、base の input-method と 2 つの書き手になって止まった）。7 段で扱いを決めるとしていた 2 つを、利用者に確かめた。「計画で決めたこと」39 は 1 か所にすることにし（47）、46 は Darwin の Host を registry から選ぶことにした（48）。7 段の Task は、試作せずに書いた。6 段の試作の directory（`~/Downloads/awa/stage6-prototype/`）は、利用者の判断で、この Task の commit の後に `rip` で消す。
 - Task 49: 計画のとおりに実装した。Step 3 では、niri の 2 行のほかに出なかった。28 構成の drvPath は `t48` と同じだった。テストの check の drvPath を Task 48 と比べると、変わったのは見込みの `meta-installer-fixture`・`meta-installer-e2e-vm`・`meta-installer-iso` だけで、保つ値が同じ `behavior-impermanence-vm` と `meta-bootstrap` は変わらなかった。ほかに、リポジトリ全体を読む `deadnix`・`statix`・`treefmt` と、非 VM の check をまとめる `non-vm` が変わった。Step 5 で新たに build したのは `meta-installer-fixture` だけだった。
+- Task 49 の後（作業コピーに入った更新）: Task 50 の作業中に、flake inputs の `mcp-servers-nix` と `NUR` を更新した `flake.lock` が作業コピーに入った。どの Task も書いていない変更なので、前の例にならって、Task 50 の前の別の commit（`chore(flake): update inputs`）にした。Task 50 の Step 6 の `record t50` はこの更新を含んでいて、28 構成の drvPath は `t49` と同じだった。
+- Task 50: テスト（`nix/tests/meta/ci-contract.nix`）を先に書いた。ci-contract は fixture の Host（`nix/tests/fixtures/hosts`）を読むのをやめ、CI の生成に、偽の registry と偽の `defaultTarget`（頼まれた Host と target をそのまま名前にする）を直接渡す。偽の registry は、名前が最初の Linux の Host と、system が違う Darwin の Host 2 つからなる。fixture に Darwin の Host を足すと、同じ Host を読む `meta-facter-readiness` の darwin の構成の一覧が変わるので、偽の Host の file は変えなかった。そのため Step 7 で build するものはなかった。Step 2 は、見込みどおり `attribute 'aarch64-darwin-a' missing` で止まった。Darwin の Host がない registry では、Darwin の job のコマンドが、実装に書いた理由で止まることも確かめた。Step 5 では `.github` に違いがなく、代表は `aarch64-darwin-a` のままだった。28 構成の drvPath は `t49` と同じだった。check の drvPath を Task 49 と比べると、変わったのはリポジトリ全体を読む `deadnix`・`statix`・`treefmt`・`meta-installer-iso` と、`non-vm` だけだった。`meta-ci-contract` は、確かめることを評価のときにするので、変わらなかった。

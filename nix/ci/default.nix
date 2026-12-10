@@ -49,13 +49,25 @@ let
       run = "nix build --no-update-lock-file --print-build-logs .#checks.${linuxPlatform}.non-vm";
     }
   ];
+  # The Darwin job builds the default darwin and home targets of one Host: the
+  # first by name (`attrNames` sorts them) of the Hosts whose system is
+  # Darwin.
+  darwinHostNames = lib.filter (name: (lib.systems.elaborate hosts.${name}.system).isDarwin) (
+    lib.attrNames hosts
+  );
+  darwinHostName =
+    if darwinHostNames == [ ] then
+      throw "The CI's Darwin job builds the default targets of a Darwin Host, but no Host in the registry has a Darwin system."
+    else
+      lib.head darwinHostNames;
+  darwinSystem = hosts.${darwinHostName}.system;
   darwinTarget = defaultTarget {
     target = "darwin";
-    hostName = "aarch64-darwin-a";
+    hostName = darwinHostName;
   };
   darwinHome = defaultTarget {
     target = "home";
-    hostName = "aarch64-darwin-a";
+    hostName = darwinHostName;
   };
 in
 {
@@ -83,7 +95,7 @@ in
             installNix
             {
               name = "Build representative Darwin targets";
-              run = "nix build --no-update-lock-file .#checks.${hosts.aarch64-darwin-a.system}.build-darwin-${darwinTarget} .#checks.${hosts.aarch64-darwin-a.system}.build-home-${darwinHome}";
+              run = "nix build --no-update-lock-file .#checks.${darwinSystem}.build-darwin-${darwinTarget} .#checks.${darwinSystem}.build-home-${darwinHome}";
             }
           ];
         };

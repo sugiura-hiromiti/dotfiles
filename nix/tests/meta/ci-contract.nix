@@ -1,21 +1,13 @@
 { lib, pkgs }:
 let
-  runtimeContexts = import ../../runtime-contexts.nix;
-  registry = import ../../lib/hosts.nix {
-    inherit lib runtimeContexts;
-    hostDir = ../fixtures/hosts;
-  };
-  targets = import ../../lib/targets.nix {
-    inherit lib;
-    inherit (registry) hosts hostNames;
-    runtime = import ../../lib/runtime.nix { inherit lib runtimeContexts; };
-    targetNames = import ../../lib/target-names.nix { inherit lib; };
-  };
-  inherit
+  # The workflows that the CI generates from a fake registry. The fake
+  # `defaultTarget` names the Host and the target it is asked for, so that a
+  # command shows which Host the CI chose.
+  workflowsFor =
+    hosts:
     (import ../../ci {
-      inherit lib;
-      inherit (registry) hosts;
-      inherit (targets) defaultTarget;
+      inherit lib hosts;
+      defaultTarget = { target, hostName }: "${hostName}-${target}";
       readyNixosTargetEntries = [
         {
           name = "arm-target";
@@ -26,10 +18,18 @@ let
           config.system = "x86_64-linux";
         }
       ];
-    })
-    workflows
-    ;
+    }).workflows;
+  linuxHost.system = "aarch64-linux";
+  # The first Host by name is not Darwin. Of the two Darwin Hosts, the one
+  # with the earlier name is the representative, and its system is used.
+  workflows = workflowsFor {
+    linux-box = linuxHost;
+    mac-a.system = "x86_64-darwin";
+    mac-b.system = "aarch64-darwin";
+  };
   commands = job: map (step: step.run) (lib.filter (step: step ? run) job.steps);
+  darwinCommands = generated: commands generated.".github/workflows/ci.yml".jobs.darwin;
+  fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
   evaluation = ''
     nix eval --no-update-lock-file --raw .#checks.aarch64-linux.non-vm.drvPath
     nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#checks.aarch64-linux.meta-installer-e2e-vm.drvPath
@@ -60,4 +60,14 @@ assert commands workflows.".github/workflows/ci.yml".jobs.linux == universal;
 assert commands workflows.".github/workflows/full-build.yml".jobs.linux == universal;
 assert
   commands workflows.".github/workflows/eval-nix-version.yml".jobs.eval-nix-version == [ evaluation ];
+assert
+  darwinCommands workflows == [
+    "nix build --no-update-lock-file .#checks.x86_64-darwin.build-darwin-mac-a-darwin .#checks.x86_64-darwin.build-home-mac-a-home"
+  ];
+# A registry without a Darwin Host stops the Darwin job.
+assert fails (
+  darwinCommands (workflowsFor {
+    linux-box = linuxHost;
+  })
+);
 pkgs.runCommandLocal "ci-contract-test" { } ''touch "$out"''

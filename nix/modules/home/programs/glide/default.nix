@@ -71,7 +71,7 @@ mkProgram {
             isDefault = true;
 
             settings = shared.settings // {
-              "dotfiles.glide.theme" = if config.dotfiles.theme.flavor == "latte" then "light" else "dark";
+              "dotfiles.glide.theme" = config.dotfiles.runtime.theme;
             };
 
             extensions = {

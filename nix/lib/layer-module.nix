@@ -8,6 +8,8 @@
 # - A Program does not read, write or declare Features, and does not read or
 #   write another Program.
 # - A base module does the same as a Program without an entry of its own.
+# - Among the Program and base modules, a value outside `dotfiles` that does
+#   not merge has one writer (`upstream-writers.nix`).
 #
 # A forbidden write becomes a failed assertion that names the file and the
 # option. The definitions are read without evaluating the conditions around
@@ -24,6 +26,8 @@
 # once.
 { lib }:
 let
+  upstreamWriters = import ./upstream-writers.nix { inherit lib; };
+
   # What a definition holds inside `mkIf`, `mkMerge`, `mkOrder` and
   # `mkOverride`. `overridden` records that a `mkOverride` was passed.
   open =
@@ -164,6 +168,8 @@ let
     }:
     {
       inherit name reads;
+      # `upstream-writers.nix` compares what these modules write.
+      records = true;
       arguments =
         error: args:
         let
@@ -225,7 +231,10 @@ let
         location
         // (if explicit then module else removeAttrs module (lib.attrNames config))
         // {
-          imports = map (wrap file) (module.imports or [ ]);
+          imports =
+            map (wrap file) (module.imports or [ ])
+            # It compares the definitions that are recorded below.
+            ++ lib.optional (layer.records or false) upstreamWriters.module;
           config = lib.mkMerge [
             config
             {
@@ -242,6 +251,15 @@ let
                     }
                   );
             }
+            (lib.optionalAttrs (layer.records or false) {
+              dotfiles.meta.upstreamWrites = [
+                {
+                  layer = layer.name;
+                  inherit file;
+                  definitions = config;
+                }
+              ];
+            })
           ];
         };
 

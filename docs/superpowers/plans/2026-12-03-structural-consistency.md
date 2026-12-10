@@ -1292,14 +1292,14 @@ Expected: 同じ drvPath が 2 組ある。
   - 包む関数を通す: base の `mkDefault` と Program の通常の優先度は、2 つの書き手として報告する。設定から条件を決める `mkIf` は、条件が成り立つときだけ報告する。統合する値、別々の値、包まない module、同じ file の 2 つの定義は報告しない
 - 見込みの drvPath の違い: ない（Task 46 の後は、どの実構成にも二重の書き込みがない）。
 
-- [ ] **Step 1: テストを書く**
-- [ ] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: FAIL（`nix/lib/upstream-writers.nix` がない）
-- [ ] **Step 3: 実装する**
-- [ ] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: PASS
-- [ ] **Step 5:** `record t47`、`compare t46 t47` — Expected: 違いがない
-- [ ] **Step 6: 違反を 1 回示す。** hazkey Program の実装に `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM = "hazkey";` を一時的に足し、x86_64 の gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM is written by Program module '<source>/nix/modules/nixos/programs/hazkey' and base module '<source>/nix/modules/nixos/base/input-method.nix'; a value that does not merge has one owner.` で止まる。元に戻す
-- [ ] **Step 7:** check を 1 つずつ build する: `meta-layer-modules`、`meta-constructors`、`meta-host-files`、`meta-tables` — Expected: PASS
-- [ ] **Step 8: Commit** `jj commit -m "feat(lib): stop two writers of an upstream value that does not merge"`
+- [x] **Step 1: テストを書く**
+- [x] **Step 2:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: FAIL（`nix/lib/upstream-writers.nix` がない）
+- [x] **Step 3: 実装する**
+- [x] **Step 4:** Run: `nix build --no-update-lock-file path:.#checks.x86_64-linux.meta-upstream-writers` — Expected: PASS
+- [x] **Step 5:** `record t47`、`compare t46 t47` — Expected: 違いがない
+- [x] **Step 6: 違反を 1 回示す。** hazkey Program の実装に `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM = "hazkey";` を一時的に足し、x86_64 の gui の NixOS 構成の `config.system.build.toplevel.drvPath` を評価する — Expected: `i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0".DefaultIM is written by Program module '<source>/nix/modules/nixos/programs/hazkey' and base module '<source>/nix/modules/nixos/base/input-method.nix'; a value that does not merge has one owner.` で止まる。元に戻す
+- [x] **Step 7:** check を 1 つずつ build する: `meta-layer-modules`、`meta-constructors`、`meta-host-files`、`meta-tables` — Expected: PASS
+- [x] **Step 8: Commit** `jj commit -m "feat(lib): stop two writers of an upstream value that does not merge"`
 
 ### Task 48: 6 段の締め
 
@@ -1391,3 +1391,5 @@ Expected: 同じ drvPath が 2 組ある。
 - Task 45: 試作の patch を、テスト（`nix/tests/meta/test-tree.nix` と `nix/tests/fixtures/test-tree/`）と実装に分けて当てた。結果は試作の patch と同じになった。Step 2 は、`test-tree.nix` が `directories` を求める error で止まった。28 構成の drvPath は `t44` と同じだった。Step 6 では、`meta-ci-contract` と `meta-tables` が、どちらも例の error で止まった。`ci-contract.nix` は、親の commit の版が違反している版なので、`jj restore` ではなく退避した写しから戻した。Step 7 では、`dotfiles-installer-e2e-source` の derivation は変わったが、出力は `diff -r` でも file の mode でも同じだった。テストの check の drvPath を Task 44 と比べると、見込みの `meta-installer-e2e-vm` と新しい `meta-test-tree` のほかに、2 つが変わった。`meta-installer-fixture` は、同じ fixture のリポジトリを読むので変わった。`meta-installer-iso` は、リポジトリ全体（`self.outPath`）を読むので、どの変更でも変わる（2 つの derivation で違う入力は、それぞれの版のリポジトリだけだった）。Step 8 で新たに build したのは `meta-installer-fixture` だけだった。
 - Task 45 の後: 利用者の指示で、`drv-paths` の時間とメモリの計測をやめた。Task 46 と Task 47 の `record` も、ほかの Task と同じく測らずに走らせる。「記録」の 6 段の試作の値は、そのまま残す。
 - Task 46: 試作の patch をそのまま当てた。28 構成の drvPath は `t45` と同じだった。Step 3 では、gui の NixOS 構成 6 つ（x86_64 の 2 つと aarch64 の 4 つ）で、`i18n.inputMethod.fcitx5.settings.inputMethod` の全体が Task 45 と同じだった。ほかに `Groups/0` を持つのは `nix/modules/home/programs/fcitx5/config/profile`（既定は mozc）だけで、どの Nix の file も読まないので、値の書き手ではない。この Task では触らなかった。
+- Task 46 の後（利用者の変更）: 利用者が、どの Nix の file も読まない `nix/modules/home/programs/fcitx5/config/` を消した。Task 47 の作業コピーに入っていたので、Task 47 の前の別の commit（`chore(fcitx5): remove the profile that nothing reads`）にした。28 構成の drvPath は、Task 47 の Step 5 の `compare t46 t47` で、この変更と合わせて確かめた。
+- Task 47: 試作の patch を、テスト（`nix/tests/meta/upstream-writers.nix`）と実装に分けて当てた。結果は試作の patch と同じになった。Step 2 は、`nix/lib/upstream-writers.nix` がない error で止まった。28 構成の drvPath は `t46` と同じで、`drv-paths` の評価で error は出なかった。flake inputs を更新した後でも、検査はどの実構成も止めなかった。Step 6 では、計画の例と同じ error で止まり、ほかの assertion は出なかった。元に戻し、tree が Step 4 と同じであることを確かめた。Step 7 の 4 つの check は、derivation が前と同じなので store の出力をそのまま使った。評価の時に走るテストは、この評価で走った。

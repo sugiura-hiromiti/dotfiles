@@ -30,6 +30,5 @@
   upstream modules, and packages. Write a script only where a program takes
   a command, and build it with `writeShellApplication`.
 - The layer rules are in
-  `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`.
-  Until the migration in that document ends, evaluation does not enforce
-  all of them; follow them even where evaluation accepts a violation.
+  `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`, and
+  evaluation enforces them.

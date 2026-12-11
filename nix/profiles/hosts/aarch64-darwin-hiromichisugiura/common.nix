@@ -4,6 +4,9 @@
     cli.enable = true;
     darwinApps.enable = true;
     media.enable = true;
-    terminal.enable = true;
+    terminal = {
+      enable = true;
+      provider = "kitty";
+    };
   };
 }

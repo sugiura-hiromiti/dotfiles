@@ -31,7 +31,7 @@ Feature が利用者に Provider を選ばせる場合は、選択 API を次の
   > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: `mkDefault true` による要求と Feature ごとの理由付き assertion → 要求表と、その共通の assertion
 - **`null`:** `provider` に `null` を許すかは Feature ごとに決める。Feature の一部として選ぶもの（Browser・FileChooser）は、`null` で「選ばない」を表す。自分の `enable` を持つ Feature（Terminal）は `null` を許さない。`enable = true` のまま `null` を許しても、`enable = false` と同じ意味にしかならないため。
 
-既存の Terminal と FileChooser は Phase 3 でこの形に揃える（[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md)）。
+既存の Terminal と FileChooser は、Phase 3 でこの形に揃えた（[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md)）。
 
 ## この文書で決めないこと
 

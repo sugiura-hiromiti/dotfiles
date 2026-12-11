@@ -1,6 +1,6 @@
 # Media / desktopIntegration / fileAssociations リファクタリング設計
 
-**状態:** Phase 1–2 実装済み（実セッションで確認した範囲は [Task 8 の検証記録](../evidence/2026-12-02-media-desktop-integration-task8.md)）。Phase 3–4 は未着手。
+**状態:** Phase 1–2 実装済み（実セッションで確認した範囲は [Task 8 の検証記録](../evidence/2026-12-02-media-desktop-integration-task8.md)）。Phase 3 は途中で、進み具合は [Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) に記す。Phase 4 は未着手。
 
 **基準:** [Feature API と内部 Composition](./2026-11-10-feature-capability-provider-contract-design.md)
 

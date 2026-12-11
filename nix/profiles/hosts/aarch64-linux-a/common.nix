@@ -12,6 +12,9 @@
     media.enable = true;
     noctaliaShell.enable = true;
     sessionGui.enable = true;
-    terminal.enable = true;
+    terminal = {
+      enable = true;
+      provider = "kitty";
+    };
   };
 }

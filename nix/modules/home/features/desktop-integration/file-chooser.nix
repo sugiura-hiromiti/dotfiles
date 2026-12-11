@@ -1,13 +1,22 @@
 { config, lib, ... }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
-  inherit (config.dotfiles.features.desktopIntegration.fileChooser) provider;
+  cfg = config.dotfiles.features.desktopIntegration;
+  inherit (cfg.fileChooser) provider;
   # The interface requests the terminal Feature for termfilechooser.
-  terminal = config.dotfiles.features.terminal.selected;
+  terminal = config.dotfiles.terminalProviders.${config.dotfiles.features.terminal.selected};
 in
 implementFeature {
   inherit config;
   name = "desktopIntegration";
+  options.dotfiles.features.desktopIntegration.fileChooser.selected = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    readOnly = true;
+    description = "Effective FileChooser Portal Provider: provider while desktop integration is active, otherwise null.";
+  };
+  # It is null, not undefined, while desktop integration is not active.
+  always.dotfiles.features.desktopIntegration.fileChooser.selected =
+    if cfg.active then provider else null;
   implementation = lib.mkMerge [
     (lib.mkIf (provider != null) {
       dotfiles.session.portals."org.freedesktop.impl.portal.FileChooser" = provider;

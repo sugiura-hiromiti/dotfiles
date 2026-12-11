@@ -6,7 +6,9 @@
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.terminal;
-  selected = config.dotfiles.terminalProviders.${cfg.provider} or null;
+  # The entry of the selected Terminal. The implementation reads it while the
+  # Feature is active, when selected names the provider.
+  provider = config.dotfiles.terminalProviders.${cfg.selected};
 in
 implementFeature {
   inherit config;
@@ -26,14 +28,10 @@ implementFeature {
       };
     in
     {
-      provider = lib.mkOption {
-        type = lib.types.str;
-        description = "terminal provider to use";
-      };
       selected = lib.mkOption {
-        type = lib.types.raw;
+        type = lib.types.nullOr lib.types.str;
         readOnly = true;
-        description = "The entry of dotfiles.terminalProviders that provider names.";
+        description = "Effective Terminal: provider while the Feature is active, otherwise null.";
       };
       role = {
         tiled = role;
@@ -41,24 +39,20 @@ implementFeature {
       };
     };
 
+  # It is null, not undefined, while the Feature is not active.
+  always.dotfiles.features.terminal.selected = if cfg.active then cfg.provider else null;
+
   implementation = {
-    assertions = [
-      {
-        assertion = selected != null;
-        message = "unknown terminal provider: ${cfg.provider}";
-      }
-    ];
     dotfiles = {
       programs.${cfg.provider}.requestedBy.terminal = "dotfiles.features.terminal.provider selects it";
       features = {
         terminal = {
-          inherit selected;
           role = {
             tiled = {
               appId = "dotfiles.terminal.tiled";
             };
             floating = {
-              inherit (selected) appId;
+              inherit (provider) appId;
             };
           };
         };
@@ -71,7 +65,7 @@ implementFeature {
           command = lib.mkDefault [
             "sh"
             "-lc"
-            (selected.mkCommand { inherit (cfg.role.tiled) appId; })
+            (provider.mkCommand { inherit (cfg.role.tiled) appId; })
           ];
         in
         {
@@ -90,7 +84,7 @@ implementFeature {
         };
     };
     home = {
-      packages = [ selected.package ];
+      packages = [ provider.package ];
     };
   };
 }

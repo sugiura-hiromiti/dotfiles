@@ -14,6 +14,9 @@
     noctaliaShell.enable = true;
     osk.enable = true;
     sessionGui.enable = true;
-    terminal.enable = true;
+    terminal = {
+      enable = true;
+      provider = "kitty";
+    };
   };
 }

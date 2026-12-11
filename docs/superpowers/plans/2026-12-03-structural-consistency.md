@@ -45,7 +45,7 @@ explain() {
 - 違いを説明するときは、違う構成について `explain` を走らせ、違いが Task に書いた見込みのものだけであることを確かめる。同じ原因で違う構成は、種類（home・nixos・darwin）と system ごとに 1 つずつ見ればよい。
 - 前の `.drv` が GC で消えていたら、そのリビジョンで app を走らせ直して作り直す: `nix run --no-update-lock-file "git+file://$PWD?rev=$(jj log --no-graph -r <リビジョン> -T commit_id)#drv-paths" >/dev/null`。
 - 影響する check は `nix build --no-update-lock-file path:.#checks.x86_64-linux.<名前>` で 1 つずつ build する。
-- 実リポジトリには、git が無視する Glide の profile（ログインを含む）が、利用者が移すまで残っている。`path:.` は無視された file も Nix store に写すので、実リポジトリでは `path:.` の代わりに、作業中の commit を `"git+file://$PWD?rev=$(jj log --no-graph -r @ -T commit_id)"` で指す。作業用の複製には profile がないので、`path:.` のままでよい。
+- 実リポジトリには、git が無視する Glide の profile（ログインを含む）が、Task 53 の後に利用者が消すまで残っていた。`path:.` は無視された file も Nix store に写すので、実リポジトリでは `path:.` の代わりに、作業中の commit を `"git+file://$PWD?rev=$(jj log --no-graph -r @ -T commit_id)"` で指した。作業用の複製には profile がなかったので、`path:.` のままでよかった。
 - 違反が評価で止まることを示すときは、違反を一時的に書いて評価し、止まったら元に戻す（`jj diff` で戻ったことを確かめる）。示したものはテストとして残さない。
 
 ## Review Focus
@@ -1135,7 +1135,7 @@ Expected: 同じ drvPath が 2 組ある。
 - [x] **Step 3:** `record t38`、`compare t37 t38` — Expected: 上の 24 個だけが違う。`explain` で、x86_64 と aarch64 の home と nixos、aarch64-darwin の home を 1 つずつ見て、違いが上のものだけであることを確かめる
 - [x] **Step 4: 情報源が 1 つであることを 1 回示す。** `nix/configurations/common.nix` の `paths.repository` を一時的に `<home>/src/dotfiles` に変え、次を評価する — Expected: すべて `src/dotfiles` を使う。元に戻す
   - x86_64 の gui の Home: glide の `tsconfig.json` の `home.file` の鍵と `xdg.configFile.glide` の link 先、`emacs/lisp/init-paths.el` の `my/dotfiles-repository`、nushell の `DOTFILES_REPOSITORY`
-  - aarch64-darwin-a の Home: `programs.glide-browser.configPath`（Darwin の profile は、まだリポジトリの中にある）
+  - aarch64-darwin-a の Home: `programs.glide-browser.configPath`
   - x86_64 の gui の NixOS: preservation の primary account の directory と、`dotfiles.installer.metadata.preservation.runtimePath`
 - [x] **Step 5:** check を 1 つずつ build する: `update-launcher-lock-safety`、`installer-runtime`、`installer-fixture`、`bootstrap`、`desktop-integration-wrapper`、`deployment-model` — Expected: PASS。`installer-e2e` は drvPath を評価するだけにする（VM テストは全体の check に任せる）
 - [x] **Step 6: Commit** `jj commit -m "refactor(home): build the repository paths from dotfiles.paths.repository"`

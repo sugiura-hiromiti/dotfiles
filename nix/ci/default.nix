@@ -89,7 +89,7 @@ in
           steps = linuxSteps;
         };
         darwin = {
-          runs-on = "macos-14";
+          runs-on = "macos-latest";
           steps = [
             checkout
             installNix
@@ -129,7 +129,7 @@ in
           steps = linuxSteps;
         };
         darwin = {
-          runs-on = "macos-14";
+          runs-on = "macos-latest";
           steps = [
             checkout
             installNix

@@ -7,6 +7,20 @@
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.media;
+  # The Browser of Web Playback: the selected one, if it has an adapter.
+  browser =
+    let
+      inherit (config.dotfiles.features.desktopIntegration.browser) selected;
+    in
+    if
+      lib.elem selected [
+        "firefox"
+        "glide"
+      ]
+    then
+      selected
+    else
+      null;
 in
 implementFeature {
   inherit config;
@@ -55,6 +69,17 @@ implementFeature {
 
     (lib.mkIf cfg.mpv.enable {
       dotfiles.programs.mpv.requestedBy.media = "dotfiles.features.media.mpv.enable plays media with mpv";
+    })
+
+    (lib.mkIf (cfg.webPlayback.enable && browser != null) {
+      dotfiles.programs = {
+        mpv.requestedBy."media.webPlayback" =
+          "dotfiles.features.media.webPlayback.enable sends web pages to mpv";
+        ${browser}.ff2mpv = {
+          enable = lib.mkDefault true;
+          player = config.dotfiles.programs.mpv.package;
+        };
+      };
     })
 
     (lib.mkIf cfg.graphics.krita.enable {

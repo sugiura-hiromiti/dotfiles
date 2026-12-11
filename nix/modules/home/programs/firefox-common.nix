@@ -1,8 +1,36 @@
 { pkgs }:
 let
+  inherit (pkgs) lib;
   addons = pkgs.nur.repos.rycee.firefox-addons;
 in
 {
+  # Web Playback: the ff2mpv add-on sends the URL of a page to the native
+  # messaging host ff2mpv-rust, which starts the player with it.
+  ff2mpv = {
+    options = {
+      enable = lib.mkEnableOption "ff2mpv, which sends the URL of a page to mpv";
+      player = lib.mkOption {
+        type = lib.types.package;
+        description = "mpv package whose main program receives the URLs.";
+      };
+    };
+    addon = addons.ff2mpv;
+    nativeMessagingHost = pkgs.ff2mpv-rust;
+    # The configuration of ff2mpv-rust, which every Browser shares. The
+    # arguments are its defaults: `--` keeps a URL from passing options to mpv.
+    # It is a path, not text: text from a second Browser would join two
+    # documents, and the check of upstream writers stops a second path.
+    configFile = player: {
+      "ff2mpv-rust.json".source = (pkgs.formats.json { }).generate "ff2mpv-rust.json" {
+        player_command = lib.getExe player;
+        player_args = [
+          "--no-terminal"
+          "--"
+        ];
+      };
+    };
+  };
+
   policies = {
     DisablePocket = true;
     DontCheckDefaultBrowser = true;

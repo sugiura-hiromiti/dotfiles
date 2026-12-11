@@ -123,7 +123,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 #### Web Playback
 
 - `dotfiles.features.media.webPlayback.enable`（interface、`bool`、既定 `true`）。`desktopIntegration.browser.selected` が adapter のある Browser のときだけ効き、そのとき mpv を要求表で要求する（`media.webPlayback`）。
-- adapter は Browser Program の option にする。firefox と glide に `ff2mpv.enable`（既定 `false`）と `ff2mpv.player`（mpv の実行ファイル）を足し、Program が拡張と native host（`ff2mpv-rust`）を入れる。media は、選ばれた Browser のこの option を書く。`player` には、mpv Program に新設する読み取り専用の `package`（`programs.mpv.finalPackage`）を渡す。player を ff2mpv-rust にどう渡すかは、実装で確かめる。
+- adapter は Browser Program の option にする。firefox と glide に `ff2mpv.enable`（既定 `false`）と `ff2mpv.player`（mpv の実行ファイル）を足し、Program が拡張と native host（`ff2mpv-rust`）を入れる。media は、選ばれた Browser のこの option を書く。`player` には、mpv Program に新設する読み取り専用の `package`（`programs.mpv.finalPackage`）を渡す。ff2mpv-rust は、`$XDG_CONFIG_HOME/ff2mpv-rust.json`（未設定なら `~/.config/ff2mpv-rust.json`）の `player_command` と `player_args` で player を起動する。Browser Program はこの file に `player` の実行ファイルの store path を書き、引数は ff2mpv-rust の既定（`--no-terminal --`）のままにする。file は text でなく path で書く。text だと、2 つの Browser が書いたときに 2 つの文書がつながり、ff2mpv-rust は黙って既定に戻る。path なら、上流の値の書き手の検査が 2 つ目の書き手を止める。
 - adapter のある Browser（firefox・glide）は、media の実装が列挙する。
 - firefox Program が今いつも入れている ff2mpv は、この adapter に移す。Web Playback を OFF にしたり Browser を切り替えたりすると、拡張と native host が消える（設計書の「OFF / Browser 切替後は…残さない」）。
 - Qutebrowser の `,m` は、実構成が使わないので変えない。
@@ -144,6 +144,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
   - **結果（端末起動経路）:** 実装済み。Terminal Feature が Linux で terminal-exec Program を要求し、選んだ Terminal の Desktop ID を渡す。drvPath が変わったのは GUI の Linux 10 構成で、違いはどれも Home の `xdg-terminal-exec` のパッケージと `xdg-terminals.list` だった。tty と Darwin の構成は一致した。
   - **結果（Yazi と Emacs）:** 実装済み（fileAssociations と同じ変更）。directory の自動既定は、Yazi と terminal-exec がともに active な構成でだけ作る。textEditor と Org Protocol の既定は、`dotfiles.programs.emacs.active` を読む。
 - Browser 別 Web Playback adapter を新しく作る。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。今は firefox Program が ff2mpv の拡張と native host（`ff2mpv-rust`）を自分で入れ、実構成の Glide には ff2mpv がない。firefox Program の ff2mpv は、この adapter に移す（API の名前と型）。Darwin では、Phase 4 で Browser を選べるようになってから効く。
+  - **結果:** 実装済み。player は ff2mpv-rust の設定 file で渡す（API の名前と型）。drvPath が変わったのは GUI の Linux 10 構成で、違いはどれも Home の、Glide のプロファイルの ff2mpv の拡張、`~/.glide-browser/native-messaging-hosts` の ff2mpv-rust の manifest、`~/.config/ff2mpv-rust.json` だった。manifest の `allowed_extensions` は、拡張の ID（`ff2mpv@yossarian.net`）と一致した。tty と Darwin の構成は一致した。実構成は Firefox を使わないので、firefox Program から ff2mpv を外しても、どの構成も変わらない。
 
 ### 受入条件
 

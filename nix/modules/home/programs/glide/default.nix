@@ -6,6 +6,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
+  cfg = config.dotfiles.programs.glide;
   shared = import ../firefox-common.nix { inherit pkgs; };
   # This Program's configuration in the working copy of the repository, and the
   # same path relative to the home directory, which home.file takes.
@@ -16,6 +17,8 @@ mkProgram {
   inherit config;
   name = "glide";
   description = "Glide Browser";
+
+  options.ff2mpv = shared.ff2mpv.options;
 
   always = {
     dotfiles = {
@@ -79,19 +82,24 @@ mkProgram {
 
             extensions = {
               force = true;
-              packages = shared.extensions;
+              packages = shared.extensions ++ lib.optional cfg.ff2mpv.enable shared.ff2mpv.addon;
             };
           };
         };
+
+        nativeMessagingHosts = lib.optional cfg.ff2mpv.enable shared.ff2mpv.nativeMessagingHost;
       };
     };
 
     xdg = {
-      configFile = {
-        "glide" = {
-          source = config.lib.file.mkOutOfStoreSymlink configDirectory;
-        };
-      };
+      configFile = lib.mkMerge [
+        {
+          "glide" = {
+            source = config.lib.file.mkOutOfStoreSymlink configDirectory;
+          };
+        }
+        (lib.mkIf cfg.ff2mpv.enable (shared.ff2mpv.configFile cfg.ff2mpv.player))
+      ];
     };
   };
 }

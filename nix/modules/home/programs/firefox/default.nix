@@ -26,7 +26,6 @@ mkProgram {
       packages = lib.mkOption {
         type = lib.types.listOf lib.types.package;
         default = shared.extensions ++ [
-          firefoxAddons.ff2mpv
           firefoxAddons.firefox-color
           firefoxAddons.vimium-c
           firefoxAddons.org-capture
@@ -36,7 +35,6 @@ mkProgram {
             firefox-color
             bitwarden
             darkreader
-            ff2mpv
             org-capture
             vimium-c
             ublock-origin
@@ -47,15 +45,16 @@ mkProgram {
             firefox-color
             bitwarden
             darkreader
-            ff2mpv
             org-capture
             vimium-c
             ublock-origin
           ]
         '';
-        description = "Firefox add-on packages to install in the default profile.";
+        description = "Firefox add-on packages to install in the default profile, besides ff2mpv.";
       };
     };
+
+    ff2mpv = shared.ff2mpv.options;
   };
 
   always = {
@@ -71,15 +70,16 @@ mkProgram {
   };
 
   implementation = {
+    xdg.configFile = lib.mkIf cfg.ff2mpv.enable (shared.ff2mpv.configFile cfg.ff2mpv.player);
     programs.firefox = {
       enable = true;
       inherit (shared) policies;
-      nativeMessagingHosts = [ pkgs.ff2mpv-rust ];
+      nativeMessagingHosts = lib.optional cfg.ff2mpv.enable shared.ff2mpv.nativeMessagingHost;
       profiles = {
         dflt = {
           isDefault = true;
           extensions.force = cfg.addons.force;
-          extensions.packages = cfg.addons.packages;
+          extensions.packages = cfg.addons.packages ++ lib.optional cfg.ff2mpv.enable shared.ff2mpv.addon;
           settings = shared.settings // {
           };
         };

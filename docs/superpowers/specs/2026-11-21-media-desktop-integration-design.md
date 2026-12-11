@@ -55,6 +55,8 @@ Media を有効にするかは Host が決める。gui セッションの Home �
 - Firefox 系の新規プロファイルで ff2mpv が実際に有効になり、Browser 操作から URL を転送できること。Qutebrowser の `,m` は Linux / Darwin とも同じ最終 mpv を利用する。OFF / Browser 切替後は Media 由来の拡張・native host・キー割り当てを残さない。
 - Program 提供・Web Playback・既定アプリの対応可否は独立して判定する。固定版 Darwin Qutebrowser は .app の文書型・URL スキーム登録情報が不足するため、既定 Browser 関連付けのみ未対応（後述）。
 
+> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: Web Playback は既定 ON で、選んだ Browser に adapter（firefox と glide の `ff2mpv`）があるときだけ効き、mpv を要求表で要求する。既定は mpv が揃うかに依らない（既定値が要求先の `active` を読むと、評価が循環する）。依存不足は要求表の共通の assertion が止める。Qutebrowser の `,m` は qutebrowser Program が持ち、PATH の `mpv` を起動する。実構成が使わないので変えない。
+
 ## Session Provider と Portal
 
 `sessionGui` は管理対象 GUI セッションの構成を所有する。Niri 固有 Program は維持し、既存の NixOS `sessions.niri` と Home の Niri 要求を内部 Provider にまとめる。今回は Niri のみ対応する。GUI セッションへの寄与（自動起動・キー割り当て・window rule）は、各 Feature が `dotfiles.session` の表に足し、Niri Program が描く（[セッションへの寄与の設計](./2026-12-02-session-contributions-design.md)）。
@@ -112,6 +114,7 @@ Home Manager は存在しない参照先にもリンクを作るため、登録�
 - 実効 Home Session Provider、ホスト側 Portal Service、選択 Terminal Provider の待機・子コマンド起動経路、Yazi 互換ファイルマネージャーが必要。統合 Home では NixOS 実効 `osConfig.xdg.portal.enable` 等を確認する。独立 Home では、ホスト側の本体・起動基盤・標準 backend 提供と、ユーザーデータディレクトリの .portal を探索する xdg-desktop-portal（固定版 1.22.1 は探索する）を前提として文書化する。選択が null または desktopIntegration OFF ならこれらを要求せず、GTK 固定の依存も設けない。
   > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: desktopIntegration が sessionGui・terminal を要求する
 - 既存 `termfilechooser.fileManager.package` は `programs.yazi.package` を既定とし、互換パッケージの明示指定を尊重する。契約は `bin/yazi` と `--chooser-file` / `--cwd-file` 対応であり、programs.yazi.enable は必須ではない。実効値を nullable として扱い、null なら理由付き assertion、ラッパー生成は非 null の場合だけ行う。現行の `types.package` は、上流で nullable な `programs.yazi.package` が null のとき型エラーになる既存の不具合でもある。
+  > [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: `fileManager.package` は、yazi Program の読み取り専用の `package` を既定にする。上流の `programs.yazi` を書くのは yazi Program だけなので null にはならず、null の assertion は要らない
 - 新構成の実効状態は OS 再起動後に保証する。即時反映・独自再読込・自動再起動・個別サービスの手動反映手順は対象外。Home backend の D-Bus / systemd 起動と正しい ExecStart、GUI アプリへのファイル返却を保証するが、OpenFile 直前の停止や特定クライアントによる最初の起動は要求しない。Portal と D-Bus は systemd user の環境から探索するため、`XDG_DATA_HOME` を既定から変える場合は systemd user 環境にも同じ値を渡す。
 
 ### Portal ポリシー
@@ -130,6 +133,8 @@ Home が出力するのは 選択オプションに対応する選択キーだ�
 
 利用者向け既定ポリシーは独立 fileAssociations のみが所有し、Media / desktopIntegration は直接書かない。主 API の handlers は video / audio / image / browser / directory / textEditor 等の論理選択。Linux の `linux.mime` は任意 MIME 型と順序付き Desktop ID 候補を追加・部分上書きする escape hatch とし、型・名称の詳細は実装前に確定する。未知の Desktop ID から Program を推測しない。
 
+> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: handlers・`linux.mime`・`autoDefaults.enable` の型と名前は、その節で確定した
+
 明示 handlers → 個別 Program 要求 → Program の実効状態 → 自動既定の順で評価する。自動既定から Program 要求へ逆参照せず、要求元を区別しない。明示 handler は autoDefaults OFF でも適用する。自動既定は gui セッションで有効な場合に導出し、カテゴリ別停止 API は設けない。
 
 Feature 内の合成は 自動既定 → handlers → linux.mime の同一入力キー単位の右優先置換（候補リストの連結なし）。Linux adapter は一つの `xdg.mimeApps.defaultApplications` 寄与へ変換する。Nix が定義合成、Home Manager がワイルドカード展開・具体 MIME 優先・候補順・mimeapps.list 生成、OS / XDG が実効解決を担当する。
@@ -146,19 +151,27 @@ Program 固有 MimeType・専用スキーム（Radicle 等）の既定寄与と 
 | textEditor            | Emacs Program・サービス・client・Server 起動経路と emacsclient.desktop から text/plain                                                                                                              |
 | org-protocol          | desktopIntegration / orgProtocol の実効有効化と URL 処理契約（次節）                                                                                                                                |
 
+> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: 提供条件は Program の `active` で表す（video・audio・image は mpv、directory は yazi と terminal-exec、textEditor は emacs）。上流の `programs.mpv`・`programs.yazi`・`services.emacs`・`xdg.terminal-exec` を書くのはそれぞれの Program だけなので、active な Program は必ず提供する。明示 handler は Program を要求表で要求し、Host がその Program を `false` にすると共通の assertion が止める。org-protocol は handler にしない。Org Protocol が有効なら、autoDefaults に関係なく `x-scheme-handler/org-protocol` を既定にする。
+
 **mpv:** Linux は bin/mpv と mpv.desktop、Darwin は実行ファイルと動画・音声対応 .app / Bundle ID を提供する。最終 Program OFF / package null は未提供（自動既定なし、明示要求エラー）。GUI の自動既定は最終提供状態に従い、例えば明示 video 要求で mpv が提供されれば対応する audio / image にも波及する。自動既定 OFF または明示選択で制御する。この波及と止め方（autoDefaults OFF）を `fileAssociations.handlers` と `autoDefaults.enable` の description に明記する。
 
 非 null のパッケージは、標準・スクリプト付きラッパー・明示カスタム・overlay のいずれでも提供契約を満たすものとして信頼する。登録情報と起動動作はパッケージ提供者が維持し、管理対象の標準構成はビルド時と Nixpkgs 更新時に検証する。mpv.desktop を欠く CLI 専用の差し替えのように契約を満たさない差し替えは、変更者が整合性を管理する（fileAssociations OFF だけでの整合は保証しない）。評価時の pathExists / IFD、由来追跡、専用メタデータや宣言 API、利用側による登録補完は導入しない。
 
 Linux では mpv Program が `xdg.mimeApps.associations.added` で確認済み画像型（最低 PNG / JPEG）を追加登録し、必要な共有出力を要求できる。fileAssociations は既定選択のみを所有する。動画・音声は標準 Desktop Entry、画像は追加登録の有限の対応型集合を明示・自動双方で利用する。未確認の wildcard 全体は対象外。追加登録は fileAssociations / autoDefaults OFF でも独立して維持する。
 
+> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: 動画・音声も、固定版の mpv.desktop の `MimeType` にある型を Nix に書いて mpv の登録（`dotfiles.handlerProviders.mpv`）に置き、ワイルドカードは使わない。一覧は build 時に mpv.desktop と照らさない。
+
 **Yazi:** Terminal Feature が選択 Terminal Provider の Desktop ID を upstream `xdg.terminal-exec` に渡し、GUI の Terminal=true 起動経路を提供する（TTY では要求しない）。directory の提供条件は、実効 Yazi と端末起動経路の両方である。実効の判定では enable に加えて `programs.yazi.package` / `xdg.terminal-exec.package` が非 null であることを確認し、Yazi の finalPackage は非 null のときだけ参照する。非 null の互換パッケージは信頼する。条件を満たさなければ自動既定を生成せず、明示要求は理由付きエラーとする。任意の外部実体の探索、Kitty 固定の分岐、directory 専用ラッパーは設けない。
+
+> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: `xdg.terminal-exec` は新設の terminal-exec Program が書く。Terminal Feature は Linux でこの Program を要求し、選んだ Terminal の Desktop ID（`dotfiles.terminalProviders.<名前>.desktopId`）を渡す。directory の提供条件は yazi と terminal-exec の `active` で、package の非 null は確かめない。明示要求は要求表を通る。
 
 ### Emacs / Org Protocol
 
 Linux の Org Protocol と textEditor は Emacs Program の同じ内部 Server 提供条件を参照する。管理対象の新規セッションではサービス有効に加え socket activation またはユーザーセッション起動が必要。両方 OFF ならサービス・client ON でも未提供とする。既存の Server / Org Protocol ロードを利用し、新しい Server 管理機構は導入しない。
 
 Org Protocol は URL 処理可能な場合だけ既定 ON とし、明示 ON で依存不足はエラー。Desktop Entry の存在だけでは成功としない。textEditor の明示選択も上表の条件を要求し、満たさなければエラー。Darwin の Org Protocol は既定 OFF・明示 ON は理由付き未対応エラー、XDG Desktop Entry は生成しない。
+
+> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: 共通の Server 提供条件は `dotfiles.programs.emacs.active` で表す。emacs Program は、Linux で active ならサービスを socket activation つきで有効にする。Org Protocol は今のまま既定 ON で emacs を要求する（「URL 処理可能な場合だけ」は、既定値が要求先の `active` を読むと評価が循環するので書けない）。依存不足は要求表の共通の assertion が止める。
 
 ### Darwin の関連付け
 

@@ -51,9 +51,86 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
 
 **対象:** `nix/modules/home/features/media.nix`、fileAssociations Feature（新規。interface は `nix/modules/shared/features/file-associations.nix`、実装は `nix/modules/home/features/file-associations.nix` と、内部 Linux adapter を含む `file-associations/`）、`desktop-integration/{mime-apps,file-chooser}.nix`、termfilechooser Program、Browser 共通設定、`nix/modules/home/programs/{yazi,mpv}/default.nix`、Terminal Feature（`nix/modules/{shared,home}/features/terminal.nix`）と Terminal Provider、Host の `common.nix`・`home.nix`（fileAssociations と Terminal の選択）。
 
+### API の名前と型
+
+**状態:** 2026-12-12 に確定した。設計書の食い違う箇所には、この節への置き換えを書いた。
+
+#### 構造で決まること
+
+設計書は構造による一貫性の保証より前に書いたので、次の 4 点は今の構造に合わせて読み替える。
+
+- **提供条件は Program の `active` で表す。** Host は `dotfiles` しか書けず、上流の `programs.mpv`・`programs.yazi`・`services.emacs` を書くのはそれぞれの Program だけになった。Program は active なら、mpv.desktop、Yazi、Emacs の Server（Linux では socket activation）を必ず出す。設計書が提供条件に挙げる「package が null」や「Emacs のサービス・client・起動経路を個別に変えた構成」は、今の構造では作れない。そのため、条件のための option は新しく作らない。
+- **Feature は上流を読まない。** 設計書の「`programs.yazi.package` / `xdg.terminal-exec.package` が非 null であることを確認」は、Program の `active` を読むことに置き換える。
+- **既定値は、要求する先の `active` を読めない。** 要求先の `active` は `enable` を読み、`enable` の既定値は要求表を通って元の既定値を読むので、評価が循環する。設計書の「Org Protocol は URL 処理可能な場合だけ既定 ON」と「Web Playback の既定 ON は実効 mpv が揃う場合のみ」は、この形では書けない。
+- **依存不足を assertion では止めない。** Feature・Program の値を確かめる assertion は書かない（AGENTS.md）。設計書の「明示 ON で依存不足なら理由付きエラー」は、要求表で満たす。明示した handler は Program を要求し、Host がその Program を `false` にすると要求表の assertion が止める。tty の構成では、GUI が要る Feature の `active` が false になる。
+
+#### fileAssociations
+
+| option                               | 型                                                         | 既定           | 宣言する所  |
+| ------------------------------------ | ---------------------------------------------------------- | -------------- | ----------- |
+| `enable`                             | `mkFeature`（`gui = true`、`platforms = [ "linux" ]`）     | 要求があるとき | interface   |
+| `handlers.video`・`.audio`・`.image` | `nullOr (enum [ "mpv" ])`                                  | `null`         | interface   |
+| `handlers.browser`                   | `nullOr (enum [ "firefox" "glide" "qutebrowser" ])`        | `null`         | interface   |
+| `handlers.directory`                 | `nullOr (enum [ "yazi" ])`                                 | `null`         | interface   |
+| `handlers.textEditor`                | `nullOr (enum [ "emacs" ])`                                | `null`         | interface   |
+| `autoDefaults.enable`                | `bool`                                                     | `true`         | interface   |
+| `linux.mime`                         | MIME 型から Desktop ID の候補のリストへ（`str` は 1 要素） | `{ }`          | Home の実装 |
+
+- handler の値は Program の名前にする。明示した handler は、その Program を要求表で要求する（`dotfiles.programs.<名前>.requestedBy."fileAssociations.<分類>"`）。directory を選ぶと、interface の要求で terminal Feature も要求する（端末起動経路）。
+- Host は `enable` と handlers を `common.nix` に、`linux.mime` を `home.nix` に書く。
+- 合成は、自動既定 → handlers → `linux.mime` の順で、MIME 型ごとに右を優先して置き換える（候補は連結しない）。結果は base の寄与表 `dotfiles.mimeApps.defaultApplications` に足す。`linux.mime` の Desktop ID から Program を推測しない（要求しない）。
+- org-protocol は handler にしない。選べる値が 1 つで、`desktopIntegration.orgProtocol.enable` が選択を兼ねるため。fileAssociations は、Org Protocol が有効なときに `x-scheme-handler/org-protocol` を `org-protocol.desktop` にする。Org Protocol を有効にすること自体が明示の選択にあたるので、autoDefaults を OFF にしてもこの既定は足す。
+
+自動既定は次の条件で作る。MIME 型は、その Program の登録（次項）から引く。
+
+| 分類         | 条件                                                   | 引く登録                         |
+| ------------ | ------------------------------------------------------ | -------------------------------- |
+| video・audio | mpv が active                                          | mpv の `video`・`audio`          |
+| image        | mpv が active                                          | mpv の `image`（確認した型だけ） |
+| browser      | `desktopIntegration.browser.selected` が `null` でない | その Browser の `browser`        |
+| directory    | yazi と terminal-exec（下記）が active                 | yazi の `directory`              |
+| textEditor   | emacs が active                                        | emacs の `textEditor`            |
+
+#### handlers の拡張点
+
+base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に選べる Program は、Provider と同じく `always` で自分を登録する。名前は `dotfiles.programs.<名前>` と同じにする。
+
+| 項目        | 型                     | 意味                                            |
+| ----------- | ---------------------- | ----------------------------------------------- |
+| `desktopId` | `str`                  | 既定にする Desktop Entry（例: `mpv.desktop`）   |
+| `mimeTypes` | `attrsOf (listOf str)` | 分類ごとに、その Program を既定にできる MIME 型 |
+
+- Program を足すときは、登録と interface の enum の両方を直す（Provider と同じ）。
+- mpv は有限の型を登録する。`video`・`audio` は固定版の mpv.desktop の `MimeType` にある型、`image` は表示を確かめた型（PNG・JPEG から）にする。`video/*` のようなワイルドカードは使わない。Home Manager は、ワイルドカードを shared-mime-info が知るすべての型に展開するため。型の一覧は Nix に書く（IFD は使わない）。一覧は mpv.desktop と照らさないので、mpv の更新で mpv.desktop の型が変わっても、手で直すまで一覧は変わらない。mpv Program は `image` の型を `xdg.mimeApps.associations.added` に書く。
+
+代案（採らない）: Program ごとの読み取り専用 option（`dotfiles.programs.mpv.desktopId` など）。共通の宣言がないので、Program ごとに形が揃う保証がない。
+
+代案（採らない）: Home Manager の `xdg.mimeApps.defaultApplicationPackages`。build 時に Desktop Entry の `MimeType` を読むので、型を書かずに済む。ただし、パッケージ単位なので video と audio を分けて選べない。また、パッケージ由来の候補を明示した候補の後ろに連結するので、設計書の右優先置換と合わない。
+
+#### Terminal の Desktop ID と端末起動経路
+
+- `dotfiles.terminalProviders.<名前>.desktopId`（`str`）を足す。kitty は `kitty.desktop`。
+- `xdg.terminal-exec` は、新設する terminal-exec Program（Home、`gui = true`、`platforms = [ "linux" ]`）が書く。この Program は option `desktopIds`（`listOf str`）を持ち、`xdg.terminal-exec.enable` と `settings.default` に書く。
+- Terminal Feature は、Linux で terminal-exec Program を要求し、選んだ Terminal の `desktopId` を `desktopIds` に書く。tty の構成では terminal-exec の `active` が false になるので、設計書の「TTY では要求しない」は構造で満たせる。
+
+代案（採らない）: base の option にする。terminal-exec はパッケージを入れるものなので、Program に置く。
+
+#### Emacs の Server 提供条件
+
+- 新しい option は作らない。Org Protocol と textEditor は、`dotfiles.programs.emacs.active` を共通の条件として読む（「構造で決まること」）。
+- Org Protocol の既定は今のまま、ON で emacs を要求する。設計書の「URL 処理可能な場合だけ既定 ON」は循環するので、この形に置き換える。
+
+#### Web Playback
+
+- `dotfiles.features.media.webPlayback.enable`（interface、`bool`、既定 `true`）。`desktopIntegration.browser.selected` が adapter のある Browser のときだけ効き、そのとき mpv を要求表で要求する（`media.webPlayback`）。
+- adapter は Browser Program の option にする。firefox と glide に `ff2mpv.enable`（既定 `false`）と `ff2mpv.player`（mpv の実行ファイル）を足し、Program が拡張と native host（`ff2mpv-rust`）を入れる。media は、選ばれた Browser のこの option を書く。`player` には、mpv Program に新設する読み取り専用の `package`（`programs.mpv.finalPackage`）を渡す。player を ff2mpv-rust にどう渡すかは、実装で確かめる。
+- adapter のある Browser（firefox・glide）は、media の実装が列挙する。
+- firefox Program が今いつも入れている ff2mpv は、この adapter に移す。Web Playback を OFF にしたり Browser を切り替えたりすると、拡張と native host が消える（設計書の「OFF / Browser 切替後は…残さない」）。
+- Qutebrowser の `,m` は、実構成が使わないので変えない。
+
 ### 実装・移行
 
-- 独立の fileAssociations Feature と Linux adapter を追加する。Feature は GUI が要ることを宣言し（tty の構成では `active` が false）、`platforms` は Linux にする（Darwin は Phase 4 で足す）。Linux の Host が `common.nix` で有効にする。旧 media.mimeApps / desktopIntegration.mimeApps と管理対象 Host の利用者向け直接指定を一括移行。詳細 API 型を確定し、設計の合成順と提供条件を適用する（外部の独立した寄与は消さない）。
+- 独立の fileAssociations Feature と Linux adapter を追加する。Feature は GUI が要ることを宣言し（tty の構成では `active` が false）、`platforms` は Linux にする（Darwin は Phase 4 で足す）。Linux の Host が `common.nix` で有効にする。旧 media.mimeApps / desktopIntegration.mimeApps と管理対象 Host の利用者向け直接指定を一括移行。API の名前と型（上記）に従い、設計の合成順と提供条件を適用する（外部の独立した寄与は消さない）。
 - mpv Program に画像 MIME 追加登録を実装し、固定版 Desktop Entry・表示確認に基づく有限の対応型集合を明示・自動双方に使用。
 - `fileAssociations.handlers` と `autoDefaults.enable` の description に、明示 handler が Program を要求し、その Program の提供で他カテゴリの自動既定にも波及すること（止めるには autoDefaults OFF）を明記する。
 - Terminal と FileChooser の選択 API を、[契約の設計書](../specs/2026-11-10-feature-capability-provider-contract-design.md) の「Provider の選択 API」（Browser の形）に揃える。選択肢は、各 Provider が足すのではなく、Feature の interface が列挙する。
@@ -61,7 +138,7 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
   - FileChooser は、読み取り専用の `fileChooser.selected` を足す。Portal の選択は、今までどおり session の portal の寄与表（`dotfiles.session.portals`）に入る。
   - **結果:** 実装済み。全 28 構成の drvPath が変更前と一致した。Host が知らない名前を書くと、型の誤りとして評価が止まり、Host の file と値が示される（`provider = "foo"` で 1 回確かめた）。
 - Terminal Provider の Desktop ID を xdg.terminal-exec に渡す。Yazi が要る選択（FileChooser の termfilechooser、fileAssociations の directory の handler）をした Feature は、yazi Program を要求表で要求する（desktopIntegration は移行でそうなった）。`inode/directory` と `text/uri-list` の自動規則は、Yazi を提供する構成でだけ作る（今は desktopIntegration が常に書いている。旧動作からの変更）。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
-- Browser 別 Web Playback adapter を新しく作る。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。今は firefox Program が ff2mpv の拡張と native host（`ff2mpv-rust`）を自分で入れ、実構成の Glide には ff2mpv がない。firefox Program の ff2mpv を adapter に移すかは、API の名前と型と一緒に決める。Darwin では、Phase 4 で Browser を選べるようになってから効く。
+- Browser 別 Web Playback adapter を新しく作る。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。今は firefox Program が ff2mpv の拡張と native host（`ff2mpv-rust`）を自分で入れ、実構成の Glide には ff2mpv がない。firefox Program の ff2mpv は、この adapter に移す（API の名前と型）。Darwin では、Phase 4 で Browser を選べるようになってから効く。
 
 ### 受入条件
 

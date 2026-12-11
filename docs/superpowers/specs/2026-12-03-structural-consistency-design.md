@@ -1,6 +1,6 @@
 # 構造による一貫性の保証 — 設計
 
-**状態:** 決定済み（2026-12-03）。[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) の Phase 3 より前にすべて入れる。
+**状態:** 実装済み（2026-12-11）。[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) の Phase 3 より前にすべて入れた。手順と検証の結果は [実装計画](../plans/2026-12-03-structural-consistency.md) に記す。
 
 **基準:** [Feature API と内部 Composition](./2026-11-10-feature-capability-provider-contract-design.md)、[Media / desktopIntegration / fileAssociations リファクタリング設計](./2026-11-21-media-desktop-integration-design.md)、[GUI セッションへの寄与](./2026-12-02-session-contributions-design.md)。食い違う箇所はこの文書を優先する（「既存の文書の改訂」）。
 

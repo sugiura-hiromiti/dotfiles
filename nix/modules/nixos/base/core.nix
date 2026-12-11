@@ -2,7 +2,6 @@
   config,
   configName,
   lib,
-  nixPackage,
   ...
 }:
 let
@@ -40,7 +39,6 @@ in
     };
 
     nix = {
-      package = lib.mkDefault nixPackage;
       settings = {
         auto-optimise-store = lib.mkDefault true;
         experimental-features = [

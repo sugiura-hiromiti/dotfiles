@@ -2,12 +2,15 @@
 let
   # The workflows that the CI generates from a fake registry. The fake
   # `defaultTarget` names the Host and the target it is asked for, so that a
-  # command shows which Host the CI chose.
+  # command shows which Host the CI chose. The fake `nixVersionFor` names the
+  # platform it is asked for, so that an install step shows whose Nix it
+  # installs.
   workflowsFor =
     hosts:
     (import ../../ci {
       inherit lib hosts;
       defaultTarget = { target, hostName }: "${hostName}-${target}";
+      nixVersionFor = system: "fake-${system}";
       readyNixosTargetEntries = [
         {
           name = "arm-target";
@@ -29,6 +32,13 @@ let
   };
   commands = job: map (step: step.run) (lib.filter (step: step ? run) job.steps);
   darwinCommands = generated: commands generated.".github/workflows/ci.yml".jobs.darwin;
+  # The installer URL of each step of a job that installs Nix.
+  installs =
+    job:
+    map (step: step."with".install_url or null) (
+      lib.filter (step: lib.hasPrefix "cachix/install-nix-action@" (step.uses or "")) job.steps
+    );
+  release = system: [ "https://releases.nixos.org/nix/nix-fake-${system}/install" ];
   fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
   evaluation = ''
     nix eval --no-update-lock-file --raw .#checks.aarch64-linux.non-vm.drvPath
@@ -61,6 +71,20 @@ assert
   darwinCommands workflows == [
     "nix build --no-update-lock-file .#checks.x86_64-darwin.build-darwin-mac-a-darwin .#checks.x86_64-darwin.build-home-mac-a-home"
   ];
+# Every job installs the Nix release of the platform whose outputs it
+# evaluates or builds.
+assert
+  lib.mapAttrs (_: workflow: lib.mapAttrs (_: installs) workflow.jobs) workflows == {
+    ".github/workflows/ci.yml" = {
+      linux = release "aarch64-linux";
+      darwin = release "x86_64-darwin";
+      generated-workflows = release "aarch64-linux";
+    };
+    ".github/workflows/full-build.yml" = {
+      linux = release "aarch64-linux";
+      darwin = release "x86_64-darwin";
+    };
+  };
 # A registry without a Darwin Host stops the Darwin job.
 assert fails (
   darwinCommands (workflowsFor {

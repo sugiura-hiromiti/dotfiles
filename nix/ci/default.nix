@@ -3,6 +3,7 @@
   hosts,
   defaultTarget,
   readyNixosTargetEntries,
+  nixVersionFor,
 }:
 let
   linuxPlatform = "aarch64-linux";
@@ -10,14 +11,19 @@ let
     uses = "actions/checkout@v6";
     "with".persist-credentials = false;
   };
-  installNix = {
+  # Installs the Nix release that the configurations and the installer for
+  # `system` use, so that CI evaluates and builds with the same version.
+  installNix = system: {
     uses = "cachix/install-nix-action@v31";
-    # Evaluating another architecture's NixOS configuration can need built
-    # Catppuccin themes through IFD, even when no system is being built.
-    "with".extra_nix_config = ''
-      extra-substituters = https://catppuccin.cachix.org
-      extra-trusted-public-keys = catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU=
-    '';
+    "with" = {
+      install_url = "https://releases.nixos.org/nix/nix-${nixVersionFor system}/install";
+      # Evaluating another architecture's NixOS configuration can need built
+      # Catppuccin themes through IFD, even when no system is being built.
+      extra_nix_config = ''
+        extra-substituters = https://catppuccin.cachix.org
+        extra-trusted-public-keys = catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU=
+      '';
+    };
   };
   concurrency = {
     group = "\${{ github.workflow }}-\${{ github.ref }}";
@@ -39,7 +45,7 @@ let
   '';
   linuxSteps = [
     checkout
-    installNix
+    (installNix linuxPlatform)
     {
       name = "Evaluate";
       run = linuxEvaluation;
@@ -92,7 +98,7 @@ in
           runs-on = "macos-latest";
           steps = [
             checkout
-            installNix
+            (installNix darwinSystem)
             {
               name = "Build representative Darwin targets";
               run = "nix build --no-update-lock-file .#checks.${darwinSystem}.build-darwin-${darwinTarget} .#checks.${darwinSystem}.build-home-${darwinHome}";
@@ -103,7 +109,7 @@ in
           runs-on = "ubuntu-24.04-arm";
           steps = [
             checkout
-            installNix
+            (installNix linuxPlatform)
             {
               name = "Check generated workflows";
               run = ''
@@ -132,7 +138,7 @@ in
           runs-on = "macos-latest";
           steps = [
             checkout
-            installNix
+            (installNix darwinSystem)
             {
               name = "Build Darwin checks";
               run = "nix flake check --no-update-lock-file --print-build-logs";

@@ -4,6 +4,7 @@
   defaultTarget,
   readyNixosTargetEntries,
   actions-nix,
+  nixpkgs,
 }:
 let
   ciConfig = import ../ci {
@@ -13,6 +14,8 @@ let
       defaultTarget
       readyNixosTargetEntries
       ;
+    # The configurations and the installer use nixpkgs' `nix`.
+    nixVersionFor = system: nixpkgs.legacyPackages.${system}.nix.version;
   };
 in
 {

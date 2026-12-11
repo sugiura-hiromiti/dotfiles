@@ -22,7 +22,7 @@ let
   };
   common = import ../configurations/common.nix {
     inherit lib;
-    inherit (inputs) nix nix-agent;
+    inherit (inputs) nix-agent;
   };
   home = import ../configurations/home.nix {
     inherit (inputs)
@@ -105,7 +105,7 @@ in
     (import ./ci.nix {
       inherit lib hosts;
       inherit (targets) defaultTarget readyNixosTargetEntries;
-      inherit (inputs) actions-nix;
+      inherit (inputs) actions-nix nixpkgs;
     })
   ];
 }

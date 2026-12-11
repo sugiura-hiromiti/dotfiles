@@ -1,6 +1,5 @@
 {
   lib,
-  nix,
   nix-agent,
 }:
 let
@@ -56,7 +55,6 @@ let
     commonSpecialArgs config
     // {
       nixAgentPackage = nix-agent.packages.${config.system}.default;
-      nixPackage = nix.packages.${config.system}.default;
     };
 in
 {

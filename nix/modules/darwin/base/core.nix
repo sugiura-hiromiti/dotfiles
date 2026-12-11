@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  nixPackage,
   ...
 }:
 let
@@ -36,7 +35,6 @@ in
 
   config = lib.mkIf cfg.enable {
     nix = {
-      package = lib.mkDefault nixPackage;
       enable = lib.mkDefault true;
       linux-builder = {
         enable = true;

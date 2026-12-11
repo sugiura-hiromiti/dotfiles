@@ -42,9 +42,6 @@
     preservation = {
       url = "github:nix-community/preservation";
     };
-    nix = {
-      url = "github:NixOS/nix";
-    };
     nixpkgs = {
       url = "github:NixOS/nixpkgs/nixos-unstable";
     };

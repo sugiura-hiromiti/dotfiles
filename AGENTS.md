@@ -21,7 +21,24 @@
   adding a test.
 - Verify a structure-only change by comparing the drvPath of every
   configuration before and after it, and explain every difference.
-  `nix run --no-update-lock-file path:.#drv-paths` lists them.
+  `nix run --no-update-lock-file path:.#drv-paths` lists them, one
+  `<kind>/<name> <drvPath>` line each. Save the listings before and after the
+  change outside the repository and `diff` them. Explain a configuration that
+  differs by running `nix-diff` on its two drvPaths; when several differ for
+  one cause, one configuration per kind (home, nixos, darwin) and system is
+  enough:
+
+  ```sh
+  nix shell --inputs-from path:. nixpkgs#nix-diff -c nix-diff <old drvPath> <new drvPath>
+  ```
+
+  If garbage collection removed the old `.drv`, run the app at the old
+  revision again to recreate it:
+
+  ```sh
+  nix run --no-update-lock-file \
+    "git+file://$PWD?rev=$(jj log --no-graph -r <revision> -T commit_id)#drv-paths" >/dev/null
+  ```
 - Remove a test or assertion only in the change that adds the structure
   replacing it. Show once that a violation fails to evaluate, and do not keep
   that demonstration as a test. When a value change breaks an assertion that

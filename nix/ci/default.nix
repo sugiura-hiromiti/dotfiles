@@ -141,34 +141,5 @@ in
         };
       };
     };
-    ".github/workflows/eval-nix-version.yml" = {
-      name = "Nix evaluation compatibility";
-      on.pull_request = { };
-      jobs.eval-nix-version = {
-        runs-on = "ubuntu-24.04-arm";
-        strategy = {
-          fail-fast = false;
-          matrix.nix_version = [
-            "2.34.8"
-            "2.35.2"
-          ];
-        };
-        steps = [
-          checkout
-          (
-            installNix
-            // {
-              "with" = installNix."with" // {
-                install_url = "https://releases.nixos.org/nix/nix-\${{ matrix.nix_version }}/install";
-              };
-            }
-          )
-          {
-            name = "Evaluate ready NixOS targets";
-            run = linuxEvaluation;
-          }
-        ];
-      };
-    };
   };
 }

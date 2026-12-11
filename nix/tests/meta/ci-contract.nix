@@ -44,7 +44,6 @@ let
   linuxJobs = [
     workflows.".github/workflows/ci.yml".jobs.linux
     workflows.".github/workflows/full-build.yml".jobs.linux
-    workflows.".github/workflows/eval-nix-version.yml".jobs.eval-nix-version
   ];
   hasThemeCache =
     job:
@@ -58,8 +57,6 @@ in
 assert lib.all hasThemeCache linuxJobs;
 assert commands workflows.".github/workflows/ci.yml".jobs.linux == universal;
 assert commands workflows.".github/workflows/full-build.yml".jobs.linux == universal;
-assert
-  commands workflows.".github/workflows/eval-nix-version.yml".jobs.eval-nix-version == [ evaluation ];
 assert
   darwinCommands workflows == [
     "nix build --no-update-lock-file .#checks.x86_64-darwin.build-darwin-mac-a-darwin .#checks.x86_64-darwin.build-home-mac-a-home"

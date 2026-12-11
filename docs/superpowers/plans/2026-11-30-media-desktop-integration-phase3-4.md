@@ -91,25 +91,23 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
 
 ## Phase 4 — Darwin adapters と旧経路撤去
 
-**対象:** desktopIntegration Feature（`nix/modules/{shared,home}/features/desktop-integration.nix`。interface の `platforms` を含む）、`desktop-integration/org-protocol.nix`、fileAssociations の Darwin adapter と既定設定ノードの書き手（base か新設の Program）、FileChooser の内部 adapter、`nix/modules/home/programs/emacs/darwin-app.nix`、Darwin の Host の `common.nix`・`home.nix`、`media.nix`、Browser Program、`nix/ci/default.nix`。
+**対象:** desktopIntegration Feature（`nix/modules/{shared,home}/features/desktop-integration.nix`。interface の `platforms` を含む）、`desktop-integration/org-protocol.nix`、fileAssociations Feature（interface の `platforms`）と Darwin adapter、既定設定ノードの書き手（base か新設の Program）、FileChooser の内部 adapter、`nix/modules/home/programs/emacs/darwin-app.nix`、Darwin の Host の `common.nix`・`home.nix`、`media.nix`、Browser Program、`nix/ci/default.nix`。
 
-- Darwin の Host も、`common.nix` で desktopIntegration を有効にし、Browser に Glide を選ぶ（desktopIntegration の `platforms` に Darwin を足し、Darwin の Host の `home.nix` から Glide の直接の有効化を消す。fileAssociations は有効にしない）。FileChooser の null は無寄与、Provider の指定は理由付きエラー。Org Protocol は既定 OFF、明示 ON はエラー。`fileAssociations.autoDefaults.enable` は Darwin で既定 OFF、明示 ON は理由付き未対応エラー。mpv の画像の明示も理由付き未対応エラー。XDG Portal / MIME / Desktop Entry を生成しない。
+- Darwin の Host も、`common.nix` で desktopIntegration と fileAssociations を有効にし、Browser に Glide を選ぶ（desktopIntegration と fileAssociations の `platforms` に Darwin を足し、Darwin の Host の `home.nix` から Glide の直接の有効化を消す）。FileChooser の null は無寄与、Provider の指定は理由付きエラー。Org Protocol は既定 OFF、明示 ON はエラー。自動既定は Linux と同じ規則で導出する。mpv の画像は自動既定を導出せず、明示は理由付き未対応エラー。XDG Portal / MIME / Desktop Entry を生成しない。
 - Darwin fileAssociations adapter と activation DAG を導入し、registerEmacsApp（emacs Program）の duti -s を既定設定ノード（新規）へ移す。Feature は上流の `home.activation` を書けないので、adapter は既定設定を入口（base の寄与表か、新設の Program の option。着手時に決める）に足し、ノードはその読み手が書く。`copyApps` → `registerEmacsApp` → 既定設定ノードの順と、独自の登録ノードを持つ Provider があればその依存は、activation の DAG（`entryAfter`・`entryBefore`）で表す。新規ユーザーで初回要求・必要な OS 同意の承認後の実効値確認を分け、未承認・拒否を成功扱いしない。
 
 ### 実機・生成物の受入条件
 
-実構成（Darwin の 4 Home）の組み合わせで確かめる。Darwin の Host は fileAssociations を有効にしないので、Darwin adapter と `handlers` の既定設定は実構成が使わない。確かめるなら、どの Darwin の Host が fileAssociations と handlers を選ぶかを着手時に決め、その構成で確かめる（表の「選んだ Host」）。
+実構成（Darwin の 4 Home）の組み合わせで確かめる。Darwin の Host も fileAssociations を有効にするので、Darwin adapter と自動既定は実構成が使う。明示 `handlers` は、Darwin の Host が選んだ場合だけ、その構成で確かめる（表の「選んだ Host」）。
 
-| 対象                                             | 確認                                                                                                                                                             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Emacs 単独、fileAssociations 未指定 / OFF        | 新規ユーザーで旧3種 UTI を設定しない                                                                                                                             |
-| 選んだ Host の fileAssociations、handlers 未指定 | 既定設定を変更しない（自動既定なし）                                                                                                                             |
-| 選んだ Host の明示 textEditor=emacs              | 初回 activation で要求、承認後に3種 UTI を個別照会                                                                                                               |
-| 選んだ Host の明示 `handlers.browser`            | HTML / XHTML / HTTP / HTTPS をそれぞれ承認後に実効照会                                                                                                           |
-| mpv                                              | 標準 .app の Bundle ID と動画・音声登録を、mpv Program の build 時に検証する（全実構成の build で走る）。選んだ Host では、明示 video/audio の既定設定も確かめる |
-| Glide                                            | 4 Home 全件で Glide.app、使用プロファイルの ff2mpv、manifest allowed_extensions と拡張 ID の一致、URL が最終 mpv へ到達                                          |
+| 対象                          | 確認                                                                                                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 自動既定（handlers 未指定）   | 初回 activation で、textEditor=emacs の3種 UTI、video / audio=mpv の動画・音声、browser=Glide の HTML / XHTML / HTTP / HTTPS を要求し、OS の承認が要るものは承認後に、それぞれ実効照会 |
+| 選んだ Host の明示 `handlers` | 明示した handler を同じく要求し、OS の承認が要るものは承認後に実効照会                                                                                                                 |
+| mpv                           | 標準 .app の Bundle ID と動画・音声登録を、mpv Program の build 時に検証する（全実構成の build で走る）                                                                                |
+| Glide                         | 4 Home 全件で Glide.app、使用プロファイルの ff2mpv、manifest allowed_extensions と拡張 ID の一致、URL が最終 mpv へ到達                                                                |
 
-実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、`autoDefaults.enable` の明示 ON）は確かめない。旧経路のうち、`media.firefoxIntegration` は構造による一貫性の保証の移行で、`media.programs` は Phase 3 の前に撤去済み。
+実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、fileAssociations か `autoDefaults.enable` を OFF にした構成）は確かめない。旧経路のうち、`media.firefoxIntegration` は構造による一貫性の保証の移行で、`media.programs` は Phase 3 の前に撤去済み。
 
 ### 必須 Darwin Home ビルド
 

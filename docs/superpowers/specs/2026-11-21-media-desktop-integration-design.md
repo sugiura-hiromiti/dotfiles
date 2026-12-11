@@ -42,11 +42,11 @@
 | `fileAssociations.{enable,handlers,linux.mime,autoDefaults.enable}` | 利用者の既定アプリポリシー                                                                        |
 | `sessionGui.session`                                                | 管理対象 GUI Session Provider の選択                                                              |
 
-Media を有効にするかは Host が決める。gui セッションの Home では、既定で desktopIntegration を有効にし、Browser に Glide を選ぶ。Linux の gui セッションではさらに Krita と `fileChooser.provider = "termfilechooser"` を既定で採用し、fileAssociations も既定で有効にする。Darwin の gui セッションでは chooser を null とし、fileAssociations を既定で有効にしない。tty セッションでは GUI 向けの既定を入れず、Media の既定（CLI と mpv）だけになる。既定はすべて Host が上書きでき、既定を入れない Media 単独構成も成立させる。
+Media を有効にするかは Host が決める。gui セッションの Home では、既定で desktopIntegration と fileAssociations を有効にし、Browser に Glide を選ぶ。Linux の gui セッションではさらに Krita と `fileChooser.provider = "termfilechooser"` を既定で採用する。Darwin の gui セッションでは chooser を null とする。tty セッションでは GUI 向けの既定を入れず、Media の既定（CLI と mpv）だけになる。既定はすべて Host が上書きでき、既定を入れない Media 単独構成も成立させる。
 
 > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: Host の `common.nix` が選ぶ。tty の構成では、GUI が要る Feature・Program の `active` が false になる
 
-**非目標:** 旧 API の併存・旧副作用の再現、外部セッション対応・識別 API・実行時セッション推測、共通 Provider Framework / Registry（領域をまたぐもの。Portal Provider など領域固有の Provider 型は対象外）、Player Provider、Home / NixOS の自動同期、独自の競合解決・activation 事前検査、Darwin の自動既定（全カテゴリ）、portals.conf を直接書く低水準ポリシー API、上流が提供する portal backend の Provider 化と標準ポリシーの写し。上流の Nix module system・Home Manager・OS の意味論を再実装しない。
+**非目標:** 旧 API の併存・旧副作用の再現、外部セッション対応・識別 API・実行時セッション推測、共通 Provider Framework / Registry（領域をまたぐもの。Portal Provider など領域固有の Provider 型は対象外）、Player Provider、Home / NixOS の自動同期、独自の競合解決・activation 事前検査、portals.conf を直接書く低水準ポリシー API、上流が提供する portal backend の Provider 化と標準ポリシーの写し。上流の Nix module system・Home Manager・OS の意味論を再実装しない。
 
 ## Browser と Web Playback
 
@@ -130,7 +130,7 @@ Home が出力するのは 選択オプションに対応する選択キーだ�
 
 利用者向け既定ポリシーは独立 fileAssociations のみが所有し、Media / desktopIntegration は直接書かない。主 API の handlers は video / audio / image / browser / directory / textEditor 等の論理選択。Linux の `linux.mime` は任意 MIME 型と順序付き Desktop ID 候補を追加・部分上書きする escape hatch とし、型・名称の詳細は実装前に確定する。未知の Desktop ID から Program を推測しない。
 
-明示 handlers → 個別 Program 要求 → Program の実効状態 → 自動既定の順で評価する。自動既定から Program 要求へ逆参照せず、要求元を区別しない。明示 handler は autoDefaults OFF でも適用する。自動既定は Linux GUI で有効な場合に導出し（Darwin は非目標）、カテゴリ別停止 API は設けない。
+明示 handlers → 個別 Program 要求 → Program の実効状態 → 自動既定の順で評価する。自動既定から Program 要求へ逆参照せず、要求元を区別しない。明示 handler は autoDefaults OFF でも適用する。自動既定は gui セッションで有効な場合に導出し、カテゴリ別停止 API は設けない。
 
 Feature 内の合成は 自動既定 → handlers → linux.mime の同一入力キー単位の右優先置換（候補リストの連結なし）。Linux adapter は一つの `xdg.mimeApps.defaultApplications` 寄与へ変換する。Nix が定義合成、Home Manager がワイルドカード展開・具体 MIME 優先・候補順・mimeapps.list 生成、OS / XDG が実効解決を担当する。
 
@@ -164,16 +164,16 @@ Org Protocol は URL 処理可能な場合だけ既定 ON とし、明示 ON で
 
 Program は .app / Bundle ID と Launch Services のアプリ登録を所有し、独立 fileAssociations の Darwin adapter が UTI・URL スキームの既定設定を一度の activation 経路で適用する。XDG MIME を流用しない。
 
-| handler             | 対応                                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------------- |
-| textEditor = emacs  | 明示選択で public.plain-text / public.source-code / public.shell-script                        |
-| video / audio = mpv | 明示選択で public.movie / public.video、public.audio                                           |
-| image = mpv         | 未対応（明示選択は理由付きエラー）                                                             |
-| browser             | 明示選択で対応 Provider の HTML / XHTML / HTTP / HTTPS。Qutebrowser の明示選択は理由付きエラー |
+| handler             | 対応                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| textEditor = emacs  | public.plain-text / public.source-code / public.shell-script                                                       |
+| video / audio = mpv | public.movie / public.video、public.audio                                                                          |
+| image = mpv         | 未対応（自動既定を導出せず、明示選択は理由付きエラー）                                                             |
+| browser             | 対応 Provider の HTML / XHTML / HTTP / HTTPS。Qutebrowser は未対応（自動既定を導出せず、明示選択は理由付きエラー） |
 
-Darwin では自動既定を導出しない（非目標）。`fileAssociations.autoDefaults.enable` は Darwin で既定 OFF とし、明示 ON は理由付き未対応エラーとする。Darwin の gui セッションでは fileAssociations を既定で有効にせず、既定アプリは Host が handlers を明示した場合だけ変更する。
+自動既定は Linux と同じ規則で、上の表の範囲から導出する。`fileAssociations.autoDefaults.enable` の既定と、gui セッションの Home で fileAssociations を既定で有効にすることも Linux と同じ。2026-12-11 に、OS ごとの特別扱いをなくすため、Darwin の自動既定を非目標から外した。
 
-Emacs の registerEmacsApp は登録のみに限定し、旧 duti -s を adapter へ移す。Emacs 単独では既定設定を変更しない（自動既定がないため）。新規ユーザーで fileAssociations OFF / 未指定なら旧既定を再現せず、既存 OS 設定も無条件消去しない。activation DAG は、上流 Home Manager の `copyApps`（Glide・mpv 等の .app を配置する）→ `registerEmacsApp`（現行の `writeBoundary` 後から `copyApps` 後へ移す）→ Darwin adapter の既定設定ノード（新規）の順とする。独自の登録ノードを持つ Provider を追加した場合は、そのノードも既定設定ノードの依存に加える。
+Emacs の registerEmacsApp は登録のみに限定し、旧 duti -s を adapter へ移す。既定は fileAssociations だけが設定するので、Emacs 単独では変更しない。Emacs を提供する構成で自動既定が有効なら、textEditor の自動既定が旧 duti -s と同じ3種 UTI を設定する。新規ユーザーで fileAssociations OFF / 未指定なら旧既定を再現せず、既存 OS 設定も無条件消去しない。activation DAG は、上流 Home Manager の `copyApps`（Glide・mpv 等の .app を配置する）→ `registerEmacsApp`（現行の `writeBoundary` 後から `copyApps` 後へ移す）→ Darwin adapter の既定設定ノード（新規）の順とする。独自の登録ノードを持つ Provider を追加した場合は、そのノードも既定設定ノードの依存に加える。
 
 Browser・Emacs・mpv の初回 activation における変更要求と、OS 同意が必要な場合の承認後の実効照会を区別する。利用者の承認を正常系とし、未承認・拒否は成功ではない。独自の状態管理・再試行は設けない。
 

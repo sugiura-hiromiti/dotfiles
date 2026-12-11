@@ -1,6 +1,6 @@
 # Media / desktopIntegration / fileAssociations リファクタリング後続計画（Phase 3–4）
 
-**前提:** [設計仕様](../specs/2026-11-21-media-desktop-integration-design.md) を提供契約の正とし、[Phase 1–2 の実装計画](./2026-11-21-media-desktop-integration-refactor.md) の完了後に着手する。本計画で導入する API の名前と型（fileAssociations、`handlers` の拡張点、Terminal Provider の Desktop ID、Emacs の Server 提供条件など）は着手前に本計画で確定する。
+**前提:** [設計仕様](../specs/2026-11-21-media-desktop-integration-design.md) を提供契約の正とし、Phase 1–2（実装済み）の後に着手する。本計画で導入する API の名前と型（fileAssociations、`handlers` の拡張点、Terminal Provider の Desktop ID、Emacs の Server 提供条件など）は着手前に本計画で確定する。
 
 選択・要求・確かめ方は [構造による一貫性の保証](../specs/2026-12-03-structural-consistency-design.md) に従う。この計画は、その移行の 7 段で書き換えた（variant の記述を Host に、`mkDefault` による要求を要求表に、値のテストによる受入条件を構造と全実構成への検査に置き換えた）。
 
@@ -38,7 +38,7 @@ Terminal Feature は、選んだ Provider の Program を通常の優先度の `
 
 Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 で Browser の選択が既定ブラウザにも使われる前に、自動起動を選択から切り離す。あわせて、Niri が Terminal・desktopIntegration・Noctalia を直接読む結合と、Niri の連携ごとのオプション（`niri/default.nix` の TODO）を片付ける。
 
-設計は [セッションへの寄与の設計](../specs/2026-12-02-session-contributions-design.md)、手順は [実装計画](./2026-12-02-session-contributions.md) に置く。
+設計は [セッションへの寄与の設計](../specs/2026-12-02-session-contributions-design.md) に置く。
 
 **結果:** 実装済み。
 
@@ -60,7 +60,7 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
   - Terminal は、`provider` を `str` から enum にする（`null` は許さない）。enum は interface（`nix/modules/shared/features/terminal.nix`）で宣言するので、Host は選択を `home.nix` から `common.nix` に移す。知らない名前は型が止めるので、`unknown terminal provider` の assertion を消す。`selected` は Provider の属性セットから名前に変え、無効時は `null` にする。Provider の情報は `terminalProviders.${selected}` で引くように、利用側（`file-chooser.nix` が termfilechooser Program に渡す Terminal のコマンド、Terminal Feature のセッションへの寄与）を書き換える。
   - FileChooser は、読み取り専用の `fileChooser.selected` を足す。Portal の選択は、今までどおり session の portal の寄与表（`dotfiles.session.portals`）に入る。
 - Terminal Provider の Desktop ID を xdg.terminal-exec に渡す。Yazi が要る選択（FileChooser の termfilechooser、fileAssociations の directory の handler）をした Feature は、yazi Program を要求表で要求する（desktopIntegration は移行でそうなった）。`inode/directory` と `text/uri-list` の自動規則は、Yazi を提供する構成でだけ作る（今は desktopIntegration が常に書いている。旧動作からの変更）。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
-- Browser 別 Web Playback adapter を実装し、Linux の旧 media.firefoxIntegration を移行。Darwin 旧経路は Phase 4 まで維持。
+- Browser 別 Web Playback adapter を新しく作る。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。今は firefox Program が ff2mpv の拡張と native host（`ff2mpv-rust`）を自分で入れ、実構成の Glide には ff2mpv がない。firefox Program の ff2mpv を adapter に移すかは、API の名前と型と一緒に決める。Darwin では、Phase 4 で Browser を選べるようになってから効く。
 
 ### 受入条件
 
@@ -109,11 +109,11 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
 | mpv                                              | 標準 .app の Bundle ID と動画・音声登録を、mpv Program の build 時に検証する（全実構成の build で走る）。選んだ Host では、明示 video/audio の既定設定も確かめる |
 | Glide                                            | 4 Home 全件で Glide.app、使用プロファイルの ff2mpv、manifest allowed_extensions と拡張 ID の一致、URL が最終 mpv へ到達                                          |
 
-実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、`autoDefaults.enable` の明示 ON）は確かめない。Darwin 切替と同時に media.firefoxIntegration の旧経路を撤去する（`media.programs` は Phase 3 の前に撤去済み）。
+実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、`autoDefaults.enable` の明示 ON）は確かめない。旧経路のうち、`media.firefoxIntegration` は構造による一貫性の保証の移行で、`media.programs` は Phase 3 の前に撤去済み。
 
 ### 必須 Darwin Home ビルド
 
-nix/ci/default.nix の通常 PR・全体ビルドの macos-14 を macos-latest へ変更し、ワークフローを再生成する。実ジョブが aarch64-darwin であることを確認する（着手前に独立実施可）。移行 PR は代表1件でなく以下の4件を macOS runner で必須とする。
+nix/ci/default.nix の通常 PR・全体ビルドの Darwin の runner は、Phase 3 の前に `macos-14` から `macos-latest`（macOS 26、arm64）に変え、ワークフローを再生成した。`macos-14` は 2026-11-02 に GitHub Actions から廃止され、Darwin のジョブは runner を得られずに止まっていた。生成したジョブは `checks.aarch64-darwin` を build する。実際のジョブで通ることは、次の push で確かめる。移行 PR は代表1件でなく以下の4件を macOS runner で必須とする。
 
 ```sh
 nix build --no-update-lock-file \

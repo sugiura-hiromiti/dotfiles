@@ -1,6 +1,6 @@
 # Task 8 実セッション完了ゲート — 検証記録
 
-対象: [Phase 1–2 の実装計画](../plans/2026-11-21-media-desktop-integration-refactor.md) の Task 8。手順は [`2026-12-02-task8-portal-check.sh`](./2026-12-02-task8-portal-check.sh)（`files` / `iso p0|n1|n2` / `p1` / `std`）で再現できる。
+対象: Phase 1–2 の実装計画（`docs/superpowers/plans/2026-11-21-media-desktop-integration-refactor.md`。実装の後に消した。commit `cf12ece1` で読める）の Task 8。手順は [`2026-12-02-task8-portal-check.sh`](./2026-12-02-task8-portal-check.sh)（`files` / `iso p0|n1|n2` / `p1` / `std`）で再現できる。
 
 ## 環境と反映方法
 

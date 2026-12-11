@@ -1,6 +1,6 @@
 # GUI セッションへの寄与 — 設計
 
-**状態:** 実装済み。[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) の「Phase 3 の前」で実装した。手順は [実装計画](../plans/2026-12-02-session-contributions.md)、検証の結果は Phase 3–4 計画に記す。
+**状態:** 実装済み。[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) の「Phase 3 の前」で実装した。検証の結果は Phase 3–4 計画に記す。手順を記した実装計画（`docs/superpowers/plans/2026-12-02-session-contributions.md`）は、実装の後に消した。commit `cf12ece1` で読める。
 
 **基準:** [Feature API と内部 Composition](./2026-11-10-feature-capability-provider-contract-design.md)、[Media / desktopIntegration / fileAssociations リファクタリング設計](./2026-11-21-media-desktop-integration-design.md)
 

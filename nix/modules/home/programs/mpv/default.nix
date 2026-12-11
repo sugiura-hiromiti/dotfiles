@@ -9,6 +9,7 @@ let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   inherit (import ../../../../lib/settings.nix { inherit lib; }) defaults;
   cfg = config.dotfiles.programs.mpv;
+  mimeTypes = import ./mime-types.nix;
 in
 mkProgram {
   inherit config;
@@ -21,7 +22,18 @@ mkProgram {
     description = "mpv settings written to mpv.conf, merged with the ones that this Program defines.";
   };
 
+  always.dotfiles.handlerProviders.mpv = {
+    desktopId = "mpv.desktop";
+    inherit mimeTypes;
+  };
+
   implementation = {
+    # mpv.desktop does not declare images, so desktops list mpv for them only
+    # through mimeapps.list. A text console has no desktop that reads it.
+    dotfiles.mimeApps.addedAssociations = lib.mkIf (
+      pkgs.stdenv.hostPlatform.isLinux && config.dotfiles.runtime.session == "gui"
+    ) (lib.genAttrs mimeTypes.image (_: "mpv.desktop"));
+
     dotfiles.programs.mpv.settings = defaults {
       ytdl = true;
       ytdl-format = "best";

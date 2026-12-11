@@ -15,6 +15,15 @@ mkProgram {
           command = lib.escapeShellArg (lib.getExe config.programs.qutebrowser.package);
         };
       };
+      handlerProviders.qutebrowser = {
+        desktopId = "org.qutebrowser.qutebrowser.desktop";
+        mimeTypes.browser = [
+          "text/html"
+          "application/xhtml+xml"
+          "x-scheme-handler/http"
+          "x-scheme-handler/https"
+        ];
+      };
     };
   };
 

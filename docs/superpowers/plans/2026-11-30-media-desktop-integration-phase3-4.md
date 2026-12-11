@@ -131,14 +131,18 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 ### 実装・移行
 
 - 独立の fileAssociations Feature と Linux adapter を追加する。Feature は GUI が要ることを宣言し（tty の構成では `active` が false）、`platforms` は Linux にする（Darwin は Phase 4 で足す）。Linux の Host が `common.nix` で有効にする。旧 media.mimeApps / desktopIntegration.mimeApps と管理対象 Host の利用者向け直接指定を一括移行。API の名前と型（上記）に従い、設計の合成順と提供条件を適用する（外部の独立した寄与は消さない）。
+  - **結果:** 実装済み。旧 `media.mimeApps` と `desktopIntegration.mimeApps` は消した（管理対象 Host は直接指定していなかった）。drvPath が変わったのは Linux の 20 構成で、違いはどれも Home の mimeapps.list だった。GUI の構成では、mpv の動画・音声が `video/*`・`audio/*` から mpv.desktop の型（動画 39、音声 62）に、画像が `image/*` から PNG・JPEG に変わり、Added Associations に PNG・JPEG が入った。Browser・Yazi・emacsclient・Org Protocol の既定は変わらない。tty の構成では mimeapps.list がなくなった（旧 `media.mimeApps` は tty でも書いていた）。Darwin の 8 構成は一致した。
 - mpv Program に画像 MIME 追加登録を実装し、固定版 Desktop Entry・表示確認に基づく有限の対応型集合を明示・自動双方に使用。
+  - **結果:** 実装済み（fileAssociations と同じ変更）。型の一覧は `nix/modules/home/programs/mpv/mime-types.nix` に書いた。Added Associations は Linux の GUI の構成でだけ書く。
 - `fileAssociations.handlers` と `autoDefaults.enable` の description に、明示 handler が Program を要求し、その Program の提供で他カテゴリの自動既定にも波及すること（止めるには autoDefaults OFF）を明記する。
+  - **結果:** 実装済み（fileAssociations と同じ変更）。
 - Terminal と FileChooser の選択 API を、[契約の設計書](../specs/2026-11-10-feature-capability-provider-contract-design.md) の「Provider の選択 API」（Browser の形）に揃える。選択肢は、各 Provider が足すのではなく、Feature の interface が列挙する。
   - Terminal は、`provider` を `str` から enum にする（`null` は許さない）。enum は interface（`nix/modules/shared/features/terminal.nix`）で宣言するので、Host は選択を `home.nix` から `common.nix` に移す。知らない名前は型が止めるので、`unknown terminal provider` の assertion を消す。`selected` は Provider の属性セットから名前に変え、無効時は `null` にする。Provider の情報は `terminalProviders.${selected}` で引くように、利用側（`file-chooser.nix` が termfilechooser Program に渡す Terminal のコマンド、Terminal Feature のセッションへの寄与）を書き換える。
   - FileChooser は、読み取り専用の `fileChooser.selected` を足す。Portal の選択は、今までどおり session の portal の寄与表（`dotfiles.session.portals`）に入る。
   - **結果:** 実装済み。全 28 構成の drvPath が変更前と一致した。Host が知らない名前を書くと、型の誤りとして評価が止まり、Host の file と値が示される（`provider = "foo"` で 1 回確かめた）。
 - Terminal Provider の Desktop ID を xdg.terminal-exec に渡す。Yazi が要る選択（FileChooser の termfilechooser、fileAssociations の directory の handler）をした Feature は、yazi Program を要求表で要求する（desktopIntegration は移行でそうなった）。`inode/directory` と `text/uri-list` の自動規則は、Yazi を提供する構成でだけ作る（今は desktopIntegration が常に書いている。旧動作からの変更）。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
   - **結果（端末起動経路）:** 実装済み。Terminal Feature が Linux で terminal-exec Program を要求し、選んだ Terminal の Desktop ID を渡す。drvPath が変わったのは GUI の Linux 10 構成で、違いはどれも Home の `xdg-terminal-exec` のパッケージと `xdg-terminals.list` だった。tty と Darwin の構成は一致した。
+  - **結果（Yazi と Emacs）:** 実装済み（fileAssociations と同じ変更）。directory の自動既定は、Yazi と terminal-exec がともに active な構成でだけ作る。textEditor と Org Protocol の既定は、`dotfiles.programs.emacs.active` を読む。
 - Browser 別 Web Playback adapter を新しく作る。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。今は firefox Program が ff2mpv の拡張と native host（`ff2mpv-rust`）を自分で入れ、実構成の Glide には ff2mpv がない。firefox Program の ff2mpv は、この adapter に移す（API の名前と型）。Darwin では、Phase 4 で Browser を選べるようになってから効く。
 
 ### 受入条件

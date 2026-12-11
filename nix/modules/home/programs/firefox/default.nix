@@ -59,9 +59,15 @@ mkProgram {
   };
 
   always = {
-    dotfiles.browserProviders.firefox.command = lib.escapeShellArg (
-      lib.getExe config.programs.firefox.finalPackage
-    );
+    dotfiles = {
+      browserProviders.firefox.command = lib.escapeShellArg (
+        lib.getExe config.programs.firefox.finalPackage
+      );
+      handlerProviders.firefox = {
+        desktopId = "firefox.desktop";
+        mimeTypes.browser = shared.mimeTypes;
+      };
+    };
   };
 
   implementation = {

@@ -29,6 +29,29 @@ in
           };
         };
 
+    handlerProviders =
+      table
+        ''
+          Handlers: the Programs that dotfiles.features.fileAssociations can
+          make the default application, named after their dotfiles.programs
+          entry. The choices of dotfiles.features.fileAssociations.handlers
+          name them.
+        ''
+        {
+          desktopId = lib.mkOption {
+            type = lib.types.str;
+            description = "Desktop file ID of the entry that opens the MIME types below.";
+          };
+          mimeTypes = lib.mkOption {
+            type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+            description = ''
+              MIME types that the entry opens, by the category of
+              dotfiles.features.fileAssociations.handlers (video, audio, image,
+              browser, directory or textEditor).
+            '';
+          };
+        };
+
     portalProviders =
       table
         ''

@@ -9,7 +9,7 @@ implementFeature {
   options.dotfiles.features.desktopIntegration.orgProtocol.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
-    description = "Whether to open org-protocol URLs with emacsclient. This requests Emacs. MIME defaults are controlled by mimeApps.";
+    description = "Whether to open org-protocol URLs with emacsclient. This requests Emacs, and dotfiles.features.fileAssociations makes the entry the default for org-protocol URLs.";
   };
   implementation = lib.mkIf cfg.orgProtocol.enable {
     dotfiles.programs.emacs = {

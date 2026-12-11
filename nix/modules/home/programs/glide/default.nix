@@ -24,6 +24,10 @@ mkProgram {
           command = lib.escapeShellArg (lib.getExe config.programs.glide-browser.finalPackage);
         };
       };
+      handlerProviders.glide = {
+        desktopId = "glide.desktop";
+        mimeTypes.browser = shared.mimeTypes;
+      };
     };
   };
 

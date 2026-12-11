@@ -18,6 +18,15 @@ mkProgram {
     readOnly = true;
     description = "The installed Yazi package.";
   };
+  # The entry has Terminal=true, so it opens in a Terminal through
+  # xdg-terminal-exec.
+  always.dotfiles.handlerProviders.yazi = {
+    desktopId = "yazi.desktop";
+    mimeTypes.directory = [
+      "inode/directory"
+      "text/uri-list"
+    ];
+  };
   implementation.programs.yazi = {
     enable = true;
     enableNushellIntegration = true;

@@ -46,24 +46,6 @@ implementFeature {
         description = "Media-related command-line packages.";
       };
     };
-
-    mimeApps = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = pkgs.stdenv.hostPlatform.isLinux;
-        defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
-        description = "Whether to register media MIME defaults.";
-      };
-      defaultApplications = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.either lib.types.str (lib.types.listOf lib.types.str));
-        default = {
-          "video/*" = "mpv.desktop";
-          "image/*" = "mpv.desktop";
-          "audio/*" = "mpv.desktop";
-        };
-        description = "Media default applications added to `dotfiles.mimeApps.defaultApplications`.";
-      };
-    };
   };
 
   implementation = lib.mkMerge [
@@ -78,10 +60,6 @@ implementFeature {
     (lib.mkIf cfg.graphics.krita.enable {
       dotfiles.programs.krita.requestedBy.media =
         "dotfiles.features.media.graphics.krita.enable selects it";
-    })
-
-    (lib.mkIf cfg.mimeApps.enable {
-      dotfiles.mimeApps = { inherit (cfg.mimeApps) defaultApplications; };
     })
   ];
 }

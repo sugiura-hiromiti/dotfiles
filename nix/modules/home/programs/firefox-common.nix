@@ -41,6 +41,15 @@ in
     # 既存の他の共通 settings もここへ移動
   };
 
+  # The MIME types that the desktop entry of a Firefox-based Browser opens as
+  # the default Browser.
+  mimeTypes = [
+    "text/html"
+    "application/xhtml+xml"
+    "x-scheme-handler/http"
+    "x-scheme-handler/https"
+  ];
+
   extensions = [
     addons.bitwarden
     addons.darkreader

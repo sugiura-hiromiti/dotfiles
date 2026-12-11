@@ -57,14 +57,13 @@ mkProgram {
 
         inherit (shared) policies;
 
-        # Glide keeps its profiles here: upstream passes it every path other than
-        # its default. The profiles hold logins, and `path:.` copies even the
-        # ignored files of the repository to the Nix store, which every user can
-        # read. On NixOS, the desktopIntegration Feature keeps the directory
-        # across boots.
-        # TODO: move the profiles out of the repository on Darwin too.
-        configPath =
-          if pkgs.stdenv.hostPlatform.isLinux then ".local/share/glide" else "${homeConfigDirectory}/glide";
+        # Glide keeps its profiles here on every platform: upstream passes it
+        # every path other than its default. The default on Linux is inside
+        # ~/.config/glide, which links to the repository (xdg.configFile below),
+        # and the profiles hold logins: `path:.` copies even the ignored files of
+        # the repository to the Nix store, which every user can read. On NixOS,
+        # the desktopIntegration Feature keeps the directory across boots.
+        configPath = ".local/share/glide";
 
         profiles = {
           dflt = {

@@ -134,6 +134,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
   - **結果:** 実装済み。旧 `media.mimeApps` と `desktopIntegration.mimeApps` は消した（管理対象 Host は直接指定していなかった）。drvPath が変わったのは Linux の 20 構成で、違いはどれも Home の mimeapps.list だった。GUI の構成では、mpv の動画・音声が `video/*`・`audio/*` から mpv.desktop の型（動画 39、音声 62）に、画像が `image/*` から PNG・JPEG に変わり、Added Associations に PNG・JPEG が入った。Browser・Yazi・emacsclient・Org Protocol の既定は変わらない。tty の構成では mimeapps.list がなくなった（旧 `media.mimeApps` は tty でも書いていた）。Darwin の 8 構成は一致した。
 - mpv Program に画像 MIME 追加登録を実装し、固定版 Desktop Entry・表示確認に基づく有限の対応型集合を明示・自動双方に使用。
   - **結果:** 実装済み（fileAssociations と同じ変更）。型の一覧は `nix/modules/home/programs/mpv/mime-types.nix` に書いた。Added Associations は Linux の GUI の構成でだけ書く。
+  - **結果（build 時の検証）:** mpv Program の build が、最終パッケージに mpv.desktop があることを確かめる（受入条件の「足す生成物の検証」）。`bin/mpv` は、mpv.conf の検査が実行して確かめる。どちらも Linux の構成でだけ走る。名前を変えた Desktop ID で build が止まることを 1 回確かめた。drvPath が変わったのは Linux の 20 構成で、違いはどれも Home の世代に加わった `mpv-desktop-entry-check` だった。Darwin の 8 構成は一致した。
 - `fileAssociations.handlers` と `autoDefaults.enable` の description に、明示 handler が Program を要求し、その Program の提供で他カテゴリの自動既定にも波及すること（止めるには autoDefaults OFF）を明記する。
   - **結果:** 実装済み（fileAssociations と同じ変更）。
 - Terminal と FileChooser の選択 API を、[契約の設計書](../specs/2026-11-10-feature-capability-provider-contract-design.md) の「Provider の選択 API」（Browser の形）に揃える。選択肢は、各 Provider が足すのではなく、Feature の interface が列挙する。

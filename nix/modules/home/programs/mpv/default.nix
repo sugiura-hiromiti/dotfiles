@@ -10,6 +10,8 @@ let
   inherit (import ../../../../lib/settings.nix { inherit lib; }) defaults;
   cfg = config.dotfiles.programs.mpv;
   mimeTypes = import ./mime-types.nix;
+  # The desktop entry that the package of mpv installs.
+  desktopId = "mpv.desktop";
 in
 mkProgram {
   inherit config;
@@ -32,8 +34,7 @@ mkProgram {
   };
 
   always.dotfiles.handlerProviders.mpv = {
-    desktopId = "mpv.desktop";
-    inherit mimeTypes;
+    inherit desktopId mimeTypes;
   };
 
   implementation = {
@@ -41,7 +42,7 @@ mkProgram {
     # through mimeapps.list. A text console has no desktop that reads it.
     dotfiles.mimeApps.addedAssociations = lib.mkIf (
       pkgs.stdenv.hostPlatform.isLinux && config.dotfiles.runtime.session == "gui"
-    ) (lib.genAttrs mimeTypes.image (_: "mpv.desktop"));
+    ) (lib.genAttrs mimeTypes.image (_: desktopId));
 
     dotfiles.programs.mpv.settings = defaults {
       ytdl = true;
@@ -69,11 +70,12 @@ mkProgram {
       config = cfg.settings;
     };
 
-    # mpv ignores an option that it does not know and still starts, so one run
-    # has to read the generated file without an error. Darwin does not have the
-    # check, because it was only tried on Linux.
-    home.checks = lib.optional pkgs.stdenv.hostPlatform.isLinux (
-      pkgs.runCommandLocal "mpv-conf-check" { } ''
+    # Darwin does not have the checks, because they were only tried on Linux.
+    home.checks = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      # mpv ignores an option that it does not know and still starts, so one
+      # run has to read the generated file without an error. The run also
+      # shows that the main program, which Web Playback starts, exists.
+      (pkgs.runCommandLocal "mpv-conf-check" { } ''
         mkdir config
         cp ${config.xdg.configFile."mpv/mpv.conf".source} config/mpv.conf
         if ! ${lib.getExe config.programs.mpv.finalPackage} --config-dir="$PWD/config" \
@@ -83,7 +85,18 @@ mkProgram {
           exit 1
         fi
         touch "$out"
-      ''
-    );
+      '')
+
+      # Default and added associations name the desktop entry, which the
+      # installed package has to provide.
+      (pkgs.runCommandLocal "mpv-desktop-entry-check" { } ''
+        entry=${config.programs.mpv.finalPackage}/share/applications/${desktopId}
+        if [ ! -f "$entry" ]; then
+          echo "$entry does not exist: the associations of mpv name ${desktopId}" >&2
+          exit 1
+        fi
+        touch "$out"
+      '')
+    ];
   };
 }

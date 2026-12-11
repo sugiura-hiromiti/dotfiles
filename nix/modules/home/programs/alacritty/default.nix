@@ -18,6 +18,7 @@ mkProgram {
         alacritty = {
           package = pkgs.alacritty;
           appId = "Alacritty";
+          desktopId = "Alacritty.desktop";
           mkCommand =
             {
               appId ? null,

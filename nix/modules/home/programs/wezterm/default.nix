@@ -18,6 +18,7 @@ mkProgram {
         wezterm = {
           package = pkgs.wezterm;
           appId = "org.wezfurlong.wezterm";
+          desktopId = "org.wezfurlong.wezterm.desktop";
           mkCommand =
             {
               appId ? null,

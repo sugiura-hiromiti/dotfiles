@@ -138,6 +138,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
   - FileChooser は、読み取り専用の `fileChooser.selected` を足す。Portal の選択は、今までどおり session の portal の寄与表（`dotfiles.session.portals`）に入る。
   - **結果:** 実装済み。全 28 構成の drvPath が変更前と一致した。Host が知らない名前を書くと、型の誤りとして評価が止まり、Host の file と値が示される（`provider = "foo"` で 1 回確かめた）。
 - Terminal Provider の Desktop ID を xdg.terminal-exec に渡す。Yazi が要る選択（FileChooser の termfilechooser、fileAssociations の directory の handler）をした Feature は、yazi Program を要求表で要求する（desktopIntegration は移行でそうなった）。`inode/directory` と `text/uri-list` の自動規則は、Yazi を提供する構成でだけ作る（今は desktopIntegration が常に書いている。旧動作からの変更）。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
+  - **結果（端末起動経路）:** 実装済み。Terminal Feature が Linux で terminal-exec Program を要求し、選んだ Terminal の Desktop ID を渡す。drvPath が変わったのは GUI の Linux 10 構成で、違いはどれも Home の `xdg-terminal-exec` のパッケージと `xdg-terminals.list` だった。tty と Darwin の構成は一致した。
 - Browser 別 Web Playback adapter を新しく作る。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。今は firefox Program が ff2mpv の拡張と native host（`ff2mpv-rust`）を自分で入れ、実構成の Glide には ff2mpv がない。firefox Program の ff2mpv は、この adapter に移す（API の名前と型）。Darwin では、Phase 4 で Browser を選べるようになってから効く。
 
 ### 受入条件

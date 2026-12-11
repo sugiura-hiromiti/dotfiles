@@ -63,6 +63,14 @@ in
             '';
           };
           appId = lib.mkOption { type = lib.types.str; };
+          desktopId = lib.mkOption {
+            type = lib.types.str;
+            description = ''
+              Desktop file ID of the entry that the Terminal's package
+              installs. xdg-terminal-exec starts it for desktop entries with
+              Terminal=true.
+            '';
+          };
           mkCommand = lib.mkOption {
             type = lib.types.functionTo lib.types.str;
             description = ''

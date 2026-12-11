@@ -19,6 +19,7 @@ mkProgram {
         kitty = {
           package = pkgs.kitty;
           appId = "kitty";
+          desktopId = "kitty.desktop";
           mkCommand =
             {
               appId ? null,

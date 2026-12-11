@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -44,7 +45,16 @@ implementFeature {
 
   implementation = {
     dotfiles = {
-      programs.${cfg.provider}.requestedBy.terminal = "dotfiles.features.terminal.provider selects it";
+      programs = {
+        ${cfg.provider}.requestedBy.terminal = "dotfiles.features.terminal.provider selects it";
+        # GIO opens desktop entries with Terminal=true, such as Yazi's, in the
+        # selected Terminal. A text console has no such entries, and the
+        # Program is not active there.
+        terminal-exec = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+          requestedBy.terminal = "desktop entries with Terminal=true open in dotfiles.features.terminal.provider";
+          desktopIds = [ provider.desktopId ];
+        };
+      };
       features = {
         terminal = {
           role = {

@@ -103,8 +103,8 @@ in
       inherit (targets) mkReadyTargetConfigEntries mkTargetConfigEntries targetConfigNamesForSystem;
     })
     (import ./ci.nix {
-      inherit lib hosts;
-      inherit (targets) defaultTarget readyNixosTargetEntries;
+      inherit lib self hosts;
+      inherit (targets) defaultTarget;
       inherit (inputs) actions-nix nixpkgs;
     })
   ];

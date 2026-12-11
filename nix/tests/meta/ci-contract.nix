@@ -1,9 +1,9 @@
 { lib, pkgs }:
 let
   # The workflows that the CI generates from a fake registry. The fake
-  # `defaultTarget` names the Host and the target it is asked for, so that a
-  # command shows which Host the CI chose. The fake `nixVersionFor` names the
-  # platform it is asked for, so that an install step shows whose Nix it
+  # `defaultTarget` names the Host and the target it is asked for, so that an
+  # attribute shows which Host the CI chose. The fake `nixVersionFor` names
+  # the platform it is asked for, so that an install step shows whose Nix it
   # installs.
   workflowsFor =
     hosts:
@@ -11,16 +11,6 @@ let
       inherit lib hosts;
       defaultTarget = { target, hostName }: "${hostName}-${target}";
       nixVersionFor = system: "fake-${system}";
-      readyNixosTargetEntries = [
-        {
-          name = "arm-target";
-          config.system = "aarch64-linux";
-        }
-        {
-          name = "x86-target";
-          config.system = "x86_64-linux";
-        }
-      ];
     }).workflows;
   linuxHost.system = "aarch64-linux";
   # The first Host by name is not Darwin. Of the two Darwin Hosts, the one
@@ -30,8 +20,9 @@ let
     mac-a.system = "x86_64-darwin";
     mac-b.system = "aarch64-darwin";
   };
-  commands = job: map (step: step.run) (lib.filter (step: step ? run) job.steps);
-  darwinCommands = generated: commands generated.".github/workflows/ci.yml".jobs.darwin;
+  ci = workflows.".github/workflows/ci.yml".jobs;
+  fullBuild = workflows.".github/workflows/full-build.yml".jobs;
+  fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
   # The installer URL of each step of a job that installs Nix.
   installs =
     job:
@@ -39,22 +30,98 @@ let
       lib.filter (step: lib.hasPrefix "cachix/install-nix-action@" (step.uses or "")) job.steps
     );
   release = system: [ "https://releases.nixos.org/nix/nix-fake-${system}/install" ];
-  fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
-  evaluation = ''
-    nix eval --no-update-lock-file --raw .#checks.aarch64-linux.non-vm.drvPath
-    nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#checks.aarch64-linux.meta-installer-e2e-vm.drvPath
-    nix eval --no-update-lock-file --raw .#nixosConfigurations.arm-target.config.system.build.toplevel.drvPath
-    nix eval --no-update-lock-file --raw .#nixosConfigurations.x86-target.config.system.build.toplevel.drvPath
-    nix flake check --no-build --no-update-lock-file .
-  '';
-  universal = [
-    evaluation
-    "nix build --no-update-lock-file --print-build-logs .#checks.aarch64-linux.non-vm"
-  ];
-  linuxJobs = [
-    workflows.".github/workflows/ci.yml".jobs.linux
-    workflows.".github/workflows/full-build.yml".jobs.linux
-  ];
+  # What a job does: where it runs, the jobs it waits for and what it hands
+  # on, its matrix, the Nix it installs, and its commands.
+  shape = job: {
+    inherit (job) runs-on;
+    needs = job.needs or [ ];
+    outputs = job.outputs or { };
+    strategy = job.strategy or null;
+    nix = installs job;
+    steps = map (step: removeAttrs step [ "name" ]) (lib.filter (step: step ? run) job.steps);
+  };
+  matrix = attr: {
+    fail-fast = false;
+    matrix = { inherit attr; };
+  };
+  # The command of a job for one attribute of a matrix.
+  forAttr = command: {
+    env.ATTR = "\${{ matrix.attr }}";
+    run = ''${command} ".#$ATTR"'';
+  };
+  build = forAttr "nix build --no-update-lock-file --print-build-logs";
+  # The jobs of a platform: the list job reads the jobs of `system` from the
+  # flake, and the build and evaluate jobs get one job for each of them.
+  platformJobs =
+    platform: runs-on: system:
+    let
+      list = "${platform}-list";
+      listed = kind: "\${{ fromJSON(needs.${list}.outputs.jobs).${kind} }}";
+    in
+    {
+      ${list} = {
+        inherit runs-on;
+        needs = [ ];
+        outputs.jobs = "\${{ steps.list.outputs.jobs }}";
+        strategy = null;
+        nix = release system;
+        steps = [
+          {
+            id = "list";
+            run = ''
+              jobs=$(nix eval --no-update-lock-file --json .#ciJobs.${system})
+              echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+            '';
+          }
+        ];
+      };
+      "${platform}-build" = {
+        inherit runs-on;
+        needs = [ list ];
+        outputs = { };
+        strategy = matrix (listed "build");
+        nix = release system;
+        steps = [ build ];
+      };
+      "${platform}-evaluate" = {
+        inherit runs-on;
+        needs = [ list ];
+        outputs = { };
+        strategy = matrix (listed "evaluate");
+        nix = release system;
+        steps = [ (forAttr "nix eval --no-update-lock-file --raw") ];
+      };
+    };
+  linuxJobs = platformJobs "linux" "ubuntu-24.04-arm" "aarch64-linux";
+  # The jobs that `ci.yml` runs besides the Linux jobs.
+  ciOnlyJobs = {
+    darwin-build = {
+      runs-on = "macos-latest";
+      needs = [ ];
+      outputs = { };
+      strategy = matrix [
+        "checks.x86_64-darwin.build-darwin-mac-a-darwin"
+        "checks.x86_64-darwin.build-home-mac-a-home"
+      ];
+      nix = release "x86_64-darwin";
+      steps = [ build ];
+    };
+    generated-workflows = {
+      runs-on = "ubuntu-24.04-arm";
+      needs = [ ];
+      outputs = { };
+      strategy = null;
+      nix = release "aarch64-linux";
+      steps = [
+        {
+          run = ''
+            nix run --no-update-lock-file .#render-workflows
+            git diff --exit-code -- .github/workflows
+          '';
+        }
+      ];
+    };
+  };
   hasThemeCache =
     job:
     let
@@ -63,32 +130,89 @@ let
     in
     lib.hasInfix "extra-substituters = https://catppuccin.cachix.org" nixConfig
     && lib.hasInfix "extra-trusted-public-keys = catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU=" nixConfig;
-in
-assert lib.all hasThemeCache linuxJobs;
-assert commands workflows.".github/workflows/ci.yml".jobs.linux == universal;
-assert commands workflows.".github/workflows/full-build.yml".jobs.linux == universal;
-assert
-  darwinCommands workflows == [
-    "nix build --no-update-lock-file .#checks.x86_64-darwin.build-darwin-mac-a-darwin .#checks.x86_64-darwin.build-home-mac-a-home"
-  ];
-# Every job installs the Nix release of the platform whose outputs it
-# evaluates or builds.
-assert
-  lib.mapAttrs (_: workflow: lib.mapAttrs (_: installs) workflow.jobs) workflows == {
-    ".github/workflows/ci.yml" = {
-      linux = release "aarch64-linux";
-      darwin = release "x86_64-darwin";
-      generated-workflows = release "aarch64-linux";
+  # The jobs of a system that a fake flake gives. Its values are never read.
+  jobsFor =
+    system: outputs:
+    import ../../ci/jobs.nix {
+      inherit lib outputs system;
     };
-    ".github/workflows/full-build.yml" = {
-      linux = release "aarch64-linux";
-      darwin = release "x86_64-darwin";
+  flake = {
+    checks = {
+      aarch64-linux = {
+        non-vm.entries = {
+          lint = null;
+          "a.b" = null;
+        };
+        lint = null;
+        "a.b" = null;
+        boot-vm = null;
+      };
+      aarch64-darwin = {
+        non-vm.entries.lint = null;
+        lint = null;
+      };
+      x86_64-linux.non-vm.entries = { };
     };
+    packages.aarch64-linux.tool = null;
+    devShells.aarch64-darwin.default = null;
+    apps.aarch64-linux.run = null;
+    formatter.aarch64-darwin = null;
+    nixosConfigurations.machine = null;
   };
-# A registry without a Darwin Host stops the Darwin job.
+  machine = "nixosConfigurations.machine.config.system.build.toplevel.drvPath";
+in
+# On a push or a pull request, CI runs the Linux jobs of `aarch64-linux`,
+# builds the default darwin and home targets of the representative Darwin
+# Host, and checks the generated workflows.
+assert lib.mapAttrs (_: shape) ci == linuxJobs // ciOnlyJobs;
+# The full build adds the Darwin jobs of the representative Host's system.
+assert
+  lib.mapAttrs (_: shape) fullBuild
+  == linuxJobs // platformJobs "darwin" "macos-latest" "x86_64-darwin";
+assert lib.all hasThemeCache (
+  lib.filter (job: job.runs-on == "ubuntu-24.04-arm") (lib.attrValues ci ++ lib.attrValues fullBuild)
+);
+# A registry without a Darwin Host stops the Darwin jobs.
+assert lib.all fails (
+  map (workflow: workflow.jobs.darwin-build) (
+    lib.attrValues (workflowsFor {
+      linux-box = linuxHost;
+    })
+  )
+);
+# CI builds the checks that `non-vm` collects, and evaluates the other checks
+# and outputs. The jobs of a Linux system evaluate the NixOS configurations.
+# A name that an attribute path cannot hold as it is gets quotes.
+assert
+  jobsFor "aarch64-linux" flake == {
+    build = [
+      ''checks.aarch64-linux."a.b"''
+      "checks.aarch64-linux.lint"
+    ];
+    evaluate = [
+      "checks.aarch64-linux.boot-vm.drvPath"
+      "packages.aarch64-linux.tool.drvPath"
+      "apps.aarch64-linux.run.program"
+      machine
+    ];
+  };
+assert
+  jobsFor "aarch64-darwin" flake == {
+    build = [ "checks.aarch64-darwin.lint" ];
+    evaluate = [
+      "devShells.aarch64-darwin.default.drvPath"
+      "formatter.aarch64-darwin.drvPath"
+    ];
+  };
+assert
+  jobsFor "x86_64-linux" flake == {
+    build = [ ];
+    evaluate = [ machine ];
+  };
+# Checks without `non-vm` stop the jobs, which would build none of them.
 assert fails (
-  darwinCommands (workflowsFor {
-    linux-box = linuxHost;
-  })
+  jobsFor "aarch64-linux" {
+    checks.aarch64-linux.lint = null;
+  }
 );
 pkgs.runCommandLocal "ci-contract-test" { } ''touch "$out"''

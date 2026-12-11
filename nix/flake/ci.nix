@@ -1,8 +1,8 @@
 {
   lib,
+  self,
   hosts,
   defaultTarget,
-  readyNixosTargetEntries,
   actions-nix,
   nixpkgs,
 }:
@@ -12,13 +12,22 @@ let
       hosts
       lib
       defaultTarget
-      readyNixosTargetEntries
       ;
     # The configurations and the installer use nixpkgs' `nix`.
     nixVersionFor = system: nixpkgs.legacyPackages.${system}.nix.version;
   };
 in
+{ config, ... }:
 {
+  # The jobs that the workflows run for each system, which they read when
+  # they run.
+  flake.ciJobs = lib.genAttrs config.systems (
+    system:
+    import ../ci/jobs.nix {
+      inherit lib system;
+      outputs = self;
+    }
+  );
   perSystem =
     { pkgs, ... }:
     let

@@ -11,7 +11,8 @@ builders, and output modules.
 - =nix/configurations/= builds Home Manager, NixOS, and nix-darwin configurations.
   =common.nix= owns shared arguments and the profile-resolution adapter.
 - =nix/flake/= publishes configurations, checks, apps, development shells,
-  formatting, and the workflow renderer. Each module declares its dependencies.
+  formatting, the workflow renderer, and the jobs that the workflows run
+  (=ciJobs=). Each module declares its dependencies.
 - =nix/lib/= owns host normalization, runtime expansion, target naming/enumeration,
   and profile resolution.
 - =nix/apps/=, =nix/checks.nix=, and =nix/ci/= retain their existing implementations.

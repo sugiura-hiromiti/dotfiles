@@ -2,7 +2,6 @@
   lib,
   hosts,
   defaultTarget,
-  readyNixosTargetEntries,
   nixVersionFor,
 }:
 let
@@ -29,41 +28,105 @@ let
     group = "\${{ github.workflow }}-\${{ github.ref }}";
     cancel-in-progress = true;
   };
-  nixosEvaluation = lib.concatMapStringsSep "\n" (
-    entry:
-    "nix eval --no-update-lock-file --raw .#nixosConfigurations.${entry.name}.config.system.build.toplevel.drvPath"
-  ) readyNixosTargetEntries;
-  # Evaluate the non-VM aggregate with IFD enabled to realize configuration
-  # inputs needed by flake check's read-only evaluator. The offline ISO also
-  # keeps full derivation closures; instantiate them before that check.
-  # Flake check traverses every NixOS configuration, including other systems.
-  linuxEvaluation = ''
-    nix eval --no-update-lock-file --raw .#checks.${linuxPlatform}.non-vm.drvPath
-    nix eval --no-update-lock-file --option allow-import-from-derivation false --raw .#checks.${linuxPlatform}.meta-installer-e2e-vm.drvPath
-    ${nixosEvaluation}
-    nix flake check --no-build --no-update-lock-file .
-  '';
-  linuxSteps = [
-    checkout
-    (installNix linuxPlatform)
+  # One job for each flake attribute in `attrs`, a list or an expression that
+  # gives one when the workflow runs. Each job runs `command` on its
+  # attribute, so that a runner's memory holds the evaluation of only one.
+  matrixJob =
     {
-      name = "Evaluate";
-      run = linuxEvaluation;
-    }
+      runs-on,
+      system,
+      attrs,
+      name,
+      command,
+    }:
     {
-      name = "Build non-VM checks";
-      run = "nix build --no-update-lock-file --print-build-logs .#checks.${linuxPlatform}.non-vm";
-    }
-  ];
-  # The Darwin job builds the default darwin and home targets of one Host: the
-  # first by name (`attrNames` sorts them) of the Hosts whose system is
-  # Darwin.
+      inherit runs-on;
+      strategy = {
+        fail-fast = false;
+        matrix.attr = attrs;
+      };
+      steps = [
+        checkout
+        (installNix system)
+        {
+          inherit name;
+          env.ATTR = "\${{ matrix.attr }}";
+          run = ''${command} ".#$ATTR"'';
+        }
+      ];
+    };
+  buildJob =
+    args:
+    matrixJob (
+      args
+      // {
+        name = "Build";
+        command = "nix build --no-update-lock-file --print-build-logs";
+      }
+    );
+  # The jobs of `system` that `nix/ci/jobs.nix` names. The list job reads them
+  # when the workflow runs, so that a new check gets a job without changes
+  # here, and hands them to one job each.
+  platformJobs =
+    {
+      platform,
+      runs-on,
+      system,
+    }:
+    let
+      list = "${platform}-list";
+      listed = kind: "\${{ fromJSON(needs.${list}.outputs.jobs).${kind} }}";
+    in
+    {
+      ${list} = {
+        inherit runs-on;
+        outputs.jobs = "\${{ steps.list.outputs.jobs }}";
+        steps = [
+          checkout
+          (installNix system)
+          {
+            id = "list";
+            name = "List jobs";
+            run = ''
+              jobs=$(nix eval --no-update-lock-file --json .#ciJobs.${system})
+              echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+            '';
+          }
+        ];
+      };
+      "${platform}-build" =
+        buildJob {
+          inherit runs-on system;
+          attrs = listed "build";
+        }
+        // {
+          needs = [ list ];
+        };
+      "${platform}-evaluate" =
+        matrixJob {
+          inherit runs-on system;
+          attrs = listed "evaluate";
+          name = "Evaluate";
+          command = "nix eval --no-update-lock-file --raw";
+        }
+        // {
+          needs = [ list ];
+        };
+    };
+  linuxJobs = platformJobs {
+    platform = "linux";
+    runs-on = "ubuntu-24.04-arm";
+    system = linuxPlatform;
+  };
+  # The Darwin jobs run for the system of one Host: the first by name
+  # (`attrNames` sorts them) of the Hosts whose system is Darwin. For a push
+  # or a pull request, they build only its default darwin and home targets.
   darwinHostNames = lib.filter (name: (lib.systems.elaborate hosts.${name}.system).isDarwin) (
     lib.attrNames hosts
   );
   darwinHostName =
     if darwinHostNames == [ ] then
-      throw "The CI's Darwin job builds the default targets of a Darwin Host, but no Host in the registry has a Darwin system."
+      throw "The CI's Darwin jobs run for the system of a Darwin Host, but no Host in the registry has a Darwin system."
     else
       lib.head darwinHostNames;
   darwinSystem = hosts.${darwinHostName}.system;
@@ -89,20 +152,13 @@ in
         pull_request = { };
         workflow_dispatch = { };
       };
-      jobs = {
-        linux = {
-          runs-on = "ubuntu-24.04-arm";
-          steps = linuxSteps;
-        };
-        darwin = {
+      jobs = linuxJobs // {
+        darwin-build = buildJob {
           runs-on = "macos-latest";
-          steps = [
-            checkout
-            (installNix darwinSystem)
-            {
-              name = "Build representative Darwin targets";
-              run = "nix build --no-update-lock-file .#checks.${darwinSystem}.build-darwin-${darwinTarget} .#checks.${darwinSystem}.build-home-${darwinHome}";
-            }
+          system = darwinSystem;
+          attrs = map (name: "checks.${darwinSystem}.${lib.strings.escapeNixIdentifier name}") [
+            "build-darwin-${darwinTarget}"
+            "build-home-${darwinHome}"
           ];
         };
         generated-workflows = {
@@ -129,23 +185,13 @@ in
         schedule = [ { cron = "0 18 * * *"; } ];
         workflow_dispatch = { };
       };
-      jobs = {
-        linux = {
-          runs-on = "ubuntu-24.04-arm";
-          steps = linuxSteps;
-        };
-        darwin = {
+      jobs =
+        linuxJobs
+        // platformJobs {
+          platform = "darwin";
           runs-on = "macos-latest";
-          steps = [
-            checkout
-            (installNix darwinSystem)
-            {
-              name = "Build Darwin checks";
-              run = "nix flake check --no-update-lock-file --print-build-logs";
-            }
-          ];
+          system = darwinSystem;
         };
-      };
     };
   };
 }

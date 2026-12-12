@@ -51,15 +51,6 @@ mkProgram {
       nushell = {
         enable = lib.mkDefault true;
         loadSessionVariables = true;
-        plugins = with pkgs.nushellPlugins; [
-          # dbus
-          # skim
-          # polars
-          # semver
-          # formats
-          # highlight
-          # desktop_notifications
-        ];
         environmentVariables = {
           CLAP_PATH = lib.mkDefault "~/.nix-profile/lib/clap";
           DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;

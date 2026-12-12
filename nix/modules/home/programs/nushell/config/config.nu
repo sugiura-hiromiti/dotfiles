@@ -15,16 +15,6 @@ $env.config.hooks.env_change.PWD = ( $env.config.hooks.env_change.PWD? | default
 	let rslt = s
 	print $rslt
 }} )
-$env.config.hooks.pre_prompt = (
-	$env.config.hooks.pre_prompt?
-	| default []
-	| append {|| print -n "\u{1b}]133;A\u{7}"}
-)
-$env.config.hooks.pre_execution = (
-	$env.config.hooks.pre_execution?
-	| default []
-	| append {|| print -n "\u{1b}]133;C\u{7}"}
-)
 $env.config.max_last_result_size = 10MB
 
 # $env.config.hooks.post_execution = (
@@ -35,23 +25,6 @@ $env.config.max_last_result_size = 10MB
 alias n = nvim
 alias e = emacsclient -n -r
 alias wh = which -a
-
-# def fzl_cliphist [] {
-# 	cliphist list | fuzzel -d --prompt "Clipboard " | cliphist decode | wl-copy
-# }
-# def fzl_core [] {
-# 	['apps', 'clipboard', 'power'] | to text | fuzzel -d | str trim | match $in {
-# 		'apps' => { fuzzel }
-# 		'clipboard' => { fzl_cliphist }
-# 		'power' => { fzl_power }
-# 	}
-# }
-# def fzl_power [] {
-# 	let action = (
-# 		['suspend', 'shutdown', 'reboot'] | to text | fuzzel -d --prompt 'power' | str trim
-# 	)
-# 	switch $action {}
-# }
 
 def hour [] {
 	date now | format date '%H' | into int
@@ -101,54 +74,6 @@ def --wrapped u [...args: string] {
 	}
 	dirs drop
 }
-
-# def s [glob?] {
-# 	let glob = $glob | default "."
-# 	let git_state = (try {
-# 		git status --porcelain=1 -- $glob | lines | each { |l|
-# 			let path = ($l | str substring 3.. | path split | first)
-# 			if ($l | str starts-with "??") {
-# 				{
-# 					path: $path,
-# 					code: [" ", "N"]
-# 				}
-# 			} else {
-# 				{
-# 					path: $path,
-# 					code: ($l | str substring 0..1 | split chars)
-# 				}
-# 			}
-# 		} |
-# 		group-by path |
-# 		transpose path entries |
-# 		each {|r|
-# 			let index_code = (
-# 				$r.entries |
-# 				each {|e| $e.code | get 0 } |
-# 				sort -r |
-# 				first
-# 			)
-# 			let worktree_code = (
-# 				$r.entries |
-# 				each {|e| $e.code | get 1 } |
-# 				sort -r |
-# 				first
-# 			)
-# 			{
-# 				name: $r.path,
-# 				git: ([$index_code, $worktree_code] | each {|c| if $c == " " { "-" } else {$c}} | str join "" )
-# 			}
-#    	}
-# 	} catch { [] })
-# 	let list = (ls -al $glob | join -l $git_state name)
-# 	$list |
-# 	if ($git_state | is-empty) {
-# 		select type name mode size num_links modified
-# 	} else {
-# 		select type git name mode size num_links modified
-# 	} |
-# 	sort-by type name
-# }
 
 def s [glob?] {
 	let glob = $glob | default "."

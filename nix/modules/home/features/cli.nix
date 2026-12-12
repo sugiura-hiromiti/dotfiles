@@ -7,12 +7,9 @@ let
     "translate-shell"
     "aria2"
     "bottom"
-    "carapace"
     "cargo"
     "direnv"
     "emacs"
-    # NOTE: nushellでは使ってないので消すか？
-    "eza"
     "fd"
     "fzf"
     "gh"

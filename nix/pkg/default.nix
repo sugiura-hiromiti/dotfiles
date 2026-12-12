@@ -5,8 +5,6 @@ with pkgs;
   plemoljp-nf
   tokei
   sd
-  sqlite
-  jq
   bat
   stdenv.cc
 ]

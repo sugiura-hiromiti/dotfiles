@@ -144,10 +144,6 @@ return {
 	},
 	'stevearc/dressing.nvim',
 	{
-		'RaafatTurki/hex.nvim',
-		config = function() require('hex').setup() end,
-	},
-	{
 		'aaronik/treewalker.nvim',
 		opts = {},
 	},

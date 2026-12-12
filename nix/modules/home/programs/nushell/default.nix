@@ -7,10 +7,6 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
-  cfg = config.dotfiles.programs.nushell;
-  sqliteLibrary = "${pkgs.sqlite.out}/lib/${
-    if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"
-  }";
 in
 mkProgram {
   inherit config;
@@ -18,14 +14,6 @@ mkProgram {
   description = "Nushell";
 
   options = {
-    sqliteLibrary = lib.mkOption {
-      type = lib.types.str;
-      default = sqliteLibrary;
-      defaultText = lib.literalExpression ''
-        "''${pkgs.sqlite.out}/lib/''${if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"}"
-      '';
-      description = "SQLite dynamic library path exported for Nushell plugins.";
-    };
   };
 
   implementation = {
@@ -33,7 +21,6 @@ mkProgram {
       shell.enableNushellIntegration = lib.mkDefault true;
       sessionVariables = {
         CLAP_PATH = lib.mkDefault "~/.nix-profile/lib/clap";
-        LIBSQLITE = lib.mkDefault cfg.sqliteLibrary;
         # Keep long-lived sessions valid against /etc/shells after NixOS upgrades.
         SHELL = lib.mkDefault (
           if systemTargetKind == "nixos" then "/run/current-system/sw/bin/nu" else "${pkgs.nushell}/bin/nu"
@@ -55,7 +42,6 @@ mkProgram {
           CLAP_PATH = lib.mkDefault "~/.nix-profile/lib/clap";
           DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
           DOTFILES_WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
-          LIBSQLITE = lib.mkDefault cfg.sqliteLibrary;
           WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
         }
         // lib.optionalAttrs (config.home.sessionVariables ? EDITOR) {

@@ -53,11 +53,16 @@ implementFeature {
     {
       dotfiles.programs.reaper.requestedBy.dtm = "REAPER is the DAW of dtm";
 
-      home.packages =
-        cfg.packages
-        ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-          cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
-        );
+      home = {
+        packages =
+          cfg.packages
+          ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
+            cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
+          );
+        sessionVariables = {
+          CLAP_PATH = lib.mkDefault "${config.home.homeDirectory}/.nix-profile/lib/clap";
+        };
+      };
     }
 
     (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable) {

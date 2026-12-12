@@ -13,10 +13,6 @@ return {
 	},
 	'nvim-telescope/telescope-ui-select.nvim',
 	{
-		'nvim-telescope/telescope-fzf-native.nvim',
-		build = 'make',
-	},
-	{
 		'nvim-telescope/telescope.nvim',
 		config = function()
 			local t = require 'telescope'
@@ -88,7 +84,6 @@ return {
 			}
 			t.load_extension 'smart_open'
 			t.load_extension 'ui-select'
-			t.load_extension 'fzf'
 		end,
 	},
 }

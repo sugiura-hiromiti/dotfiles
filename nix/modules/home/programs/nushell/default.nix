@@ -19,12 +19,17 @@ mkProgram {
   implementation = {
     home = {
       shell.enableNushellIntegration = lib.mkDefault true;
+      # TODO: nushellの責務だけではないので新たにfeatureが必要か？
       sessionVariables = {
-        CLAP_PATH = lib.mkDefault "~/.nix-profile/lib/clap";
         # Keep long-lived sessions valid against /etc/shells after NixOS upgrades.
         SHELL = lib.mkDefault (
           if systemTargetKind == "nixos" then "/run/current-system/sw/bin/nu" else "${pkgs.nushell}/bin/nu"
         );
+        DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
+        DOTFILES_WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
+        WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
+        EDITOR = lib.mkDefault config.home.sessionVariables.EDITOR;
+        VISUAL = lib.mkDefault config.home.sessionVariables.VISUAL;
       };
       file = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         "nushell_appsupport_config" = {
@@ -38,29 +43,10 @@ mkProgram {
       nushell = {
         enable = lib.mkDefault true;
         loadSessionVariables = true;
-        # TODO: sessionVariablesに寄せる。nushellの責務だけではないので新たにfeatureが必要か？
-        environmentVariables = {
-          CLAP_PATH = lib.mkDefault "~/.nix-profile/lib/clap";
-          DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
-          DOTFILES_WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
-          WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
-        }
-        // lib.optionalAttrs (config.home.sessionVariables ? EDITOR) {
-          EDITOR = lib.mkDefault config.home.sessionVariables.EDITOR;
-        }
-        // lib.optionalAttrs (config.home.sessionVariables ? VISUAL) {
-          VISUAL = lib.mkDefault config.home.sessionVariables.VISUAL;
-        };
+
         settings = {
           completions = {
-            case_sensitive = false;
-            quick = true;
-            partial = true;
             algorithm = "fuzzy";
-            external = {
-              enable = true;
-              max_results = 200;
-            };
           };
           footer_mode = "always";
         };

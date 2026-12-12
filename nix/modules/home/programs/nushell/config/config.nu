@@ -16,16 +16,9 @@ $env.config.hooks.env_change.PWD = ( $env.config.hooks.env_change.PWD? | default
 	print $rslt
 }} )
 $env.config.max_last_result_size = 10MB
-
-# $env.config.hooks.post_execution = (
-# 	$env.config.hooks.post_execution?
-# 	| default []
-# 	| append {|| print -n $"\u{1b}]133;D;($env.LAST_EXIT_CODE)\u{7}"}
-# )
 alias n = nvim
 alias e = emacsclient -n -r
 alias wh = which -a
-
 def hour [] {
 	date now | format date '%H' | into int
 }
@@ -34,13 +27,6 @@ def auto_theme [] {
 }
 def "set_theme dark" [] { noctalia msg theme-mode-set dark }
 def "set_theme light" [] { noctalia msg theme-mode-set light }
-
-# def rw [] {
-# 	let files = (ls $env.WALLPAPER_DIR | where type == file | get name)
-# 	let idx = random int ..(($files | length) - 1)
-# 	let file = ($files | get $idx)
-# 	awww img $file
-# }
 def --wrapped u [...args: string] {
 	use std/dirs
 	let flake_roots = (
@@ -74,7 +60,6 @@ def --wrapped u [...args: string] {
 	}
 	dirs drop
 }
-
 def s [glob?] {
 	let glob = $glob | default "."
 	ls -al $glob | select type name mode size num_links modified

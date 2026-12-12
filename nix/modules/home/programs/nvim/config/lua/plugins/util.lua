@@ -152,23 +152,6 @@ return {
 		'amitds1997/remote-nvim.nvim',
 		config = true,
 	},
-	{
-		'nvim-neotest/neotest',
-		dependencies = {
-			'nvim-neotest/nvim-nio',
-			'nvim-lua/plenary.nvim',
-			'antoinemadec/FixCursorHold.nvim',
-			'nvim-treesitter/nvim-treesitter',
-		},
-		opts = {
-			adapters = {
-				require 'rustaceanvim.neotest',
-			},
-			status = { virtual_text = true },
-			output = { open_on_run = true },
-		},
-	},
-
 	-- NOTE: edit
 	{
 		'LunarVim/bigfile.nvim',

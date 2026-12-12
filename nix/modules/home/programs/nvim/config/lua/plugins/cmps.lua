@@ -4,12 +4,10 @@ return {
 		version = false,
 	},
 	'xzbdmw/colorful-menu.nvim',
-	{ 'saghen/blink.compat', lazy = true },
 	{
 		'saghen/blink.cmp',
-		dependencies = {
-			'folke/lazydev.nvim',
-		},
+		dependencies = { 'L3MON4D3/LuaSnip', 'saghen/blink.lib' },
+		version = '1.*',
 		build = 'nix run .#build-plugin',
 		---@module 'blink.cmp'
 		opts = {
@@ -49,22 +47,15 @@ return {
 					end,
 					'fallback',
 				},
-				['<Down>'] = {
-					'select_next',
-					'fallback',
-				},
-				['<Up>'] = {
-					'select_prev',
-					'fallback',
-				},
 			},
 			signature = { enabled = true },
-			fuzzy = { implementation = 'prefer_rust_with_warning' },
+			fuzzy = { implementation = 'rust' },
 			sources = {
 				providers = {
 					lazydev = {
 						name = 'LazyDev',
 						module = 'lazydev.integrations.blink',
+						enabled = function() return vim.bo.filetype == 'lua' end,
 					},
 				},
 				default = {

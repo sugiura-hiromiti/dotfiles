@@ -125,7 +125,6 @@ m({ 'n', 'x' }, '/', select.text_search)
 m({ 'n', 'x' }, '?', select.references)
 -- m({ 'n', 'x' }, '"', select.terminal)
 m({ 'n', 'x' }, ';', '<cmd>ToggleTerm direction=float<cr>')
-m({ 'n', 'x' }, "'", '<cmd>Lazyjj<cr>')
 
 -- NOTE: completion
 local blnk = require 'blink.cmp'

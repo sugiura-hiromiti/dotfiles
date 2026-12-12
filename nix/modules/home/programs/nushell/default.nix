@@ -38,6 +38,7 @@ mkProgram {
       nushell = {
         enable = lib.mkDefault true;
         loadSessionVariables = true;
+        # TODO: sessionVariablesに寄せる。nushellの責務だけではないので新たにfeatureが必要か？
         environmentVariables = {
           CLAP_PATH = lib.mkDefault "~/.nix-profile/lib/clap";
           DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
@@ -50,7 +51,6 @@ mkProgram {
         // lib.optionalAttrs (config.home.sessionVariables ? VISUAL) {
           VISUAL = lib.mkDefault config.home.sessionVariables.VISUAL;
         };
-        # TODO: nushellのcompletion設定最適化とnixとの責務境界の確定
         settings = {
           completions = {
             case_sensitive = false;

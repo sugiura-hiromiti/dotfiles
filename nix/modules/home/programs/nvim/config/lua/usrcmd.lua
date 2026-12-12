@@ -85,9 +85,6 @@ c('Make', function(opts)
 		cmd = '!' .. interpreter .. ' ' .. path .. ' '
 	elseif ft == 'html' then -- markup language
 		cmd = '!open ' .. path .. ' '
-	elseif ft == 'markdown' then
-		cmd = [[lua if require('peek').is_open() then require('peek').close() else require('peek').open() end]]
-		args = ''
 	end
 
 	vim.cmd(cmd .. args .. extra)

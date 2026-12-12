@@ -93,8 +93,6 @@ mkProgram {
           flags = {
             rate = 500;
             default_time_value = 30000;
-            dot_marker = true;
-            temperature_type = "k";
             battery = true;
           };
         };

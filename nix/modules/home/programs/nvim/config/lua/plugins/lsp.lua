@@ -115,7 +115,6 @@ return {
 				on_attach = on_attach,
 			})
 
-			local cap = require('blink.cmp').get_lsp_capabilities()
 			vim.lsp.config('lua_ls', {
 				settings = {
 					Lua = {
@@ -156,7 +155,7 @@ return {
 				},
 			})
 			vim.lsp.config('html', { init_options = { embeddedLanguages = { markdown = true } } })
-			vim.lsp.config('scheme_languserver', {
+			vim.lsp.config('scheme_langserver', {
 				cmd = { 'scheme-langserver', '~/.cache/scheme-langserver.log' },
 				root_markers = { 'flake.nix', '.gitignore' },
 			})
@@ -208,7 +207,7 @@ return {
 				'graphql',
 				'ts_ls',
 				'eslint',
-				'scheme_languserver',
+				'scheme_langserver',
 				'ocamllsp',
 				'nushell',
 				-- 'gh_actions_ls',

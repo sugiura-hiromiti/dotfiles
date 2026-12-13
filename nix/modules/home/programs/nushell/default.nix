@@ -28,8 +28,6 @@ mkProgram {
         DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
         DOTFILES_WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
         WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
-        EDITOR = lib.mkDefault config.home.sessionVariables.EDITOR;
-        VISUAL = lib.mkDefault config.home.sessionVariables.VISUAL;
       };
       file = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         "nushell_appsupport_config" = {

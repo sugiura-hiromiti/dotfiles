@@ -37,8 +37,6 @@ in
     DOTFILES_MEDIA_DIR = lib.mkDefault cfg.mediaDirectory;
     DOTFILES_WORKSPACE_ROOT = lib.mkDefault cfg.workspaceRoot;
     DOTFILES_ORG_DIRECTORY = lib.mkDefault cfg.orgDirectory;
-    DOTFILES_WALLPAPER_DIR = lib.mkDefault cfg.wallpaperDirectory;
     DOTFILES_SCREENSHOT_DIR = lib.mkDefault cfg.screenshotDirectory;
-    WALLPAPER_DIR = lib.mkDefault cfg.wallpaperDirectory;
   };
 }

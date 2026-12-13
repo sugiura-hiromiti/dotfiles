@@ -59,9 +59,6 @@ implementFeature {
           ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
             cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
           );
-        sessionVariables = {
-          CLAP_PATH = lib.mkDefault "${config.home.homeDirectory}/.nix-profile/lib/clap";
-        };
       };
     }
 

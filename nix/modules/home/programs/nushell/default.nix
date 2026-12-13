@@ -25,9 +25,8 @@ mkProgram {
         SHELL = lib.mkDefault (
           if systemTargetKind == "nixos" then "/run/current-system/sw/bin/nu" else "${pkgs.nushell}/bin/nu"
         );
+        CLAP_PATH = lib.mkDefault "${config.home.homeDirectory}/.nix-profile/lib/clap";
         DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
-        DOTFILES_WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
-        WALLPAPER_DIR = lib.mkDefault config.dotfiles.paths.wallpaperDirectory;
       };
       file = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         "nushell_appsupport_config" = {
@@ -43,6 +42,10 @@ mkProgram {
         loadSessionVariables = true;
 
         settings = {
+          show_banner = false;
+          history = {
+            format = "sqlite";
+          };
           completions = {
             algorithm = "fuzzy";
           };

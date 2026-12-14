@@ -42,9 +42,19 @@ mkProgram {
         loadSessionVariables = true;
 
         settings = {
+          filesize = {
+            unit = "binary";
+          };
+          error_style = "nested";
+          # NOTE: エラーデータをパイプして扱いたい場合はcompleteコマンドも使える
+          display_errors = {
+            exit_code = true;
+            termination_signal = true;
+          };
+          use_kitty_protocol = true;
           show_banner = false;
           history = {
-            format = "sqlite";
+            file_format = "sqlite";
           };
           completions = {
             algorithm = "fuzzy";

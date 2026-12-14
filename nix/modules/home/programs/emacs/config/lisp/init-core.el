@@ -35,6 +35,7 @@
 
 (when (fboundp 'editorconfig-mode)
 	(editorconfig-mode 1))
+(setq reb-re-syntax 'string)
 
 ;; 履歴
 (savehist-mode 1)

@@ -34,7 +34,9 @@ mkProgram {
           enable = true;
         };
         serena = {
-          enable = true;
+          # TODO: macのserenaがビルドエラーになる為一時的に無効化している
+          enable = !pkgs.stdenv.hostPlatform.isDarwin;
+
         };
         github = {
           enable = true;

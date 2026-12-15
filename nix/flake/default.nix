@@ -57,7 +57,7 @@ let
   };
   darwin = import ../configurations/darwin.nix {
     inherit lib;
-    inherit (inputs) nix-darwin;
+    inherit (inputs) nix-darwin catppuccin;
     inherit (common) profileModules runtimeModule systemSpecialArgs;
   };
 in

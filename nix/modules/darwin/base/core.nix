@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -38,6 +39,11 @@ in
       enable = lib.mkDefault true;
       linux-builder = {
         enable = true;
+        # Virtualization.framework runs the guest and gives it Rosetta for
+        # x86_64-linux. The guest stays the one cache.nixos.org has: a
+        # setting inside it would make a guest that only a Linux builder can
+        # build, and the macOS runner of the CI has none.
+        package = pkgs.darwin.linux-builder-vz;
         systems = lib.unique [
           config.nix.linux-builder.package.nixosConfig.nixpkgs.hostPlatform.system
           "x86_64-linux"
@@ -48,13 +54,11 @@ in
           "big-parallel"
           "nixos-test"
         ];
-        config.boot.binfmt.emulatedSystems = [ "x86_64-linux" ];
-        config.virtualisation = {
-          darwin-builder = {
-            memorySize = 8 * 1024;
-            diskSize = 256 * 1024;
-          };
-          fileSystems."/".autoResize = true;
+        # The host gives the VM its memory and creates its data disk, so
+        # these leave the guest unchanged.
+        config.virtualisation.darwin-builder = {
+          memorySize = 8 * 1024;
+          diskSize = 256 * 1024;
         };
       };
       settings.experimental-features = [

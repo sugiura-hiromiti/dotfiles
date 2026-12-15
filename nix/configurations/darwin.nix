@@ -1,6 +1,7 @@
 {
   lib,
   nix-darwin,
+  catppuccin,
   profileModules,
   runtimeModule,
   systemSpecialArgs,
@@ -26,7 +27,10 @@ let
       (import ./system-identity.nix { targetConfig = config; })
     ]
     ++ profileModules "darwin" config
-    ++ config.deployment.modules;
+    ++ config.deployment.modules
+    ++ [
+      catppuccin.darwinModules.catppuccin
+    ];
 in
 {
   inherit modulesFor;

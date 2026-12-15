@@ -287,7 +287,7 @@ target に依らない option は Host の `common.nix`、target 固有の optio
 
 決定: 色の情報源は Theme の 1 か所。light・dark から flavor への対応は Theme にだけ置く。Theme は Feature ではなく base に置く。Theme はすべての Home 構成で有効で、仕事は上流（`catppuccin.*`・`home.pointerCursor`）を書くことだから。
 
-flavor は全 target 共通の読み取り専用 option `dotfiles.theme.flavor` にし、Home と NixOS の base が `catppuccin.flavor` に書く。色が要る Program は `dotfiles.theme.flavor` を読む（Program は Feature を読めない）。
+flavor は全 target 共通の読み取り専用 option `dotfiles.theme.flavor` にし、Home・NixOS・Darwin の base が `catppuccin.flavor` に書く。色が要る Program は `dotfiles.theme.flavor` を読む（Program は Feature を読めない）。
 
 範囲の外: Emacs・WezTerm・Neovim・Ghostty は、OS の外観に合わせて実行中に色を切り替えるので、light と dark の flavor を自分の設定 file に書いている。Alacritty は 1 つの flavor に固定している。どれも構成の実行時文脈で色が決まるものではないので、Theme の対応にも受入条件にも含めない（利用者の判断）。
 

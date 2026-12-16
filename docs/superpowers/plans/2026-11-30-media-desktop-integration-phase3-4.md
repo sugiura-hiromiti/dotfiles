@@ -18,7 +18,7 @@
 Phase 4 に置いていた `media.programs` の撤去を前倒しした。Darwin で効いていた要求は Glide だけだった（Krita の Program は Linux 限定で、Darwin の Krita は Homebrew cask から入る）。
 
 - `media.programs` は宣言ごと削除した。明示設定は Linux・Darwin とも `does not exist` で止まり、「削除するオプションは宣言ごと消す」の例外がなくなった。
-- Darwin の Glide は、Darwin の Host の `home.nix` が `dotfiles.programs.glide.enable` で直接有効にする。Phase 4 で `browser.provider` 経由に置き換える。
+- Darwin の Glide は、Darwin の Host の `home.nix` が `dotfiles.programs.glide.enable` で直接有効にした。Phase 4 で `browser.provider` 経由に置き換えた。
 - Krita の Program は Linux だけに対応する（構成子の `platforms`）。Darwin で `media.graphics.krita.enable` を ON にすると、黙って何もしないのではなく理由付きで止まる。
 
 実装した時は、Darwin の Glide を gui セッションの variant が `mkDefault` で要求し、Krita を Program の assertion で止め、`media.programs` がないことを値のテスト（`nix/tests/home/media.nix`）で確かめていた。構造による一貫性の保証の移行で、variant を Host に、assertion を構成子の `platforms` に置き換え、値のテストを消した。
@@ -53,7 +53,7 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
 
 ### API の名前と型
 
-**状態:** 2026-12-12 に確定した。設計書の食い違う箇所には、この節への置き換えを書いた。
+**状態:** 2026-12-12 に確定した。設計書の食い違う箇所には、この節への置き換えを書いた。Darwin の分と、それに合わせて変えた形（`handlerProviders` を OS ごとに分けるなど）は、「API の名前と型（Phase 4）」に書く。
 
 #### 構造で決まること
 
@@ -170,21 +170,102 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 
 ## Phase 4 — Darwin adapters と旧経路撤去
 
-**対象:** desktopIntegration Feature（`nix/modules/{shared,home}/features/desktop-integration.nix`。interface の `platforms` を含む）、`desktop-integration/org-protocol.nix`、fileAssociations Feature（interface の `platforms`）と Darwin adapter、既定設定ノードの書き手（base か新設の Program）、FileChooser の内部 adapter、`nix/modules/home/programs/emacs/darwin-app.nix`、Darwin の Host の `common.nix`・`home.nix`、`media.nix`、Browser Program、`nix/ci/default.nix`。
+**対象:** desktopIntegration・fileAssociations の interface（`nix/modules/shared/features/{desktop-integration,file-associations}.nix`）、`desktop-integration/org-protocol.nix`、fileAssociations の adapter（`nix/modules/home/features/file-associations/`。Darwin は新規）、base の登録表（`nix/modules/home/base/providers.nix`）と既定アプリの表（新規。`launch-services.nix`）、handler に選べる Program（`nix/modules/home/programs/{emacs,firefox,glide,mpv,qutebrowser,yazi}/`）、Darwin の Host の `common.nix`・`home.nix`。
 
-- Darwin の Host も、`common.nix` で desktopIntegration と fileAssociations を有効にし、Browser に Glide を選ぶ（desktopIntegration と fileAssociations の `platforms` に Darwin を足し、Darwin の Host の `home.nix` から Glide の直接の有効化を消す）。FileChooser の null は無寄与、Provider の指定は理由付きエラー。Org Protocol は既定 OFF、明示 ON はエラー。自動既定は Linux と同じ規則で導出する。mpv の画像は自動既定を導出せず、明示は理由付き未対応エラー。XDG Portal / MIME / Desktop Entry を生成しない。
-- Darwin fileAssociations adapter と activation DAG を導入し、registerEmacsApp（emacs Program）の duti -s を既定設定ノード（新規）へ移す。Feature は上流の `home.activation` を書けないので、adapter は既定設定を入口（base の寄与表か、新設の Program の option。着手時に決める）に足し、ノードはその読み手が書く。`copyApps` → `registerEmacsApp` → 既定設定ノードの順と、独自の登録ノードを持つ Provider があればその依存は、activation の DAG（`entryAfter`・`entryBefore`）で表す。新規ユーザーで初回要求・必要な OS 同意の承認後の実効値確認を分け、未承認・拒否を成功扱いしない。
+### API の名前と型（Phase 4）
+
+**状態:** 2026-12-16 に確定した。設計書の食い違う箇所には、この節への置き換えを書いた。
+
+#### 構造で決まること
+
+- **アプリの登録と既定の設定は、base だけが書く。** 上流の `home.activation` は型が `dagOf` なので、書き手の検査は全体を 1 つの値と数える。emacs Program の `registerEmacsApp` を残したまま、別の module が既定の設定を書くと、評価が止まる。Feature は上流を書けない。そこで、base に表を置き、Feature が表に足し、base が activation を書く。`registerEmacsApp` は消す。検査は変えず、テストも足さない。
+- **Darwin で対応しない選択は、型が止める。** 選択肢の enum を OS ごとに変える。エラーには選べる値だけが出るので、理由は option の description に書く。設計書の「理由付き未対応エラー」には、値を確かめる assertion が要る（AGENTS.md）ので、やめる。
+- **Bundle ID は書かない。** Program は `.app` の path を登録し、build が `Info.plist` から Bundle ID を読む。path の誤りと、Bundle ID のないアプリは、build を止める。
+- **自動既定の規則は 1 つにする。** 分類ごとの Program と条件（Phase 3 の自動既定の表）は、Linux と Darwin の adapter が同じ定義を読む。Program が、その OS の登録にその分類を持たなければ、既定は作られない。
+
+#### base の既定アプリの表
+
+`dotfiles.launchServices` を足す。fileAssociations の Darwin adapter が足し、base が使う。
+
+| option    | 型                    | 意味                                                                       |
+| --------- | --------------------- | -------------------------------------------------------------------------- |
+| `types`   | `attrsOf pathInStore` | ファイルの種類（点で始まる拡張子か UTI）から、既定にする `.app` の path へ |
+| `schemes` | `attrsOf pathInStore` | URL スキームから、既定にする `.app` の path へ                             |
+
+表が空でなければ、base は次の 2 つを書く。
+
+- activation の `registerApps`。表のアプリを `lsregister` で macOS に登録する。macOS が知らないアプリは既定にできないので、アプリを写す `copyApps` の後、`onChange` を実行する `onFilesChange` の前に置く。
+- 設定ファイル `~/.config/duti/default-apps`。内容が変わったときだけ、Home Manager の `onChange` が `duti` に読ませる。
+
+表が変わらない switch は、既定を要求しない。macOS 26.4 から、既定の変更は型 1 つごとに[確認の画面が出る](https://scriptingosx.com/2026/03/macos-26-4-brings-more-default-app-confirmation-prompts/)ため。断った既定は、自動では要求し直さない。要求し直すには `nix run nixpkgs#duti -- ~/.config/duti/default-apps` を実行する。
+
+#### handlers の登録
+
+`dotfiles.handlerProviders.<名前>` を OS ごとに分ける。`linux` と `darwin` の既定は `null` で、その Program がその OS で既定にならないことを表す。
+
+| 項目              | 型                     | 意味                                                  |
+| ----------------- | ---------------------- | ----------------------------------------------------- |
+| `linux.desktopId` | `str`                  | Phase 3 の `desktopId`                                |
+| `linux.mimeTypes` | `attrsOf (listOf str)` | Phase 3 の `mimeTypes`                                |
+| `darwin.app`      | `pathInStore`          | 既定にする `.app` の path                             |
+| `darwin.types`    | `attrsOf (listOf str)` | 分類ごとに、その Program を既定にできるファイルの種類 |
+| `darwin.schemes`  | `attrsOf (listOf str)` | 分類ごとに、その Program を既定にできる URL スキーム  |
+
+Darwin の登録は次のとおり。
+
+| Program        | 分類       | 登録                                                             |
+| -------------- | ---------- | ---------------------------------------------------------------- |
+| mpv            | video      | `.mp4`・`.mov`・`.m4v`                                           |
+| mpv            | audio      | `.mp3`・`.m4a`・`.wav`                                           |
+| firefox・glide | browser    | URL スキーム `http`                                              |
+| emacs          | textEditor | `public.plain-text`・`public.source-code`・`public.shell-script` |
+
+- mpv は、開きたい形式だけを拡張子で書く。`duti` は、拡張子を macOS の型に読み替えてから設定する。設計書の `public.movie` のような大きな分類だけでは、mp4 や mp3 の既定は変わらない可能性が高い（[IINA](https://github.com/iina/iina/blob/develop/iina/SettingsPageUtilities.swift) も、型を 1 つずつ設定している）。
+- Browser は `http` だけを要求する。macOS は、[`https` と HTML の既定も一緒に変える](https://github.com/scriptingosx/utiluti)。
+- emacs が登録するのは、動いている Emacs でファイルを開く `Emacs.app`。ほかのアプリと同じく `home.packages` に入れ、Emacs のパッケージにある `Emacs.app` に優先させる。
+- アプリがその種類を本当に開けるかは、build では分からないので、Mac で確かめる。
+
+#### Darwin の選択肢
+
+| option                                    | Darwin の選択肢 | ほかを選べない理由                                              |
+| ----------------------------------------- | --------------- | --------------------------------------------------------------- |
+| `handlers.video`・`.audio`                | mpv             | —                                                               |
+| `handlers.image`                          | なし            | mpv の `.app` は画像を宣言しない                                |
+| `handlers.browser`                        | firefox・glide  | Qutebrowser の `.app` は、書類の種類も URL スキームも宣言しない |
+| `handlers.directory`                      | なし            | Yazi は、xdg-terminal-exec を通して Terminal で開く             |
+| `handlers.textEditor`                     | emacs           | —                                                               |
+| `desktopIntegration.fileChooser.provider` | なし            | Provider は XDG Portal の backend                               |
+
+- `desktopIntegration.browser.provider` の選択肢は、Linux と同じ。Darwin で Qutebrowser を選ぶと、入るだけで、既定の Browser にはならない。
+- Org Protocol は、Linux でだけ既定 ON にする。Darwin で ON にすると、Home Manager の `xdg.desktopEntries` が、対応しない platform だと示して評価を止める。
+
+#### 代案（採らない）
+
+- 既定の設定だけをする Program。入れるパッケージがないので、有効化と要求が増えるだけになる。
+- Home Manager の `programs.infat`。Viewer の役割しか設定しない。Chromium は、[Viewer だけでは Finder のダブルクリックで開くとは限らない](https://chromium.googlesource.com/chromium/src/+/refs/tags/138.0.7204.157/chrome/browser/shell_integration_mac.mm#200)として、全部の役割を設定している。`duti` も全部の役割を設定する。
+- 書き手の検査を、`dagOf` の鍵ごとに数える形に変える。emacs Program が登録を持ち続けられるが、検査の変更とそのテストが要る。
+- Bundle ID を Nix に書く。誤りが、Mac で動かすまで分からない。
+- switch のたびに既定を設定する（旧 `registerEmacsApp`）。`duti` は今の既定と比べないので、確認の画面が毎回出るおそれがある。
+
+### 実装・移行
+
+- Darwin の Host も、`common.nix` で desktopIntegration と fileAssociations を有効にし、Browser に Glide を選ぶ（desktopIntegration と fileAssociations の `platforms` の制限をなくし、Darwin の Host の `home.nix` から Glide の直接の有効化を消す）。FileChooser の null は無寄与。XDG Portal / MIME / Desktop Entry を生成しない。
+  - **結果:** 実装済み。drvPath が変わったのは Darwin の 4 つの Home だけで、Linux の Home、NixOS、nix-darwin の 24 構成は一致した。Darwin の Home の違いは、activation（`registerEmacsApp` がなくなり、`registerApps` と `onChange` が入った）、`~/.config/duti/default-apps`、`home.packages` に入った Emacs の `.app` だけだった。Glide は、4 つとも Browser の選択が要求して入る。選べない値（画像の mpv、directory の yazi、Browser の qutebrowser、termfilechooser）と、Org Protocol の ON で、評価が止まることを 1 回ずつ確かめた。
+- base の 2 つの表と Darwin の adapter を導入し、emacs Program の `registerEmacsApp` を消す。`copyApps` → `registerApps` → `onFilesChange` の順は、activation の DAG で表す。初回の要求と、必要な OS 同意の承認後の実効値の確認を分け、未承認・拒否を成功扱いしない。
+  - **結果:** 実装済み（上と同じ変更）。順序は 4 つの Home で確かめ、`nix flake check` も通った。Linux では Darwin の構成を build できないので、Mac での build と動作（下の受入条件）は未確認。
 
 ### 実機・生成物の受入条件
 
 実構成（Darwin の 4 Home）の組み合わせで確かめる。Darwin の Host も fileAssociations を有効にするので、Darwin adapter と自動既定は実構成が使う。明示 `handlers` は、Darwin の Host が選んだ場合だけ、その構成で確かめる（表の「選んだ Host」）。
 
-| 対象                          | 確認                                                                                                                                                                                   |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 自動既定（handlers 未指定）   | 初回 activation で、textEditor=emacs の3種 UTI、video / audio=mpv の動画・音声、browser=Glide の HTML / XHTML / HTTP / HTTPS を要求し、OS の承認が要るものは承認後に、それぞれ実効照会 |
-| 選んだ Host の明示 `handlers` | 明示した handler を同じく要求し、OS の承認が要るものは承認後に実効照会                                                                                                                 |
-| mpv                           | 標準 .app の Bundle ID と動画・音声登録を、mpv Program の build 時に検証する（全実構成の build で走る）                                                                                |
-| Glide                         | 4 Home 全件で Glide.app                                                                                                                                                                |
+| 対象                          | 確認                                                                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 自動既定（handlers 未指定）   | 初回の switch で、textEditor=emacs の 3 種の UTI、video / audio=mpv の 6 つの拡張子、browser=Glide の `http` を要求する。OS の承認が要るものは承認後に、それぞれ実効照会する。`https`・HTML・XHTML も、Glide に変わったことを照会する |
+| 選んだ Host の明示 `handlers` | 明示した handler を同じく要求し、OS の承認が要るものは承認後に実効照会                                                                                                                                                                |
+| 2 回目の switch               | 表が変わらなければ、確認の画面が出ない                                                                                                                                                                                                |
+| mpv                           | 6 つの形式のファイルが mpv で開く                                                                                                                                                                                                     |
+| Emacs                         | テキストが、動いている Emacs で開く。「このアプリケーションで開く」に Emacs が 2 つ並ばないか（元の `Emacs.app` を登録から外す処理は、`registerEmacsApp` と一緒になくなる）                                                           |
+| Glide                         | 4 Home 全件で Glide.app                                                                                                                                                                                                               |
 
 実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、fileAssociations か `autoDefaults.enable` を OFF にした構成）は確かめない。旧経路のうち、`media.firefoxIntegration` は構造による一貫性の保証の移行で、`media.programs` は Phase 3 の前に撤去済み。
 

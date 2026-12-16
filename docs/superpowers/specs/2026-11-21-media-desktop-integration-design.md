@@ -1,6 +1,6 @@
 # Media / desktopIntegration / fileAssociations リファクタリング設計
 
-**状態:** Phase 1–3 実装済み（実セッションで確認した範囲は、Phase 1–2 が [Task 8 の検証記録](../evidence/2026-12-02-media-desktop-integration-task8.md)、Phase 3 が [実機確認の検証記録](../evidence/2026-12-16-phase3-real-machine.md)）。Phase 4 は未着手で、[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) に記す。
+**状態:** Phase 1–4 実装済み（実セッションで確認した範囲は、Phase 1–2 が [Task 8 の検証記録](../evidence/2026-12-02-media-desktop-integration-task8.md)、Phase 3 が [実機確認の検証記録](../evidence/2026-12-16-phase3-real-machine.md)）。Phase 4 は、Mac での build と動作が未確認で、確かめることを [Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) に記す。
 
 **基準:** [Feature API と内部 Composition](./2026-11-10-feature-capability-provider-contract-design.md)
 
@@ -78,6 +78,8 @@ Greeter / Portal は選択 Provider の情報を参照し、利用側に Niri �
 `provider` の型は拡張可能な enum とする。desktopIntegration が `types.nullOr (types.enum [ ])` を宣言し、各 Portal Provider が同じオプションを `type` だけで再宣言して自身の名前を足す（module system が値を合併する。`default` と `description` は desktopIntegration だけが持つ）。未知の名前は入力の誤りとして型エラーになり（依存不足による提供不能は従来どおり理由付き assertion）、選択肢はドキュメントとエラーに列挙される。Provider を追加してもdesktopIntegration は変更しない。
 
 > [構造による一貫性の保証](./2026-12-03-structural-consistency-design.md) が置き換える: Feature の interface が選択肢を列挙する。Provider を足すときは interface も直す
+
+> [Phase 3–4 計画の「API の名前と型（Phase 4）」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: Darwin の選択肢には Portal Provider の名前を入れないので、選ぶと型エラーになる。理由は option の description に書く。
 
 Linux の gui セッションの Home は `fileChooser.provider = lib.mkDefault "termfilechooser"` を既定とし、現行の端末 chooser を維持する。Host は null で上書きできる。Darwin の null は OS・アプリ標準動作への委譲であり、ネイティブダイアログを強制しない。Terminal Feature や TTY Media を有効化しただけでは chooser を要求しない。
 
@@ -171,6 +173,8 @@ Org Protocol は URL 処理可能な場合だけ既定 ON とし、明示 ON で
 
 > [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: 共通の Server 提供条件は `dotfiles.programs.emacs.active` で表す。emacs Program は、Linux で active ならサービスを socket activation つきで有効にする。Org Protocol は今のまま既定 ON で emacs を要求する（「URL 処理可能な場合だけ」は、既定値が要求先の `active` を読むと評価が循環するので書けない）。依存不足は要求表の共通の assertion が止める。
 
+> [Phase 3–4 計画の「API の名前と型（Phase 4）」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: Darwin で Org Protocol を明示 ON にすると、Home Manager の `xdg.desktopEntries` の assertion が止める。専用のエラーは設けない。
+
 ### Darwin の関連付け
 
 Program は .app / Bundle ID と Launch Services のアプリ登録を所有し、独立 fileAssociations の Darwin adapter が UTI・URL スキームの既定設定を一度の activation 経路で適用する。XDG MIME を流用しない。
@@ -184,7 +188,11 @@ Program は .app / Bundle ID と Launch Services のアプリ登録を所有し�
 
 自動既定は Linux と同じ規則で、上の表の範囲から導出する。`fileAssociations.autoDefaults.enable` の既定と、gui セッションの Home で fileAssociations を既定で有効にすることも Linux と同じ。2026-12-11 に、OS ごとの特別扱いをなくすため、Darwin の自動既定を非目標から外した。
 
+> [Phase 3–4 計画の「API の名前と型（Phase 4）」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: アプリの登録と既定の設定は、base が `dotfiles.launchServices` の表から行う。Program は、`.app` の path と、既定にできる種類・スキームを登録表に置くだけにする。mpv は開きたい形式の拡張子（`.mp4`・`.mov`・`.m4v`・`.mp3`・`.m4a`・`.wav`）、Browser は `http` だけを登録する。画像と Qutebrowser は Darwin の選択肢に入れないので、明示すると型エラーになる。
+
 Emacs の registerEmacsApp は登録のみに限定し、旧 duti -s を adapter へ移す。既定は fileAssociations だけが設定するので、Emacs 単独では変更しない。Emacs を提供する構成で自動既定が有効なら、textEditor の自動既定が旧 duti -s と同じ3種 UTI を設定する。新規ユーザーで fileAssociations OFF / 未指定なら旧既定を再現せず、既存 OS 設定も無条件消去しない。activation DAG は、上流 Home Manager の `copyApps`（Glide・mpv 等の .app を配置する）→ `registerEmacsApp`（現行の `writeBoundary` 後から `copyApps` 後へ移す）→ Darwin adapter の既定設定ノード（新規）の順とする。独自の登録ノードを持つ Provider を追加した場合は、そのノードも既定設定ノードの依存に加える。
+
+> [Phase 3–4 計画の「API の名前と型（Phase 4）」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: `registerEmacsApp` は消す。動いている Emacs でファイルを開く `Emacs.app` は、ほかのアプリと同じく `home.packages` に入れ、上流の `copyApps` が置く。activation は `copyApps` → `registerApps`（base）→ 上流の `onFilesChange` の順で、既定は表が変わったときだけ要求する。Program は独自の登録ノードを持てない（`home.activation` の書き手は 1 つ）。
 
 Browser・Emacs・mpv の初回 activation における変更要求と、OS 同意が必要な場合の承認後の実効照会を区別する。利用者の承認を正常系とし、未承認・拒否は成功ではない。独自の状態管理・再試行は設けない。
 

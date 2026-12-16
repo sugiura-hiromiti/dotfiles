@@ -19,17 +19,6 @@ let
   emacsClientDocumentTypePlistEntries = lib.concatMapStringsSep "\n        " (
     contentType: "<string>${contentType}</string>"
   ) emacsClientDocumentTypes;
-  emacsClientHandlerCommands = lib.concatMapStringsSep "\n" (
-    contentType:
-    "$DRY_RUN_CMD ${lib.getExe pkgs.duti} ${
-      lib.escapeShellArgs [
-        "-s"
-        emacsClientBundleIdentifier
-        contentType
-        "all"
-      ]
-    }"
-  ) emacsClientDocumentTypes;
   emacsClientLauncher = pkgs.writeShellScript "emacs-client-launcher" ''
     args=()
     for arg in "$@"; do
@@ -176,28 +165,20 @@ let
     cp "${emacsClientInfoPlist}" "$app/Contents/Info.plist"
     ${pkgs.stdenv.cc}/bin/cc -fobjc-arc -framework AppKit "${emacsClientLauncherSource}" -o "$app/Contents/MacOS/EmacsClient"
   '';
-  lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
-
 in
 implementProgram {
   inherit config;
   name = "emacs";
-  implementation = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-    home = {
-      activation = {
-        registerEmacsApp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          app_dir="$HOME/Applications/Home Manager Apps"
 
-          $DRY_RUN_CMD mkdir -p "$app_dir"
-          $DRY_RUN_CMD rm -rf "$app_dir/Emacs.app"
-          $DRY_RUN_CMD ${pkgs.mkalias}/bin/mkalias "${emacsClientApp}/Applications/Emacs.app" "$app_dir/Emacs.app"
-          $DRY_RUN_CMD ${lsregister} -u "${emacsApp}" || true
-          $DRY_RUN_CMD ${lsregister} -f "${emacsClientApp}/Applications/Emacs.app"
-          $DRY_RUN_CMD ${lsregister} -f "$app_dir/Emacs.app"
-          ${emacsClientHandlerCommands}
-        '';
-      };
-    };
+  always.dotfiles.handlerProviders.emacs.darwin = {
+    app = "${emacsClientApp}/Applications/Emacs.app";
+    types.textEditor = emacsClientDocumentTypes;
+  };
+
+  implementation = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    # This app opens files in the running Emacs. It takes the place of the
+    # Emacs.app in the package of Emacs, which would start a second Emacs.
+    home.packages = [ (lib.hiPrio emacsClientApp) ];
 
     launchd = {
       agents = {

@@ -25,8 +25,14 @@ mkProgram {
         };
       };
       handlerProviders.glide = {
-        desktopId = "glide.desktop";
-        mimeTypes.browser = shared.mimeTypes;
+        linux = {
+          desktopId = "glide.desktop";
+          mimeTypes.browser = shared.mimeTypes;
+        };
+        darwin = {
+          app = "${config.programs.glide-browser.finalPackage}/Applications/Glide.app";
+          schemes.browser = shared.urlSchemes;
+        };
       };
     };
   };

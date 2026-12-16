@@ -15,7 +15,7 @@ mkProgram {
           command = lib.escapeShellArg (lib.getExe config.programs.qutebrowser.package);
         };
       };
-      handlerProviders.qutebrowser = {
+      handlerProviders.qutebrowser.linux = {
         desktopId = "org.qutebrowser.qutebrowser.desktop";
         mimeTypes.browser = [
           "text/html"

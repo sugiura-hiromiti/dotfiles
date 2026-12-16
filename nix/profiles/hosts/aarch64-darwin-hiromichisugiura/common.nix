@@ -3,6 +3,11 @@
     aiTools.enable = true;
     cli.enable = true;
     darwinApps.enable = true;
+    desktopIntegration = {
+      enable = true;
+      browser.provider = "glide";
+    };
+    fileAssociations.enable = true;
     media.enable = true;
     terminal = {
       enable = true;

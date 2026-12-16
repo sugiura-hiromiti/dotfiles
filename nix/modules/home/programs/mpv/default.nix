@@ -25,7 +25,27 @@ mkProgram {
   };
 
   always.dotfiles.handlerProviders.mpv = {
-    inherit desktopId mimeTypes;
+    linux = {
+      inherit desktopId mimeTypes;
+    };
+    # Only the formats to open in mpv, because macOS may ask the user to
+    # confirm each of them. A general type such as public.movie is not among
+    # them: its default probably does not reach the types of these formats.
+    darwin = {
+      app = "${config.programs.mpv.finalPackage}/Applications/mpv.app";
+      types = {
+        video = [
+          ".mp4"
+          ".mov"
+          ".m4v"
+        ];
+        audio = [
+          ".mp3"
+          ".m4a"
+          ".wav"
+        ];
+      };
+    };
   };
 
   implementation = {

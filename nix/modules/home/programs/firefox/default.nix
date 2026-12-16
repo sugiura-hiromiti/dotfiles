@@ -61,8 +61,14 @@ mkProgram {
         lib.getExe config.programs.firefox.finalPackage
       );
       handlerProviders.firefox = {
-        desktopId = "firefox.desktop";
-        mimeTypes.browser = shared.mimeTypes;
+        linux = {
+          desktopId = "firefox.desktop";
+          mimeTypes.browser = shared.mimeTypes;
+        };
+        darwin = {
+          app = "${config.programs.firefox.finalPackage}/Applications/Firefox.app";
+          schemes.browser = shared.urlSchemes;
+        };
       };
     };
   };

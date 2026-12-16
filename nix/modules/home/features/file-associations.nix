@@ -8,10 +8,11 @@ implementFeature {
   name = "fileAssociations";
   imports = [
     ../../shared/features/file-associations.nix
+    ./file-associations/darwin.nix
     ./file-associations/linux.nix
   ];
 
-  # A handler requests its Program, which provides the desktop entry.
+  # A handler requests its Program, which provides the desktop entry or the app.
   implementation.dotfiles.programs = lib.mkMerge (
     lib.mapAttrsToList (
       category: program:

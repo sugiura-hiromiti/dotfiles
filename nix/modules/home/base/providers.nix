@@ -9,6 +9,25 @@ let
       default = { };
       inherit description;
     };
+
+  # What a Program registers for one platform.
+  registration =
+    description: options:
+    lib.mkOption {
+      type = lib.types.nullOr (lib.types.submodule { inherit options; });
+      default = null;
+      inherit description;
+    };
+
+  # An option that lists what a Handler opens.
+  byCategory = description: {
+    type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+    description = ''
+      ${description}, by the category of
+      dotfiles.features.fileAssociations.handlers (video, audio, image,
+      browser, directory or textEditor).
+    '';
+  };
 in
 {
   options.dotfiles = {
@@ -38,18 +57,38 @@ in
           name them.
         ''
         {
-          desktopId = lib.mkOption {
-            type = lib.types.str;
-            description = "Desktop file ID of the entry that opens the MIME types below.";
-          };
-          mimeTypes = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.listOf lib.types.str);
-            description = ''
-              MIME types that the entry opens, by the category of
-              dotfiles.features.fileAssociations.handlers (video, audio, image,
-              browser, directory or textEditor).
-            '';
-          };
+          linux =
+            registration
+              ''
+                The desktop entry that becomes the default on Linux. null when
+                the Program does not become a default there.
+              ''
+              {
+                desktopId = lib.mkOption {
+                  type = lib.types.str;
+                  description = "Desktop file ID of the entry that opens the MIME types below.";
+                };
+                mimeTypes = lib.mkOption (byCategory "MIME types that the entry opens");
+              };
+          darwin =
+            registration
+              ''
+                The app that becomes the default on macOS. null when the
+                Program does not become a default there.
+              ''
+              {
+                app = lib.mkOption {
+                  type = lib.types.pathInStore;
+                  description = "The .app that opens the file types and URL schemes below. The Program installs it.";
+                };
+                types = lib.mkOption (
+                  byCategory "File types that the app opens, each a file extension with its dot or a uniform type identifier"
+                  // {
+                    default = { };
+                  }
+                );
+                schemes = lib.mkOption (byCategory "URL schemes that the app opens" // { default = { }; });
+              };
         };
 
     portalProviders =

@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) mkFeature;
 in
@@ -11,7 +11,6 @@ in
       name = "desktopIntegration";
       description = "desktop integration";
       gui = true;
-      platforms = [ "linux" ];
       options = {
         browser.provider = lib.mkOption {
           type = lib.types.nullOr (
@@ -25,12 +24,15 @@ in
           description = "Browser that desktop integration selects; null selects none.";
         };
         fileChooser.provider = lib.mkOption {
-          type = lib.types.nullOr (lib.types.enum [ "termfilechooser" ]);
+          type = lib.types.nullOr (
+            lib.types.enum (lib.optional pkgs.stdenv.hostPlatform.isLinux "termfilechooser")
+          );
           default = null;
           description = ''
             FileChooser Portal Provider that Home registers and selects. null
             leaves the FileChooser to the OS or session and adds no chooser
-            registration, wrapper or selection key. A Provider requests
+            registration, wrapper or selection key, and it is the only value
+            on Darwin, which has no XDG portals. A Provider requests
             sessionGui, whose session names the selection file
             $XDG_CONFIG_HOME/xdg-desktop-portal/<session>-portals.conf, and
             termfilechooser also requests terminal.

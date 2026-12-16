@@ -1,33 +1,28 @@
 # The Linux adapter of fileAssociations: the default applications of the
 # desktop, which base writes to mimeapps.list.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.fileAssociations;
-  inherit (config.dotfiles) handlerProviders programs;
+  inherit (config.dotfiles) programs;
+  automatic = import ./automatic.nix { inherit config lib; };
 
   # The desktop entry of each Program in `choices`, a category of the handlers
   # to a Program or null, for each MIME type of its category.
   entriesOf = lib.concatMapAttrs (
     category: program:
     let
-      handler = handlerProviders.${program};
+      handler = config.dotfiles.handlerProviders.${program}.linux;
     in
     lib.optionalAttrs (program != null) (
       lib.genAttrs (handler.mimeTypes.${category} or [ ]) (_: [ handler.desktopId ])
     )
   );
-
-  # The Program that each category defaults to without a handler, while the
-  # Program is active. Yazi opens in a Terminal through xdg-terminal-exec.
-  automatic = lib.filterAttrs (_: program: program != null && programs.${program}.active) {
-    video = "mpv";
-    audio = "mpv";
-    image = "mpv";
-    browser = config.dotfiles.features.desktopIntegration.browser.selected;
-    directory = if programs.terminal-exec.active then "yazi" else null;
-    textEditor = "emacs";
-  };
 
   # Turning Org Protocol on selects its entry, so it does not depend on the
   # automatic defaults.
@@ -54,9 +49,7 @@ implementFeature {
   };
 
   # Each MIME type takes the entry of the last source that names it.
-  implementation.dotfiles.mimeApps.defaultApplications =
-    lib.optionalAttrs cfg.autoDefaults.enable (entriesOf automatic)
-    // orgProtocol
-    // entriesOf cfg.handlers
-    // cfg.linux.mime;
+  implementation.dotfiles.mimeApps.defaultApplications = lib.mkIf pkgs.stdenv.hostPlatform.isLinux (
+    entriesOf automatic // orgProtocol // entriesOf cfg.handlers // cfg.linux.mime
+  );
 }

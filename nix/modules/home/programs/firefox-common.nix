@@ -50,6 +50,10 @@ in
     "x-scheme-handler/https"
   ];
 
+  # The URL schemes that make the app of a Firefox-based Browser the default
+  # Browser of macOS. macOS changes https and HTML files together with http.
+  urlSchemes = [ "http" ];
+
   extensions = [
     addons.bitwarden
     addons.darkreader

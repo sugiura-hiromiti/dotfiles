@@ -19,25 +19,32 @@ let
   emacsClientDocumentTypePlistEntries = lib.concatMapStringsSep "\n        " (
     contentType: "<string>${contentType}</string>"
   ) emacsClientDocumentTypes;
-  emacsClientLauncher = pkgs.writeShellScript "emacs-client-launcher" ''
-    args=()
-    for arg in "$@"; do
-      case "$arg" in
-        -psn_*) ;;
-        *) args+=("$arg") ;;
-      esac
-    done
+  # Without `runtimeInputs`, which would stay in the PATH of the Emacs that it
+  # starts.
+  emacsClientLauncher = lib.getExe (
+    pkgs.writeShellApplication {
+      name = "emacs-client-launcher";
+      text = ''
+        args=()
+        for arg in "$@"; do
+          case "$arg" in
+            -psn_*) ;;
+            *) args+=("$arg") ;;
+          esac
+        done
 
-    if ! ${configuredEmacsPackage}/bin/emacsclient --eval '(emacs-pid)' >/dev/null 2>&1; then
-      /usr/bin/nohup "${emacsAppExecutable}" "--init-directory=${emacsInitDirectory}" --fg-daemon >/dev/null 2>&1 &
-      for _ in 1 2 3 4 5 6 7 8 9 10; do
-        ${configuredEmacsPackage}/bin/emacsclient --eval '(emacs-pid)' >/dev/null 2>&1 && break
-        sleep 0.2
-      done
-    fi
+        if ! ${configuredEmacsPackage}/bin/emacsclient --eval '(emacs-pid)' >/dev/null 2>&1; then
+          /usr/bin/nohup "${emacsAppExecutable}" "--init-directory=${emacsInitDirectory}" --fg-daemon >/dev/null 2>&1 &
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            ${configuredEmacsPackage}/bin/emacsclient --eval '(emacs-pid)' >/dev/null 2>&1 && break
+            /bin/sleep 0.2
+          done
+        fi
 
-    exec ${configuredEmacsPackage}/bin/emacsclient -n -c -F '((window-system . ns))' "''${args[@]}"
-  '';
+        exec ${configuredEmacsPackage}/bin/emacsclient -n -c -F '((window-system . ns))' "''${args[@]}"
+      '';
+    }
+  );
   emacsClientInfoPlist = pkgs.writeText "emacs-client-Info.plist" ''
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

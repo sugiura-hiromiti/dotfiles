@@ -1,6 +1,7 @@
 # Wraps the modules of the Feature, Program and base layers, so that a module
-# that breaks a rule of its layer stops the evaluation. The rules are in
-# `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`:
+# that breaks a rule of its layer stops the evaluation. Each value has one
+# owner, and the dependencies go one way: from Hosts to Features, to Programs,
+# to the upstream options. The rules:
 #
 # - A Feature does not write `enable`, and does not change the priority of
 #   `requestedBy`. Outside `dotfiles`, it reads nothing, and writes only its

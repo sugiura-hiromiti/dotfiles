@@ -1,7 +1,5 @@
 # Makes the checks of the hand-written tests from their directories, as
-# `nix/checks.nix` describes. The rule is in
-# `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`
-# ("テストの置き場所・登録・名前").
+# `nix/checks.nix` describes.
 #
 # Each `.nix` file directly in the directory of a group is a check named
 # `<group>-<file name>`. The other files and the subdirectories are helpers.

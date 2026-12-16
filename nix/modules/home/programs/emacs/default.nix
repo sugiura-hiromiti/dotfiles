@@ -52,12 +52,13 @@ let
   '';
   emacsPackage = pkgs.emacs-pgtk;
   configuredEmacsPackage = config.programs.emacs.package;
-  emacsEditor = toString (
-    lib.getBin (
-      pkgs.writeShellScript "emacs-editor" ''
+  emacsEditor = lib.getExe (
+    pkgs.writeShellApplication {
+      name = "emacs-editor";
+      text = ''
         exec ${configuredEmacsPackage}/bin/emacsclient "''${@:---create-frame}"
-      ''
-    )
+      '';
+    }
   );
 in
 mkProgram {

@@ -23,9 +23,10 @@ implementFeature {
     };
     home = {
       packages = [
-        (pkgs.writeShellScriptBin "osk-toggle" ''
-          exec ${config.dotfiles.programs.wvkbd.toggleCommand}
-        '')
+        (pkgs.writeShellApplication {
+          name = "osk-toggle";
+          text = "exec ${config.dotfiles.programs.wvkbd.toggleCommand}";
+        })
       ];
     };
   };

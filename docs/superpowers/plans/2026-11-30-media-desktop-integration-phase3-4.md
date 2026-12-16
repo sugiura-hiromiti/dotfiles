@@ -252,7 +252,7 @@ Darwin の登録は次のとおり。
 - Darwin の Host も、`common.nix` で desktopIntegration と fileAssociations を有効にし、Browser に Glide を選ぶ（desktopIntegration と fileAssociations の `platforms` の制限をなくし、Darwin の Host の `home.nix` から Glide の直接の有効化を消す）。FileChooser の null は無寄与。XDG Portal / MIME / Desktop Entry を生成しない。
   - **結果:** 実装済み。drvPath が変わったのは Darwin の 4 つの Home だけで、Linux の Home、NixOS、nix-darwin の 24 構成は一致した。Darwin の Home の違いは、activation（`registerEmacsApp` がなくなり、`registerApps` と `onChange` が入った）、`~/.config/duti/default-apps`、`home.packages` に入った Emacs の `.app` だけだった。Glide は、4 つとも Browser の選択が要求して入る。選べない値（画像の mpv、directory の yazi、Browser の qutebrowser、termfilechooser）と、Org Protocol の ON で、評価が止まることを 1 回ずつ確かめた。
 - base の 2 つの表と Darwin の adapter を導入し、emacs Program の `registerEmacsApp` を消す。`copyApps` → `registerApps` → `onFilesChange` の順は、activation の DAG で表す。初回の要求と、必要な OS 同意の承認後の実効値の確認を分け、未承認・拒否を成功扱いしない。
-  - **結果:** 実装済み（上と同じ変更）。順序は 4 つの Home で確かめ、`nix flake check` も通った。Linux では Darwin の構成を build できないので、Mac での build と動作（下の受入条件）は未確認。
+  - **結果:** 実装済み（上と同じ変更）。順序は 4 つの Home で確かめ、`nix flake check` も通った。Linux では Darwin の構成を build できないので、build は CI の macOS の runner で、動作は Mac の実機で確かめた（結果は下の 2 つの節）。
 
 ### 実機・生成物の受入条件
 
@@ -269,9 +269,11 @@ Darwin の登録は次のとおり。
 
 実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、fileAssociations か `autoDefaults.enable` を OFF にした構成）は確かめない。旧経路のうち、`media.firefoxIntegration` は構造による一貫性の保証の移行で、`media.programs` は Phase 3 の前に撤去済み。
 
+**結果（2026-12-16）:** Mac の実機で確かめた（利用者による確認。項目ごとの出力は残していない）。
+
 ### 必須 Darwin Home ビルド
 
-nix/ci/default.nix の通常 PR・全体ビルドの Darwin の runner は、Phase 3 の前に `macos-14` から `macos-latest`（macOS 26、arm64）に変え、ワークフローを再生成した。`macos-14` は 2026-11-02 に GitHub Actions から廃止され、Darwin のジョブは runner を得られずに止まっていた。生成したジョブは `checks.aarch64-darwin` を build する。実際のジョブで通ることは、次の push で確かめる。移行 PR は代表1件でなく以下の4件を macOS runner で必須とする。
+nix/ci/default.nix の通常 PR・全体ビルドの Darwin の runner は、Phase 3 の前に `macos-14` から `macos-latest`（macOS 26、arm64）に変え、ワークフローを再生成した。`macos-14` は 2026-11-02 に GitHub Actions から廃止され、Darwin のジョブは runner を得られずに止まっていた。生成したジョブは `checks.aarch64-darwin` を build する。実際のジョブは、2026-12-16 の push（`26b2b12a`）で通った。このとき build したのは、代表の Home 1 件（`aarch64-darwin-a` の light）と nix-darwin の 1 構成で、残りの Home 3 件は毎日の Full build が build する。移行 PR は代表1件でなく以下の4件を macOS runner で必須とする。
 
 ```sh
 nix build --no-update-lock-file \

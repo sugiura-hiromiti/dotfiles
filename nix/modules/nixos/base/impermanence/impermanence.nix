@@ -3,9 +3,11 @@ let
   layout = import ../storage/layout.nix;
   mountPoint = "/run/impermanence-root";
   root = "${mountPoint}/${layout.subvolumes.root}";
-  selectRootDevice = pkgs.writeShellScriptBin "impermanence-root-device" (
-    builtins.readFile ./root-device.sh
-  );
+  selectRootDevice = pkgs.writeShellApplication {
+    name = "impermanence-root-device";
+    runtimeInputs = [ pkgs.util-linux ];
+    text = builtins.readFile ./root-device.sh;
+  };
 in
 {
   config = {

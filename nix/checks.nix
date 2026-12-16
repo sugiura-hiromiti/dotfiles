@@ -83,6 +83,8 @@ let
           ./profiles/hosts
         ];
       };
+      # A behavior test runs something of the real modules: a script against
+      # fake commands, or a VM.
       behavior.directory = ./tests/behavior;
     };
     args = {

@@ -45,6 +45,6 @@
 - Avoid shell scripts. Express configuration and logic with Nix options,
   upstream modules, and packages. Write a script only where a program takes
   a command, and build it with `writeShellApplication`.
-- The layer rules are in
-  `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`, and
-  evaluation enforces them.
+- The layer rules are in the header comments of `nix/lib/host-file.nix`
+  (Hosts) and `nix/lib/layer-module.nix` (Features, Programs and base
+  settings), and evaluation enforces them.

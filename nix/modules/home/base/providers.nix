@@ -1,5 +1,9 @@
 # The Provider tables. Each Provider's Program registers itself here, and a
 # Feature reads the entry that its selection names.
+#
+# The Providers that no Host selects are kept on purpose: a Host can switch to
+# one at any time by changing only its selection. Do not delete one because it
+# is not selected.
 { lib, ... }:
 let
   table =

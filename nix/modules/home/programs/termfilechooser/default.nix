@@ -7,7 +7,7 @@
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.termfilechooser;
-  termfilechooserWrapper = import ./wrapper.nix { inherit lib pkgs; } {
+  termfilechooserWrapper = import ./wrapper.nix { inherit pkgs; } {
     inherit (cfg) package terminal;
     fileManager = cfg.fileManager.package;
   };
@@ -48,7 +48,7 @@ mkProgram {
 
   implementation.xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
     [filechooser]
-    cmd=${termfilechooserWrapper}
+    cmd=${lib.getExe termfilechooserWrapper}
     default_dir=$HOME
     open_mode=suggested
     save_mode=suggested

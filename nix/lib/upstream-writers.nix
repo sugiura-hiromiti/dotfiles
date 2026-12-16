@@ -1,7 +1,5 @@
 # Stops a value outside `dotfiles` that does not merge when more than one
-# module of the Program and base layers writes it. The rule is in
-# `docs/superpowers/specs/2026-12-03-structural-consistency-design.md`
-# ("上流の値の書き手").
+# module of the Program and base layers writes it, because it has one owner.
 #
 # `layer-module.nix` records the definitions of each Program and base module
 # in `dotfiles.meta.upstreamWrites`, and imports `module` from each of them.

@@ -37,16 +37,15 @@ mkProgram {
     };
   };
   implementation = {
+    # Set here because Darwin does not enable the integrations automatically.
     catppuccin = {
       kitty = {
-        enable = false;
+        enable = true;
       };
     };
     programs = {
       kitty = {
         package = null;
-        themeFile =
-          if config.dotfiles.theme.flavor == "latte" then "Catppuccin-Latte" else "Catppuccin-Mocha";
         enable = true;
         settings = {
           enabled_layouts = "grid";
@@ -67,9 +66,10 @@ mkProgram {
           margin_right = 100;
           margin_top = 100;
           margin_bottom = 100;
+          # Always dark, whatever the theme: a light one is hard to read here.
           kitty_conf = "${pkgs.writeText "kitty-quick.conf" ''
             include ${config.xdg.configHome}/kitty/kitty.conf
-            include ${pkgs.kitty-themes}/share/kitty-themes/themes/Catppuccin-Frappe.conf
+            include ${pkgs.kitty-themes}/share/kitty-themes/themes/Catppuccin-Mocha.conf
           ''}";
         };
       };

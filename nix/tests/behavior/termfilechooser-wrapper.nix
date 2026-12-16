@@ -40,7 +40,7 @@ let
       fi
     '';
   };
-  wrapper = import ../../modules/home/programs/termfilechooser/wrapper.nix { inherit lib pkgs; } {
+  wrapper = import ../../modules/home/programs/termfilechooser/wrapper.nix { inherit pkgs; } {
     package = chooserPackage;
     fileManager = fileManagerPackage;
     terminal = {
@@ -70,7 +70,7 @@ pkgs.runCommandLocal "behavior-termfilechooser-wrapper" { } ''
       save) save=1 ;;
     esac
     # The daemon's trailing argv must not replace the Terminal command.
-    ${wrapper} "$multiple" "$directory" "$save" "$input" "$output" 0 \
+    ${lib.getExe wrapper} "$multiple" "$directory" "$save" "$input" "$output" 0 \
       ${pkgs.runtimeShell} -c 'exit 93'
     printf '%s\0' --wait "title with 'quotes' and \$literal" yazi \
       "--chooser-file=$output" > expected-terminal

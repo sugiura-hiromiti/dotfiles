@@ -17,6 +17,8 @@ implementFeature {
       description = "Whether this feature requests a login greeter for the selected session.";
     };
 
+    # The greeter that no Host selects is kept on purpose, like the Providers in
+    # nix/modules/home/base/providers.nix.
     backend = lib.mkOption {
       type = lib.types.enum [
         "tuigreet"

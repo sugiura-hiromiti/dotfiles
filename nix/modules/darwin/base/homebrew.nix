@@ -1,19 +1,11 @@
-{
-  config,
-  lib,
-  ...
-}:
+# What Homebrew installs. The Programs whose apps come from Homebrew add their
+# casks and taps, and nix-darwin manages Homebrew while something is listed.
+{ config, lib, ... }:
 let
   cfg = config.dotfiles.darwin.homebrew;
 in
 {
   options.dotfiles.darwin.homebrew = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to configure Homebrew packages.";
-    };
-
     brews = lib.mkOption {
       type = lib.types.listOf lib.types.anything;
       default = [ ];
@@ -39,7 +31,7 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf (cfg.brews != [ ] || cfg.casks != [ ] || cfg.taps != [ ] || cfg.masApps != { }) {
     homebrew = {
       enable = lib.mkDefault true;
 

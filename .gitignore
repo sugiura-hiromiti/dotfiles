@@ -27,7 +27,7 @@ vscode-dev-containers/
 lazy-lock.json
 simple-update-notifier/
 DMM/
-raycast/
+/raycast/
 yarn
 karabiner/automatic_backups/
 nv_config_rs/target

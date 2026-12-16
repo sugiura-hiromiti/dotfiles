@@ -13,7 +13,7 @@ mkProgram {
   description = "krita painting application";
   gui = true;
   # Darwin installs Krita with the Homebrew cask in
-  # nix/modules/darwin/features/darwin-apps.nix.
+  # nix/modules/darwin/programs/krita.
   platforms = [ "linux" ];
   implementation.home.packages = [ pkgs.krita ];
 }

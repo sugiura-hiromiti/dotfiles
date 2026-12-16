@@ -1,34 +1,19 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+# The Home implementation of darwinApps: the applications from Nix. The Darwin
+# implementation requests the ones that Homebrew installs.
+{ config, lib, ... }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
-  cfg = config.dotfiles.features.darwinApps;
+  apps = [
+    "betterdisplay"
+    "ghostty"
+  ];
 in
 implementFeature {
   inherit config;
   name = "darwinApps";
   imports = [ ../../shared/features/darwin-apps.nix ];
 
-  options.dotfiles.features.darwinApps = {
-    packages = lib.mkOption {
-      type = lib.types.listOf lib.types.package;
-      default = lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
-        pkgs.betterdisplay
-        pkgs.ghostty-bin
-      ];
-      defaultText = lib.literalExpression ''
-        lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
-          pkgs.betterdisplay
-          pkgs.ghostty-bin
-        ]
-      '';
-      description = "Darwin-specific Home Manager packages.";
-    };
-  };
-
-  implementation.home.packages = cfg.packages;
+  implementation.dotfiles.programs = lib.genAttrs apps (_: {
+    requestedBy.darwinApps = "it is one of the apps of darwinApps";
+  });
 }

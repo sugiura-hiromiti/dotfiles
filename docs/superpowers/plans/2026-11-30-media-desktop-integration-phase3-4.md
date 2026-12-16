@@ -61,7 +61,7 @@ Browser を選ぶと、Niri の自動起動まで決まっていた。Phase 3 �
 
 - **提供条件は Program の `active` で表す。** Host は `dotfiles` しか書けず、上流の `programs.mpv`・`programs.yazi`・`services.emacs` を書くのはそれぞれの Program だけになった。Program は active なら、mpv.desktop、Yazi、Emacs の Server（Linux では socket activation）を必ず出す。設計書が提供条件に挙げる「package が null」や「Emacs のサービス・client・起動経路を個別に変えた構成」は、今の構造では作れない。そのため、条件のための option は新しく作らない。
 - **Feature は上流を読まない。** 設計書の「`programs.yazi.package` / `xdg.terminal-exec.package` が非 null であることを確認」は、Program の `active` を読むことに置き換える。
-- **既定値は、要求する先の `active` を読めない。** 要求先の `active` は `enable` を読み、`enable` の既定値は要求表を通って元の既定値を読むので、評価が循環する。設計書の「Org Protocol は URL 処理可能な場合だけ既定 ON」と「Web Playback の既定 ON は実効 mpv が揃う場合のみ」は、この形では書けない。
+- **既定値は、要求する先の `active` を読めない。** 要求先の `active` は `enable` を読み、`enable` の既定値は要求表を通って元の既定値を読むので、評価が循環する。設計書の「Org Protocol は URL 処理可能な場合だけ既定 ON」は、この形では書けない。
 - **依存不足を assertion では止めない。** Feature・Program の値を確かめる assertion は書かない（AGENTS.md）。設計書の「明示 ON で依存不足なら理由付きエラー」は、要求表で満たす。明示した handler は Program を要求し、Host がその Program を `false` にすると要求表の assertion が止める。tty の構成では、GUI が要る Feature の `active` が false になる。
 
 #### fileAssociations
@@ -101,7 +101,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 | `mimeTypes` | `attrsOf (listOf str)` | 分類ごとに、その Program を既定にできる MIME 型 |
 
 - Program を足すときは、登録と interface の enum の両方を直す（Provider と同じ）。
-- mpv は有限の型を登録する。`video`・`audio` は固定版の mpv.desktop の `MimeType` にある型、`image` は表示を確かめた型（PNG・JPEG から）にする。`video/*` のようなワイルドカードは使わない。Home Manager は、ワイルドカードを shared-mime-info が知るすべての型に展開するため。型の一覧は Nix に書く（IFD は使わない）。一覧は mpv.desktop と照らさないので、mpv の更新で mpv.desktop の型が変わっても、手で直すまで一覧は変わらない。mpv Program は `image` の型を `xdg.mimeApps.associations.added` に書く。
+- mpv は有限の型を登録する。`video`・`audio` は固定版の mpv.desktop の `MimeType` にある型に、`video/matroska`・`video/matroska-3d`・`audio/matroska`・`audio/x-m4b`・`audio/x-opus+ogg`・`audio/x-speex+ogg` を足したもの、`image` は表示を確かめた型（PNG・JPEG から）にする。足す 6 つは、shared-mime-info が `.mkv`・`.mk3d`・`.mka`・`.m4b`・`.opus`・`.spx` に付ける型名で、mpv.desktop にはない。GIO は別名と親の型をたどって mpv を見つけるが、`xdg-open` はたどらない。`video/*` のようなワイルドカードは使わない。Home Manager は、ワイルドカードを shared-mime-info が知るすべての型に展開するため。型の一覧は Nix に書く（IFD は使わない）。一覧は mpv.desktop と照らさないので、mpv の更新で mpv.desktop の型が変わっても、手で直すまで一覧は変わらない。mpv Program は `image` の型を `xdg.mimeApps.associations.added` に書く。
 
 代案（採らない）: Program ごとの読み取り専用 option（`dotfiles.programs.mpv.desktopId` など）。共通の宣言がないので、Program ごとに形が揃う保証がない。
 
@@ -119,14 +119,8 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 
 - 新しい option は作らない。Org Protocol と textEditor は、`dotfiles.programs.emacs.active` を共通の条件として読む（「構造で決まること」）。
 - Org Protocol の既定は今のまま、ON で emacs を要求する。設計書の「URL 処理可能な場合だけ既定 ON」は循環するので、この形に置き換える。
-
-#### Web Playback
-
-- `dotfiles.features.media.webPlayback.enable`（interface、`bool`、既定 `true`）。`desktopIntegration.browser.selected` が adapter のある Browser のときだけ効き、そのとき mpv を要求表で要求する（`media.webPlayback`）。
-- adapter は Browser Program の option にする。firefox と glide に `ff2mpv.enable`（既定 `false`）と `ff2mpv.player`（mpv の実行ファイル）を足し、Program が拡張と native host（`ff2mpv-rust`）を入れる。media は、選ばれた Browser のこの option を書く。`player` には、mpv Program に新設する読み取り専用の `package`（`programs.mpv.finalPackage`）を渡す。ff2mpv-rust は、`$XDG_CONFIG_HOME/ff2mpv-rust.json`（未設定なら `~/.config/ff2mpv-rust.json`）の `player_command` と `player_args` で player を起動する。Browser Program はこの file に `player` の実行ファイルの store path を書き、引数は ff2mpv-rust の既定（`--no-terminal --`）のままにする。file は text でなく path で書く。text だと、2 つの Browser が書いたときに 2 つの文書がつながり、ff2mpv-rust は黙って既定に戻る。path なら、上流の値の書き手の検査が 2 つ目の書き手を止める。
-- adapter のある Browser（firefox・glide）は、media の実装が列挙する。
-- firefox Program が今いつも入れている ff2mpv は、この adapter に移す。Web Playback を OFF にしたり Browser を切り替えたりすると、拡張と native host が消える（設計書の「OFF / Browser 切替後は…残さない」）。
-- Qutebrowser の `,m` は、実構成が使わないので変えない。
+- emacs Program は、サービスの起動の制限時間を 10 分に延ばす。Emacs のパッケージは OS の起動ごとに入れ直すので（意図したもので、`elpa` は永続化しない）、最初の起動に約 2 分かかる。systemd の既定の 90 秒では途中で止められ、client が渡そうとしている URL・ファイルが失われる。
+- Emacs の設定は、`compilation-auto-jump-to-first-error` を `'if-location-known` にする。`t` だと、パッケージを入れるときの警告にも効く。Emacs は見つからないファイルの場所を質問し、最初の URL・ファイルの処理がそこで止まる。
 
 ### 実装・移行
 
@@ -144,8 +138,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 - Terminal Provider の Desktop ID を xdg.terminal-exec に渡す。Yazi が要る選択（FileChooser の termfilechooser、fileAssociations の directory の handler）をした Feature は、yazi Program を要求表で要求する（desktopIntegration は移行でそうなった）。`inode/directory` と `text/uri-list` の自動規則は、Yazi を提供する構成でだけ作る（今は desktopIntegration が常に書いている。旧動作からの変更）。Emacs の Server 提供条件を Org Protocol と textEditor で共有する。
   - **結果（端末起動経路）:** 実装済み。Terminal Feature が Linux で terminal-exec Program を要求し、選んだ Terminal の Desktop ID を渡す。drvPath が変わったのは GUI の Linux 10 構成で、違いはどれも Home の `xdg-terminal-exec` のパッケージと `xdg-terminals.list` だった。tty と Darwin の構成は一致した。
   - **結果（Yazi と Emacs）:** 実装済み（fileAssociations と同じ変更）。directory の自動既定は、Yazi と terminal-exec がともに active な構成でだけ作る。textEditor と Org Protocol の既定は、`dotfiles.programs.emacs.active` を読む。
-- Browser 別 Web Playback adapter を新しく作る。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。今は firefox Program が ff2mpv の拡張と native host（`ff2mpv-rust`）を自分で入れ、実構成の Glide には ff2mpv がない。firefox Program の ff2mpv は、この adapter に移す（API の名前と型）。Darwin では、Phase 4 で Browser を選べるようになってから効く。
-  - **結果:** 実装済み。player は ff2mpv-rust の設定 file で渡す（API の名前と型）。drvPath が変わったのは GUI の Linux 10 構成で、違いはどれも Home の、Glide のプロファイルの ff2mpv の拡張、`~/.glide-browser/native-messaging-hosts` の ff2mpv-rust の manifest、`~/.config/ff2mpv-rust.json` だった。manifest の `allowed_extensions` は、拡張の ID（`ff2mpv@yossarian.net`）と一致した。tty と Darwin の構成は一致した。実構成は Firefox を使わないので、firefox Program から ff2mpv を外しても、どの構成も変わらない。
+- Browser 別 Web Playback adapter は、作った後に消した（2026-12-16）。Firefox の ff2mpv の拡張と native host も消した。理由は設計書の「Browser」にある。旧 `media.firefoxIntegration` は、構造による一貫性の保証の移行で移さずに消した。
 
 ### 受入条件
 
@@ -153,7 +146,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 
 **構造:**
 
-- Feature は、必要な Program と Feature を要求表で要求する。明示 handler は、`browser.provider` と違う Program でも（例: provider=glide、handlers.browser=qutebrowser）、その Program を要求して既定にする。directory の handler の Yazi、Web Playback の mpv も同じ。Host の `enable = false` は、共通の assertion が要求元と理由を示して止める。
+- Feature は、必要な Program と Feature を要求表で要求する。明示 handler は、`browser.provider` と違う Program でも（例: provider=glide、handlers.browser=qutebrowser）、その Program を要求して既定にする。directory の handler の Yazi も同じ。Host の `enable = false` は、共通の assertion が要求元と理由を示して止める。
 - Feature は `enable` を書けない（層の包み方が止める）ので、要求はすべて要求表を通り、暗黙の要求はない。要求は循環させない。循環は、Host が循環のどの Feature の `enable` も書かない構成の評価を infinite recursion で止めるが、どれかを書いた構成では止めない（その `enable` が要求から既定値を取らないため）。
 - Terminal・Browser・FileChooser の `provider` は、Feature の interface が選択肢を列挙する enum（Browser と FileChooser は `null` も許す）で、知らない名前は型が止める。`selected` は名前で、無効時は `null`。
 - fileAssociations は上流の `xdg.mimeApps` を書けない（層の包み方が止める）ので、base の MIME の寄与表（`dotfiles.mimeApps.defaultApplications`）に寄与する（仕様の「Feature が触れてよい上流」）。
@@ -171,8 +164,9 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 - MIME の既定: 競合するシステムの規則があるときの実効値は、OS / XDG が適用した結果として確かめる。
 - Emacs: Server 未起動のときと socket 待受中に、生成した Desktop Entry から URL が Org handler に届くこと、初回の実ファイルが Emacs のバッファに届くことを、別々に確かめる。セッションの起動経路も確かめる。
 - Yazi: Kitty の Desktop Entry と子コマンドの起動、GIO の既定・登録、実際のディレクトリの引き渡し。
-- Web Playback: 録画用の偽の mpv（契約を満たす `finalPackage`）へ URL が届くこと。Firefox 系の Browser（実構成では Glide）の新規プロファイルで ff2mpv が有効になり、Browser の操作で送れること（native host の直接呼び出しだけでは不可）。
 - termfilechooser のラッパーのテスト（`behavior-termfilechooser-wrapper`）を維持する。
+
+**結果（2026-12-16）:** 実機で確かめた（[検証記録](../evidence/2026-12-16-phase3-real-machine.md)）。不合格が 2 件あり、どちらも直して確かめ直した。`xdg-open` で `.mkv`・`.mka`・`.opus` が開けない件は、mpv の型の一覧に足した。同じ理由で開けなかった `.mk3d`・`.m4b`・`.spx` も足した。起動後の最初の URL・ファイルが Emacs に届かない件は、起動の制限時間を延ばし、パッケージの警告への自動ジャンプが質問を開かないようにした。
 
 ## Phase 4 — Darwin adapters と旧経路撤去
 
@@ -190,7 +184,7 @@ base に登録表 `dotfiles.handlerProviders.<名前>` を足す。handler に�
 | 自動既定（handlers 未指定）   | 初回 activation で、textEditor=emacs の3種 UTI、video / audio=mpv の動画・音声、browser=Glide の HTML / XHTML / HTTP / HTTPS を要求し、OS の承認が要るものは承認後に、それぞれ実効照会 |
 | 選んだ Host の明示 `handlers` | 明示した handler を同じく要求し、OS の承認が要るものは承認後に実効照会                                                                                                                 |
 | mpv                           | 標準 .app の Bundle ID と動画・音声登録を、mpv Program の build 時に検証する（全実構成の build で走る）                                                                                |
-| Glide                         | 4 Home 全件で Glide.app、使用プロファイルの ff2mpv、manifest allowed_extensions と拡張 ID の一致、URL が最終 mpv へ到達                                                                |
+| Glide                         | 4 Home 全件で Glide.app                                                                                                                                                                |
 
 実構成が使わない組み合わせ（別の editor を選んだ Fixture、Browser の切り替え、Qutebrowser、fileAssociations か `autoDefaults.enable` を OFF にした構成）は確かめない。旧経路のうち、`media.firefoxIntegration` は構造による一貫性の保証の移行で、`media.programs` は Phase 3 の前に撤去済み。
 

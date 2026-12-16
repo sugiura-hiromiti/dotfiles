@@ -89,7 +89,7 @@
 
 (setq
 	compilation-scroll-output 'first-error
-	compilation-auto-jump-to-first-error t)
+	compilation-auto-jump-to-first-error 'if-location-known)
 
 (setq clean-buffer-list-delay-general (/ 4.0 24.0)
 	clean-buffer-list-delay-special (* 30 60)

@@ -92,6 +92,14 @@ mkProgram {
       client.enable = lib.mkDefault true;
     };
 
+    # The packages are not kept across boots, on purpose, so the first start
+    # after a boot installs all of them, which took about two minutes. At its
+    # default of 90 seconds systemd stops that start, and the URL or the file
+    # that a client waits to hand over is lost.
+    systemd.user.services.emacs = lib.mkIf config.services.emacs.enable {
+      Service.TimeoutStartSec = "10min";
+    };
+
     xdg.desktopEntries.org-protocol = lib.mkIf config.dotfiles.programs.emacs.orgProtocol.enable {
       name = "org-protocol";
       comment = "handle org-protocol:// urls with emacsclient";

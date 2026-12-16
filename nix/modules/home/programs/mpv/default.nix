@@ -18,19 +18,10 @@ mkProgram {
   name = "mpv";
   description = "mpv media player";
 
-  options = {
-    settings = lib.mkOption {
-      inherit (options.programs.mpv.config) type;
-      default = { };
-      description = "mpv settings written to mpv.conf, merged with the ones that this Program defines.";
-    };
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = config.programs.mpv.finalPackage;
-      defaultText = lib.literalExpression "config.programs.mpv.finalPackage";
-      readOnly = true;
-      description = "The installed mpv package, with its scripts.";
-    };
+  options.settings = lib.mkOption {
+    inherit (options.programs.mpv.config) type;
+    default = { };
+    description = "mpv settings written to mpv.conf, merged with the ones that this Program defines.";
   };
 
   always.dotfiles.handlerProviders.mpv = {
@@ -74,7 +65,7 @@ mkProgram {
     home.checks = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       # mpv ignores an option that it does not know and still starts, so one
       # run has to read the generated file without an error. The run also
-      # shows that the main program, which Web Playback starts, exists.
+      # shows that the main program exists.
       (pkgs.runCommandLocal "mpv-conf-check" { } ''
         mkdir config
         cp ${config.xdg.configFile."mpv/mpv.conf".source} config/mpv.conf

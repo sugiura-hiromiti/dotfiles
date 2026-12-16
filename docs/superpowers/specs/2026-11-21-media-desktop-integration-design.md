@@ -1,6 +1,6 @@
 # Media / desktopIntegration / fileAssociations リファクタリング設計
 
-**状態:** Phase 1–2 実装済み（実セッションで確認した範囲は [Task 8 の検証記録](../evidence/2026-12-02-media-desktop-integration-task8.md)）。Phase 3 は途中で、進み具合は [Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) に記す。Phase 4 は未着手。
+**状態:** Phase 1–3 実装済み（実セッションで確認した範囲は、Phase 1–2 が [Task 8 の検証記録](../evidence/2026-12-02-media-desktop-integration-task8.md)、Phase 3 が [実機確認の検証記録](../evidence/2026-12-16-phase3-real-machine.md)）。Phase 4 は未着手で、[Phase 3–4 計画](../plans/2026-11-30-media-desktop-integration-phase3-4.md) に記す。
 
 **基準:** [Feature API と内部 Composition](./2026-11-10-feature-capability-provider-contract-design.md)
 
@@ -33,7 +33,6 @@
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `media.mpv.enable` / `media.graphics.krita.enable`                  | 個別 Program の要求                                                                               |
 | `media.cli.{enable,packages}`                                       | CLI ツール群                                                                                      |
-| `media.webPlayback.enable`                                          | Browser から mpv への URL 転送                                                                    |
 | `dotfiles.programs.mpv.enable`                                      | 独立した mpv 提供。設定は module 内に直接書き、Host からの調整は上流 `programs.mpv.config` で行う |
 | `desktopIntegration.browser.provider` / `.selected`                 | Browser の選択（既定 null）と、読み取り専用の効いている Browser 名                                |
 | `dotfiles.browserProviders.<名前>`                                  | `{ command : str; }`。各 Browser Program が登録し、名前は `dotfiles.programs.<名前>` と一致させる |
@@ -48,14 +47,13 @@ Media を有効にするかは Host が決める。gui セッションの Home �
 
 **非目標:** 旧 API の併存・旧副作用の再現、外部セッション対応・識別 API・実行時セッション推測、共通 Provider Framework / Registry（領域をまたぐもの。Portal Provider など領域固有の Provider 型は対象外）、Player Provider、Home / NixOS の自動同期、独自の競合解決・activation 事前検査、portals.conf を直接書く低水準ポリシー API、上流が提供する portal backend の Provider 化と標準ポリシーの写し。上流の Nix module system・Home Manager・OS の意味論を再実装しない。
 
-## Browser と Web Playback
+## Browser
 
 - 選択 Provider の最終値から実体・起動コマンドを導出する。Media 単独では Browser を要求しない。desktopIntegration OFF または provider = null なら実効 Browser 選択なし。独立 Browser Program と fileAssociations の明示選択は維持する。実効選択がある場合だけ、セッションの起動項目 `browser` を寄与する。Host は `dotfiles.session.startup.browser.enable = false` で、選択を残したまま自動起動だけを止められる（[セッションへの寄与の設計](./2026-12-02-session-contributions-design.md)）。
-- Web Playback の既定 ON は GUI・実効 Browser・対応 adapter・実効 mpv が揃う場合のみ。明示 ON で依存不足なら理由付きエラー。Media の mpv 要求が OFF でも独立 mpv を利用できる。URL はスクリプトを含む `programs.mpv.finalPackage` の実行ファイルへ渡す。
-- Firefox 系の新規プロファイルで ff2mpv が実際に有効になり、Browser 操作から URL を転送できること。Qutebrowser の `,m` は Linux / Darwin とも同じ最終 mpv を利用する。OFF / Browser 切替後は Media 由来の拡張・native host・キー割り当てを残さない。
-- Program 提供・Web Playback・既定アプリの対応可否は独立して判定する。固定版 Darwin Qutebrowser は .app の文書型・URL スキーム登録情報が不足するため、既定 Browser 関連付けのみ未対応（後述）。
+- Qutebrowser の `,m` は qutebrowser Program が持ち、PATH の `mpv` を起動する。実構成が使わないので変えない。
+- Program 提供・既定アプリの対応可否は独立して判定する。固定版 Darwin Qutebrowser は .app の文書型・URL スキーム登録情報が不足するため、既定 Browser 関連付けのみ未対応（後述）。
 
-> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: Web Playback は既定 ON で、選んだ Browser に adapter（firefox と glide の `ff2mpv`）があるときだけ効き、mpv を要求表で要求する。既定は mpv が揃うかに依らない（既定値が要求先の `active` を読むと、評価が循環する）。依存不足は要求表の共通の assertion が止める。Qutebrowser の `,m` は qutebrowser Program が持ち、PATH の `mpv` を起動する。実構成が使わないので変えない。
+> Web Playback（`media.webPlayback.enable`。ff2mpv で Browser から mpv へ URL を渡す）は、実装した後に消した（2026-12-16）。実構成の Browser は Glide だけで、Glide では、今のタブの URL を mpv で開く自作のコマンド（`glide.ts` の `mpv`）を使う。ff2mpv は意図して入れない。
 
 ## Session Provider と Portal
 
@@ -159,7 +157,7 @@ Program 固有 MimeType・専用スキーム（Radicle 等）の既定寄与と 
 
 Linux では mpv Program が `xdg.mimeApps.associations.added` で確認済み画像型（最低 PNG / JPEG）を追加登録し、必要な共有出力を要求できる。fileAssociations は既定選択のみを所有する。動画・音声は標準 Desktop Entry、画像は追加登録の有限の対応型集合を明示・自動双方で利用する。未確認の wildcard 全体は対象外。追加登録は fileAssociations / autoDefaults OFF でも独立して維持する。
 
-> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: 動画・音声も、固定版の mpv.desktop の `MimeType` にある型を Nix に書いて mpv の登録（`dotfiles.handlerProviders.mpv`）に置き、ワイルドカードは使わない。一覧は build 時に mpv.desktop と照らさない。
+> [Phase 3–4 計画の「API の名前と型」](../plans/2026-11-30-media-desktop-integration-phase3-4.md) が置き換える: 動画・音声も、固定版の mpv.desktop の `MimeType` にある型と、mpv.desktop にない `.mkv`・`.mk3d`・`.mka`・`.m4b`・`.opus`・`.spx` の型名を Nix に書いて mpv の登録（`dotfiles.handlerProviders.mpv`）に置き、ワイルドカードは使わない。一覧は build 時に mpv.desktop と照らさない。
 
 **Yazi:** Terminal Feature が選択 Terminal Provider の Desktop ID を upstream `xdg.terminal-exec` に渡し、GUI の Terminal=true 起動経路を提供する（TTY では要求しない）。directory の提供条件は、実効 Yazi と端末起動経路の両方である。実効の判定では enable に加えて `programs.yazi.package` / `xdg.terminal-exec.package` が非 null であることを確認し、Yazi の finalPackage は非 null のときだけ参照する。非 null の互換パッケージは信頼する。条件を満たさなければ自動既定を生成せず、明示要求は理由付きエラーとする。任意の外部実体の探索、Kitty 固定の分岐、directory 専用ラッパーは設けない。
 
@@ -190,7 +188,7 @@ Emacs の registerEmacsApp は登録のみに限定し、旧 duti -s を adapter
 
 Browser・Emacs・mpv の初回 activation における変更要求と、OS 同意が必要な場合の承認後の実効照会を区別する。利用者の承認を正常系とし、未承認・拒否は成功ではない。独自の状態管理・再試行は設けない。
 
-未対応の関連付けがあっても、Program の提供と Web Playback は成立させる。登録情報の不足は Nixpkgs で、必要なら Program の package override で直すことを優先する。Darwin mpv の画像 Info.plist 補完と Qutebrowser の登録情報補完は本設計では行わない。Neovim は将来の候補とし、Neovide 等の実装と本番の選択肢は範囲外とする。
+未対応の関連付けがあっても、Program の提供は成立させる。登録情報の不足は Nixpkgs で、必要なら Program の package override で直すことを優先する。Darwin mpv の画像 Info.plist 補完と Qutebrowser の登録情報補完は本設計では行わない。Neovim は将来の候補とし、Neovide 等の実装と本番の選択肢は範囲外とする。
 
 ## 移行と完了条件
 

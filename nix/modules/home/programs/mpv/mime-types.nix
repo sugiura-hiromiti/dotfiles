@@ -7,6 +7,13 @@
 # lists with mpv.desktop: when an update of mpv changes the types it declares,
 # update the lists by hand.
 #
+# Six types are added to those, the names that shared-mime-info gives to files
+# that mpv plays: video/matroska (.mkv), video/matroska-3d (.mk3d),
+# audio/matroska (.mka), audio/x-m4b (.m4b), audio/x-opus+ogg (.opus) and
+# audio/x-speex+ogg (.spx). mpv.desktop does not declare them. GIO still finds
+# mpv, through aliases and parent types, but xdg-open looks up only the exact
+# name.
+#
 # mpv.desktop declares no image types. image lists the ones that mpv was seen
 # to show; the mpv Program adds mpv.desktop to them in mimeapps.list.
 {
@@ -39,6 +46,8 @@
     "video/x-theora"
     "video/x-theora+ogg"
     "video/x-matroska"
+    "video/matroska"
+    "video/matroska-3d"
     "video/mkv"
     "video/webm"
     "video/x-ogm"
@@ -60,6 +69,7 @@
     "audio/x-aiff"
     "audio/m4a"
     "audio/x-m4a"
+    "audio/x-m4b"
     "audio/mp1"
     "audio/x-mp1"
     "audio/mp2"
@@ -90,6 +100,7 @@
     "audio/x-wav"
     "audio/x-ms-asf"
     "audio/x-matroska"
+    "audio/matroska"
     "audio/webm"
     "audio/vorbis"
     "audio/x-vorbis"
@@ -109,6 +120,8 @@
     "audio/3gpp2"
     "audio/dv"
     "audio/opus"
+    "audio/x-opus+ogg"
+    "audio/x-speex+ogg"
     "audio/vnd.dts"
     "audio/vnd.dts.hd"
     "audio/x-adpcm"

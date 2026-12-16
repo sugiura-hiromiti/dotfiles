@@ -50,11 +50,9 @@ mkProgram {
             ublock-origin
           ]
         '';
-        description = "Firefox add-on packages to install in the default profile, besides ff2mpv.";
+        description = "Firefox add-on packages to install in the default profile.";
       };
     };
-
-    ff2mpv = shared.ff2mpv.options;
   };
 
   always = {
@@ -70,16 +68,14 @@ mkProgram {
   };
 
   implementation = {
-    xdg.configFile = lib.mkIf cfg.ff2mpv.enable (shared.ff2mpv.configFile cfg.ff2mpv.player);
     programs.firefox = {
       enable = true;
       inherit (shared) policies;
-      nativeMessagingHosts = lib.optional cfg.ff2mpv.enable shared.ff2mpv.nativeMessagingHost;
       profiles = {
         dflt = {
           isDefault = true;
           extensions.force = cfg.addons.force;
-          extensions.packages = cfg.addons.packages ++ lib.optional cfg.ff2mpv.enable shared.ff2mpv.addon;
+          extensions.packages = cfg.addons.packages;
           settings = shared.settings // {
           };
         };

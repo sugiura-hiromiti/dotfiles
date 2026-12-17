@@ -88,6 +88,8 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - 層の directory は `nix/layers/<層>/<名前>/` とし、その中の file は `layers.<層>.<名前>.<class>` を書く。層は `features`・`programs`・`base`、class は `home`・`nixos`・`darwin` と、全 class に届ける `common`。path から option が、option から path が分かる。`layers` は層の仕組み（`layer-module.nix`）の語で、構成側の名前（`dotfiles`・`programs`・`home`）とも flake-parts の名前（`modules`）とも重ならない。そのため、内側の module で `config` を受け取り忘れても、評価がすぐに止まる。
 - 1 つの file は 1 つの class だけを書き、class は file 名で示す（`home.nix` など）。Feature の宣言のように全 class に届ける部分は、`common.nix` に書く。1 つの file に Home と NixOS が混ざると、「この行はどの評価に入るか」を毎回読み解くことになる。
 - Feature の directory 名を、option 名（camelCase）とそろえる。読み込みの関数が path から Feature の名前を知れるので、Feature が他の Feature の選択を書くことを止められる。
+- どの層の単位も、構成側に自分の entry を 1 つ持つ。Feature は `dotfiles.features.<名前>`、Program は `dotfiles.programs.<名前>`、base は `dotfiles.base.<名前>`。移行前の base は `dotfiles.nixos.boot` や `dotfiles.session` のように entry がそろわず、path から option が分からなかった。target ごとに分かれていた同じ名前の base（`theme`・`users` など）は、1 つの単位にまとめる。
+- 単位の名前は path から決まる。file が名前を書くのは option の path の中だけにし、`name = "mpv"` のように別の値としては書かない。`layers.<層>.<名前>.<class>` の名前は、読み込みの関数が path と照らし合わせる。
 - 種類別の入れ物（`nix/apps/`・`nix/flake/`・`nix/modules/shared/`・移行前の `nix/lib/` の大半）はなくす。
 
 ### 4.3 読み込みの関数
@@ -96,7 +98,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 
 | 種類 | 置き場所 | 受け取るもの | 返してよいもの |
 | --- | --- | --- | --- |
-| 層の file | `nix/layers/<層>/<名前>/<class>.nix` | `lib`・名前で挙げた input・制限した `config` | `layers.<層>.<名前>.<class>` と、上流の module の指定 |
+| 層の file | `nix/layers/<層>/<名前>/<class>.nix` | `lib`・名前で挙げた input・制限した `config`・単位の名前を入れた constructor | `layers.<層>.<名前>.<class>` と、上流の module の指定 |
 | 単位の値 | `nix/layers/<層>/<名前>/values.nix` | library と同じ | `layers.<層>.<名前>.values` |
 | 層のテスト | `nix/layers/<層>/<名前>/checks.nix` | 層の file と同じ | `perSystem` の `checks` |
 | library | `nix/library/<名前>.nix` | `lib`・名前で挙げた input | `library.<名前>` |
@@ -116,6 +118,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - 道具・組み立て・exception には、すべてを渡す。flake 全体を扱うのが、これらの仕事だから。外部の flake module（treefmt-nix など）を読めるのも、これらだけ。
 - input は 1 つずつ、名前で渡す。file が使う input が関数の引数として見え、`builtins.functionArgs` でデータとしても読める。`inputs.self` は渡さない。`{ inputs, ... }` のように inputs を丸ごと求める file と、`lib`・`config` などと名前がぶつかる input は止める。
 - 名前で挙げた引数だけを渡す（`builtins.intersectAttrs (builtins.functionArgs f)`）。`args@{ ... }` と書いても、挙げていないものは見えない。`config._module.specialArgs` をたどる経路は、制限した `config` で塞ぐ。
+- `mkFeature`・`mkProgram` などの constructor は、読み込みの関数が単位の名前を入れて渡す。移行前は file が `name = "mpv"` のように書いていて、path と食い違っても止まらなかった。
 - 許していない引数を挙げた file は、その引数に既定値があっても止める。止めないと、渡されなかった引数の既定値が黙って使われ、構成が変わる。構成側の module でも同じ。
 
 返してよいもの:
@@ -127,15 +130,16 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 
 - 構成側の module にも、層ごとに許した引数だけを渡す。specialArgs はなくす。Program や Feature が使う input は file の引数で受け取り、Host の値（`accounts`・`hostName` など）は、組み立てが構成側の読み取り専用 option に書く。
 - 構成側の `config` は、許した名前だけを見せる。`dotfiles` は、層の規則で読めるものだけ。`dotfiles.meta` は見せない。
-- 上流の option も、読んでよい名前の一覧を持つ。移行前の module が読むのは `home`・`programs`・`services`・`xdg`・`users`・`networking`・`nix`・`hardware`・`targets`・`lib` と、`system.nixos-init`・`virtualisation.darwin-builder`。`nixos-bootstrap.nix` を base にすると、`boot`・`security`・`preservation` が加わる。一覧は試作で確かめる。`system` と `virtualisation` は丸ごとは見せない。外す名前を挙げる形にすると、別の構成を持つ option が上流に増えるたびに穴が空く。
+- Program は、別の Program が持つ上流の値を読まない。`config.programs.mcp` のように上流の option を経由しても、Program が別の Program を読むことに変わりはない。2 つの Program に同じ値が要るときは、Feature が両方に渡す。
+- 上流の option も、許した名前だけを見せる。どの名前を許すかは、名前の持ち主の決め方とともに決める（5 章）。移行前の module が読む名前を、そのまま許す理由にはしない。別の構成を持つ option（`system.build.images`・`virtualisation.vmVariant` など）は見せない。外す名前を挙げる形にすると、そうした option が上流に増えるたびに穴が空く。
 - 構成側の `options` は、型だけを見せる。`.value`・既定値・定義を見せると、制限した `config` を迂回して値を読める。上流の型を借りて option を宣言するには、型だけで足りる。
 - `_module` と `home-manager` への書き込みは止める。`specialisation` と `virtualisation.vmVariant*` の中身には、外側と同じ層の規則を掛ける。`boot.nix` が `specialisation` を使うので、書き込み自体は止めない。
-- 他の単位の名前空間への option の宣言は止める。base は自分の entry を持たないので、`dotfiles.features` と `dotfiles.programs` のほかの `dotfiles` に宣言できる。
+- option を宣言できるのは、自分の entry の中だけ。どの層でも同じ。
 - 上流の module は、module そのものではなく、input の名前と属性（`glide` の `homeModules.default` など）で指定する。組み立てが input から取り出し、規則で包まずに入れる。規則の対象はこの repository の module だけで、この形なら自作の module は紛れない。包むと、書き手の検査が上流の `mkIf` の条件まで評価し、catppuccin のように、消された option を条件で読む module で止まる。
 
 path の import（`../` など）と `builtins.getFlake` は lint で探す。
 
-読み込みの関数と、それが掛ける層の規則は、読み込む tree の外に置く（4.1）。`constructors.nix`（`mkFeature`・`mkProgram` など）は library にする。
+読み込みの関数と、それが掛ける層の規則は、読み込む tree の外に置く（4.1）。constructor も、読み込みの関数が名前を入れて渡すので、ここに置く。
 
 ### 4.4 library
 
@@ -169,7 +173,7 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。
 - fixture は値にする。1 つのテストだけが使う値はそのテストの中に、複数のテストが使う値はテストの側に置く。テストされる側は、directory を読むのではなく値を受け取る形にする（Host の一覧は option から作り、path を探す lint は文字列を受け取る）。
 - 仕組み（読み込みの関数・層の規則・組み立て）のテストは、偽の入力だけを使う。テストへの見せ方から本物の `layers` と Host を外して、これを守る。
 - 読み込みの関数の走査そのものには、別のテストを持たない。実際の構成を評価するたびに必ず通る。
-- 読み込みの関数と層の規則は、偽の file で破り方を 1 つずつ試し、どれも評価で止まることを確かめる。例: `args@{ ... }: args.self`、`{ config, ... }: config._module.specialArgs.self`、`perSystem = { self', ... }: …`、`{ inputs, ... }:`、`lib` という名前の input、`imports` を返す層の file、`perSystem` の中の `imports` と `_module.args`、`options` の `.value`、読んでよい名前にない上流の option、`specialisation` の中の Feature への書き込み、許していない引数に既定値を付けた file。
+- 読み込みの関数と層の規則は、偽の file で破り方を 1 つずつ試し、どれも評価で止まることを確かめる。例: `args@{ ... }: args.self`、`{ config, ... }: config._module.specialArgs.self`、`perSystem = { self', ... }: …`、`{ inputs, ... }:`、`lib` という名前の input、`imports` を返す層の file、`perSystem` の中の `imports` と `_module.args`、`options` の `.value`、許した名前にない上流の option、別の Program が持つ上流の値、自分の entry の外への option の宣言、`specialisation` の中の Feature への書き込み、許していない引数に既定値を付けた file。
 
 ### 4.7 AGENTS.md と規則の置き場所
 
@@ -184,6 +188,8 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。
 - 仕組みと library のテストの置き場所。
 - 1 つの class を複数の file に分けるときの名前。
 - 構成側で層ごとに渡す引数の一覧。`config`・`lib`・`pkgs`・型だけの `options` のほかに、上流の module が注入する引数（reaper の `reaperActions`・`reaperAppearance`）をどう受け取るか。
+- 上流の名前の持ち主を、どう決めて、どう検査するか。案は、単位ごとに、持ち主となる上流の名前を宣言する形。次の 3 つも扱えること: 上流の補助関数（`config.lib.file`）、この repository の誰も書かない名前（`services.accounts-daemon`）、どれか 1 つを選ぶ Program が同じ名前に触れる場合（tuigreet と noctalia-greeter の `services.greetd`）。
+- base の entry に、Feature と Program がどこまで書けるか（`session` や `*Providers` の表など）。
 - 単位が上流の module を指定する option の形（4.3）。
 - Host と deployment の新しい形。それぞれの file を flake module でどう書くか。
 - 道具の flake 側の名前。
@@ -203,6 +209,8 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。
 - `shared/runtime.nix`: 複数の module が同じ path を import し、1 回の読み込みにまとまっている。値にすると二重の宣言で止まるので、宣言は組み立てが 1 回だけ入れる。
 - `glide`: 設定の directory を repository の path で持つ（`glide/default.nix` と `.gitignore`）。移すと path が変わり、drvPath も変わる。
 - `nix/tests/meta/deployment-model.nix`: 本物の target を前提にしている。偽の入力に直す（4.6）。
+- base の option 名: `dotfiles.base.<名前>` に変わるので、それを書く Host file と、読み書きする Feature・Program も同時に直す。
+- `codex` と `claude-code`: `config.programs.mcp.servers.serena` を読んでいる。`aiTools` の Feature が渡す形に直す。
 - `nixos-bootstrap.nix`: 構成側の module なので、組み立てに残すと、規則の掛からない 2 つ目の穴になる。base に移す。systemd-boot と EFI 変数の値が `boot.nix` と重なるので、`boot.nix` の側の 2 行を消す。
 - installer の E2E テスト: `storage/` と `impermanence/` を、VM の中で、flake-parts のない flake から素の module として読んでいる。fixture の flake に、読み込みの関数と、使う単位・library を入れる。
 - `nix/apps/drv-paths/configurations.nix`: flake の外から評価されるので、flake module にできない。中身を、app が作る式に埋め込み、file をなくす。`getFlake` の lint は、この式を例外にせず、文字列の中は調べない形にする。
@@ -241,8 +249,9 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。
 | niri | 1 つの単位に Home と NixOS の class がある形。1 つの class を複数の file に分けるときの名前（`portals.nix`） |
 | osk と wvkbd | Home と NixOS の両方から使う library（`signals.nix`）。宣言を `common.nix` に書く Feature。input を file の引数で受け取る形（`virtualKeyboardAdapter`） |
 | reaper | 上流の module が注入する引数の受け取り方。input の中の file から読む形と比べる。単位の中で共有する値（`helper/`）を `values.nix` に書けるか |
-| storage・impermanence・`nixos-bootstrap.nix` | base の単位。上流の option を読んでよい名前の一覧。installer の E2E テストの fixture に、読み込みの関数を入れる形 |
-| desktopIntegration | 他の Feature と Program を読み、要求を書く Feature。選択の option を、他の Feature から書けないこと |
+| storage・impermanence・`nixos-bootstrap.nix` | base の単位を `dotfiles.base.<名前>` に移せるか。installer の E2E テストの fixture に、読み込みの関数を入れる形 |
+| mcp・claude-code・codex と `aiTools` | MCP server の設定を、`aiTools` から `claude-code` と `codex` に渡せるか。上流の名前の持ち主を宣言し、別の Program の値の読み取りを止められるか |
+| desktopIntegration | 他の Feature と Program を読み、要求を書く Feature。選択の option を、他の Feature から書けないこと。base の表への書き込み |
 | exception の entry（mcp の serena） | 本体から離して書けるか。`layers` への書き込みが規則で止まらないこと。期限を過ぎると、構成だけが止まり devShell は動くこと。`exit` に渡す `pkgs` をどの system のものにするか |
 
 試作する単位だけでは決まらないものは、別に決める。Host と deployment の書き方は、`x86_64-linux-a` を 1 台分書いてみる。道具の flake 側の名前と、仕組みと library のテストの置き場所は、読み込みの関数を作るときに決める。

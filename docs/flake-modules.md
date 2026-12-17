@@ -9,13 +9,13 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - **単位**: 1 つの directory にまとめるもの。Feature・Program・base の話題・道具の、それぞれ 1 つ。
 - **道具**: 構成ではなく、flake の出力を作る単位（installer・ci・update・drv-paths・formatting など）。
 - **組み立て**: 層の module と Host から構成を作る部分（移行前の `nix/configurations/`）。
-- **本体**: exception 以外のすべて。
+- **本体**: exception と library 以外のすべて。
 
 ## 1. 実現したいこと
 
 - 1 つの単位のコードが、target をまたいで 1 つの directory にまとまる。
-- すべての `.nix` が flake module という 1 種類の file になり、「この file は何か」を問わずに読める。
-- 層の規則（値ごとに所有者は 1 つ、依存は一方向）が、穴なく評価で強制される。AGENTS.md が規則の保証を主張しなくて済む。
+- すべての `.nix` が flake module という 1 つの形の file になり、「この file は何か」を問わずに読める。
+- 層の規則（値ごとに所有者は 1 つ、依存は一方向）が、`dotfiles` の範囲で穴なく評価で強制される。上流の option は列挙できないので、許したものだけを渡す形にできず、この範囲に入れない。AGENTS.md が規則の保証を主張しなくて済む。
 - 一時的な措置と試みが、本体と分かれた 1 か所（exception）に集まり、置き場所だけで「規則ではない」と分かる。
 - 文脈を知らない第三者が、directory の path と option の path だけを手がかりに、何がどこにあるかを読み取れる。
 
@@ -39,13 +39,17 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - Program と base による `osConfig` の読み取り
 - specialArgs（`host`・`accounts`・`systemTargetKind` など）の読み取り
 - Feature による、他の Feature の選択（`terminal.provider` など）の書き込み
-- Program による、他の Program の名前空間への option の宣言
+- Feature・Program・base による、他の Program の名前空間への option の宣言
+- Program と base による、`config._module`（`args`・`specialArgs`）の読み取り
+- NixOS の Program と base による、`config.home-manager.users.<名前>` を通した Home の Feature の読み書き
+- Program と base による、`config.specialisation.<名前>.configuration` を通した Feature の読み取り
+- `config.dotfiles.meta.upstreamWrites` を通した、他の Program の定義の読み取り
 
-また、包むかどうかが import の順で決まる。包んだ module は元の file と同じ key を持つので、同じ file を素の path で先に読む module があると、包まない方が残る（NixOS の構成では、`nixos-bootstrap.nix` が浅く import する `shared/base/paths.nix` がこれに当たるとみられる）。`base/impermanence/` と `base/storage/` は包まれず、上流の値の書き手の検査からも外れている。
+また、包むかどうかが import の順で決まる。包んだ module は元の file と同じ key を持つので、同じ file を素の path で先に読む module があると、包まない方が残る（NixOS の構成では、`nixos-bootstrap.nix` が浅く import する `shared/base/paths.nix` がこれに当たる）。`base/impermanence/` と `base/storage/` は包まれず、上流の値の書き手の検査からも外れている。
 
 ### 上流の module と input が、使う所から離れている
 
-組み立ての module の一覧（`modulesFor`）に、catppuccin・glide・reaper-flake などの上流の module が並んでいる。特定の Program や Feature だけが使う値（`reaperFlake`・`mcpServerPackages`・`virtualKeyboardAdapter` など）も、specialArgs で全 module に配っている。
+組み立ての module の一覧（`modulesFor`）に、catppuccin・glide・reaper-flake などの上流の module が並んでいる。特定の Program や Feature だけが使う値（`reaperFlake`・`virtualKeyboardAdapter` など）も、specialArgs で全 module に配っている。`mcpServerPackages` は、配られているだけで使う module がない。
 
 ### 値の共有が path の import になっている
 
@@ -53,7 +57,7 @@ NixOS の osk が Home の `wvkbd/signals.nix` を、firefox と glide が `fire
 
 ### 一時的な措置が、コメントでしか分からない
 
-mcp の Program は、上流のビルドエラーのため Darwin で serena を止めている。それを示すのは TODO のコメントだけ。1 台の Mac の Host file にある `CLAUDE_CODE_CERT_STORE` も同じ。コメントを書き忘れると、規則と一時的な措置の区別がつかない。
+mcp の Program は、上流のビルドエラーのため Darwin で serena を止めている。それを示すのは TODO のコメントだけ。1 台の Mac の Host file にある `CLAUDE_CODE_CERT_STORE` は、理由のコメントはあるが、一時的だとは書かれていない。コメントを書き忘れると、規則と一時的な措置の区別がつかない。
 
 ## 3. 判断の拠り所
 
@@ -71,47 +75,71 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 
 ### 4.1 単位は flake module
 
-- すべての `.nix` を flake-parts の flake module にし、directory から自動で読み込む。file の種類が 1 つになり、flake の出力（`packages`・`apps`・`checks`）と構成側の module を、同じ単位から出せる。
+- すべての `.nix` を flake-parts の flake module にし、directory から自動で読み込む。file の形が 1 つになり、flake の出力と構成側の module を、同じ単位から出せる。どの file が何を出せるかは、種類ごとに決める（4.3）。
 - 1 つの単位を複数の file に分けても、配線は要らない。同じ option に複数の file が書けば、`deferredModule` が 1 つの module にまとめる。
-- 読み込みから外す印（`_` など）は使わない。値だけの `.nix` は library にし（4.4）、テストの fixture は値にする（4.6）。Host の情報（移行前の `meta.nix`）も、それを option として書く flake module にする。
+- 読み込みから外す印（`_` など）は使わない。値だけの `.nix` は置かず、library か使う file の中に書き（4.4）、テストの fixture は値にする（4.6）。Host の情報（移行前の `meta.nix`）も、それを option として書く flake module にする。
 - 読み込みの関数そのもの（file を走査して包むコード）は flake module にできないので、読み込む tree の外に置く。
 
 ### 4.2 置き場所と名前
 
 - 1 つの単位を 1 つの directory にする。
 - Feature と、それが要求する Program は、同じ directory にまとめない。まとめると、複数の Feature が要求する Program（emacs・yazi・gh など）の置き場所がなくなり、directory で層を決める仕組みも崩れる。
-- 層の directory は `nix/layers/<層>/<名前>/` とし、その中の file は `layers.<層>.<名前>.<class>` を書く。層は `features`・`programs`・`base`、class は `home`・`nixos`・`darwin`。path から option が、option から path が分かる。`layers` は層の仕組み（`layer-module.nix`）の語で、構成側の名前（`dotfiles`・`programs`・`home`）とも flake-parts の名前（`modules`）とも重ならない。そのため、内側の module で `config` を受け取り忘れても、評価がすぐに止まる。
-- 1 つの file は 1 つの class だけを書き、class は file 名で示す（`home.nix` など）。1 つの file に Home と NixOS が混ざると、「この行はどの評価に入るか」を毎回読み解くことになる。
-- Feature の directory 名を、option 名とそろえる。読み込みの関数が path から Feature の名前を知れるので、Feature が他の Feature の選択を書くことを止められる。
+- 層の directory は `nix/layers/<層>/<名前>/` とし、その中の file は `layers.<層>.<名前>.<class>` を書く。層は `features`・`programs`・`base`、class は `home`・`nixos`・`darwin` と、全 class に届ける `common`。path から option が、option から path が分かる。`layers` は層の仕組み（`layer-module.nix`）の語で、構成側の名前（`dotfiles`・`programs`・`home`）とも flake-parts の名前（`modules`）とも重ならない。そのため、内側の module で `config` を受け取り忘れても、評価がすぐに止まる。
+- 1 つの file は 1 つの class だけを書き、class は file 名で示す（`home.nix` など）。Feature の宣言のように全 class に届ける部分は、`common.nix` に書く。1 つの file に Home と NixOS が混ざると、「この行はどの評価に入るか」を毎回読み解くことになる。
+- Feature の directory 名を、option 名（camelCase）とそろえる。読み込みの関数が path から Feature の名前を知れるので、Feature が他の Feature の選択を書くことを止められる。
 - 種類別の入れ物（`nix/apps/`・`nix/flake/`・`nix/modules/shared/`・移行前の `nix/lib/` の大半）はなくす。
 
 ### 4.3 読み込みの関数
 
-読み込みの関数は、path から file の種類（層の file・library・道具・組み立て・exception）と名前を決め、その file に渡すものを決める。
+読み込みの関数は、path から file の種類と名前を決め、その file に渡すものと、その file が返してよいものを決める。表にない path と、表にない key を返す file は、評価を止める。
+
+| 種類 | 置き場所 | 受け取るもの | 返してよいもの |
+| --- | --- | --- | --- |
+| 層の file | `nix/layers/<層>/<名前>/<class>.nix` | `lib`・名前で挙げた input・制限した `config` | `layers.<層>.<名前>.<class>` と、上流の module の指定 |
+| 層のテスト | `nix/layers/<層>/<名前>/checks.nix` | 層の file と同じ | `perSystem` の `checks` |
+| library | `nix/layers/` の外 | `lib`・名前で挙げた input | 自分の名前の library の値 |
+| 道具 | `nix/layers/` の外 | すべて | 自分の名前の option と、flake の出力 |
+| 組み立て | `nix/layers/` の外 | すべて | 構成の出力と、構成を作るための option |
+| Host・deployment | `nix/layers/` の外 | 書き方とともに決める（5 章） | Host の情報と、`dotfiles` だけを書く module |
+| exception | `nix/exception/<名前>/` | すべて | 制限しない。`exception.<名前>` は必須 |
+
+受け取るもの:
 
 - 許したものだけを渡す。移行前の穴は、一部を置き換えて残りを通していたことから生じていた。
-- 層の file には、`lib`・名前で挙げた input・制限した `config` だけを渡す。`config` で見えるのは、自分の entry と library だけ。`self`・`options`・`withSystem`・`getSystem` は渡さない。
-- 層の file が返す `perSystem` の関数も包み、`pkgs`・`system`・`lib` だけを渡す。`perSystem` の関数は system ごとに 1 つの評価にまとまるので、包まないと `inputs'`・`self'` や、他の file の `checks` が見える。
-- library の file には、`lib` と名前で挙げた input だけを渡す。構成は渡さない。
-- 道具・組み立て・exception には、すべてを渡す。flake 全体を扱うのが、これらの仕事だから。
+- 層の file の `config` で見えるのは、自分の entry と library だけ。`self`・`options`・`withSystem`・`getSystem` は渡さない。
+- 層のテストが返す `perSystem` の関数も包み、`pkgs`・`system`・`lib` だけを渡す。`perSystem` の関数は system ごとに 1 つの評価にまとまるので、包まないと `inputs'`・`self'` や、他の file の `checks` が見える。
+- 道具・組み立て・exception には、すべてを渡す。flake 全体を扱うのが、これらの仕事だから。外部の flake module（treefmt-nix など）を読めるのも、これらだけ。
 - input は 1 つずつ、名前で渡す。file が使う input が関数の引数として見え、`builtins.functionArgs` でデータとしても読める。`inputs.self` は渡さない。`{ inputs, ... }` のように inputs を丸ごと求める file と、`lib`・`config` などと名前がぶつかる input は止める。
 - 名前で挙げた引数だけを渡す（`builtins.intersectAttrs (builtins.functionArgs f)`）。`args@{ ... }` と書いても、挙げていないものは見えない。`config._module.specialArgs` をたどる経路は、制限した `config` で塞ぐ。
-- file が書けるのは、自分の path と同じ option だけ。
+- 許していない引数を挙げた file は、その引数に既定値があっても止める。止めないと、渡されなかった引数の既定値が黙って使われ、構成が変わる。構成側の module でも同じ。
+
+返してよいもの:
+
+- 引数を絞るだけでは足りない。返す値の `imports` の中の関数には、`self` などが渡る。`perSystem` の中の `_module.args` は、全 file の `pkgs` を差し替えられる。表にない key を止めれば、どちらも書けない。`perSystem` が返す値の key も同じように調べる。
+- 層の規則は、読み込みの関数が、層の file の返す module に掛ける。option に集まった後で掛けると、exception が同じ option に書いた分まで規則で止まる。
+
+構成側:
+
 - 構成側の module にも、層ごとに許した引数だけを渡す。specialArgs はなくす。Program や Feature が使う input は file の引数で受け取り、Host の値（`accounts`・`hostName` など）は、組み立てが構成側の読み取り専用 option に書く。
-- path の import（`../` など）と `builtins.getFlake` は lint で探す。
+- 構成側の `config` のうち、`dotfiles` は許したものだけを見せる。`dotfiles.meta` は見せない。上流の option は列挙できないので、別の層や別の構成に届く `_module`・`home-manager`・`specialisation` を外す。`_module` と `home-manager` への書き込みと、他の単位の名前空間への option の宣言も止める。
+- 上流の module は、module そのものではなく、input の名前と属性（`glide` の `homeModules.default` など）で指定する。組み立てが input から取り出し、規則で包まずに入れる。規則の対象はこの repository の module だけで、この形なら自作の module は紛れない。包むと、書き手の検査が上流の `mkIf` の条件まで評価し、catppuccin のように、消された option を条件で読む module で止まる。
+
+path の import（`../` など）と `builtins.getFlake` は lint で探す。
+
+読み込みの関数と、それが掛ける層の規則は、読み込む tree の外に置く（4.1）。`constructors.nix`（`mkFeature`・`mkProgram` など）は library にする。
 
 ### 4.4 library
 
-- 構成を受け取らずに書ける共有の値と関数は library に置き、構成によって変わる値は構成側の option に置く。置き場所が判断ではなく規則で決まる。library は構成を受け取らないので、構成に依存する値はそもそも書けない。
-- library は本体に依存しない。依存は本体から library への一方向にして、所有者の知識がなし崩しに library へ移るのを防ぐ。
+- 構成を受け取らずに書ける共有の値と関数は library に置き、構成によって変わる値は構成側の option に置く。置き場所が判断ではなく規則で決まる。共有とは、2 つ以上の file が使うこと。1 つの file だけが使う値は、その file の中に書く（移行前の `mpv/mime-types.nix`）。library は構成を受け取らないので、構成に依存する値はそもそも書けない。
+- library は本体に依存しない。依存は本体から library への一方向にして、所有者の知識がなし崩しに library へ移るのを防ぐ。`layers` は層だけを指す名前なので、library は `nix/layers/` の外に置く。
 - 移行前の `wvkbd/signals.nix`・`termfilechooser/wrapper.nix`・`firefox-common.nix`・`storage/layout.nix` は library になる。
 - 構成側で他の単位に見せる値（`active`・`*Providers` の表など）は、これまでどおり option で持つ。`readOnly` は定義を 1 つに限るだけで、誰が読めるかは決めない。誰が読めるかは、読み込みの関数が見せ方で決める。
-- テスト用の値は、本体の library に入れない。
+- テスト用の値は、library に入れない。
 
 ### 4.5 exception
 
 - exception は、規則として置くものではないもの（一時的な措置、試み、規則に収まらないもの）を引き受けるバッファ。本体に例外を作らずに済み、コメントを書き忘れても、置き場所が「規則ではない」と伝える。規則を破らない一時的な措置も、本体に TODO のコメントで残さず、exception に置く。
-- 1 つの entry は、特権を持つ flake module 1 つ。`nix/exception/<名前>/` が `exception.<名前>` を書く。すべての引数を受け取り、flake 側（overlay・check・CI など）にも構成側にも書ける。
+- 1 つの entry は、特権を持つ flake module 1 つ。`nix/exception/<名前>/` が `exception.<名前>` を書く。すべての引数を受け取り、flake 側（overlay・check・CI など）にも構成側にも書ける。構成側には、本体と同じ `layers.<層>.<名前>.<class>` に書く。層の規則は読み込みの関数が層の file に掛けるので（4.3）、exception の書き込みには効かない。
 - 必須の項目は `reason`・`exit`・`reviewBy`。どの規則から外れるかは、書けるときに書く任意の項目。
 - `exit` は bool を返す関数。受け取るのは、時計（`now`、中身は `self.lastModified`）・inputs・`lib`・`pkgs` だけで、本体の値は受け取らない。
 - `reviewBy` は見直しの期限。`exit` が意味のない関数（`_: false`）でも、見直しの時期が来るようにする。`exit` が true を返すか、`now` が `reviewBy` を越えたら、その entry は出る時期にある。
@@ -130,7 +158,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - fixture は値にする。1 つのテストだけが使う値はそのテストの中に、複数のテストが使う値はテストの側に置く。テストされる側は、directory を読むのではなく値を受け取る形にする（Host の一覧は option から作り、path を探す lint は文字列を受け取る）。
 - 仕組み（読み込みの関数・層の規則・組み立て）のテストは、偽の入力だけを使う。テストへの見せ方から本物の `layers` と Host を外して、これを守る。
 - 読み込みの関数の走査そのものには、別のテストを持たない。実際の構成を評価するたびに必ず通る。
-- 読み込みの関数と層の規則は、偽の file で破り方を 1 つずつ試し、どれも評価で止まることを確かめる。例: `args@{ ... }: args.self`、`{ config, ... }: config._module.specialArgs.self`、`perSystem = { self', ... }: …`、`{ inputs, ... }:`、`lib` という名前の input。
+- 読み込みの関数と層の規則は、偽の file で破り方を 1 つずつ試し、どれも評価で止まることを確かめる。例: `args@{ ... }: args.self`、`{ config, ... }: config._module.specialArgs.self`、`perSystem = { self', ... }: …`、`{ inputs, ... }:`、`lib` という名前の input、`imports` を返す層の file、`perSystem` の中の `imports` と `_module.args`、許していない引数に既定値を付けた file。
 
 ### 4.7 AGENTS.md と規則の置き場所
 
@@ -142,23 +170,29 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 
 決めるまでは、実装で勝手に決めない。
 
-- library の置き場所と名前（`nix/layers/` の中か外か）。
-- 全 class に届ける部分（移行前の `shared/features/*.nix` にある Feature の宣言など）の書き方。案: Host の file と同じく `common.nix` にする。
+- library の directory の名前。
 - 1 つの class を複数の file に分けるときの名前。
-- Feature の名前を、kebab-case（移行前の file 名）と camelCase（移行前の option 名）のどちらにそろえるか。
 - 構成側で層ごとに渡す引数の一覧。たとえば、上流の option の型を読むために、Program に `options` をどこまで見せるか。
-- 外部の flake module（treefmt-nix など）を読むのを、組み立てと道具だけに限るか。
+- 単位が上流の module を指定する option の形（4.3）。
 - Host と deployment の新しい形。それぞれの file を flake module でどう書くか。
-- 道具の flake 側の名前。
+- 道具の directory と flake 側の名前。`nix/tools/` にするなら、`.gitignore` の `tools/` も直す。直さないと、手元の `path:.` では見えて、CI の `.#` では見えない。
+- `exit` に渡す `pkgs` を、どの system のものにするか。構成ごとに判定すると、同じ entry でも system によって答えが変わりうる。
 - 移行を 6 の 1 段目から始めるか、試作（niri、desktopIntegration、osk と wvkbd）から始めるか。
 
 ## 6. 移行の段と確かめ方
 
 段（案）:
 
-1. 道具と組み立てを flake module にし、`nix/apps/` と `nix/flake/` をなくす。構成の module の並びは変えないので、構成の drvPath は変わらないはず。
-2. Feature・Program・base を `nix/layers/` に移し、`layers` の option から構成を組み立てる。層の規則を directory ではなく option の鍵で効かせ、許したものだけを渡す形にする。値だけの `.nix` は library にする。import の順が変わるので、list の並びが変わる。
-3. テスト・上流の module・input を各単位に移し、specialArgs と `nix/tests/` をなくす。exception を作り、一時的な措置を移す。
+1. 読み込みの関数を作り、道具と組み立てを flake module にして、`nix/apps/` と `nix/flake/` をなくす。構成の module の並びは変えないので、構成の drvPath は変わらないはず。
+2. Feature・Program・base の単位を、1 つずつ `nix/layers/` に移し、`layers` の option から構成を組み立てる。1 つの単位の実装・テスト・上流の module・input は、まとめて移す。共有の値と関数は、使う単位と一緒に library へ移す。引数は、その単位の代わりの渡し方（input は file の引数、Host の値は読み取り専用 option）を入れるのと同時に絞る。先に絞ると、specialArgs に頼る module が引数を失う。import の順が変わるので、list の並びが変わる。
+3. specialArgs と `nix/tests/` をなくす。exception を作り、一時的な措置を移す。deployment の書き込みを `dotfiles` に制限する。制限する前に、上流の option を書いている 2 件（qemu の `services.qemuGuest.enable` と、native の `v4l2loopback` の修正）を移すか消す。
+
+移すときに直すもの:
+
+- `reaper/reaclassical.nix`: 移行前は import から外してある。そのまま移すと読み込まれ、`smooth6.nix` と theme が衝突する。移す前に消すか、theme を選ぶ option にする。
+- `shared/runtime.nix`: 複数の module が同じ path を import し、1 回の読み込みにまとまっている。値にすると二重の宣言で止まるので、宣言は組み立てが 1 回だけ入れる。
+- `glide`: 設定の directory を repository の path で持つ（`glide/default.nix` と `.gitignore`）。移すと path が変わり、drvPath も変わる。
+- `nix/tests/meta/deployment-model.nix`: 本物の target を前提にしている。偽の入力に直す（4.6）。
 
 確かめ方:
 

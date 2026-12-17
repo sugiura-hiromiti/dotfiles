@@ -45,6 +45,10 @@
 - Avoid shell scripts. Express configuration and logic with Nix options,
   upstream modules, and packages. Write a script only where a program takes
   a command, and build it with `writeShellApplication`.
+- The repository is moving to the structure in `docs/flake-modules.md`. For
+  structure, that document takes precedence over the existing code and tests
+  and over the rules in `nix/lib`; read it before changing structure. Remove
+  this item together with that document.
 - The layer rules are in the header comments of `nix/lib/host-file.nix`
   (Hosts) and `nix/lib/layer-module.nix` (Features, Programs and base
   settings), and evaluation enforces them.

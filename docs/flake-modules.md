@@ -63,6 +63,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - **値ごとに所有者は 1 つ、依存は一方向。** Host から Feature、Program、上流の option へ。library にはどこからでも依存できるが、library は本体に依存しない。exception は本体に依存できるが、本体は exception に依存しない。
 - **正しさは構造で保証する。** 禁じたものを外すのではなく、許したものだけを渡す。
 - **値の受け渡しは構造で、path の参照は lint で止める。**
+- **既存のコードは、振る舞いの根拠であって、構造の根拠ではない。** 「今そうなっている」「今のテストが前提にしている」は、この文書と違う形を選ぶ理由にならない。食い違えば、コードとテストのほうを直す。既存の形を残すときは、1 章か 3 章のどれに基づくかを示す。振る舞いは変えず、コードを消す前に、それがある理由をコメントと履歴で確かめる。
 - **構造で決められないものだけを、言葉にする。** AGENTS.md に残るのは判断の手順であって、規則の保証ではない。
 - **名前はコードの識別子に合わせる。** directory の path と option の path を一致させ、独自の用語を増やさない。
 
@@ -121,7 +122,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - target や Host の欄は持たない。効く範囲は、entry 自身のコードが決める。欄を持たせるとバッファがアーキテクチャの軸を背負い、例外の種類が増えるたびに欄が増えて、2 つ目のアーキテクチャになる。時間だけは前提にする。時間を稼ぐことが、バッファの役割だから。
 - 機械的に守るのは境界だけ。本体は exception を読まない。exception を外しても評価が通る。必須の項目がある。
 - 追加は利用者の承認を条件にする。正当化のコストは文章の長さではなく、偽りにくいもの（承認、`exit`、上流のバグならそれを再現する check）で払う。entry を延命させる変更（`reviewBy` の延長、`exit` の条件の緩和、別の名前での作り直し）は、追加と同じく、利用者が判断する。
-- 穴は exception の 1 か所に限る。
+- 穴は exception の 1 か所に限る。deployment も Host と同じく `dotfiles` だけを書く。移行前の deployment は制限がなく、Host file の書き込みを制限したとき、規則に収まらない設定の逃げ場になった。上流の option が要る設定は base か Program の option にして deployment が選び、一時的な措置は exception に置く。
 
 ### 4.6 テスト
 
@@ -147,7 +148,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - Feature の名前を、kebab-case（移行前の file 名）と camelCase（移行前の option 名）のどちらにそろえるか。
 - 構成側で層ごとに渡す引数の一覧。たとえば、上流の option の型を読むために、Program に `options` をどこまで見せるか。
 - 外部の flake module（treefmt-nix など）を読むのを、組み立てと道具だけに限るか。
-- Host と deployment の新しい形。Host の file を flake module でどう書くか、制限のない deployment と exception をどう分けるか。
+- Host と deployment の新しい形。それぞれの file を flake module でどう書くか。
 - 道具の flake 側の名前。
 - 移行を 6 の 1 段目から始めるか、試作（niri、desktopIntegration、osk と wvkbd）から始めるか。
 

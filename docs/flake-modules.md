@@ -61,7 +61,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 ここにない場面で迷ったら、ここから判断する。
 
 - **例外を作らず、1 つの規則で扱う。** 例外は、将来の AI エージェントによる場当たり的な実装を招く。規則に収まらないものは、本体ではなく exception に置く。
-- **値ごとに所有者は 1 つ、層の間の依存は一方向。** Host から Feature、Program、上流の option へ。同じ層どうしは読んでよい。読んでも所有者は増えない。library にはどこからでも依存できるが、library は本体に依存しない。exception は本体に依存できるが、本体は exception に依存しない。
+- **値ごとに所有者は 1 つ、層の間の依存は一方向。** Host から Feature、Program、base、上流の option へ。同じ層どうしは読んでよい。読んでも所有者は増えない。library にはどこからでも依存できるが、library は本体に依存しない。exception は本体に依存できるが、本体は exception に依存しない。
 - **正しさは構造で保証する。** 禁じたものを外すのではなく、許したものだけを渡す。
 - **値の受け渡しは構造で、path の参照は lint で止める。**
 - **既存のコードは、振る舞いの根拠であって、構造の根拠ではない。** 「今そうなっている」「今のテストが前提にしている」は、この文書と違う形を選ぶ理由にならない。食い違えば、コードとテストのほうを直す。既存の形を残すときは、1 章か 3 章のどれに基づくかを示す。振る舞いは変えず、コードを消す前に、それがある理由をコメントと履歴で確かめる。
@@ -83,7 +83,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - Feature と、それが要求する Program は、同じ directory にまとめない。まとめると、複数の Feature が要求する Program（emacs・yazi・gh など）の置き場所がなくなり、directory で層を決める仕組みも崩れる。
 - 層の file は `nix/layers/<層>/<名前>/<class>.nix` に置き、`layers.<層>.<名前>.<class>` を書く。層は `features`・`programs`・`base`、class は `home`・`nixos`・`darwin` と、全 class に届ける `common`（Feature の宣言など）。path から option が、option から path が分かる。`layers` は層の仕組み（`layer-module.nix`）の語で、構成側の名前（`dotfiles`・`programs`・`home`）とも flake-parts の名前（`modules`）とも重ならない。そのため、内側の module で `config` を受け取り忘れても、評価がすぐに止まる。
 - 1 つの file は 1 つの class だけを書く。1 つの file に Home と NixOS が混ざると、「この行はどの評価に入るか」を毎回読み解くことになる。
-- どの層の単位も、構成側に自分の entry を 1 つ持つ。`dotfiles.features.<名前>`・`dotfiles.programs.<名前>`・`dotfiles.base.<名前>`。directory 名と entry の名前は同じにする。移行前の base は `dotfiles.nixos.boot` や `dotfiles.session` のように entry がそろわず、path から option が分からなかった。target ごとに分かれていた同じ名前の base（`theme`・`users` など）は、1 つの単位にまとめる。
+- どの層の単位も、構成側に自分の entry を 1 つ持つ。`dotfiles.features.<名前>`・`dotfiles.programs.<名前>`・`dotfiles.base.<名前>`。directory 名と entry の名前は同じにし、どの層でも kebab-case で書く。書き方を 1 つにすれば、path と option を読み替えずに済む。移行前の base は `dotfiles.nixos.boot` や `dotfiles.session` のように entry がそろわず、path から option が分からなかった。target ごとに分かれていた同じ名前の base（`theme`・`users` など）は、1 つの単位にまとめる。
 - 単位の名前は path から決まる。file が名前を書くのは option の path の中だけにする。移行前は `name = "mpv"` のように別の値としても書いていて、path と食い違っても止まらなかった。constructor（`mkFeature`・`mkProgram` など）には、読み込みの関数が名前を入れて渡す。
 
 ### 4.3 層の規則
@@ -91,17 +91,19 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 | | 書ける | 読めない |
 | --- | --- | --- |
 | Host・deployment | `dotfiles` | |
-| Feature | 自分の entry、Program への要求（`requestedBy`）と設定 | |
+| Feature | 自分の entry、Program への要求（`requestedBy`）と設定 | 上流の option |
 | Program | 自分の entry、上流の option | Feature |
-| base | 自分の entry、上流の option | Feature |
+| base | 自分の entry、上流の option | Feature、Program |
 
 - option を宣言できるのは、自分の entry の中だけ。
 - 書くのは持ち主だけ。Feature は、他の Feature の選択を書かない。Program と base は、別の Program の entry に書かない。merge されない上流の値を書けるのは、有効な単位のうち 1 つだけ。
-- Program と base は Feature を読まない。Program を選ぶのは Feature なので、読むと向きが逆になる。
-- Program どうし、base どうしは、上流の option を経由する場合も含めて読んでよい。読んでも所有者は増えない。禁じると、Feature が値を中継する手間と、上流の名前の持ち主を検査する仕組みが増えるだけになる。
+- Feature は、上流の option を読みも書きもしない。package の list も書かない。許すと、Feature から Program を通らずに上流へ届く近道ができる。package は Program か base が入れる。
+- Feature は Program の `enable` を書かず、`requestedBy` に理由を書いて要求する。要求の優先度は変えない。誰が何のために有効にしたかが分かり、ほかの Feature の要求が黙って消えない。
+- Program と base は Feature を読まない。Program を選ぶのは Feature なので、読むと向きが逆になる。base は全員の土台なので、同じ理由で Program も読まない。
+- Program どうし、base どうしは読んでよい。読んでも所有者は増えない。Program と base が上流の option を読むときは、誰が書いた値かを問わない。層の向きを調べるのは `dotfiles` の entry だけにする。禁じると、Feature が値を中継する手間と、上流の名前の持ち主を検査する仕組みが増えるだけになる。
 - deployment にも、Host と同じ規則を掛ける。移行前の deployment は制限がなく、Host file の書き込みを制限したとき、規則に収まらない設定の逃げ場になった。上流の option が要る設定は base か Program の option にして、deployment が選ぶ。
 
-表にない細部は、移行前の `layer-module.nix` から写さず、5 章で決める。
+ここにない規則が `layer-module.nix` にあっても写さない。要ると思えば、利用者に確認する。
 
 ### 4.4 読み込みの関数
 
@@ -191,11 +193,9 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。li
 
 層と単位:
 
-- 4.3 の表にない細部。移行前の規則のうち、次を残すか。Feature は上流の option を読まず、package の list だけを書く。Feature は Program の `enable` を書かず、要求の優先度を変えない。base は Program を読まない。
 - base の entry に、Feature と Program がどこまで書けるか（`session` や `*Providers` の表など）。
 - Host の値を書く読み取り専用 option の path。移行前は、組み立てが base の option に `mkDefault` で書いている（`runtimeModule` など）。
 - Host と deployment の新しい形。それぞれの file を flake module でどう書くか。
-- 名前の書き方。Feature は camelCase、Program は kebab-case の option 名を使っている。どちらかにそろえるか。
 - 1 つの class を複数の file に分けるときの名前。
 
 読み込みの関数:
@@ -222,6 +222,8 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。li
 - `glide`: 設定の directory を repository の path で持つ（`glide/default.nix` と `.gitignore`）。移すと path が変わり、drvPath も変わる。
 - `nix/tests/meta/deployment-model.nix`: 本物の target を前提にしている。偽の入力に直す（4.7）。
 - base の option 名: `dotfiles.base.<名前>` に変わるので、それを書く Host file と、読み書きする Feature・Program も同時に直す。
+- Feature の option 名: kebab-case に変わる（`aiTools` は `ai-tools`）。それを書く Host file と、読む側も同時に直す。
+- Feature が直接入れている package: `media` の command 群、`noctalia-shell` の `ddcutil`、`dtm` の package。`ddcutil` は noctalia の Program に移す。ほかは Program にして、Feature が要求する。
 - `boot.nix` の `no-gui`: `specialisation` の中で上流の option を書いている。自分の entry に `noGui` のような option を作り、中ではそれだけを書く。
 - `system-identity.nix` と `nixos-bootstrap.nix`: 構成側の module なので、組み立てに残すと、規則の掛からない 2 つ目の穴になる。どちらも base に移す。`nixos-bootstrap.nix` は、次も直す。
   - `_module.args.accounts` への書き込みは、Host の値の option に替える。
@@ -267,10 +269,10 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。li
 | osk と wvkbd | Home と NixOS の両方から使う library（`signals.nix`）。宣言を `common.nix` に書く Feature。input を file の引数で受け取る形（`virtualKeyboardAdapter`） |
 | reaper | 上流の module が注入する引数の受け取り方。input の中の file から読む形と比べる。単位の中で共有する値（`helper/`）を `values.nix` に書けるか |
 | storage・impermanence・`nixos-bootstrap.nix` | base の単位を `dotfiles.base.<名前>` に移せるか。Host の値の option。installer の E2E テストの fixture に、仕組みを入れる形 |
-| desktopIntegration | 他の Feature と Program を読み、要求を書く Feature。選択の option を、他の Feature から書けないこと。base の表への書き込み |
+| desktop-integration | 他の Feature と Program を読み、要求を書く Feature。選択の option を、他の Feature から書けないこと。base の表への書き込み |
 | exception の entry（mcp の serena） | 本体から離して書けるか。`layers` への書き込みが規則で止まらないこと。期限を過ぎると、構成だけが止まり devShell は動くこと。`exit` に渡す `pkgs` |
 
-試作する単位だけでは決まらないものは、別に決める。Host と deployment の書き方は、`x86_64-linux-a` を 1 台分書いてみる。道具の flake 側の名前と、層の単位のもの以外のテストの置き場所は、仕組みを作るときに決める。4.3 の表にない細部と、名前の書き方は、試作の前に決める。
+試作する単位だけでは決まらないものは、別に決める。Host と deployment の書き方は、`x86_64-linux-a` を 1 台分書いてみる。道具の flake 側の名前と、層の単位のもの以外のテストの置き場所は、仕組みを作るときに決める。
 
 ### 確かめ方
 

@@ -3,9 +3,6 @@ let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.cli;
   cliPrograms = [
-    # NOTE: こいつらはnoctaliaの依存だった気がする
-    "translate-shell"
-    "aria2"
     "bottom"
     "cargo"
     "direnv"

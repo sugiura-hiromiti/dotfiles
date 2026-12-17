@@ -168,7 +168,7 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。
 
 ## 5. 決めていないこと
 
-決めるまでは、実装で勝手に決めない。
+決めるまでは、実装で勝手に決めない。実際に書いてみないと決めにくいものは、8 章の試作で確かめる。
 
 - library の directory の名前。
 - 1 つの class を複数の file に分けるときの名前。
@@ -177,7 +177,6 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。
 - Host と deployment の新しい形。それぞれの file を flake module でどう書くか。
 - 道具の directory と flake 側の名前。`nix/tools/` にするなら、`.gitignore` の `tools/` も直す。直さないと、手元の `path:.` では見えて、CI の `.#` では見えない。
 - `exit` に渡す `pkgs` を、どの system のものにするか。構成ごとに判定すると、同じ entry でも system によって答えが変わりうる。
-- 移行を 6 の 1 段目から始めるか、試作（niri、desktopIntegration、osk と wvkbd）から始めるか。
 
 ## 6. 移行の段と確かめ方
 
@@ -204,3 +203,33 @@ path の import（`../` など）と `builtins.getFlake` は lint で探す。
 - 振る舞いを変えること。この移行は構造だけを変える。振る舞いを変える必要が見つかったら、別の変更にする。
 - 選ばれていない Provider や greeter を消すこと。`providers.nix` などのコメントのとおり、残しているのは意図どおり。
 - この文書に進み具合を書くこと。進捗は jj の履歴に残す。
+
+## 8. 試作（実装に入る前に消す）
+
+6 章の移行を始める前に、いくつかの単位を実際に移してみて、5 章の残りを決め、4 章の形で書けることを確かめる。結果を 4〜6 章に反映し、5 章に何も残らなくなったら、この章を消す。それまでは移行を始めない。
+
+### 進め方
+
+- 試作は別の change で行い、`main` に入れない。試作のコードは捨てる。残すのは、決めたことと、その理由だけ。
+- 5 章の項目は、書いてみた形と、ほかに考えられる形を利用者に示し、利用者が決める。試作で動いたことだけを、その形を選ぶ理由にしない。
+- 4 章のとおりに書けないところがあれば、コードで回避せず、止めて利用者に報告する。直すのは文書か、試作の書き方のどちらか。
+
+### 移してみる単位
+
+読み込みの関数を先に作り、4.6 の偽の file で破り方を確かめてから、次の順に移す。
+
+| 単位 | 確かめること |
+| --- | --- |
+| mpv | `options` をどこまで見せれば、上流の option の型を読めるか。1 つの file だけが使う値（`mime-types.nix`）を、file の中に書けるか |
+| glide | 上流の module を、input の名前と属性で指定する形。設定の directory を repository の path で持つ単位の移し方。firefox と共有する値の library |
+| niri | 1 つの単位に Home と NixOS の class がある形。1 つの class を複数の file に分けるときの名前（`portals.nix`） |
+| osk と wvkbd | Home と NixOS の両方から使う library（`signals.nix`）。宣言を `common.nix` に書く Feature。input を file の引数で受け取る形（`virtualKeyboardAdapter`） |
+| desktopIntegration | 他の Feature と Program を読み、要求を書く Feature。選択の option を、他の Feature から書けないこと |
+| exception の entry（mcp の serena） | 本体から離して書けるか。`layers` への書き込みが規則で止まらないこと。期限を過ぎると、構成だけが止まり devShell は動くこと。`exit` に渡す `pkgs` をどの system のものにするか |
+
+試作する単位だけでは決まらないものは、別に決める。Host と deployment の書き方は、`x86_64-linux-a` を 1 台分書いてみる。library と道具の directory の名前は、書いてみなくても決められる。
+
+### 確かめ方
+
+- `x86_64-linux-a` の Home と NixOS（theme は light、session は gui）で評価する。osk を有効にしている Host は、これだけ。glide と serena は、Darwin の Home でも評価する。
+- 移す前後で drvPath を比べ、違いをすべて説明する。glide の path と list の並びのほかに違いがあれば、振る舞いが変わっている。

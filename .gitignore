@@ -11,6 +11,7 @@ logs/
 animations/
 shell/
 tools/
+!/nix/layers/tools/
 user/
 extensions/
 /ssh*

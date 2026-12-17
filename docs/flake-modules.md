@@ -115,9 +115,12 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - `exit` は bool を返す関数。受け取るのは、時計（`now`、中身は `self.lastModified`）・inputs・`lib`・`pkgs` だけで、本体の値は受け取らない。
 - `reviewBy` は見直しの期限。`exit` が意味のない関数（`_: false`）でも、見直しの時期が来るようにする。`exit` が true を返すか、`now` が `reviewBy` を越えたら、その entry は出る時期にある。
 - 出る時期にある entry があれば、構成の評価を止める。
+  - 止めるのは構成の評価だけにし、判定は組み立てが各構成を作るところに置く。flake 全体にかかる場所に置くと、devShell と formatter まで止まり、entry を直す道具が使えなくなる。
+  - `update` app が input を更新した直後に `exit` が true になると、構成の評価が止まり、`flake.lock` は書き戻されない。entry を外してから、もう一度 `update` を実行する。
+  - エラーには、entry の名前、`reason`、止まった理由（`exit` か `reviewBy` か）、次にすること（外すか、見直して `reviewBy` を延ばすか）を出す。entry と関係のない machine でも止まるので、エラーだけで対処が分かるようにする。
 - target や Host の欄は持たない。効く範囲は、entry 自身のコードが決める。欄を持たせるとバッファがアーキテクチャの軸を背負い、例外の種類が増えるたびに欄が増えて、2 つ目のアーキテクチャになる。時間だけは前提にする。時間を稼ぐことが、バッファの役割だから。
 - 機械的に守るのは境界だけ。本体は exception を読まない。exception を外しても評価が通る。必須の項目がある。
-- 追加は利用者の承認を条件にする。正当化のコストは文章の長さではなく、偽りにくいもの（承認、`exit`、上流のバグならそれを再現する check）で払う。
+- 追加は利用者の承認を条件にする。正当化のコストは文章の長さではなく、偽りにくいもの（承認、`exit`、上流のバグならそれを再現する check）で払う。entry を延命させる変更（`reviewBy` の延長、`exit` の条件の緩和、別の名前での作り直し）は、追加と同じく、利用者が判断する。
 - 穴は exception の 1 か所に限る。
 
 ### 4.6 テスト
@@ -131,7 +134,7 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 ### 4.7 AGENTS.md と規則の置き場所
 
 - 規則の保証は構造に任せる。穴を塞いだら、AGENTS.md から「evaluation enforces them」という主張を外す。
-- AGENTS.md に残すのは、構造で決められない判断の手順だけ。たとえば、一時的な措置は exception に置くこと、exception の追加は利用者に確認すること。
+- AGENTS.md に残すのは、構造で決められない判断の手順だけ。たとえば、一時的な措置は exception に置くこと、exception の追加は利用者に確認すること。期限の来た exception で評価が止まったら、延命させずに作業を止め、理由と上流の現状を利用者に報告すること。
 - 規則そのものは、読み込みの関数の冒頭のコメントに書く（移行前の `layer-module.nix`・`host-file.nix` と同じ）。
 
 ## 5. 決めていないこと
@@ -146,7 +149,6 @@ mcp の Program は、上流のビルドエラーのため Darwin で serena を
 - 外部の flake module（treefmt-nix など）を読むのを、組み立てと道具だけに限るか。
 - Host と deployment の新しい形。Host の file を flake module でどう書くか、制限のない deployment と exception をどう分けるか。
 - 道具の flake 側の名前。
-- 出る時期にある exception の entry があるときの、止め方の詳細。
 - 移行を 6 の 1 段目から始めるか、試作（niri、desktopIntegration、osk と wvkbd）から始めるか。
 
 ## 6. 移行の段と確かめ方

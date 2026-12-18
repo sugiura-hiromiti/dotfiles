@@ -75,7 +75,7 @@
 			(("b" consult-buffer "buffer")
 				("i" consult-line "line")
 				("g" consult-ripgrep "prj rg")
-				("m" ghostel-compile "compilation-mode")
+				("m" project-compile "compilation-mode")
 				("q" dirvish "filer"))
 			"misc"
 			(("e" eval-buffer "eval")
@@ -107,7 +107,7 @@
 (use-package goggles
 	:hook ((prog-mode text-mode) . goggles-mode)
 	:custom
-	(googles-pulse t))
+	(goggles-pulse t))
 
 (use-package dirvish
 	:init

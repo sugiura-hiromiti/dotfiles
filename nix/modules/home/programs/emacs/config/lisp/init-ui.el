@@ -62,11 +62,12 @@
 	;; dark 側を frappe にしたいならこれでよい
 	(auto-dark-themes '((batppuccin-frappe) (batppuccin-latte)))
 	:config
-	(defun my/auto-dark-on-first-gui-frame (frame)		(with-selected-frame frame
-																			(when (display-graphic-p)
-																				(auto-dark-mode 1)
-																				(remove-hook 'after-make-frame-functions
-																					#'my/auto-dark-on-first-gui-frame))))
+	(defun my/auto-dark-on-first-gui-frame (frame)
+		(with-selected-frame frame
+			(when (display-graphic-p)
+				(auto-dark-mode 1)
+				(remove-hook 'after-make-frame-functions
+					#'my/auto-dark-on-first-gui-frame))))
 
 	(if (display-graphic-p)
 		(auto-dark-mode 1)
@@ -161,12 +162,6 @@
 	(flyover-use-theme-colors t)
 	(flyover-wrap-messages t)
 	(flyover-display-mode 'always))
-
-;; (with-eval-after-load 'flyover
-;;	(add-hook 'meow-insert-enter-hook
-;;		(lambda () (flyover-mode -1)))
-;;	(add-hook 'meow-insert-exit-hook
-;;		(lambda () (flyover-mode 1))))
 
 (use-package eldoc-box
 	:hook

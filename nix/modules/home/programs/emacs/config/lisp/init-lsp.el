@@ -168,8 +168,6 @@
 	(setf (alist-get 'typescript-ts-mode apheleia-mode-alist) 'dprint
 		(alist-get 'json-ts-mode apheleia-mode-alist) 'dprint))
 
-;; (use-package eldoc-box :after eglot)
-
 (provide 'init-lsp)
 
 ;;; init-lsp.el ends here

@@ -34,6 +34,10 @@
 	(ghostel-module-auto-install 'download)
 	(ghostel-max-scrollback (* 10 1024 1024)))
 
+(use-package ghostel-compile
+	:ensure nil
+	:hook (after-init . ghostel-compile-global-mode))
+
 (use-package diff-hl
 	:config
 	(require 'my-diff-hl)
@@ -56,6 +60,38 @@
 (with-eval-after-load 'project
 	(add-to-list 'project-vc-extra-root-markers
 		".luarc.json"))
+
+(use-package compile
+	:ensure nil
+	:custom
+	(compilation-auto-jump-to-first-error nil)
+	(compilation-always-kill t)
+	(compile-command "nix flake check")
+	:hook
+	((compilation-filter . ansi-color-compilation-filter)
+		(compilation-filter . ansi-osc-compilation-filter))
+	:config
+	(require 'ansi-color)
+	(require 'ansi-osc)
+	(setq ansi-color-for-compilation-mode t
+		ansi-osc-for-compilation-buffer t))
+
+(defun my/compilation-close-on-success (buffer status)
+	"If STATUS is success, close BUFFER."
+	(when (and (string-match-p "\\`finished'" status)
+				(with-current-buffer buffer
+					(zerop (+ compilation-num-errors-found
+								 compilation-num-warnings-found))))
+		(run-at-time
+			1 nil
+			(lambda (buf)
+				(when (and (buffer-live-p buf)
+							(not (eq buf (window-buffer (selected-window)))))
+					(delete-windows-on buf)))
+			buffer)))
+
+(add-hook 'compilation-finish-functions
+	#'my/compilation-close-on-success)
 
 (provide 'init-misc)
 

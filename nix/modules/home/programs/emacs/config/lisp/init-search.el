@@ -14,15 +14,12 @@
 	:init (vertico-mode 1)
 	:custom
 	(vertico-scroll-margin 0)
-	(vertico-count 20)
 	(vertico-resize t)
 	(vertico-cycle t)
-	(vertico-multiform-commands '((consult-imenu buffer indexed)))
-	(vertico-multiform-categories '((file grid) (consult-grep buffer)))
+	;; (vertico-multiform-commands '((consult-imenu buffer indexed)))
+	;; (vertico-multiform-categories '((file grid) (consult-grep buffer) (embark-keybinding grid)))
 	:config
 	(require 'vertico-multiform)
-	(add-to-list 'vertico-multiform-categories
-		'(embark-keybinding grid))
 	(vertico-multiform-mode 1)
 	(vertico-mouse-mode 1))
 
@@ -248,8 +245,6 @@
 
 (use-package embark-consult :after (embark consult))
 
-;; NOTE: vertico-directory, vertico-quick, vertico-indexed導入検討
-
 (use-package nerd-icons-completion
 	:after marginalia
 	:config
@@ -268,8 +263,8 @@
 	(corfu-auto-prefix 1)
 	(corfu-auto-delay 0.01)
 	(corfu-cycle t)
-													 ;(corfu-quit-at-boundary nil)
-													 ;(corfu-quit-no-match nil)
+	;; (corfu-quit-at-boundary nil)
+	;; (corfu-quit-no-match nil)
 	(corfu-popupinfo-delay 0.01)
 	(corfu-popupinfo-max-height 80)
 	(corfu-count 40)
@@ -305,4 +300,4 @@
 
 (provide 'init-search)
 
-;; init-search.el ends here
+;;; init-search.el ends here

@@ -1,8 +1,14 @@
-;;; -*- lexical-binding: t; -*-
+;;; init-core.el --- settings that some other settings assumes -*- lexical-binding: t; -*-
+
+
+;;; Commentary:
+;;
 
 (require 'init-paths)
 
 ;; Flymake may execute project code; trust only the development directories.
+;;; Code:
+
 (setopt trusted-content
 	(list
 		(abbreviate-file-name
@@ -87,10 +93,6 @@
 	scroll-down-aggressively nil
 	scroll-preserve-screen-position t)
 
-(setq
-	compilation-scroll-output 'first-error
-	compilation-auto-jump-to-first-error 'if-location-known)
-
 (setq clean-buffer-list-delay-general (/ 4.0 24.0)
 	clean-buffer-list-delay-special (* 30 60)
 	clean-buffer-list-kill-buffer-names '("*Help*"
@@ -109,3 +111,5 @@
 (setq server-window #'switch-to-buffer-other-tab)
 
 (provide 'init-core)
+
+;;; init-core.el ends here

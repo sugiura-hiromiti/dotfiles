@@ -19,6 +19,13 @@ implementFeature {
       default = true;
       description = "Whether to request Codex.";
     };
+    antigravity-cli = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to request Antigravity CLI.";
+      };
+    };
   };
 
   implementation.dotfiles.programs = {
@@ -27,6 +34,11 @@ implementFeature {
     };
     codex.requestedBy = lib.mkIf cfg.codex.enable {
       aiTools = "dotfiles.features.aiTools.codex.enable selects it";
+    };
+    antigravity-cli = {
+      requestedBy = lib.mkIf cfg.antigravity-cli.enable {
+        aiTools = "dotfiles.features.aiTools.antigravity-cli.enable selects it";
+      };
     };
     gh.requestedBy.aiTools = "the GitHub MCP server gets its token from gh";
     mcp.requestedBy.aiTools = "the agents share its servers";

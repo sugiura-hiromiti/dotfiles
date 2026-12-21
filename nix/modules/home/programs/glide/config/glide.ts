@@ -554,7 +554,7 @@ glide.keymaps.set('normal', '>', async ({ tab_id, },) => {
 	await move_tab(tab_id, dest,);
 },);
 
-interface SlashCommandInfo {
+interface CommandInfo {
 	name: string;
 	description?: string;
 	label_key: string;
@@ -562,77 +562,90 @@ interface SlashCommandInfo {
 	retain_key_display?: boolean;
 }
 
-function slash_command_family(
-	info: SlashCommandInfo,
+function register_command_with_keybind(
+	info: CommandInfo,
 	process_body: glide.ExcmdCallback | glide.ExcmdContentCallback,
 	modes: GlideMode | GlideMode[],
 ) {
 	if (info.description === undefined) { info.description = info.name; }
 	const cmd_info = glide.excmds.create(info, process_body,);
-	glide.keymaps.set(modes, `/${info.label_key}`, cmd_info.name as glide.ExcmdString, info,);
+	glide.keymaps.set(modes, `${info.label_key}`, cmd_info.name as glide.ExcmdString, info,);
 }
 
-slash_command_family({ name: 'tabのwindow間移動', label_key: 'w', }, async ({ tab_id, },) => {
-	const tab = await browser.tabs.get(tab_id,);
-	const windows = await browser.windows.getAll({
-		populate: true,
-		windowTypes: ['normal',],
-	},);
+function slash_command_family(
+	info: CommandInfo,
+	process_body: glide.ExcmdCallback | glide.ExcmdContentCallback,
+	modes: GlideMode | GlideMode[],
+) {
+	info.label_key = `/${info.label_key}`;
+	register_command_with_keybind(info, process_body, modes,);
+}
 
-	const options: glide.CommandLineCustomOption[] = [
-		{
-			label: 'New window',
-			description: 'Move tab to a new window',
-			async execute() {
-				await browser.windows.create({
-					tabId: tab_id,
-					focused: true,
-				},);
-			},
-		},
-	];
-
-	for (const win of windows) {
-		if (
-			win.id === undefined || win.id === tab.windowId || win
-					.incognito !== tab.incognito
-		) { continue; }
-
-		const id = win.id;
-		const active = win.tabs?.find((tab,) => tab.active);
-		options.push({
-			label: active?.title || `Window ${id} `,
-			description: `Window ${id}: ${win.tabs?.length ?? 0} tabs`,
-			async execute() {
-				await browser.tabs.move(tab_id, {
-					windowId: id,
-					index: -1,
-				},);
-			},
+slash_command_family(
+	{ name: 'tabのwindow間移動', label_key: 'w', },
+	async ({ tab_id, },) => {
+		const tab = await browser.tabs.get(tab_id,);
+		const windows = await browser.windows.getAll({
+			populate: true,
+			windowTypes: ['normal',],
 		},);
-		options.push({
-			label: `Merge into ${active?.title || `window ${id}`}`,
-			description: `merge current window into window ${id}`,
-			async execute() {
-				const sourceTabs = await browser.tabs.query({ windowId: tab.windowId, },);
-				const unpinned = sourceTabs.filter((t,) => !t.pinned).map((t,) => t.id).filter((
-					id,
-				): id is number => id !== undefined);
-				if (unpinned.length > 0) {
-					await browser.tabs.move(unpinned, {
+
+		const options: glide.CommandLineCustomOption[] = [
+			{
+				label: 'New window',
+				description: 'Move tab to a new window',
+				async execute() {
+					await browser.windows.create({
+						tabId: tab_id,
+						focused: true,
+					},);
+				},
+			},
+		];
+
+		for (const win of windows) {
+			if (
+				win.id === undefined || win.id === tab.windowId || win
+					.incognito !== tab.incognito
+			) { continue; }
+
+			const id = win.id;
+			const active = win.tabs?.find((tab,) => tab.active);
+			options.push({
+				label: active?.title || `Window ${id} `,
+				description: `Window ${id}: ${win.tabs?.length ?? 0} tabs`,
+				async execute() {
+					await browser.tabs.move(tab_id, {
 						windowId: id,
 						index: -1,
 					},);
-				}
-			},
-		},);
-	}
+				},
+			},);
+			options.push({
+				label: `Merge into ${active?.title || `window ${id}`}`,
+				description: `merge current window into window ${id}`,
+				async execute() {
+					const sourceTabs = await browser.tabs.query({ windowId: tab.windowId, },);
+					const unpinned = sourceTabs.filter((t,) => !t.pinned).map((t,) => t.id).filter((
+						id,
+					): id is number => id !== undefined);
+					if (unpinned.length > 0) {
+						await browser.tabs.move(unpinned, {
+							windowId: id,
+							index: -1,
+						},);
+					}
+				},
+			},);
+		}
 
-	await glide.commandline.show({
-		title: 'Move tab to window',
-		options,
-	},);
-}, 'normal',);
+		await glide.commandline.show({
+			title: 'Move tab to window',
+			options,
+		},);
+	},
+	'normal',
+);
 
 slash_command_family({ name: 'browser_chrome部分のhint', label_key: 'f', }, () => {
 	glide.hints.show({ location: 'browser-ui', },);
@@ -664,18 +677,17 @@ slash_command_family({ name: 'bookmark', label_key: 'b', }, async () => {
 	},);
 }, 'normal',);
 
-// glide.keymaps.set(
-// 	'normal',
-// 	'/c',
-// 	async () => {
-// 		await glide.keys.send('<C-S-l>', {
-// 			skip_mappings: true,
-// 		},);
-// 	},
-// 	{ description: 'Org Capture', },
-// );
+async function org_capture(url: string, title: string, body: string,) {
+	const query = Object
+		.entries({ template: 'p', url, title, body, },)
+		.map(([key, value,],) => `${key}=${encodeURIComponent(value,)}`)
+		.join('&',);
+
+	await browser.tabs.update({ url: `org-protocol://capture?${query}`, },);
+}
 
 slash_command_family({ name: 'org_capture', label_key: 'c', }, async ({ tab_id, },) => {
+	// NOTE: すでに知っているtab_idを利用して直接指定しているためglide.tabs.activeより高速
 	const tab = await browser.tabs.get(tab_id,);
 
 	let title = tab.title ?? '';
@@ -686,17 +698,25 @@ slash_command_family({ name: 'org_capture', label_key: 'c', }, async ({ tab_id, 
 			title: document.title,
 			body: window.getSelection()?.toString() ?? '',
 		}), { tab_id, },));
-	} catch {}
+	} catch { }
 
 	title ||= tab.title || url;
 
-	const query = Object
-		.entries({ template: 'p', url, title, body, },)
-		.map(([key, value,],) => `${key}=${encodeURIComponent(value,)}`)
-		.join('&',);
-
-	await browser.tabs.update(tab_id, { url: `org-protocol://capture?${query}`, },);
+	await org_capture(url, title, body,);
 }, 'normal',);
+
+async function send_to_mpv(url: string,) {
+	try {
+		const proc = await glide.process.spawn('mpv', [url,],);
+		await proc.wait();
+	} catch (err) {
+		await browser.notifications.create({
+			type: 'basic',
+			title: 'glide: my mov command',
+			message: 'メディアファイルが見つからない!',
+		},);
+	}
+}
 
 slash_command_family({ name: 'mpv', label_key: 'm', }, async ({ tab_id, },) => {
 	const tab = await browser.tabs.get(tab_id,);
@@ -704,14 +724,232 @@ slash_command_family({ name: 'mpv', label_key: 'm', }, async ({ tab_id, },) => {
 		return;
 	}
 
-	try {
-		const proc = await glide.process.spawn('mpv', [tab.url,],);
-		await proc.wait();
-	} catch (err) {
-		await browser.notifications.create({
-			type: 'basic',
-			title: 'glide: my mpv command',
-			message: 'メディアファイルが見つからない！',
-		},);
-	}
+	await send_to_mpv(tab.url,);
+}, 'normal',);
+
+slash_command_family({ name: 'フレーム選択', label_key: 'n', }, async ({ tab_id, },) => {
+	const SCROLL_ATTR = 'data-glide-scrollable';
+	const markScrollableAreas = (attr: string,) => {
+		for (const elem of document.querySelectorAll(`[${attr}]`,)) {
+			elem.removeAttribute(attr,);
+		}
+
+		let count = 0;
+		for (const elem of document.querySelectorAll('*',)) {
+			if (!(elem instanceof HTMLElement)) { continue; }
+			if (elem === document.documentElement || elem === document.body) { continue; }
+
+			const style = window.getComputedStyle(elem,);
+			const canScrollY = (style.overflowY === 'auto' || style.overflowY === 'scroll')
+				&& elem.scrollHeight > elem.clientHeight;
+			const canScrollX = (style.overflowX === 'auto' || style.overflowX === 'scroll')
+				&& elem.scrollWidth > elem.clientWidth;
+
+			if (!canScrollY && !canScrollX && elem.tagName !== 'IFRAME') { continue; }
+
+			const rect = elem.getBoundingClientRect();
+
+			// Webページ内には、ユーザーが見てスクロールすることを想定していない極小の要素や、技術的な都合で配置された隠し要素が紛れ込んでいることが割とよくあるのでそれらも除外する
+			if (rect.width > 10 && rect.height > 10 && style.visibility !== 'hidden') {
+				elem.setAttribute(attr, 'true',);
+				count++;
+			}
+		}
+
+		return count;
+	};
+
+	const count = await glide.content.execute(markScrollableAreas, {
+		tab_id,
+		args: [SCROLL_ATTR,],
+	},);
+	if (count === 0) { return; }
+
+	glide.hints.show({
+		selector: `[${SCROLL_ATTR}="true"]`,
+		async action({ content, },) {
+			await content.execute((target,) => {
+				if (!(target instanceof HTMLElement)) { return; }
+				if (!target.hasAttribute('tabindex',)) {
+					target.setAttribute('tabindex', '-1',);
+				}
+				target.focus({ preventScroll: true, },);
+			},);
+			await glide.content.execute((outlineColor: string,) => {
+				const target = document.activeElement;
+				if (!(target instanceof HTMLElement)) { return; }
+				const prevOutline = target.style.outline;
+				const prevOffset = target.style.outlineOffset;
+				target.style.outline = `3px solid ${outlineColor}`;
+				target.style.outlineOffset = '-3px';
+
+				setTimeout(() => {
+					target.style.outline = prevOutline;
+					target.style.outlineOffset = prevOffset;
+				}, 600,);
+			}, {
+				tab_id,
+				args: [palette.sky,],
+			},);
+		},
+	},);
+}, 'normal',);
+
+register_command_with_keybind({ name: 'actions_for_selection', label_key: 'F', }, () => {
+	glide.hints.show({
+		async action({ content, },) {
+			const { href, text, } = await content.execute((target,) => {
+				const anchor = target.closest('a',);
+				const media = target.closest('img, video, audio, source',) as
+					| HTMLImageElement
+					| HTMLVideoElement
+					| HTMLAudioElement
+					| HTMLSourceElement
+					| null;
+				const href = anchor?.href || (media as HTMLMediaElement)?.currentSrc || media?.src || '';
+				const text = (
+					target.textContent?.trim()
+					|| anchor?.textContent?.trim()
+					|| target.getAttribute('aria-label',)
+					|| target.getAttribute('title',)
+					|| (target as HTMLImageElement).alt
+					|| ''
+				)
+					.replace(/\s+/g, ' ',);
+				return {
+					href,
+					text,
+				};
+			},);
+
+			// 取得した情報をもとに動的にアクション一覧を作成
+			const options: glide.CommandLineCustomOption[] = [];
+			if (href) {
+				const cleanUrl = (() => {
+					try {
+						const u = new URL(href,);
+						const paramsToRemove = [
+							'utm_source',
+							'utm_medium',
+							'utm_campaign',
+							'utm_term',
+							'utm_content',
+							'fbclid',
+							'gclid',
+							'yclid',
+							'mc_eid',
+							'ref',
+							'si',
+						];
+						paramsToRemove.forEach((p,) => u.searchParams.delete(p,));
+						return u.toString();
+					} catch {
+						return href;
+					}
+				})();
+
+				options.push(
+					{
+						label: `開く: ${href}`,
+						async execute() {
+							await browser.tabs.update({ url: href, },);
+						},
+					},
+					{
+						label: `新規タブで開く(background): ${href}`,
+						async execute() {
+							await browser.tabs.create({ url: href, active: false, },);
+						},
+					},
+					{
+						label: `新規タブで開く(active): ${href}`,
+						async execute() {
+							await browser.tabs.create({ url: href, active: true, },);
+						},
+					},
+					{
+						label: `新規ウィンドウで開く: ${href}`,
+						async execute() {
+							await browser.windows.create({ url: href, },);
+						},
+					},
+					{
+						label: `private windowで開く: ${href}`,
+						async execute() {
+							await browser.windows.create({ url: href, incognito: true, },);
+						},
+					},
+					{
+						label: `urlをコピー: ${href}`,
+						async execute() {
+							await navigator.clipboard.writeText(href,);
+						},
+					},
+					{
+						label: `クリーンurlをコピー: ${cleanUrl}`,
+						async execute() {
+							await navigator.clipboard.writeText(cleanUrl,);
+						},
+					},
+					{
+						label: `ダウンロード: ${href}`,
+						async execute() {
+							await browser.downloads.download({ url: href, },);
+						},
+					},
+					{
+						label: `mpvで開く: ${href}`,
+						async execute() {
+							await send_to_mpv(href,);
+						},
+					},
+					{
+						label: `org captureへ送る: ${text || href}`,
+						async execute() {
+							await org_capture(href, text || href, '',);
+						},
+					},
+				);
+			}
+
+			if (text) {
+				options.push({
+					label: `テキストをコピー: ${text.slice(0, 40,)}`,
+					async execute() {
+						await navigator.clipboard.writeText(text,);
+					},
+				},);
+			}
+
+			options.push({
+				label: 'Hoverイベントを発火',
+				async execute() {
+					await content.execute((target,) => {
+						const events = ['pointerover', 'pointerenter', 'mouseover', 'mouseenter',];
+						for (const type of events) {
+							target.dispatchEvent(
+								new MouseEvent(type, { bubbles: true, cancelable: true, view: window, },),
+							);
+						}
+					},);
+				},
+			}, {
+				label: 'この要素を削除',
+				async execute() {
+					await content.execute((target,) => {
+						target.remove();
+					},);
+				},
+			},);
+
+			setTimeout(async () => {
+				// コマンドラインを開く
+				// awaitはコマンドラインが閉じるまで待機する為、ここではつけない
+				const cmdPromise = glide.commandline.show({ title: 'アクション', options, },);
+				// 念のために強制的にcommand modeに移行
+				await glide.excmds.execute('mode_change command',);
+				await cmdPromise;
+			}, 50,);
+		},
+	},);
 }, 'normal',);

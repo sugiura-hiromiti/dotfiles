@@ -210,6 +210,10 @@ Optional argument COUNT count."
 	(visual-replace-display-total t)
 	(visual-replace-initial-scope 'full))
 
+(use-package sekka
+	:config
+	(global-sekka-mode 1))
+
 (provide 'init-edit)
 
 ;;; init-edit.el ends here

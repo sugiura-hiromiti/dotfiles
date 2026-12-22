@@ -230,11 +230,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797815796,
-        "narHash": "sha256-DVhh6FBWhNCP/NzgtHKktI8FXm163JDjpX1DCwShFcg=",
+        "lastModified": 1797895189,
+        "narHash": "sha256-2V/4Rjnoj03zHPd8u4Y1iREXmCli9cF/SktcbP6Ge4I=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "1292bd7ad19090ec8257dbbc5ad5eda19e065f0a",
+        "rev": "85679df5b9599b65f9585b2cd0a763839bc3b5e5",
         "type": "github"
       },
       "original": {
@@ -450,11 +450,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797843577,
-        "narHash": "sha256-JMY6kThumPod44fLUiL+ymjqETKouf589eeOrm5rxKA=",
+        "lastModified": 1797900886,
+        "narHash": "sha256-rKY8EcOkJV5ZhdE2f7kcO3qSxYLCyXoDhAr2WuGQAOg=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "499da17762853b2bbe741604f95d6bc25e6a7cc2",
+        "rev": "0afd0deaee93af84913b6c57054c23a84410d6af",
         "type": "github"
       },
       "original": {
@@ -478,6 +478,24 @@
         "type": "github"
       }
     },
+    "reaimgui-wayland": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795460209,
+        "narHash": "sha256-68K2G9YwMlJeG4k4TSjuqhZHO+yBhwZqu8K/lmnLzco=",
+        "ref": "refs/pull/39/head",
+        "rev": "44f7187fe2c8bc645c211aa6f617e548d672316c",
+        "shallow": true,
+        "type": "git",
+        "url": "https://codeberg.org/cfillion/reaimgui.git"
+      },
+      "original": {
+        "ref": "refs/pull/39/head",
+        "shallow": true,
+        "type": "git",
+        "url": "https://codeberg.org/cfillion/reaimgui.git"
+      }
+    },
     "reaper-flake": {
       "inputs": {
         "flake-parts": [
@@ -486,14 +504,15 @@
         "nixpkgs": [
           "nixpkgs"
         ],
+        "reaimgui-wayland": "reaimgui-wayland",
         "wdl": "wdl"
       },
       "locked": {
-        "lastModified": 1797835446,
-        "narHash": "sha256-cx+a4n5YtIOlqFBkW/gPG3zgG0NvaePg/xF3f7elLUk=",
+        "lastModified": 1797880540,
+        "narHash": "sha256-OE6PuILXSG4SY7QDx6IcBerxrR+eMhZOnZHkBDo0Ca8=",
         "owner": "9Prestidigitator",
         "repo": "reaper-flake",
-        "rev": "2649af0a25ccf1aba9d0f4db49e63f23eae52c23",
+        "rev": "dda37afaaa6bac81e70079d115469ed897423c41",
         "type": "github"
       },
       "original": {

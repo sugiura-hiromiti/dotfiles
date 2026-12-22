@@ -26,7 +26,12 @@ in
           "nixos"
       );
 
-      networkmanager.enable = lib.mkDefault true;
+      networkmanager = {
+        enable = lib.mkDefault true;
+      };
+      dhcpcd = {
+        enable = lib.mkDefault false;
+      };
 
       firewall.allowedTCPPorts = [ 22 ];
     };

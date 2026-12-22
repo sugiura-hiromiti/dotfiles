@@ -606,7 +606,7 @@ slash_command_family(
 		for (const win of windows) {
 			if (
 				win.id === undefined || win.id === tab.windowId || win
-					.incognito !== tab.incognito
+						.incognito !== tab.incognito
 			) { continue; }
 
 			const id = win.id;
@@ -698,7 +698,7 @@ slash_command_family({ name: 'org_capture', label_key: 'c', }, async ({ tab_id, 
 			title: document.title,
 			body: window.getSelection()?.toString() ?? '',
 		}), { tab_id, },));
-	} catch { }
+	} catch {}
 
 	title ||= tab.title || url;
 

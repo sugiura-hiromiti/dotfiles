@@ -25,7 +25,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 
 1. 1 つの単位のコードが、target をまたいで 1 つの directory にまとまる。
 2. 仕組みが読み込む `.nix` が、すべて flake module という 1 つの形の file になり、「この file は何か」を問わずに読める。
-3. 層の規則（値ごとに所有者は 1 つ、依存は一方向）が、評価で強制される。破っている自覚なしに書ける経路を残さない。
+3. 層の規則（値ごとに所有者は 1 つ、層の間の依存は一方向）が、評価で強制される。破っている自覚なしに書ける経路を残さない。
 4. 一時的な措置と試みが、本体と分かれた 1 か所（exception）に集まり、置き場所だけで「規則ではない」と分かる。本体は、exception 以外のすべてを指す。
 5. 文脈を知らない第三者が、directory の path と option の path だけを手がかりに、何がどこにあるかを読み取れる。
 
@@ -43,7 +43,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 
 - **library**（`nix/library/`）は、単位ではなく、どの層にも入らない。どの単位の知識でもない、構成によって変わらない関数と値を持つ。今の `nix/lib/settings.nix`・`nix/lib/tables.nix` のような、単位の書き方を助ける関数がこれに当たる。
 - **構成**は、仕組みが Host から組み立てる、Home Manager・NixOS・nix-darwin の設定。道具やテストが自分で作る評価（installer の ISO など）は含まない。**上流の option** は、この 3 つと外部の module が宣言する option。
-- **仕組み**は、file を読み込み、規則を掛け、構成と出力を組み立てるコード。file を走査するコードは flake module にできないので、仕組みだけは単位の外（`nix/loader/`）に置く。構成を見分ける値（どの Host・target・account・runtime の構成か）は、仕組みが base の entry に、読み取り専用で書く。
+- **仕組み**は、file を読み込み、規則を掛け、構成と出力を組み立てるコードで、単位の外（`nix/loader/`）に置く。構成を見分ける値（どの Host・deployment・target・account・runtime の構成か）は、仕組みが base の entry に、読み取り専用で書く。
 
 ## 4. 規則
 
@@ -54,7 +54,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - 構成の中では、Feature・Program・base の単位が `dotfiles.<層>.<名前>` という entry を所有し、その中だけに option を宣言する。上流の option を書けるのは Program と base だけで、package を入れるのも、この 2 つだけ。merge されない上流の値（真偽値・文字列など）を書けるのは、1 つの file だけ。
 - 値と関数は、何についての知識かで持ち主を決め、その単位に置く。ほかの単位と共有しても、持ち主は変わらない。構成ごとに変わる値は entry の option に、変わらない値と関数は flake 側の `layers.<層>.<名前>.values` に書く。library に置くのは、どの単位の知識でもないものだけ。
 - 出力（`checks`・`apps`・構成など）と、単位をまたぐ集計は、それぞれが自分の option に書いたものを、仕組みが集める。
-- 単位の名前は path から決まり、directory でも entry でも、同じ kebab-case で書く。file の中で、名前を別の値として書かない。
+- 単位の名前は directory の名前で、entry でも同じ綴りで書く。file の中で、名前を別の値として書かない。
 
 ### 4.2 影響は上の層から下の層へ、所有者の entry を通す（目的 3）
 
@@ -77,7 +77,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - exception は、規則として置くものではないもの（一時的な措置、試み、規則に収まらないもの）を引き受けるバッファ。特権を持つ flake module で、書く option は本体と同じく path で決まり（本体の option に書く file は、`nix/exception/<名前>/` の下に本体と同じ path で置く）、中身には 4.1〜4.3 が掛からない。こうすると、exception の誤りも、それを使う評価だけを止める。穴は、この 1 か所に限る。規則を破らない一時的な措置も、本体に TODO のコメントで残さず、ここに置く。
 - 本体は exception を読まない（4.3 で渡さない）。
 - `nix/exception/<名前>/` に 1 つの entry を置き、`reason`（理由）と `reviewBy`（見直しの期限）を必ず書く。
-- `reviewBy` を過ぎたら、構成の評価を止め、止まった理由と次にすることをエラーに出す。期限は 8 桁の日付で書き、repository の最後の更新時刻（`self.lastModifiedDate`）と比べる。pure な評価には現在時刻がないので、flake の読み方で時刻がずれることは許す。
+- `reviewBy` を過ぎた exception は、誤りと同じように、それを使う評価だけを止める。止まった理由と次にすることを、エラーに出す。期限は 8 桁の日付で書き、flake の更新時刻（`self.lastModifiedDate`）と比べる。pure な評価には現在時刻がないので、flake の読み方で時刻がずれることは許す。
 - target や Host の欄は持たない。欄を持たせると、バッファがアーキテクチャの軸を背負い、2 つ目のアーキテクチャになる。時間だけは前提にする。時間を稼ぐことが、バッファの役割だから。
 - 追加と延命（期限の延長、作り直し）は、利用者が判断する。
 
@@ -85,7 +85,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 
 - Feature と、それが要求する Program は、同じ directory にまとめない。複数の Feature が要求する Program（emacs・yazi・gh など）の置き場所がなくなる。
 - 層の file は `<class>.nix` に分ける。class は `home`・`nixos`・`darwin` と、全 class に届ける `common`。混ざると、「この行はどの評価に入るか」を毎回読み解くことになる。
-- flake 側の option は `layers` と呼ぶ。構成の中の名前（`dotfiles`・`programs`・`home`）とも、flake-parts の名前（`modules`）とも重ならないので、`config` を受け取り忘れても、評価がすぐに止まる。
+- flake 側で層の単位をまとめる option は、`layers` と呼ぶ。構成の中の名前（`dotfiles`・`programs`・`home`）とも、flake-parts の名前（`modules`）とも重ならないので、`config` を受け取り忘れても、評価がすぐに止まる。
 - テストは、試すもの（単位か仕組み）と同じ directory に置く。どの種類のテストを書くかは、AGENTS.md のとおり。
 - AGENTS.md に書くのは、構造で決められない判断の手順だけ。一時的な措置は exception に置くこと、期限の来た exception で止まったら、延命せずに利用者に報告すること、など。
 
@@ -93,11 +93,11 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 
 1. 仕組み・library・exception を作る。
 2. base・Program・Feature の順に、1 単位ずつ、それぞれの層に移す。読む相手を先に移しておけば、移した単位を後で直さずに済む。単位の実装・テストと、上流の module の import・input の受け取りは、まとめて移す。
-3. Host と道具をそれぞれの層に移し、specialArgs・`nix/apps/`・`nix/flake/`・`nix/tests/` をなくす。
+3. Host と道具をそれぞれの層に移し、specialArgs をなくす。`nix/` の直下に残るのは、`loader`・`library`・`layers`・`exception` だけになる。
 
 段 3 までは、古い組み立てが、新しい単位・library・exception を読み込む。
 
-どの段も構造だけの変更なので、全構成の drvPath を前後で比べ、違いをすべて説明する。手順は AGENTS.md のとおり。installer は、option の path を文字列で読む所があり、評価では違いが見つからないので、VM のテストも動かす。
+どの段も構造だけの変更なので、全構成の drvPath を前後で比べ、違いをすべて説明する。手順は AGENTS.md のとおり。path を文字列で持つ所（glide・installer など）は、直し忘れても評価が通り、drvPath も変わらない。単位を移すたびに、古い path を検索する。installer は VM のテストも動かす。
 
 ## 6. やらないこと
 

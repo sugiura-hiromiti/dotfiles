@@ -1,14 +1,18 @@
-# Reads the `.nix` files of `nix/library/` below `root`, the repository, and
-# returns the module of the flake side that `load.nix` makes of them.
+# Reads the `.nix` files of `nix/library/` and `nix/layers/` below `root`, the
+# repository, and returns the module of the flake side that `load.nix` makes
+# of them and of `inputs`, the inputs of the flake.
 #
-# Each entry of the library, a file or a directory, is copied to the store on
-# its own, and its files are read from the copy, so that a path in them
-# reaches nothing outside the entry (docs/flake-modules.md 4.3).
+# Each entry of the library, a file or a directory, and each unit, the
+# directory `nix/layers/<layer>/<name>/`, is copied to the store on its own,
+# and its files are read from the copy, so that a path in them reaches
+# nothing outside it (docs/flake-modules.md 4.3).
 { lib }:
-{ root }:
+{
+  root,
+  inputs ? { },
+}:
 let
   load = import ./load.nix { inherit lib; };
-  library = root + "/nix/library";
 
   # The `.nix` files below `directory`, by their paths relative to it.
   files =
@@ -22,35 +26,35 @@ let
           lib.optional (lib.hasSuffix ".nix" name) name
       ) (builtins.readDir directory)
     );
-  paths = lib.optionals (builtins.pathExists library) (files library);
 
-  # Each entry of the library, a file or a directory, copied to the store on
-  # its own.
-  copies = lib.genAttrs (lib.unique (map (path: lib.head (lib.splitString "/" path)) paths)) (
-    holder:
-    builtins.path {
-      path = library + "/${holder}";
-      name = "library-${lib.removeSuffix ".nix" holder}";
-    }
-  );
+  # The entries of the `.nix` files of `nix/<part>/`, by their paths below
+  # `nix/`. Each file is read from a copy of what holds it: the first `depth`
+  # parts of its path, a file or a directory.
   read =
-    path:
+    part: depth:
     let
-      parts = lib.splitString "/" path;
-      copy = copies.${lib.head parts};
+      directory = root + "/nix/${part}";
+      paths = lib.optionals (builtins.pathExists directory) (files directory);
+      holder = path: lib.concatStringsSep "/" (lib.take depth (lib.splitString "/" path));
+      copies = lib.genAttrs (lib.unique (map holder paths)) (
+        held:
+        builtins.path {
+          path = directory + "/${held}";
+          name = lib.concatStringsSep "-" ([ part ] ++ lib.splitString "/" (lib.removeSuffix ".nix" held));
+        }
+      );
     in
-    import (
-      if lib.length parts == 1 then copy else "${copy}/${lib.concatStringsSep "/" (lib.tail parts)}"
+    lib.listToAttrs (
+      map (
+        path:
+        lib.nameValuePair "${part}/${path}" {
+          file = "nix/${part}/${path}";
+          value = import "${copies.${holder path}}${lib.removePrefix (holder path) path}";
+        }
+      ) paths
     );
 in
 load {
-  entries = lib.listToAttrs (
-    map (
-      path:
-      lib.nameValuePair "library/${path}" {
-        file = "nix/library/${path}";
-        value = read path;
-      }
-    ) paths
-  );
+  inherit inputs;
+  entries = read "library" 1 // read "layers" 2;
 }

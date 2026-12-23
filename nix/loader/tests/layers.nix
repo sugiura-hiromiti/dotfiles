@@ -1,0 +1,244 @@
+# The layers on the flake side (`nix/loader/layers.nix`) with fake files: what
+# a unit file writes, what it gets and reads, and what stops an evaluation
+# (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives `true`.
+#
+# As in `default.nix`, `kept` holds fake files that keep the rules, and each
+# case that breaks a rule replaces or adds files.
+{
+  lib,
+  flakeWith,
+  expect,
+  evaluates,
+}:
+let
+  # Fake inputs: `self`, and one that a file names.
+  inputs = {
+    self.outputs = { };
+    upstream.value = "upstream";
+  };
+  flake = flakeWith inputs;
+
+  kept = {
+    "library/shared.nix" = {
+      library.shared.value = "library";
+    };
+    # A unit of the bottom layer, which the units above it read.
+    "layers/base/b/values.nix" = {
+      layers.base.b.values.value = "base";
+    };
+    # An option in one file, and one in the files of its directory.
+    "layers/programs/p/home.nix" = {
+      layers.programs.p.home.seen = [ "home" ];
+    };
+    "layers/programs/p/nixos/first.nix" = {
+      layers.programs.p.nixos.seen = [ "first" ];
+    };
+    "layers/programs/p/nixos/second.nix" = {
+      layers.programs.p.nixos.seen = [ "second" ];
+    };
+    # What a file gets, and what it reads of the flake side.
+    "layers/programs/p/values.nix" =
+      {
+        lib,
+        config,
+        upstream,
+      }:
+      {
+        layers.programs.p.values = {
+          config = lib.attrNames config;
+          layers = lib.attrNames config.layers;
+          library = config.library.shared.value;
+          below = config.layers.base.b.values.value;
+          inherit (upstream) value;
+        };
+      };
+    # A unit beside `p`, and one in the layer above it, that read it.
+    "layers/programs/q/values.nix" =
+      { config, ... }:
+      {
+        layers.programs.q.values.beside = config.layers.programs.p.values.below;
+      };
+    "layers/hosts/h/values.nix" =
+      { config, ... }:
+      {
+        layers.hosts.h.values.below = config.layers.programs.p.values.below;
+      };
+  };
+  passing = flake kept;
+  # Whether `kept`, with `files` added or in place of its own, stops reading
+  # `layers` at `path`, such as `"programs.p.home"`. The path is one that
+  # `kept` has, so that a misspelt one does not pass.
+  stops =
+    files: path:
+    let
+      at = lib.splitString "." path;
+    in
+    lib.hasAttrByPath at passing.layers
+    && !evaluates (lib.getAttrFromPath at (flake (kept // files)).layers);
+  # `kept` with a `.nix` file in `p` that names no option, which the mechanism
+  # does not read, and a unit `s` of only such a file.
+  strayed = flake (
+    kept
+    // {
+      "layers/programs/p/hom.nix" = import (builtins.toFile "unparsed.nix" "{ layers = ");
+      "layers/programs/s/hom.nix" = { };
+    }
+  );
+  # `kept` with an input that has the name of an argument.
+  hiding = flakeWith (inputs // { lib = { }; }) kept;
+  # `kept` with a class file that does not parse, and a `values` file that does
+  # not evaluate beside a class file.
+  broken = flake (
+    kept
+    // {
+      "layers/programs/p/home.nix" = import (builtins.toFile "unparsed.nix" "{ layers = ");
+      "layers/programs/q/home.nix" = {
+        layers.programs.q.home = { };
+      };
+      "layers/programs/q/values.nix" = throw "a file that does not evaluate";
+    }
+  );
+
+  # The definitions that `modules` make of the option `seen`, each with its
+  # file, in the order of the files. The order in which a configuration
+  # merges them is the module system's.
+  definitions =
+    modules:
+    lib.sort (a: b: a.file < b.file) (
+      map (definition: { inherit (definition) file value; })
+        (lib.evalModules {
+          modules = modules ++ [
+            {
+              options.seen = lib.mkOption { type = lib.types.listOf lib.types.str; };
+            }
+          ];
+        }).options.seen.definitionsWithLocations
+    );
+in
+# 4.1: a file writes the option that its path names. A class holds one module
+# for each file, located at it.
+assert expect "a class in one file" (definitions passing.layers.programs.p.home) [
+  {
+    file = "nix/layers/programs/p/home.nix";
+    value = [ "home" ];
+  }
+];
+assert expect "a class in the files of its directory" (definitions passing.layers.programs.p.nixos)
+  [
+    {
+      file = "nix/layers/programs/p/nixos/first.nix";
+      value = [ "first" ];
+    }
+    {
+      file = "nix/layers/programs/p/nixos/second.nix";
+      value = [ "second" ];
+    }
+  ];
+assert expect "a class without files" passing.layers.programs.p.darwin [ ];
+# 4.1: a file writes nothing else.
+assert stops {
+  "layers/programs/p/home.nix" = {
+    layers.programs.p.home = { };
+    other = { };
+  };
+} "programs.p.home";
+assert stops {
+  "layers/programs/p/values.nix" = {
+    layers.programs.p.home = { };
+  };
+} "programs.p.values";
+assert stops {
+  "layers/programs/p/values.nix" = {
+    layers.programs.q.values = { };
+  };
+} "programs.p.values";
+# 4.1: a `.nix` file of a unit that names none of its options stops the unit,
+# which is still listed, and what reads it. A file that the mechanism does not
+# read would be dropped without a word.
+assert !evaluates strayed.layers.programs.p.home;
+assert !evaluates strayed.layers.programs.s;
+assert expect "a unit of a stray file is listed" (lib.attrNames strayed.layers.programs) [
+  "p"
+  "q"
+  "s"
+];
+assert !evaluates strayed.layers.programs.q.values;
+assert evaluates strayed.layers.base.b.values;
+assert stops { "layers/programs/p/data/a.nix" = { }; } "programs.p.values";
+# 4.1: a `.nix` file outside every unit stops every layer, but not the
+# library, which no unit is.
+assert expect "the files outside every unit that leave a layer, or stop the library" (lib.filter
+  (
+    path:
+    let
+      outside = flake (kept // { ${path} = { }; });
+    in
+    lib.any (layer: evaluates outside.layers.${layer}) (lib.attrNames outside.layers)
+    || !evaluates outside.library.shared
+  )
+  [
+    "layers/stray.nix"
+    "layers/programs/stray.nix"
+    "layers/unknown/u/home.nix"
+  ]
+) [ ];
+# 4.2 and 4.3: a file gets `lib`, `config` and the inputs that it names. It
+# reads the library and the units of its own layer and the layers below.
+assert expect "what a file gets and reads" passing.layers.programs.p.values {
+  config = [
+    "layers"
+    "library"
+  ];
+  layers = [
+    "base"
+    "features"
+    "hosts"
+    "programs"
+    "tools"
+  ];
+  library = "library";
+  below = "base";
+  value = "upstream";
+};
+assert expect "a unit beside" passing.layers.programs.q.values.beside "base";
+assert expect "a unit above" passing.layers.hosts.h.values.below "base";
+# 4.2: a unit does not read the layers above its own, even one without units.
+assert stops {
+  "layers/programs/p/values.nix" =
+    { config, ... }:
+    {
+      layers.programs.p.values.above = config.layers.features;
+    };
+} "programs.p.values";
+# 4.3: a file gets only the arguments that it names, out of `lib`, `config`
+# and the inputs but `self`, even with a default.
+assert stops {
+  "layers/programs/p/values.nix" = { self, ... }: { layers.programs.p.values = self; };
+} "programs.p.values";
+assert stops {
+  "layers/programs/p/values.nix" = { inputs, ... }: { layers.programs.p.values = inputs; };
+} "programs.p.values";
+assert stops {
+  "layers/programs/p/values.nix" =
+    {
+      pkgs ? { },
+    }:
+    {
+      layers.programs.p.values = pkgs;
+    };
+} "programs.p.values";
+# 4.3: an input with the name of an argument would hide it. It stops the
+# units, but not the library.
+assert !evaluates hiding.layers.programs.p.values;
+assert evaluates hiding.library.shared;
+# 4.3: a file that does not evaluate stops only what reads it. The modules of
+# a class are counted without reading their files.
+assert expect "a class file that does not parse is counted"
+  (lib.length broken.layers.programs.p.home)
+  1;
+assert evaluates broken.layers.programs.p.nixos;
+assert evaluates broken.layers.programs.p.values;
+assert evaluates broken.layers.programs.q.home;
+assert !evaluates broken.layers.programs.q.values;
+assert evaluates broken.layers.base.b.values;
+true

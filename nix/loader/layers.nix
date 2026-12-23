@@ -1,0 +1,184 @@
+# The layers on the flake side (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It
+# takes the entries of the `.nix` files below `layers/`, as `load.nix` does,
+# and the inputs of the flake.
+#
+# A unit is the directory `layers/<layer>/<name>/`. Its `<option>.nix`, and
+# every `.nix` file below its `<option>/`, writes
+# `layers.<layer>.<name>.<option>`, where <option> is a class (`home`,
+# `nixos`, `darwin`, `common`) or `values`. A class holds one module for each
+# file, located at it, in a list whose length is known without reading the
+# files; `values` merges key by key. A `.nix` file of a unit that names none
+# of its options stops the unit, and one outside every unit stops every layer,
+# so that no file is dropped without a word (4.1).
+#
+# A unit file gets `lib`, `config` and each input but `self`, by its name
+# (4.3). `config` holds the library and the layers, of which a unit reads its
+# own and the ones below (4.2).
+{ lib }:
+{ entries, inputs }:
+let
+  inherit (import ./file.nix { inherit lib; }) call returns quote;
+
+  # From top to bottom (docs/flake-modules.md 3).
+  layers = [
+    "tools"
+    "hosts"
+    "features"
+    "programs"
+    "base"
+  ];
+  classes = [
+    "home"
+    "nixos"
+    "darwin"
+    "common"
+  ];
+  # The options of a unit.
+  unitOptions = classes ++ [ "values" ];
+  # The position of `layer`, counted from the top.
+  depth = layer: lib.lists.findFirstIndex (candidate: candidate == layer) null layers;
+
+  # The layer, the unit and the option that the file at `path` writes, or null
+  # for a file outside every unit.
+  place =
+    path:
+    let
+      parts = lib.splitString "/" path;
+    in
+    if lib.length parts >= 4 && lib.elem (lib.elemAt parts 1) layers then
+      {
+        layer = lib.elemAt parts 1;
+        name = lib.elemAt parts 2;
+        option =
+          if lib.length parts == 4 then lib.removeSuffix ".nix" (lib.elemAt parts 3) else lib.elemAt parts 3;
+      }
+    else
+      null;
+  # The files outside every unit, which stop every layer (4.1): none of them
+  # can be told to belong to a unit.
+  outside = lib.mapAttrsToList (_: entry: entry.file) (
+    lib.filterAttrs (path: _: place path == null) entries
+  );
+
+  # The inputs that a unit file gets, each by its name: all but `self` (4.3).
+  # One with the name of another argument would hide it.
+  named = removeAttrs inputs [ "self" ];
+  clashes = lib.intersectLists [
+    "config"
+    "lib"
+  ] (lib.attrNames named);
+
+  # The flake side as the file `file` of a unit of `layer` reads it: the
+  # library, and the layers of its own and below (4.2). The layers above keep
+  # their names, but reading one stops.
+  view = file: layer: config: {
+    inherit (config) library;
+    layers = lib.mapAttrs (
+      other: units:
+      if depth other < depth layer then
+        throw "${file} reads `config.layers.${other}`, but a unit reads only its own layer and the layers below (docs/flake-modules.md 4.2)."
+      else
+        units
+    ) config.layers;
+  };
+
+  # The arguments of the file `file` of a unit of `layer`.
+  arguments =
+    file: layer: config:
+    if clashes != [ ] then
+      let
+        one = lib.length clashes == 1;
+      in
+      throw "The ${if one then "input" else "inputs"} ${quote clashes} ${
+        if one then "has the name of an argument" else "have the names of arguments"
+      } that a unit file gets. Rename ${if one then "it" else "them"} in flake.nix (docs/flake-modules.md 4.3)."
+    else
+      named
+      // {
+        inherit lib;
+        config = view file layer config;
+      };
+
+  # The module of a unit file. A class is a list of one module, so that its
+  # length is known without reading the file.
+  unitModule =
+    path: entry:
+    let
+      inherit (place path) layer name option;
+    in
+    { config, ... }:
+    let
+      value = returns entry.file [
+        "layers"
+        layer
+        name
+        option
+      ] (call entry.file (arguments entry.file layer config) entry.value);
+    in
+    {
+      _file = entry.file;
+      layers.${layer}.${name}.${option} =
+        if lib.elem option classes then [ (lib.setDefaultModuleLocation entry.file value) ] else value;
+    };
+
+  # The module of a `.nix` file of a unit that names none of its options
+  # (4.1). It defines the option that its path names, which the unit does not
+  # declare, so that the unit stops without reading the file.
+  strayModule =
+    path: entry:
+    let
+      inherit (place path) layer name option;
+    in
+    {
+      _file = "${entry.file}, which names no option of its unit (docs/flake-modules.md 4.1)";
+      layers.${layer}.${name}.${option} = throw "${entry.file} is not read.";
+    };
+
+  # A unit on the flake side.
+  unit = lib.types.submodule {
+    options =
+      lib.genAttrs classes (
+        class:
+        lib.mkOption {
+          type = lib.types.listOf lib.types.raw;
+          default = [ ];
+          description = "The ${class} modules of the unit, one for each file, located at it.";
+        }
+      )
+      // {
+        values = lib.mkOption {
+          type = lib.types.lazyAttrsOf lib.types.raw;
+          default = { };
+          description = "The values and functions of the unit that do not change with the configuration (docs/flake-modules.md 4.1). The files of the option merge key by key.";
+        };
+      };
+  };
+in
+{
+  imports =
+    lib.mapAttrsToList (
+      path: entry:
+      if lib.elem (place path).option unitOptions then unitModule path entry else strayModule path entry
+    ) (lib.filterAttrs (path: _: place path != null) entries)
+    ++ [
+      {
+        _file = ./layers.nix;
+        options.layers = lib.genAttrs layers (
+          layer:
+          lib.mkOption {
+            type = lib.types.lazyAttrsOf unit;
+            default = { };
+            apply =
+              units:
+              if outside == [ ] then
+                units
+              else
+                throw "${quote outside} ${
+                  if lib.length outside == 1 then "is" else "are"
+                } in no unit. A `.nix` file of `nix/layers/` belongs to a unit, `nix/layers/<layer>/<name>/`, where <layer> is one of ${quote layers}; a file that belongs to none does not end in `.nix` (docs/flake-modules.md 3 and 4.1).";
+            description = "The units of the ${layer} layer, by name (docs/flake-modules.md 3).";
+          }
+        );
+      }
+    ];
+}

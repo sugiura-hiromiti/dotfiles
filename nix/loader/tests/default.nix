@@ -1,6 +1,7 @@
 # The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
 # a file, what stops an evaluation, and the checks that it makes of the tests
-# of the library (docs/flake-modules.md 3, 4.1, 4.3 and 4.5).
+# of the library (docs/flake-modules.md 3, 4.1, 4.3 and 4.5). The layers are
+# in `layers.nix`.
 #
 # `kept` holds fake files that keep the rules, and evaluates. Each case that
 # breaks a rule replaces or adds files, so that the rule is the only thing
@@ -11,12 +12,14 @@
 let
   load = import ../load.nix { inherit lib; };
 
-  # The flake side of the fake files `files`, by their paths below `nix/`.
-  flake =
-    files:
+  # The flake side of the fake files `files`, by their paths below `nix/`, and
+  # of the fake inputs of the flake `inputs`.
+  flakeWith =
+    inputs: files:
     (lib.evalModules {
       modules = [
         (load {
+          inherit inputs;
           entries = lib.mapAttrs (path: value: {
             file = "nix/${path}";
             inherit value;
@@ -24,6 +27,7 @@ let
         })
       ];
     }).config;
+  flake = flakeWith { };
 
   kept = {
     "library/names.nix" =
@@ -126,10 +130,11 @@ assert stops {
 assert evaluates broken.library.names;
 assert evaluates broken.library.split;
 assert !evaluates broken.library.thrown;
-# 4.3: an entry is read from a copy of its own, so that a path in it reaches
-# nothing outside the entry.
+# 4.3: an entry of the library and a unit are each read from a copy of their
+# own, so that a path in them reaches nothing outside.
 assert expect "the directory of a file entry" copied.library.file.here builtins.storeDir;
 assert expect "the parent of a directory entry" copied.library.directory.parent builtins.storeDir;
+assert expect "the parent of a unit" copied.layers.programs.p.values.parent builtins.storeDir;
 # 4.5: each test of the library is a check, which builds only when the test
 # gives `true`. A test that fails stops only its own check.
 assert expect "the tests of the library are checks" (lib.attrNames tested) [
@@ -144,4 +149,12 @@ assert expect "a library without tests has no checks" (import ../checks.nix { in
   inherit pkgs;
   inherit (passing) library;
 }) { };
+assert import ./layers.nix {
+  inherit
+    lib
+    flakeWith
+    expect
+    evaluates
+    ;
+};
 pkgs.runCommandLocal "loader" { } ''touch "$out"''

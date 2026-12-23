@@ -64,8 +64,12 @@ in
 {
   systems = lib.unique (map (host: hosts.${host}.system) hostNames);
   imports = [
-    # The mechanism (docs/flake-modules.md 3). It reads `nix/library/`.
-    (import ../loader { inherit lib; } { root = ../..; })
+    # The mechanism (docs/flake-modules.md 3). It reads `nix/library/` and
+    # `nix/layers/`.
+    (import ../loader { inherit lib; } {
+      root = ../..;
+      inherit inputs;
+    })
     (import ./configurations.nix {
       inherit (targets) mkTargetConfigs;
       inherit home nixos darwin;

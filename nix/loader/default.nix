@@ -1,11 +1,12 @@
-# Reads the `.nix` files of `nix/library/` and `nix/layers/` below `root`, the
-# repository, and returns the module of the flake side that `load.nix` makes
-# of them and of `inputs`, the inputs of the flake.
+# Reads the `.nix` files of `nix/library/`, `nix/layers/` and `nix/exception/`
+# below `root`, the repository, and returns the module of the flake side that
+# `load.nix` makes of them and of `inputs`, the inputs of the flake.
 #
 # Each entry of the library, a file or a directory, and each unit, the
 # directory `nix/layers/<layer>/<name>/`, is copied to the store on its own,
 # and its files are read from the copy, so that a path in them reaches
-# nothing outside it (docs/flake-modules.md 4.3).
+# nothing outside it (docs/flake-modules.md 4.3). So is each exception,
+# `nix/exception/<name>/`: it reads the body through `config`.
 { lib }:
 {
   root,
@@ -56,5 +57,5 @@ let
 in
 load {
   inherit inputs;
-  entries = read "library" 1 // read "layers" 2;
+  entries = read "library" 1 // read "layers" 2 // read "exception" 1;
 }

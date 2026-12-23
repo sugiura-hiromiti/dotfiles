@@ -5,11 +5,12 @@
 #
 # `entries` holds one entry for each `.nix` file, by its path below `nix/`:
 # { file, value }, where `file` names it in messages and `value` is what it
-# evaluates to. The files below `layers/` are the units (`layers.nix`).
-# `library/<name>.nix`, and every `.nix` file below `library/<name>/`, writes
-# `library.<name>`: functions and values that are no unit's knowledge. It gets
-# `lib`, and `config` with only `library`, since the library depends on no
-# unit (4.2).
+# evaluates to. The files below `layers/` are the units (`layers.nix`), and
+# those below `exception/` the exceptions (`exception.nix`), whose files join
+# the units'. `library/<name>.nix`, and every `.nix` file below
+# `library/<name>/`, writes `library.<name>`: functions and values that are no
+# unit's knowledge. It gets `lib`, and `config` with only `library`, since the
+# library depends on no unit (4.2).
 #
 # How a file is read is in `file.nix`: the arguments that it gets (4.3), and
 # the option that it writes, which its path names (4.1). A file is read when
@@ -22,6 +23,11 @@ let
 
   # The entries of the files below `directory/`.
   below = directory: lib.filterAttrs (path: _: lib.hasPrefix "${directory}/" path) entries;
+
+  exception = import ./exception.nix { inherit lib; } {
+    entries = below "exception";
+    inherit inputs;
+  };
 
   # The name of the library entry that the file at `path` writes.
   libraryName =
@@ -51,9 +57,11 @@ in
 {
   imports = lib.mapAttrsToList libraryModule (below "library") ++ [
     (import ./layers.nix { inherit lib; } {
-      entries = below "layers";
+      entries =
+        lib.mapAttrsToList (path: entry: entry // { inherit path; }) (below "layers") ++ exception.layers;
       inherit inputs;
     })
+    exception.module
     {
       _file = ./load.nix;
       options.library = lib.mkOption {

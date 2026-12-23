@@ -64,8 +64,8 @@ in
 {
   systems = lib.unique (map (host: hosts.${host}.system) hostNames);
   imports = [
-    # The mechanism (docs/flake-modules.md 3). It reads `nix/library/` and
-    # `nix/layers/`.
+    # The mechanism (docs/flake-modules.md 3). It reads `nix/library/`,
+    # `nix/layers/` and `nix/exception/`.
     (import ../loader { inherit lib; } {
       root = ../..;
       inherit inputs;

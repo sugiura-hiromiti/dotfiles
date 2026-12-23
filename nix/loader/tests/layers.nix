@@ -9,6 +9,7 @@
   flakeWith,
   expect,
   evaluates,
+  definitions,
 }:
 let
   # Fake inputs: `self`, and one that a file names.
@@ -98,22 +99,6 @@ let
       "layers/programs/q/values.nix" = throw "a file that does not evaluate";
     }
   );
-
-  # The definitions that `modules` make of the option `seen`, each with its
-  # file, in the order of the files. The order in which a configuration
-  # merges them is the module system's.
-  definitions =
-    modules:
-    lib.sort (a: b: a.file < b.file) (
-      map (definition: { inherit (definition) file value; })
-        (lib.evalModules {
-          modules = modules ++ [
-            {
-              options.seen = lib.mkOption { type = lib.types.listOf lib.types.str; };
-            }
-          ];
-        }).options.seen.definitionsWithLocations
-    );
 in
 # 4.1: a file writes the option that its path names. A class holds one module
 # for each file, located at it.

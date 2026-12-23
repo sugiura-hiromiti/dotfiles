@@ -1,7 +1,7 @@
 # The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
 # a file, what stops an evaluation, and the checks that it makes of the tests
 # of the library (docs/flake-modules.md 3, 4.1, 4.3 and 4.5). The layers are
-# in `layers.nix`.
+# in `layers.nix`, and the exceptions in `exception.nix`.
 #
 # `kept` holds fake files that keep the rules, and evaluates. Each case that
 # breaks a rule replaces or adds files, so that the rule is the only thing
@@ -51,6 +51,21 @@ let
       actual == expected
     ) "loader: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
   evaluates = value: (builtins.tryEval (builtins.deepSeq value true)).success;
+  # The definitions that `modules`, those of a class, make of the option
+  # `seen`, each with its file, in the order of the files. The order in which a
+  # configuration merges them is the module system's.
+  definitions =
+    modules:
+    lib.sort (a: b: a.file < b.file) (
+      map (definition: { inherit (definition) file value; })
+        (lib.evalModules {
+          modules = modules ++ [
+            {
+              options.seen = lib.mkOption { type = lib.types.listOf lib.types.str; };
+            }
+          ];
+        }).options.seen.definitionsWithLocations
+    );
   # Whether `kept`, with `files` added or in place of its own, stops
   # `library.<name>`.
   stops = files: name: !evaluates (flake (kept // files)).library.${name};
@@ -130,11 +145,12 @@ assert stops {
 assert evaluates broken.library.names;
 assert evaluates broken.library.split;
 assert !evaluates broken.library.thrown;
-# 4.3: an entry of the library and a unit are each read from a copy of their
-# own, so that a path in them reaches nothing outside.
+# 4.3: an entry of the library, a unit and an exception are each read from a
+# copy of their own, so that a path in them reaches nothing outside.
 assert expect "the directory of a file entry" copied.library.file.here builtins.storeDir;
 assert expect "the parent of a directory entry" copied.library.directory.parent builtins.storeDir;
 assert expect "the parent of a unit" copied.layers.programs.p.values.parent builtins.storeDir;
+assert expect "the parent of an exception" copied.exception.e.reason builtins.storeDir;
 # 4.5: each test of the library is a check, which builds only when the test
 # gives `true`. A test that fails stops only its own check.
 assert expect "the tests of the library are checks" (lib.attrNames tested) [
@@ -155,6 +171,16 @@ assert import ./layers.nix {
     flakeWith
     expect
     evaluates
+    definitions
+    ;
+};
+assert import ./exception.nix {
+  inherit
+    lib
+    flakeWith
+    expect
+    evaluates
+    definitions
     ;
 };
 pkgs.runCommandLocal "loader" { } ''touch "$out"''

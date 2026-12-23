@@ -13,6 +13,7 @@
   profileModules,
   runtimeModule,
   systemSpecialArgs,
+  layerModules,
 }:
 let
   nixosProfileModule = config: {
@@ -68,6 +69,7 @@ let
       (runtimeModule config)
       (import ./system-identity.nix { targetConfig = config; })
     ]
+    ++ layerModules "nixos"
     ++ profileModules "nixos" config
     ++ config.deployment.modules
     ++ [

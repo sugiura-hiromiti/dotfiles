@@ -5,6 +5,7 @@
   profileModules,
   runtimeModule,
   systemSpecialArgs,
+  layerModules,
 }:
 let
   darwinProfileModule = config: {
@@ -26,6 +27,7 @@ let
       (runtimeModule config)
       (import ./system-identity.nix { targetConfig = config; })
     ]
+    ++ layerModules "darwin"
     ++ profileModules "darwin" config
     ++ config.deployment.modules
     ++ [

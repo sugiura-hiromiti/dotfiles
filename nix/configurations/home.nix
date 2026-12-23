@@ -13,6 +13,7 @@
   profileModules,
   runtimeModule,
   commonSpecialArgs,
+  layerModules,
 }:
 let
   commonOverlays = [
@@ -40,6 +41,7 @@ let
       ../home
       (runtimeModule config)
     ]
+    ++ layerModules "home"
     ++ profileModules "home" config
     ++ [
       catppuccin.homeModules.catppuccin

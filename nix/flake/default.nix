@@ -1,4 +1,7 @@
 { inputs, self }:
+# It reads the layers of the flake side (`config.layers`) into the
+# configurations.
+{ config, ... }:
 let
   inherit (inputs.nixpkgs) lib;
   runtimeContexts = import ../runtime-contexts.nix;
@@ -20,6 +23,8 @@ let
       targetNames
       ;
   };
+  # The modules that the layers give a configuration of each target.
+  layerModules = import ../configurations/layers.nix { inherit lib; } config.layers;
   common = import ../configurations/common.nix {
     inherit lib;
     inherit (inputs) nix-agent;
@@ -39,6 +44,7 @@ let
       urd
       ;
     inherit (common) profileModules runtimeModule commonSpecialArgs;
+    inherit layerModules;
   };
   nixos = import ../configurations/nixos.nix {
     inherit lib home;
@@ -54,11 +60,13 @@ let
       ;
     inherit (common) profileModules runtimeModule systemSpecialArgs;
     inherit (targets) mkHomeTargetConfig;
+    inherit layerModules;
   };
   darwin = import ../configurations/darwin.nix {
     inherit lib;
     inherit (inputs) nix-darwin catppuccin;
     inherit (common) profileModules runtimeModule systemSpecialArgs;
+    inherit layerModules;
   };
 in
 {

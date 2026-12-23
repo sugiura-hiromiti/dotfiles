@@ -66,7 +66,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 ### 4.3 禁じたものを外すのではなく、許したものだけを渡す（目的 3）
 
 - 引数・構成の値・directory の、どれも同じ。file が受け取るのは、名前で挙げた引数、4.2 で許された範囲の値、自分の単位の directory だけ。ほかの単位の file を path で読むと、評価が止まる。
-- input は 1 つずつ名前で受け取り、specialArgs はなくす。どの file が何を使うかが、引数で分かる。
+- input は 1 つずつ名前で受け取り、specialArgs や overlay では配らない。どの file が何を使うかが、引数で分かる。
 - 上流の module が注入する引数（`reaperActions` など）は、その input を受け取った単位の中でだけ、名前で挙げて受け取れる。
 - `options` は型だけを見せる。値を見せると、読む向きの規則を迂回できる。
 - 1 つの単位の誤り（規則の違反や構文エラー）は、その単位を使う評価だけを止める。devShell と formatter まで止まると、直す道具が使えなくなる。
@@ -97,7 +97,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 
 段 3 までは、古い組み立てが、新しい単位・library・exception を読み込む。
 
-どの段も構造だけの変更なので、全構成の drvPath を前後で比べ、違いをすべて説明する。手順は AGENTS.md のとおり。path を文字列で持つ所（glide・installer など）は、直し忘れても評価が通り、drvPath も変わらない。単位を移すたびに、古い path を検索する。installer は VM のテストも動かす。
+どの段も構造だけの変更なので、全構成の drvPath を前後で比べ、違いをすべて説明する。手順は AGENTS.md のとおり。file や option の path を文字列で持つ所（glide・installer など）は、直し忘れても評価が通り、drvPath も変わらない。単位を移すたびに、古い path を検索する。installer は VM のテストも動かす。
 
 ## 6. やらないこと
 

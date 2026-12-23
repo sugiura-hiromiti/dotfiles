@@ -3,6 +3,3 @@ result
 result/
 /.jj/
 .direnv/
-/nix/modules/home/programs/glide/config/glide.d.ts
-/nix/modules/home/programs/glide/config/glide/
-/nix/modules/home/programs/glide/config/tsconfig.json

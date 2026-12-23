@@ -13,6 +13,7 @@
   deploymentNixosTargetEntries,
   deploymentDarwinTargetEntries,
   formattingCheck,
+  library,
 }:
 let
   mkLintCheck =
@@ -117,11 +118,15 @@ let
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // linuxTests.nonVm or { }
-  # The tests of the mechanism are beside it (docs/flake-modules.md 4.5).
-  # They only evaluate, so they run on Linux only, like `tests`.
-  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    loader = import ./loader/tests { inherit lib pkgs; };
-  };
+  # The tests of the mechanism are beside it, and those of the library are in
+  # nix/library/tests (docs/flake-modules.md 4.5). They only evaluate, so they
+  # run on Linux only, like `tests`.
+  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+    {
+      loader = import ./loader/tests { inherit lib pkgs; };
+    }
+    // import ./loader/checks.nix { inherit lib; } { inherit pkgs library; }
+  );
   vm = linuxTests.vm or { };
 in
 (lib.removeAttrs nonVm [ "treefmt" ])

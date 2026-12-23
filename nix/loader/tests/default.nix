@@ -1,5 +1,6 @@
 # The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
-# a file, and what stops an evaluation (docs/flake-modules.md 3, 4.1 and 4.3).
+# a file, what stops an evaluation, and the checks that it makes of the tests
+# of the library (docs/flake-modules.md 3, 4.1, 4.3 and 4.5).
 #
 # `kept` holds fake files that keep the rules, and evaluates. Each case that
 # breaks a rule replaces or adds files, so that the rule is the only thing
@@ -63,6 +64,30 @@ let
     (lib.evalModules {
       modules = [ (import ../. { inherit lib; } { root = ./fixture; }) ];
     }).config;
+  # The checks of `kept` with three tests: one that passes, one that gives
+  # something other than `true`, and one whose assertion fails.
+  tested = import ../checks.nix { inherit lib; } {
+    inherit pkgs;
+    inherit
+      (flake (
+        kept
+        // {
+          "library/tests/kept.nix" = {
+            library.tests.kept = true;
+          };
+          "library/tests/wrong.nix" = {
+            library.tests.wrong = false;
+          };
+          "library/tests/failed.nix" = {
+            library.tests.failed =
+              assert false;
+              true;
+          };
+        }
+      ))
+      library
+      ;
+  };
 in
 assert expect "a file of the library sees only the library" passing.library.names.seen [
   "library"
@@ -105,4 +130,18 @@ assert !evaluates broken.library.thrown;
 # nothing outside the entry.
 assert expect "the directory of a file entry" copied.library.file.here builtins.storeDir;
 assert expect "the parent of a directory entry" copied.library.directory.parent builtins.storeDir;
+# 4.5: each test of the library is a check, which builds only when the test
+# gives `true`. A test that fails stops only its own check.
+assert expect "the tests of the library are checks" (lib.attrNames tested) [
+  "library-failed"
+  "library-kept"
+  "library-wrong"
+];
+assert evaluates tested.library-kept.drvPath;
+assert !evaluates tested.library-wrong.drvPath;
+assert !evaluates tested.library-failed.drvPath;
+assert expect "a library without tests has no checks" (import ../checks.nix { inherit lib; } {
+  inherit pkgs;
+  inherit (passing) library;
+}) { };
 pkgs.runCommandLocal "loader" { } ''touch "$out"''

@@ -88,6 +88,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - flake 側で層の単位をまとめる option は、`layers` と呼ぶ。構成の中の名前（`dotfiles`・`programs`・`home`）とも、flake-parts の名前（`modules`）とも重ならないので、`config` を受け取り忘れても、評価がすぐに止まる。
 - 同じ層の要求が循環することは、禁じず、見つける仕組みも作らない。評価が止まるか、要求のとおりになるかのどちらかで、黙って間違うことはない。
 - テストは、試すもの（単位か仕組み）と同じ directory に置く。どの種類のテストを書くかは、AGENTS.md のとおり。
+- library のテストは `nix/library/tests/` に置き、file は `library.tests.<名前>` に、通れば `true` になる値を書く。仕組みがそれを check にする。ほかの library の file と同じ規則で読めるので、例外が要らない。代わりに、`tests` は entry の名前に使えず、`nix/library/tests/` の `.nix` はすべてテストとして読まれる（fixture は `.nix` にしない）。
 - AGENTS.md に書くのは、構造で決められない判断の手順だけ。一時的な措置は exception に置くこと、期限の来た exception で止まったら、延命せずに利用者に報告すること、など。
 
 ## 5. 移行の段

@@ -11,6 +11,11 @@
   mkReadyTargetConfigEntries,
   targetConfigNamesForSystem,
 }:
+{ config, ... }:
+let
+  # The library of the flake (`nix/loader/`), whose tests become checks.
+  inherit (config) library;
+in
 {
   perSystem =
     {
@@ -38,6 +43,7 @@
           nixpkgs
           nixos
           darwin
+          library
           ;
         deploymentNixosTargetEntries = mkReadyTargetConfigEntries "nixos";
         deploymentDarwinTargetEntries = mkTargetConfigEntries "darwin";

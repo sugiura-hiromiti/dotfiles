@@ -41,7 +41,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 | Program（`programs`） | 1 つの app を受け持つ。その app を入れ、上流の option で設定する                                                                 |
 | base（`base`）        | どの app にも属さない土台（boot・networking・theme など）と、上の層が読み、下の層が満たす約束（Provider の欄の形など）を受け持つ |
 
-- **library**（`nix/library/`）は、単位ではなく、どの層にも入らない。どの単位の知識でもない、構成によって変わらない関数と値を持つ。今の `nix/lib/settings.nix`・`nix/lib/tables.nix` のような、単位の書き方を助ける関数がこれに当たる。
+- **library**（`nix/library/`）は、単位ではなく、どの層にも入らない。どの単位の知識でもない、構成によって変わらない関数と値を持つ。`nix/library/settings.nix`・`nix/library/tables.nix` のような、単位の書き方を助ける関数がこれに当たる。
 - **構成**は、仕組みが Host から組み立てる、Home Manager・NixOS・nix-darwin の設定。道具やテストが自分で作る評価（installer の ISO など）は含まない。**上流の option** は、この 3 つと外部の module が宣言する option。
 - **仕組み**は、file を読み込み、規則を掛け、構成と出力を組み立てるコードで、単位の外（`nix/loader/`）に置く。構成を見分ける値（どの Host・deployment・target・account・runtime の構成か）は、仕組みが base の entry に、読み取り専用で書く。
 

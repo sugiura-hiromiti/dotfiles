@@ -116,7 +116,12 @@ let
   // (import ./apps/update/tests { inherit lib pkgs; })
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
-  // linuxTests.nonVm or { };
+  // linuxTests.nonVm or { }
+  # The tests of the mechanism are beside it (docs/flake-modules.md 4.5).
+  # They only evaluate, so they run on Linux only, like `tests`.
+  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    loader = import ./loader/tests { inherit lib pkgs; };
+  };
   vm = linuxTests.vm or { };
 in
 (lib.removeAttrs nonVm [ "treefmt" ])

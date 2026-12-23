@@ -1,0 +1,108 @@
+# The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
+# a file, and what stops an evaluation (docs/flake-modules.md 3, 4.1 and 4.3).
+#
+# `kept` holds fake files that keep the rules, and evaluates. Each case that
+# breaks a rule replaces or adds files, so that the rule is the only thing
+# that changes. A rule stops with `throw`, which `builtins.tryEval` catches
+# without its message. The copy of an entry needs files on disk, in
+# `fixture/`.
+{ lib, pkgs }:
+let
+  load = import ../load.nix { inherit lib; };
+
+  # The flake side of the fake files `files`, by their paths below `nix/`.
+  flake =
+    files:
+    (lib.evalModules {
+      modules = [
+        (load {
+          entries = lib.mapAttrs (path: value: {
+            file = "nix/${path}";
+            inherit value;
+          }) files;
+        })
+      ];
+    }).config;
+
+  kept = {
+    "library/names.nix" =
+      { config, ... }:
+      {
+        library.names.seen = lib.attrNames config;
+      };
+    "library/split/first.nix" = {
+      library.split.first = 1;
+    };
+    "library/split/second.nix" =
+      { lib, ... }:
+      {
+        library.split.second = lib.max 1 2;
+      };
+  };
+
+  expect =
+    name: actual: expected:
+    lib.assertMsg (
+      actual == expected
+    ) "loader: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
+  evaluates = value: (builtins.tryEval (builtins.deepSeq value true)).success;
+  # Whether `kept`, with `files` added or in place of its own, stops
+  # `library.<name>`.
+  stops = files: name: !evaluates (flake (kept // files)).library.${name};
+
+  passing = flake kept;
+  # `kept` with a file that does not parse and one that does not evaluate.
+  broken = flake (
+    kept
+    // {
+      "library/unparsed.nix" = import (builtins.toFile "unparsed.nix" "{ library = ");
+      "library/thrown.nix" = throw "a file that does not evaluate";
+    }
+  );
+  copied =
+    (lib.evalModules {
+      modules = [ (import ../. { inherit lib; } { root = ./fixture; }) ];
+    }).config;
+in
+assert expect "a file of the library sees only the library" passing.library.names.seen [
+  "library"
+];
+assert expect "the files of a directory write one entry" passing.library.split {
+  first = 1;
+  second = 2;
+};
+# 4.1: a file writes the option that its path names, and nothing else.
+assert stops {
+  "library/names.nix" = {
+    library.other.seen = [ ];
+  };
+} "names";
+assert stops {
+  "library/names.nix" = {
+    library.names.seen = [ ];
+    other = { };
+  };
+} "names";
+# 4.3: a file gets only the arguments that it names, out of `lib` and
+# `config`, even with a default.
+assert stops {
+  "library/names.nix" = { self, ... }: { library.names.seen = self; };
+} "names";
+assert stops {
+  "library/names.nix" =
+    {
+      pkgs ? null,
+    }:
+    {
+      library.names.seen = pkgs;
+    };
+} "names";
+# 4.3: a file that does not evaluate stops only what uses it.
+assert evaluates broken.library.names;
+assert evaluates broken.library.split;
+assert !evaluates broken.library.thrown;
+# 4.3: an entry is read from a copy of its own, so that a path in it reaches
+# nothing outside the entry.
+assert expect "the directory of a file entry" copied.library.file.here builtins.storeDir;
+assert expect "the parent of a directory entry" copied.library.directory.parent builtins.storeDir;
+pkgs.runCommandLocal "loader" { } ''touch "$out"''

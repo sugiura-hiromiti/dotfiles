@@ -1,8 +1,8 @@
-# Contribution tables (`nix/lib/tables.nix`): a fake table that two modules
-# contribute to.
+# Contribution tables (`nix/library/tables.nix`): a fake table that two
+# modules contribute to.
 { lib, pkgs }:
 let
-  tables = import ../../lib/tables.nix { inherit lib; };
+  inherit ((import ../../library/tables.nix { inherit lib; }).library) tables;
 
   evaluate =
     host:

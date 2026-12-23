@@ -1,10 +1,6 @@
-# Settings of a Program that a Host can change one by one. The Program declares
-# `settings` with the attribute set form of the upstream type, writes its own
-# values through `defaults`, and passes `settings` to the upstream option. A
-# Host that writes the same key replaces that value, and a list as a whole.
+# The modules that are not in `nix/layers/` yet read `library.settings` here,
+# through the mechanism, until they move (docs/flake-modules.md 5).
 { lib }:
-{
-  # Gives each value that is not an attribute set the priority of mkDefault. A
-  # derivation counts as a value.
-  defaults = lib.mapAttrsRecursiveCond (value: !lib.isDerivation value) (_: lib.mkDefault);
-}
+(lib.evalModules {
+  modules = [ (import ../loader { inherit lib; } { root = ../..; }) ];
+}).config.library.settings

@@ -70,11 +70,11 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - 上流の module が注入する引数（`reaperActions` など）は、その input を受け取った単位の中でだけ、名前で挙げて受け取れる。
 - `options` は型だけを見せる。値を見せると、読む向きの規則を迂回できる。
 - 1 つの単位の誤り（規則の違反や構文エラー）は、その単位を使う評価だけを止める。devShell と formatter まで止まると、直す道具が使えなくなる。
-- 違反が止まることは、破り方を書いた偽の file で確かめる。
+- 違反が止まることと、誤りが広がらないことは、偽の file で確かめる。典型は、`self` や `../` でほかの単位を読む file、構文エラーのある file（`imports` に並べると、全部が止まる）、誤りのある Host（`systems` を Host から作ると、devShell まで止まる）など。
 
 ### 4.4 収まらないものは、すべて exception に置く（目的 4）
 
-- exception は、規則として置くものではないもの（一時的な措置、試み、規則に収まらないもの）を引き受けるバッファ。特権を持つ flake module で、書く option は本体と同じく path で決まり（本体の option に書く file は、`nix/exception/<名前>/` の下に本体と同じ path で置く）、中身には 4.1〜4.3 が掛からない。こうすると、exception の誤りも、それを使う評価だけを止める。穴は、この 1 か所に限る。規則を破らない一時的な措置も、本体に TODO のコメントで残さず、ここに置く。
+- exception は、規則として置くものではないもの（一時的な措置、試み、規則に収まらないもの）を引き受けるバッファ。特権を持つ flake module で、書く option は本体と同じく path で決まり（本体の option に書く file は、`nix/exception/<名前>/` の下に本体と同じ path で置く）、中身には 4.1〜4.3 が掛からない（本体と同じ値に書いても、書き手に数えない）。こうすると、exception の誤りも、それを使う評価だけを止める。穴は、この 1 か所に限る。規則を破らない一時的な措置も、本体に TODO のコメントで残さず、ここに置く。
 - 本体は exception を読まない（4.3 で渡さない）。
 - `nix/exception/<名前>/` に 1 つの entry を置き、`reason`（理由）と `reviewBy`（見直しの期限）を必ず書く。
 - `reviewBy` を過ぎた exception は、誤りと同じように、それを使う評価だけを止める。止まった理由と次にすることを、エラーに出す。期限は 8 桁の日付で書き、flake の更新時刻（`self.lastModifiedDate`）と比べる。pure な評価には現在時刻がないので、flake の読み方で時刻がずれることは許す。
@@ -86,6 +86,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - Feature と、それが要求する Program は、同じ directory にまとめない。複数の Feature が要求する Program（emacs・yazi・gh など）の置き場所がなくなる。
 - 層の file は `<class>.nix` に分ける。class は `home`・`nixos`・`darwin` と、全 class に届ける `common`。混ざると、「この行はどの評価に入るか」を毎回読み解くことになる。
 - flake 側で層の単位をまとめる option は、`layers` と呼ぶ。構成の中の名前（`dotfiles`・`programs`・`home`）とも、flake-parts の名前（`modules`）とも重ならないので、`config` を受け取り忘れても、評価がすぐに止まる。
+- 同じ層の要求が循環することは、禁じず、見つける仕組みも作らない。評価が止まるか、要求のとおりになるかのどちらかで、黙って間違うことはない。
 - テストは、試すもの（単位か仕組み）と同じ directory に置く。どの種類のテストを書くかは、AGENTS.md のとおり。
 - AGENTS.md に書くのは、構造で決められない判断の手順だけ。一時的な措置は exception に置くこと、期限の来た exception で止まったら、延命せずに利用者に報告すること、など。
 

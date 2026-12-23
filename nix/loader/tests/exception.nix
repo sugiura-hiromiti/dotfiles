@@ -60,6 +60,11 @@ let
     "exception/e/layers/programs/p/home.nix" = {
       layers.programs.p.home.seen = [ "exception" ];
     };
+    # A module of an exception that declares an option outside the entry of
+    # its unit.
+    "exception/e/layers/programs/p/common.nix" = {
+      layers.programs.p.common.options.other = lib.mkOption { default = "exception"; };
+    };
     # What a file of an exception gets, and what it reads of the flake side.
     "exception/e/layers/programs/p/values.nix" =
       {
@@ -176,6 +181,11 @@ assert expect "what a file of an exception gets and reads" passing.layers.progra
 assert expect "a unit that only an exception has" passing.layers.programs.t.values {
   value = "upstream";
 };
+# 4.4: in a configuration, a module of an exception declares options outside
+# the entry of its unit.
+assert expect "what a module of an exception declares"
+  (lib.evalModules { modules = passing.layers.programs.p.common; }).config.other
+  "exception";
 # 4.4 and 4.1: a file of an exception writes only the option that its path
 # names.
 assert stops (

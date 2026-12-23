@@ -1,6 +1,7 @@
 # The layers on the flake side (`nix/loader/layers.nix`) with fake files: what
-# a unit file writes, what it gets and reads, and what stops an evaluation
-# (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives `true`.
+# a unit file writes, what it gets and reads, what a module of a unit declares
+# in a configuration (`nix/loader/configuration.nix`), and what stops an
+# evaluation (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
 # case that breaks a rule replaces or adds files.
@@ -36,6 +37,17 @@ let
     };
     "layers/programs/p/nixos/second.nix" = {
       layers.programs.p.nixos.seen = [ "second" ];
+    };
+    # A module in a configuration: it declares an option in the entry of its
+    # unit, and imports a module that declares its own, as an upstream module
+    # does. It takes an argument that the configuration gives.
+    "layers/programs/p/common.nix" = {
+      layers.programs.p.common =
+        { given, ... }:
+        {
+          imports = [ { options.upstream = lib.mkOption { default = "upstream"; }; } ];
+          options.dotfiles.programs.p.given = lib.mkOption { default = given; };
+        };
     };
     # What a file gets, and what it reads of the flake side.
     "layers/programs/p/values.nix" =
@@ -76,6 +88,25 @@ let
     in
     lib.hasAttrByPath at passing.layers
     && !evaluates (lib.getAttrFromPath at (flake (kept // files)).layers);
+  # The configuration that the class `common` of `p` makes, of `kept` with
+  # `files` added or in place of its own. It gives the argument `given`.
+  configure =
+    files:
+    lib.evalModules {
+      modules = (flake (kept // files)).layers.programs.p.common ++ [ { _module.args.given = "given"; } ];
+    };
+  # Whether `module`, in place of the module of `p` in `common`, stops the
+  # configuration.
+  stopsConfiguration =
+    module:
+    !evaluates (
+      lib.attrNames
+        (configure {
+          "layers/programs/p/common.nix" = {
+            layers.programs.p.common = module;
+          };
+        }).options
+    );
   # `kept` with a `.nix` file in `p` that names no option, which the mechanism
   # does not read, and a unit `s` of only such a file.
   strayed = flake (
@@ -167,6 +198,24 @@ assert expect "the files outside every unit that leave a layer, or stop the libr
     "layers/unknown/u/home.nix"
   ]
 ) [ ];
+# 4.1: in a configuration, a module of a unit declares options only in the
+# entry of its unit, `dotfiles.<layer>.<name>`: not upstream, not in another
+# entry, not above its own, in each form of a module (an attribute set, a
+# function, a path). A module that it imports, such as an upstream module,
+# declares its own.
+assert expect "what a module of a unit declares"
+  (lib.getAttrs [ "dotfiles" "upstream" ] (configure { }).config)
+  {
+    dotfiles.programs.p.given = "given";
+    upstream = "upstream";
+  };
+assert stopsConfiguration { options.upstream = lib.mkOption { }; };
+assert stopsConfiguration (_: {
+  options.dotfiles.programs.q.given = lib.mkOption { };
+});
+assert stopsConfiguration (
+  builtins.toFile "above.nix" ''{ options.dotfiles.programs = { _type = "option"; }; }''
+);
 # 4.2 and 4.3: a file gets `lib`, `config` and the inputs that it names. It
 # reads the library and the units of its own layer and the layers below.
 assert expect "what a file gets and reads" passing.layers.programs.p.values {

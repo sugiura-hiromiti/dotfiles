@@ -49,7 +49,7 @@ implementFeature {
   };
 
   # Each MIME type takes the entry of the last source that names it.
-  implementation.dotfiles.mimeApps.defaultApplications = lib.mkIf pkgs.stdenv.hostPlatform.isLinux (
-    entriesOf automatic // orgProtocol // entriesOf cfg.handlers // cfg.linux.mime
-  );
+  implementation.dotfiles.base.mime-apps.defaultApplications =
+    lib.mkIf pkgs.stdenv.hostPlatform.isLinux
+      (entriesOf automatic // orgProtocol // entriesOf cfg.handlers // cfg.linux.mime);
 }

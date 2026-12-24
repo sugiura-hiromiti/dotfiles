@@ -20,8 +20,8 @@ implementFeature {
       programs.${provider}.requestedBy.desktopIntegration =
         "dotfiles.features.desktopIntegration.browser.provider selects it";
       # The session starts the selected Browser. A Host turns off only this
-      # with dotfiles.session.startup.browser.enable = false.
-      session.startup.browser.command = lib.mkDefault [
+      # with dotfiles.base.session.startup.browser.enable = false.
+      base.session.startup.browser.command = lib.mkDefault [
         "sh"
         "-lc"
         config.dotfiles.base.providers.browser.${provider}.command

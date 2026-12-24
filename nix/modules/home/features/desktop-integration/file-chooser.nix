@@ -19,7 +19,7 @@ implementFeature {
     if cfg.active then provider else null;
   implementation = lib.mkMerge [
     (lib.mkIf (provider != null) {
-      dotfiles.session.portals."org.freedesktop.impl.portal.FileChooser" = provider;
+      dotfiles.base.session.portals."org.freedesktop.impl.portal.FileChooser" = provider;
     })
 
     (lib.mkIf (provider == "termfilechooser") {

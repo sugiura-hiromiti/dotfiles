@@ -52,7 +52,7 @@ implementFeature {
       # The session starts the Shell and binds its panels and controls. Every
       # field is a default, so a Host replaces one field or turns one item off
       # and keeps the rest.
-      session = {
+      base.session = {
         startup.noctalia.command = lib.mkDefault [ "noctalia" ];
         binds = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {
           noctalia-launcher = panel "Mod+Space" "launcher";

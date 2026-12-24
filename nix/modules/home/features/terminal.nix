@@ -70,7 +70,7 @@ implementFeature {
       # The session opens a tiled Terminal at startup and on Mod+T, and floats
       # the windows of the floating role. Every field is a default, so a Host
       # replaces one field or turns one item off and keeps the rest.
-      session =
+      base.session =
         let
           command = lib.mkDefault [
             "sh"

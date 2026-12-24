@@ -9,7 +9,7 @@ let
   inherit (import ../../../../lib/settings.nix { inherit lib; }) defaults;
   tables = import ../../../../lib/tables.nix { inherit lib; };
   cfg = config.dotfiles.programs.noctalia;
-  buttons = tables.enabled config.dotfiles.session.barButtons;
+  buttons = tables.enabled config.dotfiles.base.session.barButtons;
   avatarPath = cfg.settings.shell.avatar_path;
   syncAvatar = pkgs.writeShellApplication {
     name = "noctalia-sync-avatar";

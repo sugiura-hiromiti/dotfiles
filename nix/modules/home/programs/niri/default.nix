@@ -12,7 +12,7 @@ let
   kdlString = builtins.toJSON;
   regexFor = value: "^${lib.escapeRegex value}$";
   # Niri draws only the session table; it does not know who contributed.
-  session = config.dotfiles.session;
+  session = config.dotfiles.base.session;
   kdlArgs = lib.concatMapStringsSep " " kdlString;
   # attrValues lists the items in name order.
   enabled = table: lib.attrValues (tables.enabled table);

@@ -8,7 +8,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) implementProgram;
-  inherit (config.dotfiles.session) portals;
+  inherit (config.dotfiles.base.session) portals;
   selected = lib.unique (lib.attrValues portals);
 
   # Home Manager links missing targets without complaint, so the registration

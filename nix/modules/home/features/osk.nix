@@ -15,7 +15,7 @@ implementFeature {
   implementation = {
     dotfiles = {
       programs.wvkbd.requestedBy.osk = "osk shows and hides wvkbd";
-      session.barButtons.osk = lib.mapAttrs (_: lib.mkDefault) {
+      base.session.barButtons.osk = lib.mapAttrs (_: lib.mkDefault) {
         glyph = "keyboard";
         tooltip = "Toggle on-screen keyboard";
         command = [ "osk-toggle" ];

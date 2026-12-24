@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -75,10 +74,6 @@ in
         };
 
         security.rtkit.enable = lib.mkDefault true;
-
-        environment.systemPackages = [
-          pkgs.pipewire
-        ];
       }
 
       (lib.mkIf cfg.alsaTuning.enable {

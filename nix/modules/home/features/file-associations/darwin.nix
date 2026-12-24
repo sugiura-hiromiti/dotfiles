@@ -30,7 +30,7 @@ implementFeature {
   name = "fileAssociations";
 
   # Each type and scheme takes the app of the last source that names it.
-  implementation.dotfiles.launchServices = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+  implementation.dotfiles.base.launch-services = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
     lib.genAttrs [ "types" "schemes" ] (kind: entriesOf kind automatic // entriesOf kind cfg.handlers)
   );
 }

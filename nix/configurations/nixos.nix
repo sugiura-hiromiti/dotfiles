@@ -17,14 +17,17 @@
 }:
 let
   nixosProfileModule = config: {
-    dotfiles.nixos.users.accounts = lib.mkDefault (
-      lib.mapAttrs (_: account: {
-        description = account.description or null;
-        extraGroups = account.extraGroups or [ ];
-        authorizedKeys = account.authorizedKeys or [ ];
-        inherit (account) uid homeDirectory;
-      }) config.accounts.users
-    );
+    dotfiles = {
+      base.networking.hostName = lib.mkDefault config.hostName;
+      nixos.users.accounts = lib.mkDefault (
+        lib.mapAttrs (_: account: {
+          description = account.description or null;
+          extraGroups = account.extraGroups or [ ];
+          authorizedKeys = account.authorizedKeys or [ ];
+          inherit (account) uid homeDirectory;
+        }) config.accounts.users
+      );
+    };
   };
   homeManagerModule =
     config:

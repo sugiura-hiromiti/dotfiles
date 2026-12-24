@@ -25,7 +25,7 @@ implementFeature {
   implementation = {
     environment.systemPackages = cfg.packages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack;
 
-    dotfiles.nixos.audio = {
+    dotfiles.base.audio = {
       alsaTuning.enable = lib.mkDefault true;
       buffer.enable = lib.mkDefault true;
     };

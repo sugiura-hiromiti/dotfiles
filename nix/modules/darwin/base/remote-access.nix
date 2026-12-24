@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -19,9 +18,5 @@ in
       tailscale.enable = lib.mkDefault true;
       openssh.enable = lib.mkDefault true;
     };
-
-    environment.systemPackages = [
-      pkgs.tailscale
-    ];
   };
 }

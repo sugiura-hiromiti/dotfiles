@@ -9,9 +9,9 @@
 }:
 let
   darwinProfileModule = config: {
-    dotfiles = {
-      base.core.primaryUser = lib.mkDefault config.primaryAccountName;
-      darwin.users.accounts = lib.mkDefault (
+    dotfiles.base = {
+      core.primaryUser = lib.mkDefault config.primaryAccountName;
+      users.accounts = lib.mkDefault (
         lib.mapAttrs (_: account: {
           uid = account.uid or null;
           inherit (account) homeDirectory;

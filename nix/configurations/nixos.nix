@@ -17,9 +17,9 @@
 }:
 let
   nixosProfileModule = config: {
-    dotfiles = {
-      base.networking.hostName = lib.mkDefault config.hostName;
-      nixos.users.accounts = lib.mkDefault (
+    dotfiles.base = {
+      networking.hostName = lib.mkDefault config.hostName;
+      users.accounts = lib.mkDefault (
         lib.mapAttrs (_: account: {
           description = account.description or null;
           extraGroups = account.extraGroups or [ ];

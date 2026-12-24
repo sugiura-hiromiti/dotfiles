@@ -109,6 +109,9 @@ let
     assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
     # Which definitions of the fakes take effect.
     effects = lib.mkOption { type = lib.types.attrsOf lib.types.bool; };
+    # The session, which the assembly writes in the entry of the base unit
+    # `identity` (`nix/layers/base/identity/`).
+    dotfiles.base.identity.runtime.session = lib.mkOption { type = lib.types.str; };
   };
   evaluate =
     {
@@ -121,8 +124,7 @@ let
         declarations
         {
           _module.args.pkgs.stdenv.hostPlatform = lib.systems.elaborate system;
-          dotfiles.runtime = {
-            theme = "dark";
+          dotfiles.base.identity.runtime = {
             inherit session;
           };
         }

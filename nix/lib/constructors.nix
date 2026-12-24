@@ -39,7 +39,6 @@ let
     in
     {
       imports = [
-        ../modules/shared/runtime.nix
         # Declared apart, so that `options` declaring one of the switches stops
         # the evaluation as a second declaration.
         { options.dotfiles.${kind}.${name} = options; }
@@ -61,7 +60,7 @@ let
           readOnly = true;
           description =
             "Whether the implementation takes effect. The constructor sets it to `enable`"
-            + lib.optionalString gui ", and to false without a graphical session (`dotfiles.runtime.session`)"
+            + lib.optionalString gui ", and to false without a graphical session (`dotfiles.base.identity.runtime.session`)"
             + ".";
         };
       };
@@ -69,7 +68,8 @@ let
       config = lib.mkMerge (
         [
           {
-            dotfiles.${kind}.${name}.active = cfg.enable && (!gui || config.dotfiles.runtime.session == "gui");
+            dotfiles.${kind}.${name}.active =
+              cfg.enable && (!gui || config.dotfiles.base.identity.runtime.session == "gui");
 
             assertions = [
               {

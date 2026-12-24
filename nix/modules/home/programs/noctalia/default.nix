@@ -188,7 +188,7 @@ mkProgram {
         };
 
       theme = {
-        mode = config.dotfiles.runtime.theme;
+        mode = config.dotfiles.base.identity.runtime.theme;
         source = "builtin";
         builtin = "Catppuccin";
       };

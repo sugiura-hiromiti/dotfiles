@@ -12,10 +12,9 @@ let
     };
   # Sets what the assembly decides for each configuration. The runtime context
   # goes in the entry of the base unit `identity` (`nix/layers/base/identity/`,
-  # docs/flake-modules.md 3) and, for the modules that still read it there, in
-  # `dotfiles.runtime` (`nix/modules/shared/runtime.nix`). The locations in the
-  # home directory (`nix/modules/shared/base/paths.nix`) are in that of a
-  # Home's account, or of a system's primary account.
+  # docs/flake-modules.md 3). The locations in the home directory
+  # (`nix/modules/shared/base/paths.nix`) are in that of a Home's account, or
+  # of a system's primary account.
   runtimeModule =
     config:
     let
@@ -29,7 +28,6 @@ let
         base.identity = {
           inherit runtime;
         };
-        inherit runtime;
         paths = {
           repository = "${home}/dotfiles";
           downloads = "${home}/Downloads";

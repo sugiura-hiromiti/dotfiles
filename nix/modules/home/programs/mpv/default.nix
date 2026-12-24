@@ -52,7 +52,7 @@ mkProgram {
     # mpv.desktop does not declare images, so desktops list mpv for them only
     # through mimeapps.list. A text console has no desktop that reads it.
     dotfiles.mimeApps.addedAssociations = lib.mkIf (
-      pkgs.stdenv.hostPlatform.isLinux && config.dotfiles.runtime.session == "gui"
+      pkgs.stdenv.hostPlatform.isLinux && config.dotfiles.base.identity.runtime.session == "gui"
     ) (lib.genAttrs mimeTypes.image (_: desktopId));
 
     dotfiles.programs.mpv.settings = defaults {

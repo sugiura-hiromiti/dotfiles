@@ -1,7 +1,7 @@
 { config, lib, ... }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
-  isDark = config.dotfiles.runtime.theme == "dark";
+  isDark = config.dotfiles.base.identity.runtime.theme == "dark";
 in
 mkProgram {
   inherit config;

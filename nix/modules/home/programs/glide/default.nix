@@ -80,7 +80,7 @@ mkProgram {
             isDefault = true;
 
             settings = shared.settings // {
-              "dotfiles.glide.theme" = config.dotfiles.runtime.theme;
+              "dotfiles.glide.theme" = config.dotfiles.base.identity.runtime.theme;
             };
 
             extensions = {

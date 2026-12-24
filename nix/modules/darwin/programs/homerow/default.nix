@@ -6,5 +6,5 @@ mkProgram {
   inherit config;
   name = "homerow";
   description = "Homerow";
-  implementation.dotfiles.darwin.homebrew.casks = [ "homerow" ];
+  implementation.dotfiles.base.homebrew.casks = [ "homerow" ];
 }

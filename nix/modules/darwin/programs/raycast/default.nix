@@ -6,5 +6,5 @@ mkProgram {
   inherit config;
   name = "raycast";
   description = "Raycast";
-  implementation.dotfiles.darwin.homebrew.casks = [ "raycast" ];
+  implementation.dotfiles.base.homebrew.casks = [ "raycast" ];
 }

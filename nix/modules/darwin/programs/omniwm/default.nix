@@ -6,7 +6,7 @@ mkProgram {
   inherit config;
   name = "omniwm";
   description = "OmniWM";
-  implementation.dotfiles.darwin.homebrew = {
+  implementation.dotfiles.base.homebrew = {
     casks = [ "BarutSRB/tap/omniwm" ];
     taps = [ "BarutSRB/tap" ];
   };

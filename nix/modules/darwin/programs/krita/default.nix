@@ -6,5 +6,5 @@ mkProgram {
   inherit config;
   name = "krita";
   description = "krita painting application";
-  implementation.dotfiles.darwin.homebrew.casks = [ "krita" ];
+  implementation.dotfiles.base.homebrew.casks = [ "krita" ];
 }

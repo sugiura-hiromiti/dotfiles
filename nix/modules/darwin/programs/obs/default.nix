@@ -6,7 +6,7 @@ mkProgram {
   inherit config;
   name = "obs";
   description = "OBS Studio with the DistroAV plugin";
-  implementation.dotfiles.darwin.homebrew = {
+  implementation.dotfiles.base.homebrew = {
     casks = [
       "obs"
       "distroav/tap/distroav"

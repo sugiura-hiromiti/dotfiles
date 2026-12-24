@@ -6,5 +6,5 @@ mkProgram {
   inherit config;
   name = "docker-desktop";
   description = "Docker Desktop";
-  implementation.dotfiles.darwin.homebrew.casks = [ "docker-desktop" ];
+  implementation.dotfiles.base.homebrew.casks = [ "docker-desktop" ];
 }

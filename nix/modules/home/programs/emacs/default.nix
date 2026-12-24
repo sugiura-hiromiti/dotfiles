@@ -70,7 +70,7 @@ mkProgram {
   options.orgProtocol.enable = lib.mkEnableOption "the desktop entry that opens org-protocol URLs with emacsclient";
 
   # emacsclient reaches the server, which the service below starts on Linux.
-  always.dotfiles.handlerProviders.emacs.linux = {
+  always.dotfiles.base.providers.handler.emacs.linux = {
     desktopId = "emacsclient.desktop";
     mimeTypes.textEditor = [ "text/plain" ];
   };

@@ -17,7 +17,7 @@ let
   entriesOf = lib.concatMapAttrs (
     category: program:
     let
-      handler = config.dotfiles.handlerProviders.${program}.linux;
+      handler = config.dotfiles.base.providers.handler.${program}.linux;
     in
     lib.optionalAttrs (program != null) (
       lib.genAttrs (handler.mimeTypes.${category} or [ ]) (_: [ handler.desktopId ])

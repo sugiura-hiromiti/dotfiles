@@ -24,7 +24,7 @@ mkProgram {
     description = "mpv settings written to mpv.conf, merged with the ones that this Program defines.";
   };
 
-  always.dotfiles.handlerProviders.mpv = {
+  always.dotfiles.base.providers.handler.mpv = {
     linux = {
       inherit desktopId mimeTypes;
     };

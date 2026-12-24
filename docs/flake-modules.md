@@ -104,4 +104,4 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 ## 6. やらないこと
 
 - 振る舞いを変えること。必要が見つかったら、別の変更にする。コードを消す前に、それがある理由をコメントと履歴で確かめる。
-- 選ばれていない Provider や greeter を消すこと。`providers.nix` などのコメントのとおり、残しているのは意図どおり。
+- 選ばれていない Provider や greeter を消すこと。`nix/layers/base/providers/home.nix` などのコメントのとおり、残しているのは意図どおり。

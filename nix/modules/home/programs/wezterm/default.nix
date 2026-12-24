@@ -6,15 +6,15 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
-  wezterm = lib.getExe config.dotfiles.terminalProviders.wezterm.package;
+  wezterm = lib.getExe config.dotfiles.base.providers.terminal.wezterm.package;
 in
 mkProgram {
   inherit config;
   name = "wezterm";
   description = "wezterm terminal emulator";
   always = {
-    dotfiles = {
-      terminalProviders = {
+    dotfiles.base.providers = {
+      terminal = {
         wezterm = {
           package = pkgs.wezterm;
           appId = "org.wezfurlong.wezterm";

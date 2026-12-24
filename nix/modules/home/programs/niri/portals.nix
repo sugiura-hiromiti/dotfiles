@@ -46,7 +46,7 @@ let
     mkdir -p "$out/share/xdg-desktop-portal/portals" "$out/share/dbus-1/services" \
       "$out/share/systemd/user"
     ${lib.concatMapStrings (name: ''
-      register ${lib.escapeShellArg name} ${config.dotfiles.portalProviders.${name}.package}
+      register ${lib.escapeShellArg name} ${config.dotfiles.base.providers.portal.${name}.package}
     '') selected}
   '';
 in

@@ -18,13 +18,13 @@ mkProgram {
   description = "Glide Browser";
 
   always = {
-    dotfiles = {
-      browserProviders = {
+    dotfiles.base.providers = {
+      browser = {
         glide = {
           command = lib.escapeShellArg (lib.getExe config.programs.glide-browser.finalPackage);
         };
       };
-      handlerProviders.glide = {
+      handler.glide = {
         linux = {
           desktopId = "glide.desktop";
           mimeTypes.browser = shared.mimeTypes;

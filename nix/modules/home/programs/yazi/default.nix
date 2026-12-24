@@ -20,7 +20,7 @@ mkProgram {
   };
   # The entry has Terminal=true, so it opens in a Terminal through
   # xdg-terminal-exec.
-  always.dotfiles.handlerProviders.yazi.linux = {
+  always.dotfiles.base.providers.handler.yazi.linux = {
     desktopId = "yazi.desktop";
     mimeTypes.directory = [
       "inode/directory"

@@ -18,7 +18,7 @@ let
     lib.concatMapAttrs (
       category: program:
       let
-        handler = config.dotfiles.handlerProviders.${program}.darwin;
+        handler = config.dotfiles.base.providers.handler.${program}.darwin;
       in
       lib.optionalAttrs (program != null && handler != null) (
         lib.genAttrs (handler.${kind}.${category} or [ ]) (_: handler.app)

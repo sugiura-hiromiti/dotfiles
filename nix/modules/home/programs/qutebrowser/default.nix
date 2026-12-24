@@ -9,13 +9,13 @@ mkProgram {
   description = "qutebrowser";
 
   always = {
-    dotfiles = {
-      browserProviders = {
+    dotfiles.base.providers = {
+      browser = {
         qutebrowser = {
           command = lib.escapeShellArg (lib.getExe config.programs.qutebrowser.package);
         };
       };
-      handlerProviders.qutebrowser.linux = {
+      handler.qutebrowser.linux = {
         desktopId = "org.qutebrowser.qutebrowser.desktop";
         mimeTypes.browser = [
           "text/html"

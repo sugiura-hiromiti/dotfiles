@@ -44,7 +44,7 @@ mkProgram {
   };
 
   # Registered whether or not it is selected; only a selection reads the package.
-  always.dotfiles.portalProviders.termfilechooser.package = cfg.package;
+  always.dotfiles.base.providers.portal.termfilechooser.package = cfg.package;
 
   implementation.xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
     [filechooser]

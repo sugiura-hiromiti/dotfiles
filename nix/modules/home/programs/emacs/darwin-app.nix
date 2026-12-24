@@ -177,7 +177,7 @@ implementProgram {
   inherit config;
   name = "emacs";
 
-  always.dotfiles.handlerProviders.emacs.darwin = {
+  always.dotfiles.base.providers.handler.emacs.darwin = {
     app = "${emacsClientApp}/Applications/Emacs.app";
     types.textEditor = emacsClientDocumentTypes;
   };

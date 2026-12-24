@@ -18,7 +18,7 @@ implementFeature {
     };
 
     # The greeter that no Host selects is kept on purpose, like the Providers in
-    # nix/modules/home/base/providers.nix.
+    # nix/layers/base/providers/home.nix.
     backend = lib.mkOption {
       type = lib.types.enum [
         "tuigreet"

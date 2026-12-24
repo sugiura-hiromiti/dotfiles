@@ -4,7 +4,7 @@ let
   cfg = config.dotfiles.features.desktopIntegration;
   inherit (cfg.fileChooser) provider;
   # The interface requests the terminal Feature for termfilechooser.
-  terminal = config.dotfiles.terminalProviders.${config.dotfiles.features.terminal.selected};
+  terminal = config.dotfiles.base.providers.terminal.${config.dotfiles.features.terminal.selected};
 in
 implementFeature {
   inherit config;

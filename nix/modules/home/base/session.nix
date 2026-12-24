@@ -35,7 +35,7 @@ in
       default = { };
       example."org.freedesktop.impl.portal.FileChooser" = "termfilechooser";
       description = ''
-        The Portal Provider (dotfiles.portalProviders) that the GUI session
+        The Portal Provider (dotfiles.base.providers.portal) that the GUI session
         prefers for each portal interface.
       '';
     };

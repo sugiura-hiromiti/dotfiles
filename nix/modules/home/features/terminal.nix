@@ -9,7 +9,7 @@ let
   cfg = config.dotfiles.features.terminal;
   # The entry of the selected Terminal. The implementation reads it while the
   # Feature is active, when selected names the provider.
-  provider = config.dotfiles.terminalProviders.${cfg.selected};
+  provider = config.dotfiles.base.providers.terminal.${cfg.selected};
 in
 implementFeature {
   inherit config;

@@ -6,16 +6,16 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
-  kitty = lib.getExe config.dotfiles.terminalProviders.kitty.package;
+  kitty = lib.getExe config.dotfiles.base.providers.terminal.kitty.package;
 in
 mkProgram {
   inherit config;
   name = "kitty";
   description = "kitty terminal emulator";
   always = {
-    dotfiles = {
+    dotfiles.base.providers = {
       # TODO: has_hotkey_window(仮称)optionを追加してiterm2のfloating terminalに相当する機能を実現できるterminalに対してはniri integrationも含めて機能を提供できるようにする
-      terminalProviders = {
+      terminal = {
         kitty = {
           package = pkgs.kitty;
           appId = "kitty";

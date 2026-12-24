@@ -24,7 +24,7 @@ implementFeature {
       session.startup.browser.command = lib.mkDefault [
         "sh"
         "-lc"
-        config.dotfiles.browserProviders.${provider}.command
+        config.dotfiles.base.providers.browser.${provider}.command
       ];
     };
   };

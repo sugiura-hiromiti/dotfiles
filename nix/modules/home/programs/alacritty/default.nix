@@ -6,15 +6,15 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
-  alacritty = lib.getExe config.dotfiles.terminalProviders.alacritty.package;
+  alacritty = lib.getExe config.dotfiles.base.providers.terminal.alacritty.package;
 in
 mkProgram {
   inherit config;
   name = "alacritty";
   description = "alacritty terminal emulator";
   always = {
-    dotfiles = {
-      terminalProviders = {
+    dotfiles.base.providers = {
+      terminal = {
         alacritty = {
           package = pkgs.alacritty;
           appId = "Alacritty";

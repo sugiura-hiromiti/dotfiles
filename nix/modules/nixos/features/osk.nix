@@ -41,7 +41,7 @@ implementFeature {
   name = "osk";
   imports = [ ../../shared/features/osk.nix ];
 
-  implementation.dotfiles.nixos.inputMethod.addons.virtualkeyboardadapter = {
+  implementation.dotfiles.base.input-method.addons.virtualkeyboardadapter = {
     package = focusAdapter;
     globalSection = {
       ActivateCmd = ''"${lib.getExe autoShow}"'';

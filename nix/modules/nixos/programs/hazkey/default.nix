@@ -9,6 +9,6 @@ mkProgram {
   gui = true;
   implementation = {
     services.hazkey.enable = true;
-    dotfiles.nixos.inputMethod.inputMethods = lib.mkBefore [ "hazkey" ];
+    dotfiles.base.input-method.inputMethods = lib.mkBefore [ "hazkey" ];
   };
 }

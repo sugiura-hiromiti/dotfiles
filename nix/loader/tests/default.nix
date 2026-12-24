@@ -53,7 +53,8 @@ let
   evaluates = value: (builtins.tryEval (builtins.deepSeq value true)).success;
   # The definitions that `modules`, those of a class, make of the option
   # `seen`, each with its file, in the order of the files. The order in which a
-  # configuration merges them is the module system's.
+  # configuration merges them is the module system's. As a configuration, it
+  # declares `assertions`, which the mechanism writes in each module of a unit.
   definitions =
     modules:
     lib.sort (a: b: a.file < b.file) (
@@ -62,6 +63,7 @@ let
           modules = modules ++ [
             {
               options.seen = lib.mkOption { type = lib.types.listOf lib.types.str; };
+              options.assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
             }
           ];
         }).options.seen.definitionsWithLocations

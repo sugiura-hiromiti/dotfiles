@@ -9,10 +9,11 @@
 # `nixos`, `darwin`, `common`) or `values`. A class holds one module for each
 # file, located at it, in a list whose length is known without reading the
 # files; `values` merges key by key. In a configuration, a module of a unit
-# declares options only in the entry of its unit, `dotfiles.<layer>.<name>`
-# (`configuration.nix`). A `.nix` file of a unit that names none of its
-# options stops the unit, and one outside every unit stops every layer, so
-# that no file is dropped without a word (4.1).
+# declares options only in the entry of its unit, `dotfiles.<layer>.<name>`,
+# and writes there, in the entries of the layers below, and, in a Program or
+# base, the upstream options (`configuration.nix`). A `.nix` file of a unit
+# that names none of its options stops the unit, and one outside every unit
+# stops every layer, so that no file is dropped without a word (4.1).
 #
 # A unit file gets `lib`, `config` and each input but `self`, by its name
 # (4.3). `config` holds the library and the layers, of which a unit reads its
@@ -25,7 +26,7 @@
 { entries, inputs }:
 let
   inherit (import ./file.nix { inherit lib; }) call returns quote;
-  restrict = import ./configuration.nix { inherit lib; };
+  restrict = import ./configuration.nix { inherit lib layers; };
 
   # From top to bottom (docs/flake-modules.md 3).
   layers = [
@@ -104,7 +105,7 @@ let
 
   # The module of a unit file. A class is a list of one module, so that its
   # length is known without reading the file. In a configuration, a module of
-  # the body keeps the rule of `configuration.nix`; one of an exception keeps
+  # the body keeps the rules of `configuration.nix`; one of an exception keeps
   # none (4.4).
   unitModule =
     entry:

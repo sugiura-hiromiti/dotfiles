@@ -1,7 +1,8 @@
 # The layers on the flake side (`nix/loader/layers.nix`) with fake files: what
 # a unit file writes, what it gets and reads, what a module of a unit declares
-# in a configuration (`nix/loader/configuration.nix`), and what stops an
-# evaluation (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives `true`.
+# and writes in a configuration (`nix/loader/configuration.nix`), and what
+# stops an evaluation (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives
+# `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
 # case that breaks a rule replaces or adds files.
@@ -40,13 +41,20 @@ let
     };
     # A module in a configuration: it declares an option in the entry of its
     # unit, and imports a module that declares its own, as an upstream module
-    # does. It takes an argument that the configuration gives.
+    # does. It writes its own entry, an entry of a layer below, and, as a
+    # Program, an upstream option. It takes an argument that the configuration
+    # gives.
     "layers/programs/p/common.nix" = {
       layers.programs.p.common =
         { given, ... }:
         {
-          imports = [ { options.upstream = lib.mkOption { default = "upstream"; }; } ];
-          options.dotfiles.programs.p.given = lib.mkOption { default = given; };
+          imports = [ { options.upstream = lib.mkOption { }; } ];
+          options.dotfiles.programs.p.given = lib.mkOption { };
+          config = {
+            dotfiles.programs.p.given = given;
+            dotfiles.base.b.given = given;
+            upstream = "upstream";
+          };
         };
     };
     # What a file gets, and what it reads of the flake side.
@@ -88,13 +96,32 @@ let
     in
     lib.hasAttrByPath at passing.layers
     && !evaluates (lib.getAttrFromPath at (flake (kept // files)).layers);
-  # The configuration that the class `common` of `p` makes, of `kept` with
-  # `files` added or in place of its own. It gives the argument `given`.
+  # The configuration that the class at `path`, such as `"programs.p.common"`,
+  # makes of `kept` with `files` added or in place of its own. It declares
+  # `assertions`, as a configuration does, gives the argument `given`, and
+  # ignores what the modules write to options that nothing declares.
   configure =
-    files:
+    files: path:
     lib.evalModules {
-      modules = (flake (kept // files)).layers.programs.p.common ++ [ { _module.args.given = "given"; } ];
+      modules = lib.getAttrFromPath (lib.splitString "." path) (flake (kept // files)).layers ++ [
+        {
+          options.assertions = lib.mkOption {
+            type = lib.types.listOf lib.types.raw;
+            default = [ ];
+          };
+          config._module = {
+            args.given = "given";
+            check = false;
+          };
+        }
+      ];
     };
+  # The messages of the assertions that fail in `configuration`.
+  failed =
+    configuration:
+    map (assertion: assertion.message) (
+      lib.filter (assertion: !assertion.assertion) configuration.config.assertions
+    );
   # Whether `module`, in place of the module of `p` in `common`, stops the
   # configuration.
   stopsConfiguration =
@@ -105,7 +132,7 @@ let
           "layers/programs/p/common.nix" = {
             layers.programs.p.common = module;
           };
-        }).options
+        } "programs.p.common").options
     );
   # `kept` with a `.nix` file in `p` that names no option, which the mechanism
   # does not read, and a unit `s` of only such a file.
@@ -204,7 +231,7 @@ assert expect "the files outside every unit that leave a layer, or stop the libr
 # function, a path). A module that it imports, such as an upstream module,
 # declares its own.
 assert expect "what a module of a unit declares"
-  (lib.getAttrs [ "dotfiles" "upstream" ] (configure { }).config)
+  (lib.getAttrs [ "dotfiles" "upstream" ] (configure { } "programs.p.common").config)
   {
     dotfiles.programs.p.given = "given";
     upstream = "upstream";
@@ -216,6 +243,54 @@ assert stopsConfiguration (_: {
 assert stopsConfiguration (
   builtins.toFile "above.nix" ''{ options.dotfiles.programs = { _type = "option"; }; }''
 );
+# 4.1 and 4.2: in a configuration, a module of a unit writes its own entry,
+# the entries of the layers below its own, and, in a Program or base, the
+# upstream options. A write elsewhere is a failed assertion that names the
+# file and what it writes: an entry of its own layer or of a layer above, a
+# part of `dotfiles` that is no layer, and, in a Host or a Feature, an
+# upstream option, `meta` beside `config` too. The conditions around a write
+# are not evaluated.
+assert expect "what a module of a Program writes" (failed (configure { } "programs.p.common")) [ ];
+assert expect "what a module of a Feature writes"
+  (failed (
+    configure {
+      "layers/features/f/common.nix" = {
+        layers.features.f.common = {
+          meta.given = 1;
+          config = lib.mkIf false (
+            lib.mkMerge [
+              {
+                dotfiles.features.f.given = 1;
+                dotfiles.programs.p.given = 1;
+              }
+              {
+                dotfiles = lib.mkForce {
+                  features.g.given = 1;
+                  hosts.h.given = 1;
+                  other = 1;
+                };
+                upstream = 1;
+              }
+            ]
+          );
+        };
+      };
+    } "features.f.common"
+  ))
+  [
+    "nix/layers/features/f/common.nix writes `dotfiles.features.g`, `dotfiles.hosts.h`, `dotfiles.other`, `meta`, `upstream`, but a module of a unit writes only its own entry, `dotfiles.features.f`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+  ];
+assert expect "what a module of base writes in another unit of its layer"
+  (failed (
+    configure {
+      "layers/base/c/common.nix" = {
+        layers.base.c.common.dotfiles.base.b.given = 1;
+      };
+    } "base.c.common"
+  ))
+  [
+    "nix/layers/base/c/common.nix writes `dotfiles.base.b`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+  ];
 # 4.2 and 4.3: a file gets `lib`, `config` and the inputs that it names. It
 # reads the library and the units of its own layer and the layers below.
 assert expect "what a file gets and reads" passing.layers.programs.p.values {

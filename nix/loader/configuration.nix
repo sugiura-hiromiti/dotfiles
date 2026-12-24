@@ -1,15 +1,27 @@
-# The rule that a module of a unit keeps in a configuration
-# (docs/flake-modules.md 4.1): it declares options only in the entry of its
-# unit, `dotfiles.<layer>.<name>`. `layers.nix` puts it on each module that a
-# file of a unit gives a class; a module of an exception keeps none (4.4).
+# The rules that a module of a unit keeps in a configuration
+# (docs/flake-modules.md 4.1 and 4.2). `layers.nix` puts them on each module
+# that a file of a unit gives a class; a module of an exception keeps none
+# (4.4).
 #
-# It reads the `options` of the module that the file gives, in each form of a
-# module: a function, an attribute set, or a path, which it imports at the key
-# and the location that the module system would give it. It does not read the
-# modules in `imports`: an upstream module, which a unit imports, declares the
-# upstream options, and is not told apart from a module that the file writes
-# there.
-{ lib }:
+# A module of a unit declares options only in the entry of its unit,
+# `dotfiles.<layer>.<name>`; a declaration elsewhere stops the configuration
+# (4.1). It writes its own entry, the entries of the layers below its own,
+# and, in a Program or base, the upstream options, which are the options
+# outside `dotfiles` (4.1 and 4.2). A write elsewhere is a failed assertion
+# that names the file, not an error when the module is read: what a module
+# writes below `dotfiles` may depend on the configuration, which is not there
+# before every module is read. The rule reads the names below `mkIf`,
+# `mkMerge` and `mkOverride`, as the module system pushes them down, without
+# evaluating the conditions, so that a write that a condition turns off counts
+# too.
+#
+# The rules read the module that the file gives, in each form of a module: a
+# function, an attribute set, or a path, which they import at the key and the
+# location that the module system would give it. They do not read the modules
+# in `imports`: an upstream module, which a unit imports, declares and writes
+# the upstream options, and is not told apart from a module that the file
+# writes there.
+{ lib, layers }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
 
@@ -21,9 +33,50 @@ let
       [ path ]
     else
       lib.concatLists (lib.mapAttrsToList (name: declared (path ++ [ name ])) options);
+
+  # The definitions that `module`, an attribute set, makes, as the module
+  # system reads them (`unifyModuleSyntax` in `lib/modules.nix` of nixpkgs).
+  written =
+    module:
+    (
+      if module ? config || module ? options then
+        [ (module.config or { }) ] ++ lib.optional (module ? meta) { inherit (module) meta; }
+      else
+        [
+          (removeAttrs module [
+            "_class"
+            "_file"
+            "key"
+            "disabledModules"
+            "require"
+            "imports"
+            "freeformType"
+          ])
+        ]
+    )
+    ++ lib.optional (module ? freeformType) { _module.freeformType = module.freeformType; };
+  # The values that `value`, a definition of attribute sets, holds below
+  # `mkIf`, `mkMerge` and `mkOverride`, whatever the conditions: the
+  # properties that the module system pushes down into an attribute set
+  # (`pushDownProperties`).
+  open =
+    value:
+    let
+      type = value._type or null;
+    in
+    if type == "merge" then
+      lib.concatMap open value.contents
+    else if type == "if" || type == "override" then
+      open value.content
+    else
+      [ value ];
+  # The names that `definitions` write, each with the definitions that they
+  # give it. A definition that is no attribute set, where the module system
+  # expects one, stops the module system on its own.
+  names = definitions: lib.zipAttrs (lib.filter lib.isAttrs (lib.concatMap open definitions));
 in
 # The module `module`, which the file `file` gives a class of the unit `name`
-# of `layer`, with the rule.
+# of `layer`, with the rules.
 {
   file,
   layer,
@@ -35,16 +88,66 @@ let
     layer
     name
   ];
+  # The layers below the layer of the unit.
+  below = lib.drop (lib.lists.findFirstIndex (other: other == layer) null layers + 1) layers;
+  # The paths that `definitions`, of `dotfiles.<other>`, write outside the
+  # places of the unit: in its own layer and the layers above, the entries but
+  # its own; in a part of `dotfiles` that is no layer, all of it.
+  inDotfiles =
+    other: definitions:
+    if lib.elem other below then
+      [ ]
+    else if lib.elem other layers then
+      map (unit: [
+        "dotfiles"
+        other
+        unit
+      ]) (lib.filter (unit: other != layer || unit != name) (lib.attrNames (names definitions)))
+    else
+      [
+        [
+          "dotfiles"
+          other
+        ]
+      ];
+  # The paths that `definitions`, of a module of the unit, write outside the
+  # places of the unit.
+  strays =
+    definitions:
+    lib.concatLists (
+      lib.mapAttrsToList (
+        option: values:
+        if option == "dotfiles" then
+          lib.concatLists (lib.mapAttrsToList inDotfiles (names values))
+        else
+          lib.optional (
+            !lib.elem layer [
+              "programs"
+              "base"
+            ]
+          ) [ option ]
+      ) (names definitions)
+    );
   # `module`, an attribute set, which stops when it declares an option outside
-  # the entry.
+  # the entry, and fails an assertion when it writes outside the places of the
+  # unit.
   keep =
     module:
     let
       outside = lib.filter (path: !lib.lists.hasPrefix entry path) (declared [ ] (module.options or { }));
+      writes = strays (written module);
     in
     lib.throwIf (outside != [ ])
       "${file} declares ${quote (map lib.showOption outside)}, but a module of a unit declares options only in the entry of its unit, `${lib.showOption entry}`. An upstream module, which declares its own, goes in `imports` (docs/flake-modules.md 4.1)."
-      module;
+      {
+        imports = [ module ];
+        assertions = [
+          {
+            assertion = writes == [ ];
+            message = "${file} writes ${quote (map lib.showOption writes)}, but a module of a unit writes only its own entry, `${lib.showOption entry}`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2).";
+          }
+        ];
+      };
   restrict =
     module:
     if lib.isFunction module then

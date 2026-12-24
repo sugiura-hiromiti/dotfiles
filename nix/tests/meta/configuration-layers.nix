@@ -129,7 +129,8 @@ assert expect "the modules of a Darwin system" (seen "darwin" kept) [
 # A module of the base layer gets the rules of its layer
 # (`nix/lib/layer-module.nix`): reading a Program stops, writing one is
 # reported with its file, and each file is a writer of the values that do not
-# merge (`nix/lib/upstream-writers.nix`).
+# merge (`nix/lib/upstream-writers.nix`). The rules of the mechanism
+# (`nix/loader/configuration.nix`) report the write too.
 assert !evaluates (seen "nixos" (withModule reading));
 assert expect "a module of the base layer that writes a Program"
   (reports "nixos" (withModule {
@@ -137,6 +138,7 @@ assert expect "a module of the base layer that writes a Program"
   }))
   [
     "base module 'nix/layers/base/r/nixos.nix': dotfiles.programs.player is written; only Hosts and Features write it."
+    "nix/layers/base/r/nixos.nix writes `dotfiles.programs.player`, but a module of a unit writes only its own entry, `dotfiles.base.r`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
   ];
 assert expect "two files of the base layer that write a value that does not merge"
   (reports "nixos" (

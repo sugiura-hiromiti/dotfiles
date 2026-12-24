@@ -9,7 +9,7 @@
         pollingSensorName = "accel_3d";
       };
     };
-    nixos = {
+    base = {
       boot = {
         performanceTuning = {
           enable = true;

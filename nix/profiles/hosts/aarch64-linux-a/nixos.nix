@@ -1,3 +1,3 @@
 {
-  dotfiles.nixos.boot.performanceTuning.enable = true;
+  dotfiles.base.boot.performanceTuning.enable = true;
 }

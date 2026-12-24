@@ -1,6 +1,8 @@
 # The runtime context of a configuration. The assembly
 # (`nix/configurations/`) sets it once for each configuration; every other
-# module only reads it.
+# module only reads it. It repeats `dotfiles.base.identity.runtime`
+# (`nix/layers/base/identity/`) for the modules that read it here, until they
+# move to the layers (docs/flake-modules.md 5).
 { lib, ... }:
 let
   runtimeContexts = import ../../runtime-contexts.nix;

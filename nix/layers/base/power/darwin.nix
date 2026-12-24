@@ -16,8 +16,12 @@
       };
 
       config = lib.mkIf cfg.enable {
-        system.activationScripts.pmset.text = ''
-          /usr/bin/pmset -a womp 1
+        # Wake for network access (`pmset womp`).
+        networking.wakeOnLan.enable = lib.mkDefault true;
+
+        # nix-darwin has no option for Power Nap, and it runs only the
+        # activation scripts that it names.
+        system.activationScripts.postActivation.text = ''
           /usr/bin/pmset -a powernap 1
         '';
       };

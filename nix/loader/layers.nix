@@ -10,8 +10,9 @@
 # file, located at it, in a list whose length is known without reading the
 # files; `values` merges key by key. In a configuration, a module of a unit
 # declares options only in the entry of its unit, `dotfiles.<layer>.<name>`,
-# and writes there, in the entries of the layers below, and, in a Program or
-# base, the upstream options (`configuration.nix`). A `.nix` file of a unit
+# writes there and in the entries of the layers below, reads the entries of
+# its own layer and the layers below, and, in a Program or base, writes and
+# reads the upstream options (`configuration.nix`). A `.nix` file of a unit
 # that names none of its options stops the unit, and one outside every unit
 # stops every layer, so that no file is dropped without a word (4.1).
 #

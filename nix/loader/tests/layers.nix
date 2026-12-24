@@ -1,7 +1,7 @@
 # The layers on the flake side (`nix/loader/layers.nix`) with fake files: what
-# a unit file writes, what it gets and reads, what a module of a unit declares
-# and writes in a configuration (`nix/loader/configuration.nix`), and what
-# stops an evaluation (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives
+# a unit file writes, what it gets and reads, what a module of a unit declares,
+# writes and reads in a configuration (`nix/loader/configuration.nix`), and
+# what stops an evaluation (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives
 # `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
@@ -116,6 +116,41 @@ let
         }
       ];
     };
+  # What the module of the class `common` of the unit `name` of `layer` reads,
+  # with `read` from its `config`, in a configuration that has an option in an
+  # entry of a layer above, of its own layer and of a layer below, in a part of
+  # `dotfiles` that is no layer, and upstream. The value of each is its place.
+  reads =
+    layer: name: read:
+    (lib.evalModules {
+      modules =
+        (flake (
+          kept
+          // {
+            "layers/${layer}/${name}/common.nix" = {
+              layers.${layer}.${name}.common =
+                { config, ... }:
+                {
+                  options.dotfiles.${layer}.${name}.read = lib.mkOption { default = read config; };
+                };
+            };
+          }
+        )).layers.${layer}.${name}.common
+        ++ [
+          {
+            options = {
+              assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
+              dotfiles = {
+                hosts.h.given = lib.mkOption { default = "hosts"; };
+                features.g.given = lib.mkOption { default = "features"; };
+                programs.q.given = lib.mkOption { default = "programs"; };
+                other.given = lib.mkOption { default = "other"; };
+              };
+              upstream = lib.mkOption { default = "upstream"; };
+            };
+          }
+        ];
+    }).config.dotfiles.${layer}.${name}.read;
   # The messages of the assertions that fail in `configuration`.
   failed =
     configuration:
@@ -291,6 +326,25 @@ assert expect "what a module of base writes in another unit of its layer"
   [
     "nix/layers/base/c/common.nix writes `dotfiles.base.b`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
   ];
+# 4.2: in a configuration, a module of a unit reads the entries of its own
+# layer and the layers below, and, in a Program or base, the upstream options.
+# Reading an entry of a layer above, a part of `dotfiles` that is no layer,
+# or, in a Host or a Feature, an upstream option stops the configuration.
+assert expect "what a module of a Feature reads"
+  (reads "features" "f" (config: [
+    config.dotfiles.features.g.given
+    config.dotfiles.programs.q.given
+  ]))
+  [
+    "features"
+    "programs"
+  ];
+assert expect "what a module of a Program reads" (reads "programs" "p" (
+  config: config.upstream
+)) "upstream";
+assert !evaluates (reads "features" "f" (config: config.dotfiles.hosts.h.given));
+assert !evaluates (reads "features" "f" (config: config.upstream));
+assert !evaluates (reads "programs" "p" (config: config.dotfiles.other.given));
 # 4.2 and 4.3: a file gets `lib`, `config` and the inputs that it names. It
 # reads the library and the units of its own layer and the layers below.
 assert expect "what a file gets and reads" passing.layers.programs.p.values {

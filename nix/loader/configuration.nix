@@ -15,12 +15,17 @@
 # evaluating the conditions, so that a write that a condition turns off counts
 # too.
 #
+# Of the `config` that it gets, a module of a unit reads the entries of its
+# own layer and the layers below, and, in a Program or base, the upstream
+# options (4.2). The other places keep their names, but reading one stops the
+# configuration, with an error that names the file.
+#
 # The rules read the module that the file gives, in each form of a module: a
 # function, an attribute set, or a path, which they import at the key and the
-# location that the module system would give it. They do not read the modules
-# in `imports`: an upstream module, which a unit imports, declares and writes
-# the upstream options, and is not told apart from a module that the file
-# writes there.
+# location that the module system would give it. They do not reach the
+# modules in `imports`, which get all of `config`: an upstream module, which a
+# unit imports, declares, writes and reads the upstream options, and is not
+# told apart from a module that the file writes there.
 { lib, layers }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
@@ -90,6 +95,41 @@ let
   ];
   # The layers below the layer of the unit.
   below = lib.drop (lib.lists.findFirstIndex (other: other == layer) null layers + 1) layers;
+  # Whether the unit writes and reads the upstream options (4.1 and 4.2).
+  upstream = lib.elem layer [
+    "programs"
+    "base"
+  ];
+  # `config` as a module of the unit reads it: the entries of its own layer and
+  # the layers below, and, in a Program or base, the upstream options. The
+  # other places keep their names, but reading one stops.
+  view =
+    config:
+    lib.mapAttrs (
+      option: value:
+      if option == "dotfiles" then
+        lib.mapAttrs (
+          other: units:
+          if other == layer || lib.elem other below then
+            units
+          else
+            refuse [
+              "dotfiles"
+              other
+            ]
+        ) value
+      else if upstream then
+        value
+      else
+        refuse [ option ]
+    ) config;
+  # What reading `path` of `config`, a place that the unit does not read,
+  # gives: an error that names the file.
+  refuse =
+    path:
+    throw "${file} reads `${
+      lib.showOption ([ "config" ] ++ path)
+    }`, but a module of a unit reads only the entries of its own layer and the layers below, and, in a Program or base, the upstream options (docs/flake-modules.md 4.2).";
   # The paths that `definitions`, of `dotfiles.<other>`, write outside the
   # places of the unit: in its own layer and the layers above, the entries but
   # its own; in a part of `dotfiles` that is no layer, all of it.
@@ -120,12 +160,7 @@ let
         if option == "dotfiles" then
           lib.concatLists (lib.mapAttrsToList inDotfiles (names values))
         else
-          lib.optional (
-            !lib.elem layer [
-              "programs"
-              "base"
-            ]
-          ) [ option ]
+          lib.optional (!upstream) [ option ]
       ) (names definitions)
     );
   # `module`, an attribute set, which stops when it declares an option outside
@@ -151,7 +186,9 @@ let
   restrict =
     module:
     if lib.isFunction module then
-      lib.mirrorFunctionArgs module (arguments: keep (module arguments))
+      lib.mirrorFunctionArgs module (
+        arguments: keep (module (arguments // { config = view arguments.config; }))
+      )
     else if lib.isAttrs module then
       keep module
     else

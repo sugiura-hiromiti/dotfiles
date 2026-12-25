@@ -6,14 +6,17 @@
 # A unit is the directory `layers/<layer>/<name>/`. Its `<option>.nix`, and
 # every `.nix` file below its `<option>/`, writes
 # `layers.<layer>.<name>.<option>`, where <option> is a class (`home`,
-# `nixos`, `darwin`, `common`), `values` or `tests`. A class holds one module
-# for each file, located at it, in a list whose length is known without
-# reading the files; `values` and `tests` merge key by key, and `checks.nix`
-# makes checks of the tests (4.5). In a configuration, a module of a unit
-# declares options only in the entry of its unit, `dotfiles.<layer>.<name>`,
-# writes there and in the entries of the layers below, reads the entries of
-# its own layer and the layers below, and, in a Program or base, writes and
-# reads the upstream options (`configuration.nix`). A `.nix` file of a unit
+# `nixos`, `darwin`, `common`), `values` or `tests`, and, in a unit of the
+# Feature and Program layers, `interface`. A class holds one module for each
+# file, located at it, in a list whose length is known without reading the
+# files; `values` and `tests` merge key by key, and `checks.nix` makes checks
+# of the tests (4.5). From `interface`, the mechanism declares the switches
+# of the unit in its entry (`interface.nix`). In a configuration, a module of
+# a unit declares options only in the entry of its unit,
+# `dotfiles.<layer>.<name>`, writes there and in the entries of the layers
+# below, reads the entries of its own layer and the layers below, and, in a
+# Program or base, writes and reads the upstream options
+# (`configuration.nix`). A `.nix` file of a unit
 # that names none of its options stops the unit, and one outside every unit
 # stops every layer, so that no file is dropped without a word (4.1).
 #
@@ -44,11 +47,22 @@ let
     "darwin"
     "common"
   ];
-  # The options of a unit.
-  unitOptions = classes ++ [
-    "values"
-    "tests"
+  # The layers whose units others request. The mechanism declares the
+  # switches of each of their units in its entry, from its `interface`
+  # (`interface.nix`).
+  requested = [
+    "features"
+    "programs"
   ];
+  # The options of a unit of `layer`.
+  unitOptions =
+    layer:
+    classes
+    ++ [
+      "values"
+      "tests"
+    ]
+    ++ lib.optional (lib.elem layer requested) "interface";
   # The position of `layer`, counted from the top.
   depth = layer: lib.lists.findFirstIndex (candidate: candidate == layer) null layers;
 
@@ -160,36 +174,68 @@ let
       layers.${layer}.${name}.${option} = throw "${entry.file} is not read.";
     };
 
-  # A unit on the flake side.
-  unit = lib.types.submodule {
-    options =
-      lib.genAttrs classes (
-        class:
-        lib.mkOption {
-          type = lib.types.listOf lib.types.raw;
-          default = [ ];
-          description = "The ${class} modules of the unit, one for each file, located at it.";
+  # A unit of `layer` on the flake side.
+  unit =
+    layer:
+    lib.types.submodule {
+      options =
+        lib.genAttrs classes (
+          class:
+          lib.mkOption {
+            type = lib.types.listOf lib.types.raw;
+            default = [ ];
+            description = "The ${class} modules of the unit, one for each file, located at it.";
+          }
+        )
+        // {
+          values = lib.mkOption {
+            type = lib.types.lazyAttrsOf lib.types.raw;
+            default = { };
+            description = "The values and functions of the unit that do not change with the configuration (docs/flake-modules.md 4.1). The files of the option merge key by key.";
+          };
+          tests = lib.mkOption {
+            type = lib.types.lazyAttrsOf lib.types.raw;
+            default = { };
+            description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs` (docs/flake-modules.md 4.5). The files of the option merge key by key.";
+          };
         }
-      )
-      // {
-        values = lib.mkOption {
-          type = lib.types.lazyAttrsOf lib.types.raw;
-          default = { };
-          description = "The values and functions of the unit that do not change with the configuration (docs/flake-modules.md 4.1). The files of the option merge key by key.";
+        // lib.optionalAttrs (lib.elem layer requested) {
+          interface = lib.mkOption {
+            type = lib.types.submodule {
+              options = {
+                gui = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Whether the unit needs a graphical session. Without one, it is not active.";
+                };
+                platforms = lib.mkOption {
+                  type = lib.types.nullOr (
+                    lib.types.listOf (
+                      lib.types.enum [
+                        "linux"
+                        "darwin"
+                      ]
+                    )
+                  );
+                  default = null;
+                  description = "The platforms, by the kernel names of nixpkgs, on which a Home configuration may enable the unit; null for every platform. A NixOS or nix-darwin configuration runs on the platform of its class.";
+                };
+              };
+            };
+            default = { };
+            description = "What the mechanism needs to declare the switches of the unit in its entry: `enable`, `requestedBy` and `active` (`interface.nix` of the mechanism).";
+          };
         };
-        tests = lib.mkOption {
-          type = lib.types.lazyAttrsOf lib.types.raw;
-          default = { };
-          description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs` (docs/flake-modules.md 4.5). The files of the option merge key by key.";
-        };
-      };
-  };
+    };
 in
 {
   imports =
     map (
       entry:
-      if lib.elem (place entry.path).option unitOptions then unitModule entry else strayModule entry
+      let
+        inherit (place entry.path) layer option;
+      in
+      if lib.elem option (unitOptions layer) then unitModule entry else strayModule entry
     ) (lib.filter (entry: place entry.path != null) entries)
     ++ [
       {
@@ -197,7 +243,7 @@ in
         options.layers = lib.genAttrs layers (
           layer:
           lib.mkOption {
-            type = lib.types.lazyAttrsOf unit;
+            type = lib.types.lazyAttrsOf (unit layer);
             default = { };
             apply =
               units:

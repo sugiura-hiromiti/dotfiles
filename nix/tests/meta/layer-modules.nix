@@ -1,12 +1,11 @@
 # The rules of the Feature, Program and base layers (`nix/lib/layer-module.nix`).
-# Fake modules are wrapped and evaluated with Features and Programs from the
-# constructors, and with fake upstream options.
+# Fake modules are wrapped and evaluated with Features from the constructors,
+# Programs whose switches the mechanism declares, and fake upstream options.
 { lib, pkgs }:
 let
   inherit (import ../../lib/constructors.nix { inherit lib; })
     implementFeature
     mkFeature
-    mkProgram
     ;
   layers = import ../../lib/layer-module.nix { inherit lib; };
 
@@ -39,17 +38,32 @@ let
     name = "game";
     description = "another fake Feature";
   };
-  program =
+  # A fake Program: the switches that the mechanism declares in its entry
+  # (`nix/loader/interface.nix`), and a module of its own, which declares an
+  # option of the entry.
+  switches =
     name:
-    { config, ... }:
-    mkProgram {
-      inherit config name;
-      description = "a fake Program";
-      options.volume = lib.mkOption {
-        type = lib.types.int;
-        default = 1;
+    import ../../loader/interface.nix { inherit lib; } {
+      layer = "programs";
+      inherit name;
+      interface = {
+        gui = false;
+        platforms = null;
       };
+      class = "home";
     };
+  entry = name: {
+    options.dotfiles.programs.${name}.volume = lib.mkOption {
+      type = lib.types.int;
+      default = 1;
+    };
+  };
+  program = name: {
+    imports = [
+      (switches name)
+      (entry name)
+    ];
+  };
   evaluate =
     modules:
     lib.evalModules {
@@ -284,7 +298,8 @@ assert expect "a Program evaluates without Features" (reports (
   lib.evalModules {
     modules = [
       declarations
-      (layers.program "player" (program "player"))
+      (switches "player")
+      (layers.program "player" (entry "player"))
     ];
   }
 )) [ ];

@@ -36,12 +36,10 @@ let
     config:
     {
       inherit (config)
-        accounts
         configName
         host
         hostName
         system
-        systemTargetKind
         os
         targetHost
         ;

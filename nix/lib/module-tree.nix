@@ -1,6 +1,6 @@
 # The import list of module trees under `nix/modules/`. A root holds up to
-# three layers: Features (`features/<name>.nix`), Programs
-# (`programs/<name>/default.nix`), and base settings (`base/<name>.nix`).
+# two layers: Features (`features/<name>.nix`) and base settings
+# (`base/<name>.nix`).
 #
 # The list takes the layers in that order. Within a layer, it takes the roots
 # in the given order and the entries of each root by name, so the shared
@@ -20,22 +20,10 @@ let
     lib.mapAttrsToList (name: _: directory + "/${name}") (
       lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".nix" name) (entries directory)
     );
-  # Subdirectories with a `default.nix`, by name.
-  directories =
-    directory:
-    lib.mapAttrsToList (name: _: directory + "/${name}") (
-      lib.filterAttrs (
-        name: type: type == "directory" && builtins.pathExists (directory + "/${name}/default.nix")
-      ) (entries directory)
-    );
   layers = [
     {
       name = "features";
       load = directory: map layerModule.feature (files directory);
-    }
-    {
-      name = "programs";
-      load = directory: map (path: layerModule.program (baseNameOf path) path) (directories directory);
     }
     {
       name = "base";

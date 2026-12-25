@@ -7,9 +7,11 @@
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.dtm;
+  inherit (pkgs.stdenv.hostPlatform) isLinux;
   # The plugins, each a Program, and whether dtm requests it on this platform.
   plugins = {
     dexed = true;
+    synthv1 = isLinux;
   };
 in
 implementFeature {
@@ -23,7 +25,6 @@ implementFeature {
       default =
         with pkgs;
         [
-          synthv1
           lsp-plugins
           calf
           helm

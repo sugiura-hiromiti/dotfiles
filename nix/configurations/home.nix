@@ -3,7 +3,6 @@
   glide,
   nur,
   home-manager,
-  reaper-flake,
   nix-index-database,
   mcp-servers-nix,
   i-have-adhd,
@@ -28,7 +27,6 @@ let
     config:
     commonSpecialArgs config
     // {
-      reaperFlake = reaper-flake;
       iHaveAdhdSkill = i-have-adhd.outPath;
       interviewMeSkill = interview-me.outPath;
       urdSkill = urd.outPath;
@@ -53,7 +51,6 @@ let
       nix-index-database.homeModules.default
       mcp-servers-nix.homeManagerModules.default
       glide.homeModules.default
-      reaper-flake.homeModules.reaper
     ];
   build =
     config:

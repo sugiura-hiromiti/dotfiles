@@ -1,6 +1,6 @@
 {
   dotfiles.features = {
-    aiTools.enable = true;
+    ai-tools.enable = true;
     cli.enable = true;
     desktopIntegration = {
       enable = true;

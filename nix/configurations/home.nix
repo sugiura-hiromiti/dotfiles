@@ -1,9 +1,6 @@
 {
   nixpkgs,
   home-manager,
-  i-have-adhd,
-  interview-me,
-  urd,
   profileModules,
   runtimeModule,
   commonSpecialArgs,
@@ -11,14 +8,7 @@
 }:
 let
   pkgsFor = system: import nixpkgs { inherit system; };
-  specialArgsFor =
-    config:
-    commonSpecialArgs config
-    // {
-      iHaveAdhdSkill = i-have-adhd.outPath;
-      interviewMeSkill = interview-me.outPath;
-      urdSkill = urd.outPath;
-    };
+  specialArgsFor = commonSpecialArgs;
   # Writes the facts of the Host that the moved Programs read in their
   # entries, until the Hosts move (docs/flake-modules.md 5): the account of
   # the Home and the system configuration of its Host.

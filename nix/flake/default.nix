@@ -30,9 +30,6 @@ let
     inherit (inputs)
       nixpkgs
       home-manager
-      i-have-adhd
-      interview-me
-      urd
       ;
     inherit (common) profileModules runtimeModule commonSpecialArgs;
     inherit layerModules;

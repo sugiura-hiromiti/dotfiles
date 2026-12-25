@@ -7,7 +7,7 @@
       enable = true;
       browser.provider = "glide";
     };
-    fileAssociations.enable = true;
+    file-associations.enable = true;
     media.enable = true;
     terminal = {
       enable = true;

@@ -17,7 +17,7 @@
         defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
         description = ''
           Whether to open org-protocol URLs with emacsclient. This requests Emacs,
-          and dotfiles.features.fileAssociations makes the entry the default for
+          and dotfiles.features.file-associations makes the entry the default for
           org-protocol URLs. Darwin does not support it, because the entry is an
           XDG desktop entry.
         '';

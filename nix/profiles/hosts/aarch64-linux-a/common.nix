@@ -8,7 +8,7 @@
       fileChooser.provider = "termfilechooser";
     };
     # dtm.enable = true;
-    fileAssociations.enable = true;
+    file-associations.enable = true;
     game.enable = true;
     media.enable = true;
     noctaliaShell.enable = true;

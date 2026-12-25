@@ -1,5 +1,5 @@
 # The MIME types that open in mpv, by the category of
-# dotfiles.features.fileAssociations.handlers.
+# dotfiles.features.file-associations.handlers.
 #
 # video and audio are the video/* and audio/* types that mpv.desktop of mpv
 # 0.42.0 declares. Its application/* types, such as application/ogg, belong to

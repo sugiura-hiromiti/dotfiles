@@ -30,7 +30,7 @@
         type = lib.types.attrsOf (lib.types.listOf lib.types.str);
         description = ''
           ${description}, by the category of
-          dotfiles.features.fileAssociations.handlers (video, audio, image,
+          dotfiles.features.file-associations.handlers (video, audio, image,
           browser, directory or textEditor).
         '';
       };
@@ -57,9 +57,9 @@
         handler =
           table
             ''
-              Handlers: the Programs that dotfiles.features.fileAssociations can
+              Handlers: the Programs that dotfiles.features.file-associations can
               make the default application, named after their dotfiles.programs
-              entry. The choices of dotfiles.features.fileAssociations.handlers
+              entry. The choices of dotfiles.features.file-associations.handlers
               name them.
             ''
             {

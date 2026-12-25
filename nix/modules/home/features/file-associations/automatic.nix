@@ -11,7 +11,7 @@ lib.optionalAttrs features.fileAssociations.autoDefaults.enable (
     video = "mpv";
     audio = "mpv";
     image = "mpv";
-    browser = features.desktopIntegration.browser.selected;
+    browser = features.desktop-integration.browser.selected;
     # Yazi opens in a Terminal through xdg-terminal-exec.
     directory = if programs.terminal-exec.active then "yazi" else null;
     textEditor = "emacs";

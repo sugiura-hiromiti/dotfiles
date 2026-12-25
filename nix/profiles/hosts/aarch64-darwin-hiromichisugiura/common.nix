@@ -3,7 +3,7 @@
     ai-tools.enable = true;
     cli.enable = true;
     darwin-apps.enable = true;
-    desktopIntegration = {
+    desktop-integration = {
       enable = true;
       browser.provider = "glide";
     };

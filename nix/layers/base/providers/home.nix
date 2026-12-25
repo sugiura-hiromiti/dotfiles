@@ -41,7 +41,7 @@
           table
             ''
               Browser Providers, named after their dotfiles.programs entry. The
-              choices of dotfiles.features.desktopIntegration.browser.provider name
+              choices of dotfiles.features.desktop-integration.browser.provider name
               them.
             ''
             {
@@ -102,7 +102,7 @@
             ''
               Portal Providers: user portal backends that this Home can register,
               named after their .portal file. The choices of a selection option such
-              as dotfiles.features.desktopIntegration.fileChooser.provider name them.
+              as dotfiles.features.desktop-integration.fileChooser.provider name them.
             ''
             {
               package = lib.mkOption {

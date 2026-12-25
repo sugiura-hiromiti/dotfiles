@@ -1,14 +1,21 @@
-{ lib, pkgs, ... }:
-let
-  inherit (import ../../../lib/constructors.nix { inherit lib; }) mkFeature;
-in
+# The Feature desktop-integration: desktop integration. A Host selects its
+# Browser and its FileChooser Portal Provider in every configuration; the
+# FileChooser requests session-gui, and termfilechooser also terminal. The
+# files of `home/` hold the Browser, the FileChooser and the Org Protocol of
+# Home; NixOS keeps the profiles of Glide.
 {
-  imports = [
-    (mkFeature {
-      name = "desktopIntegration";
-      description = "desktop integration";
-      gui = true;
-      options = {
+  layers.features.desktop-integration.common =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      cfg = config.dotfiles.features.desktop-integration;
+    in
+    {
+      options.dotfiles.features.desktop-integration = {
         browser.provider = lib.mkOption {
           type = lib.types.nullOr (
             lib.types.enum [
@@ -43,16 +50,14 @@ in
           '';
         };
       };
-      requests =
-        { fileChooser, ... }:
-        {
-          session-gui =
-            lib.mkIf (fileChooser.provider != null)
-              "dotfiles.features.desktopIntegration.fileChooser.provider is selected in the session's portal configuration";
-          terminal =
-            lib.mkIf (fileChooser.provider == "termfilechooser")
-              "dotfiles.features.desktopIntegration.fileChooser.provider = termfilechooser opens Yazi in the Terminal";
-        };
-    })
-  ];
+
+      config.dotfiles.features.desktop-integration.requests = {
+        session-gui =
+          lib.mkIf (cfg.fileChooser.provider != null)
+            "dotfiles.features.desktop-integration.fileChooser.provider is selected in the session's portal configuration";
+        terminal =
+          lib.mkIf (cfg.fileChooser.provider == "termfilechooser")
+            "dotfiles.features.desktop-integration.fileChooser.provider = termfilechooser opens Yazi in the Terminal";
+      };
+    };
 }

@@ -2,7 +2,7 @@
   dotfiles.features = {
     ai-tools.enable = true;
     cli.enable = true;
-    desktopIntegration = {
+    desktop-integration = {
       enable = true;
       browser.provider = "glide";
       fileChooser.provider = "termfilechooser";

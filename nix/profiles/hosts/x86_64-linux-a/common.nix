@@ -3,7 +3,7 @@
     ai-tools.enable = true;
     auto-rotation.enable = true;
     cli.enable = true;
-    desktopIntegration = {
+    desktop-integration = {
       enable = true;
       browser.provider = "glide";
       fileChooser.provider = "termfilechooser";

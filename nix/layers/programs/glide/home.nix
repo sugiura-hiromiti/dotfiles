@@ -79,7 +79,7 @@ in
               # ~/.config/glide, which links to the repository (xdg.configFile below),
               # and the profiles hold logins: `path:.` copies even the ignored files of
               # the repository to the Nix store, which every user can read. On NixOS,
-              # the desktopIntegration Feature keeps the directory across boots.
+              # the desktop-integration Feature keeps the directory across boots.
               configPath = ".local/share/glide";
 
               profiles = {

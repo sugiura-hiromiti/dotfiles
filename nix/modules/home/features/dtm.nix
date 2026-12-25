@@ -17,6 +17,7 @@ let
     helm = isLinux;
     cardinal = isLinux;
     surge-xt = isLinux && isx86_64;
+    vital = isLinux && isx86_64;
   };
 in
 implementFeature {
@@ -27,12 +28,7 @@ implementFeature {
   options.dotfiles.features.dtm = {
     linuxPackages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
-      default =
-        with pkgs;
-        lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
-          vital
-          bristol
-        ];
+      default = with pkgs; lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [ bristol ];
       description = "DTM packages installed only on Linux.";
     };
 

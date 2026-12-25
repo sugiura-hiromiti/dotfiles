@@ -2,7 +2,7 @@
   dotfiles.features = {
     ai-tools.enable = true;
     cli.enable = true;
-    darwinApps.enable = true;
+    darwin-apps.enable = true;
     desktopIntegration = {
       enable = true;
       browser.provider = "glide";

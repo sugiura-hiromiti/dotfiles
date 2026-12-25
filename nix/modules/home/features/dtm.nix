@@ -12,6 +12,7 @@ let
   plugins = {
     dexed = true;
     synthv1 = isLinux;
+    lsp-plugins = isLinux;
   };
 in
 implementFeature {
@@ -25,7 +26,6 @@ implementFeature {
       default =
         with pkgs;
         [
-          lsp-plugins
           calf
           helm
           cardinal

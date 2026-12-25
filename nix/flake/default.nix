@@ -28,7 +28,6 @@ let
   common = import ../configurations/common.nix { inherit lib; };
   home = import ../configurations/home.nix {
     inherit (inputs)
-      glide
       nixpkgs
       nur
       home-manager

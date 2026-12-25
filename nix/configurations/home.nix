@@ -1,6 +1,5 @@
 {
   nixpkgs,
-  glide,
   nur,
   home-manager,
   i-have-adhd,
@@ -48,10 +47,7 @@ let
       (hostFactsModule config)
     ]
     ++ layerModules "home"
-    ++ profileModules "home" config
-    ++ [
-      glide.homeModules.default
-    ];
+    ++ profileModules "home" config;
   build =
     config:
     home-manager.lib.homeManagerConfiguration {

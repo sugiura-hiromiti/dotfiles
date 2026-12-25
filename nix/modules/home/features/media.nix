@@ -35,7 +35,6 @@ implementFeature {
       packages = lib.mkOption {
         type = lib.types.listOf lib.types.package;
         default = with pkgs; [
-          viu
           imagemagick
           tesseract
           zbar
@@ -51,6 +50,9 @@ implementFeature {
   implementation = lib.mkMerge [
     (lib.mkIf cfg.cli.enable {
       home.packages = cfg.cli.packages;
+      dotfiles.programs = lib.genAttrs [ "viu" ] (_: {
+        requestedBy.media = "dotfiles.features.media.cli.enable selects it";
+      });
     })
 
     (lib.mkIf cfg.mpv.enable {

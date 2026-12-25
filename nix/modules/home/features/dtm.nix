@@ -13,6 +13,7 @@ let
     dexed = true;
     synthv1 = isLinux;
     lsp-plugins = isLinux;
+    calf = isLinux;
   };
 in
 implementFeature {
@@ -26,7 +27,6 @@ implementFeature {
       default =
         with pkgs;
         [
-          calf
           helm
           cardinal
         ]

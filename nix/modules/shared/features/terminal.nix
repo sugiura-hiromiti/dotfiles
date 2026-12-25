@@ -13,7 +13,7 @@ in
           "kitty"
           "wezterm"
         ];
-        description = "Terminal that the Feature installs, requests and opens in the session.";
+        description = "Terminal that the Feature requests and opens in the session, and that installs itself while it is active.";
       };
     })
   ];

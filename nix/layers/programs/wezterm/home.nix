@@ -42,6 +42,7 @@
           };
         }
         (lib.mkIf config.dotfiles.programs.wezterm.active {
+          home.packages = [ config.dotfiles.base.providers.terminal.wezterm.package ];
           xdg = {
             configFile = {
               "wezterm" = {

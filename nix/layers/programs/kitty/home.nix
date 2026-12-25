@@ -46,7 +46,8 @@
           };
           programs = {
             kitty = {
-              package = null;
+              # The package of the Provider entry, which the session runs.
+              inherit (config.dotfiles.base.providers.terminal.kitty) package;
               enable = true;
               settings = {
                 enabled_layouts = "grid";

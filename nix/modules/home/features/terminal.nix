@@ -93,8 +93,5 @@ implementFeature {
           };
         };
     };
-    home = {
-      packages = [ provider.package ];
-    };
   };
 }

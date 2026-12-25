@@ -39,6 +39,7 @@
           };
         }
         (lib.mkIf config.dotfiles.programs.alacritty.active {
+          home.packages = [ config.dotfiles.base.providers.terminal.alacritty.package ];
           xdg.configFile."alacritty" = {
             source = ./config;
             recursive = true;

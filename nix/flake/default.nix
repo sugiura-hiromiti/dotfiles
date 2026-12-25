@@ -32,7 +32,6 @@ let
       nixpkgs
       nur
       home-manager
-      mcp-servers-nix
       i-have-adhd
       interview-me
       urd

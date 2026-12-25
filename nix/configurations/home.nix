@@ -3,7 +3,6 @@
   glide,
   nur,
   home-manager,
-  mcp-servers-nix,
   i-have-adhd,
   interview-me,
   urd,
@@ -29,14 +28,16 @@ let
       iHaveAdhdSkill = i-have-adhd.outPath;
       interviewMeSkill = interview-me.outPath;
       urdSkill = urd.outPath;
-      mcpServerPackages = mcp-servers-nix.packages.${config.system};
     };
   # Writes the facts of the Host that the moved Programs read in their
   # entries, until the Hosts move (docs/flake-modules.md 5): the account of
   # the Home and the system configuration of its Host.
   hostFactsModule = config: {
-    dotfiles.programs.ssh.account = config.account;
-    dotfiles.programs.nushell.systemTargetKind = config.systemTargetKind;
+    dotfiles.programs = {
+      ssh.account = config.account;
+      nushell.systemTargetKind = config.systemTargetKind;
+      mcp.systemTargetKind = config.systemTargetKind;
+    };
   };
   modulesFor =
     config:
@@ -48,7 +49,6 @@ let
     ++ layerModules "home"
     ++ profileModules "home" config
     ++ [
-      mcp-servers-nix.homeManagerModules.default
       glide.homeModules.default
     ];
   build =

@@ -34,6 +34,7 @@ let
   hostFactsModule = config: {
     dotfiles.programs = {
       ssh.account = config.account;
+      git.account = config.account;
       jujutsu.account = config.account;
       nushell.systemTargetKind = config.systemTargetKind;
       mcp.systemTargetKind = config.systemTargetKind;

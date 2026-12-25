@@ -12,7 +12,7 @@
     game.enable = true;
     media.enable = true;
     noctaliaShell.enable = true;
-    sessionGui.enable = true;
+    session-gui.enable = true;
     terminal = {
       enable = true;
       provider = "kitty";

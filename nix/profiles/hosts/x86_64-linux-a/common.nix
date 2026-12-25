@@ -14,7 +14,7 @@
     media.enable = true;
     noctaliaShell.enable = true;
     osk.enable = true;
-    sessionGui.enable = true;
+    session-gui.enable = true;
     terminal = {
       enable = true;
       provider = "kitty";

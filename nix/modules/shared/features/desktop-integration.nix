@@ -4,8 +4,7 @@ let
 in
 {
   imports = [
-    # The Features that it requests.
-    ./session-gui.nix
+    # The Feature that it requests.
     ./terminal.nix
     (mkFeature {
       name = "desktopIntegration";
@@ -33,7 +32,7 @@ in
             leaves the FileChooser to the OS or session and adds no chooser
             registration, wrapper or selection key, and it is the only value
             on Darwin, which has no XDG portals. A Provider requests
-            sessionGui, whose session names the selection file
+            session-gui, whose session names the selection file
             $XDG_CONFIG_HOME/xdg-desktop-portal/<session>-portals.conf, and
             termfilechooser also requests terminal.
 
@@ -49,7 +48,7 @@ in
       requests =
         { fileChooser, ... }:
         {
-          sessionGui =
+          session-gui =
             lib.mkIf (fileChooser.provider != null)
               "dotfiles.features.desktopIntegration.fileChooser.provider is selected in the session's portal configuration";
           terminal =

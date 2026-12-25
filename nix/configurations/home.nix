@@ -34,9 +34,10 @@ let
     };
   # Writes the facts of the Host that the moved Programs read in their
   # entries, until the Hosts move (docs/flake-modules.md 5): the account of
-  # the Home.
+  # the Home and the system configuration of its Host.
   hostFactsModule = config: {
     dotfiles.programs.ssh.account = config.account;
+    dotfiles.programs.nushell.systemTargetKind = config.systemTargetKind;
   };
   modulesFor =
     config:

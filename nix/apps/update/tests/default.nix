@@ -319,7 +319,7 @@ assert generatedDarwinPlan.hosts.test.system.targets.qemu.dark.tty.ready;
           ]
           ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.libredirect.hook ];
           LAUNCHER_BIN = launcherBin;
-          LAUNCHER_CONFIG = ../../../modules/home/programs/nushell/config/config.nu;
+          LAUNCHER_CONFIG = ../../../layers/programs/nushell/config/config.nu;
         }
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           NIX_REDIRECTS = "/etc/os-release=${launcherOsRelease}";

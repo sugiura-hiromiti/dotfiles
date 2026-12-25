@@ -15,6 +15,7 @@ let
     lsp-plugins = isLinux;
     calf = isLinux;
     helm = isLinux;
+    cardinal = isLinux;
   };
 in
 implementFeature {
@@ -27,8 +28,7 @@ implementFeature {
       type = lib.types.listOf lib.types.package;
       default =
         with pkgs;
-        [ cardinal ]
-        ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+        lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
           surge-xt
           vital
           bristol

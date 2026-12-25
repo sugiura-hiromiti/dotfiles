@@ -1,12 +1,25 @@
-# What the Browsers based on Firefox, this Program and glide, share: the
-# policies, the settings and the extensions that both install, and the types
-# that make either the default Browser. A function of `pkgs`, for the add-ons
-# of the NUR.
+# The values of the Browsers based on Firefox, this Program and glide, both
+# functions of `pkgs`: `addons`, the add-ons of Firefox in the NUR, and
+# `shared`, the policies, the settings and the extensions that both install,
+# and the types that make either the default Browser.
+{ nur, ... }:
+let
+  # The add-ons of Firefox in the NUR, from the nur input instead of an overlay
+  # of nixpkgs.
+  addons =
+    pkgs:
+    (import nur {
+      nurpkgs = pkgs;
+      inherit pkgs;
+    }).repos.rycee.firefox-addons;
+in
 {
+  layers.programs.firefox.values.addons = addons;
+
   layers.programs.firefox.values.shared =
     pkgs:
     let
-      addons = pkgs.nur.repos.rycee.firefox-addons;
+      firefoxAddons = addons pkgs;
     in
     {
       policies = {
@@ -61,11 +74,11 @@
       urlSchemes = [ "http" ];
 
       extensions = [
-        addons.bitwarden
-        addons.darkreader
-        # addons.ff2mpv
-        # addons.org-capture
-        addons.ublock-origin
+        firefoxAddons.bitwarden
+        firefoxAddons.darkreader
+        # firefoxAddons.ff2mpv
+        # firefoxAddons.org-capture
+        firefoxAddons.ublock-origin
       ];
     };
 }

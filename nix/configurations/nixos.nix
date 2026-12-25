@@ -46,9 +46,6 @@ let
             _module = {
               args = home.specialArgsFor homeConfig;
             };
-            nixpkgs = {
-              inherit (home) overlays;
-            };
           }
         );
       };

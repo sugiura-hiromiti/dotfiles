@@ -29,7 +29,6 @@ let
   home = import ../configurations/home.nix {
     inherit (inputs)
       nixpkgs
-      nur
       home-manager
       i-have-adhd
       interview-me

@@ -1,6 +1,5 @@
 {
   nixpkgs,
-  nur,
   home-manager,
   i-have-adhd,
   interview-me,
@@ -11,15 +10,7 @@
   layerModules,
 }:
 let
-  commonOverlays = [
-    nur.overlays.default
-  ];
-  pkgsFor =
-    system:
-    import nixpkgs {
-      inherit system;
-      overlays = commonOverlays;
-    };
+  pkgsFor = system: import nixpkgs { inherit system; };
   specialArgsFor =
     config:
     commonSpecialArgs config
@@ -58,7 +49,6 @@ let
     };
 in
 {
-  overlays = commonOverlays;
   inherit
     build
     modulesFor

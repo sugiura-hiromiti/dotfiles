@@ -6,9 +6,10 @@
 # A unit is the directory `layers/<layer>/<name>/`. Its `<option>.nix`, and
 # every `.nix` file below its `<option>/`, writes
 # `layers.<layer>.<name>.<option>`, where <option> is a class (`home`,
-# `nixos`, `darwin`, `common`) or `values`. A class holds one module for each
-# file, located at it, in a list whose length is known without reading the
-# files; `values` merges key by key. In a configuration, a module of a unit
+# `nixos`, `darwin`, `common`), `values` or `tests`. A class holds one module
+# for each file, located at it, in a list whose length is known without
+# reading the files; `values` and `tests` merge key by key, and `checks.nix`
+# makes checks of the tests (4.5). In a configuration, a module of a unit
 # declares options only in the entry of its unit, `dotfiles.<layer>.<name>`,
 # writes there and in the entries of the layers below, reads the entries of
 # its own layer and the layers below, and, in a Program or base, writes and
@@ -44,7 +45,10 @@ let
     "common"
   ];
   # The options of a unit.
-  unitOptions = classes ++ [ "values" ];
+  unitOptions = classes ++ [
+    "values"
+    "tests"
+  ];
   # The position of `layer`, counted from the top.
   depth = layer: lib.lists.findFirstIndex (candidate: candidate == layer) null layers;
 
@@ -172,6 +176,11 @@ let
           type = lib.types.lazyAttrsOf lib.types.raw;
           default = { };
           description = "The values and functions of the unit that do not change with the configuration (docs/flake-modules.md 4.1). The files of the option merge key by key.";
+        };
+        tests = lib.mkOption {
+          type = lib.types.lazyAttrsOf lib.types.raw;
+          default = { };
+          description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs` (docs/flake-modules.md 4.5). The files of the option merge key by key.";
         };
       };
   };

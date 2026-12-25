@@ -14,6 +14,7 @@
   deploymentDarwinTargetEntries,
   formattingCheck,
   library,
+  layers,
 }:
 let
   mkLintCheck =
@@ -105,6 +106,12 @@ let
     };
   };
   linuxTests = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux tests;
+  # The checks that the mechanism makes of the tests of the library, in
+  # nix/library/tests, and of the units, in their `tests/`
+  # (docs/flake-modules.md 4.5). Like `tests`, they run on Linux only.
+  layerTests = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+    import ./loader/checks.nix { inherit lib; } { inherit pkgs library layers; }
+  );
   nonVm = {
     treefmt = formattingCheck;
     deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";
@@ -118,16 +125,13 @@ let
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // linuxTests.nonVm or { }
-  # The tests of the mechanism are beside it, and those of the library are in
-  # nix/library/tests (docs/flake-modules.md 4.5). They only evaluate, so they
-  # run on Linux only, like `tests`.
-  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
-    {
-      loader = import ./loader/tests { inherit lib pkgs; };
-    }
-    // import ./loader/checks.nix { inherit lib; } { inherit pkgs library; }
-  );
-  vm = linuxTests.vm or { };
+  # The tests of the mechanism are beside it. They only evaluate, so they run
+  # on Linux only, like `tests`.
+  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    loader = import ./loader/tests { inherit lib pkgs; };
+  }
+  // layerTests.nonVm or { };
+  vm = linuxTests.vm or { } // layerTests.vm or { };
 in
 (lib.removeAttrs nonVm [ "treefmt" ])
 // vm

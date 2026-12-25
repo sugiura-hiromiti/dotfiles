@@ -13,8 +13,9 @@
 }:
 { config, ... }:
 let
-  # The library of the flake (`nix/loader/`), whose tests become checks.
-  inherit (config) library;
+  # The library and the layers of the flake (`nix/loader/`), whose tests
+  # become checks.
+  inherit (config) library layers;
 in
 {
   perSystem =
@@ -44,6 +45,7 @@ in
           nixos
           darwin
           library
+          layers
           ;
         deploymentNixosTargetEntries = mkReadyTargetConfigEntries "nixos";
         deploymentDarwinTargetEntries = mkTargetConfigEntries "darwin";

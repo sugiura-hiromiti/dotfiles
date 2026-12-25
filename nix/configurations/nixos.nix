@@ -3,13 +3,12 @@
   nixpkgs,
   nix-hazkey,
   fcitx-virtualkeyboard-adapter,
-  nix-agent,
   home-manager,
   home,
   mkHomeTargetConfig,
   profileModules,
   runtimeModule,
-  systemSpecialArgs,
+  commonSpecialArgs,
   layerModules,
 }:
 let
@@ -60,6 +59,7 @@ let
   # the Host.
   hostFactsModule = config: {
     dotfiles.programs.noctalia-greeter.accounts = config.accounts;
+    dotfiles.programs.nix-agent.accounts = config.accounts;
   };
   modulesFor =
     config:
@@ -77,7 +77,6 @@ let
     ++ profileModules "nixos" config
     ++ config.deployment.modules
     ++ [
-      nix-agent.nixosModules.default
       nix-hazkey.nixosModules.hazkey
     ];
 in
@@ -87,7 +86,7 @@ in
     config:
     nixpkgs.lib.nixosSystem {
       inherit (config) system;
-      specialArgs = systemSpecialArgs config // {
+      specialArgs = commonSpecialArgs config // {
         virtualKeyboardAdapter = fcitx-virtualkeyboard-adapter.packages.${config.system}.default;
       };
       modules = modulesFor config;

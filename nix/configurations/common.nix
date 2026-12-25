@@ -1,7 +1,4 @@
-{
-  lib,
-  nix-agent,
-}:
+{ lib }:
 let
   resolveProfiles = import ../lib/resolve-profiles.nix { inherit lib; };
   profileModules =
@@ -55,18 +52,11 @@ let
     // lib.optionalAttrs (config ? accountName) {
       inherit (config) accountName;
     };
-  systemSpecialArgs =
-    config:
-    commonSpecialArgs config
-    // {
-      nixAgentPackage = nix-agent.packages.${config.system}.default;
-    };
 in
 {
   inherit
     profileModules
     runtimeModule
     commonSpecialArgs
-    systemSpecialArgs
     ;
 }

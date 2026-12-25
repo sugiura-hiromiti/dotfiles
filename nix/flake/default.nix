@@ -25,10 +25,7 @@ let
   };
   # The modules that the layers give a configuration of each target.
   layerModules = import ../configurations/layers.nix { inherit lib; } config.layers;
-  common = import ../configurations/common.nix {
-    inherit lib;
-    inherit (inputs) nix-agent;
-  };
+  common = import ../configurations/common.nix { inherit lib; };
   home = import ../configurations/home.nix {
     inherit (inputs)
       glide
@@ -48,18 +45,17 @@ let
     inherit (inputs)
       fcitx-virtualkeyboard-adapter
       nixpkgs
-      nix-agent
       nix-hazkey
       home-manager
       ;
-    inherit (common) profileModules runtimeModule systemSpecialArgs;
+    inherit (common) profileModules runtimeModule commonSpecialArgs;
     inherit (targets) mkHomeTargetConfig;
     inherit layerModules;
   };
   darwin = import ../configurations/darwin.nix {
     inherit lib;
     inherit (inputs) nix-darwin;
-    inherit (common) profileModules runtimeModule systemSpecialArgs;
+    inherit (common) profileModules runtimeModule commonSpecialArgs;
     inherit layerModules;
   };
 in

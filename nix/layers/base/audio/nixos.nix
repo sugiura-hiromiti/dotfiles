@@ -3,6 +3,7 @@
     {
       config,
       lib,
+      pkgs,
       ...
     }:
     let
@@ -29,6 +30,8 @@
             description = "ALSA headroom applied to ALSA output nodes.";
           };
         };
+
+        jack.enable = lib.mkEnableOption "PipeWire's JACK compatibility, pw-jack, with the JACK tools of jack2 and jack-example-tools";
 
         buffer = {
           enable = lib.mkEnableOption "the PipeWire clock rates and buffer sizes below";
@@ -87,6 +90,14 @@
                   "api.alsa.headroom" = cfg.alsaTuning.headroom;
                 };
               }
+            ];
+          })
+
+          (lib.mkIf cfg.jack.enable {
+            environment.systemPackages = [
+              pkgs.jack2
+              pkgs.jack-example-tools
+              pkgs.pipewire.jack
             ];
           })
 

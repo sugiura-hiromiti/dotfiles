@@ -37,10 +37,9 @@ implementFeature {
 
   implementation = lib.mkMerge [
     {
-      dotfiles.programs.reaper.requestedBy.dtm = "REAPER is the DAW of dtm";
-
-      home = {
-        packages = lib.optional (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable) pkgs.pipewire.jack;
+      dotfiles = {
+        programs.reaper.requestedBy.dtm = "REAPER is the DAW of dtm";
+        base.audio.jack.enable = lib.mkDefault (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable);
       };
     }
 

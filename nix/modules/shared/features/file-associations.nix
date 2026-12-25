@@ -26,8 +26,6 @@ let
 in
 {
   imports = [
-    # The Features that it requests.
-    ./terminal.nix
     (mkFeature {
       name = "fileAssociations";
       description = "default applications for file types and URL schemes";

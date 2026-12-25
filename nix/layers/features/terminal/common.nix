@@ -1,13 +1,10 @@
-{ lib, ... }:
-let
-  inherit (import ../../../lib/constructors.nix { inherit lib; }) mkFeature;
-in
+# The Terminal of the Feature terminal, which a Host selects in every
+# configuration.
 {
-  imports = [
-    (mkFeature {
-      name = "terminal";
-      description = "terminal emulator";
-      options.provider = lib.mkOption {
+  layers.features.terminal.common =
+    { lib, ... }:
+    {
+      options.dotfiles.features.terminal.provider = lib.mkOption {
         type = lib.types.enum [
           "alacritty"
           "kitty"
@@ -15,6 +12,5 @@ in
         ];
         description = "Terminal that the Feature requests and opens in the session, and that installs itself while it is active.";
       };
-    })
-  ];
+    };
 }

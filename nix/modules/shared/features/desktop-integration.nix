@@ -4,8 +4,6 @@ let
 in
 {
   imports = [
-    # The Feature that it requests.
-    ./terminal.nix
     (mkFeature {
       name = "desktopIntegration";
       description = "desktop integration";

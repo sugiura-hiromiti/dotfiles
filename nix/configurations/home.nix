@@ -34,11 +34,18 @@ let
       urdSkill = urd.outPath;
       mcpServerPackages = mcp-servers-nix.packages.${config.system};
     };
+  # Writes the facts of the Host that the moved Programs read in their
+  # entries, until the Hosts move (docs/flake-modules.md 5): the account of
+  # the Home.
+  hostFactsModule = config: {
+    dotfiles.programs.ssh.account = config.account;
+  };
   modulesFor =
     config:
     [
       ../home
       (runtimeModule config)
+      (hostFactsModule config)
     ]
     ++ layerModules "home"
     ++ profileModules "home" config

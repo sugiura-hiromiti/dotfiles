@@ -35,7 +35,6 @@ implementFeature {
       packages = lib.mkOption {
         type = lib.types.listOf lib.types.package;
         default = with pkgs; [
-          zbar
           ffmpeg
           gifski
           yt-dlp
@@ -48,7 +47,7 @@ implementFeature {
   implementation = lib.mkMerge [
     (lib.mkIf cfg.cli.enable {
       home.packages = cfg.cli.packages;
-      dotfiles.programs = lib.genAttrs [ "viu" "imagemagick" "tesseract" ] (_: {
+      dotfiles.programs = lib.genAttrs [ "viu" "imagemagick" "tesseract" "zbar" ] (_: {
         requestedBy.media = "dotfiles.features.media.cli.enable selects it";
       });
     })

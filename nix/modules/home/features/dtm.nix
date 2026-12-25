@@ -14,6 +14,7 @@ let
     synthv1 = isLinux;
     lsp-plugins = isLinux;
     calf = isLinux;
+    helm = isLinux;
   };
 in
 implementFeature {
@@ -26,10 +27,7 @@ implementFeature {
       type = lib.types.listOf lib.types.package;
       default =
         with pkgs;
-        [
-          helm
-          cardinal
-        ]
+        [ cardinal ]
         ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
           surge-xt
           vital

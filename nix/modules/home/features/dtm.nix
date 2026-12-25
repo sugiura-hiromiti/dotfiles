@@ -7,7 +7,7 @@
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.dtm;
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isLinux isx86_64;
   # The plugins, each a Program, and whether dtm requests it on this platform.
   plugins = {
     dexed = true;
@@ -16,6 +16,7 @@ let
     calf = isLinux;
     helm = isLinux;
     cardinal = isLinux;
+    surge-xt = isLinux && isx86_64;
   };
 in
 implementFeature {
@@ -29,7 +30,6 @@ implementFeature {
       default =
         with pkgs;
         lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
-          surge-xt
           vital
           bristol
         ];

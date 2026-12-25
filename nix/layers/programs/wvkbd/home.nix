@@ -1,5 +1,6 @@
-# wvkbd, the on-screen keyboard, as a service of the graphical session. The
-# commands that signal the service are in `values.nix`.
+# wvkbd, the on-screen keyboard, as a service of the graphical session, with
+# osk-toggle, which shows or hides it. The commands that signal the service
+# are in `values.nix`.
 { config, ... }:
 let
   inherit (config.layers.programs.wvkbd.values) signals;
@@ -13,15 +14,14 @@ in
       ...
     }:
     {
-      options.dotfiles.programs.wvkbd.toggleCommand = lib.mkOption {
-        type = lib.types.str;
-        readOnly = true;
-        default = (signals pkgs).toggle;
-        description = "Command to toggle wvkbd visibility.";
-      };
-
       config = lib.mkIf config.dotfiles.programs.wvkbd.active {
-        home.packages = [ pkgs.wvkbd ];
+        home.packages = [
+          pkgs.wvkbd
+          (pkgs.writeShellApplication {
+            name = "osk-toggle";
+            text = "exec ${(signals pkgs).toggle}";
+          })
+        ];
         systemd.user.services.wvkbd = {
           Unit = {
             Description = "Wayland virtual keyboard";

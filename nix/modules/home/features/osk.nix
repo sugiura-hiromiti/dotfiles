@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, lib, ... }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
 in
@@ -20,14 +15,6 @@ implementFeature {
         tooltip = "Toggle on-screen keyboard";
         command = [ "osk-toggle" ];
       };
-    };
-    home = {
-      packages = [
-        (pkgs.writeShellApplication {
-          name = "osk-toggle";
-          text = "exec ${config.dotfiles.programs.wvkbd.toggleCommand}";
-        })
-      ];
     };
   };
 }

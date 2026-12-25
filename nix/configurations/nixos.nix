@@ -55,6 +55,12 @@ let
         );
       };
     };
+  # Writes the facts of the Host that the moved Programs read in their
+  # entries, until the Hosts move (docs/flake-modules.md 5): the accounts of
+  # the Host.
+  hostFactsModule = config: {
+    dotfiles.programs.noctalia-greeter.accounts = config.accounts;
+  };
   modulesFor =
     config:
     [
@@ -64,6 +70,7 @@ let
       (homeManagerModule config)
       ../nixos/configuration.nix
       (runtimeModule config)
+      (hostFactsModule config)
       (import ./system-identity.nix { targetConfig = config; })
     ]
     ++ layerModules "nixos"

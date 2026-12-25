@@ -77,11 +77,12 @@ let
     root = ../.;
     groups = {
       # A meta test builds what it needs from fixtures, not from the real
-      # modules and Hosts.
+      # modules, units and Hosts.
       meta = {
         directory = ./tests/meta;
         forbidden = [
           ./modules
+          ./layers
           ./profiles/hosts
         ];
       };

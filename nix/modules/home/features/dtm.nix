@@ -18,6 +18,7 @@ let
     cardinal = isLinux;
     surge-xt = isLinux && isx86_64;
     vital = isLinux && isx86_64;
+    bristol = isLinux && isx86_64;
   };
 in
 implementFeature {
@@ -26,12 +27,6 @@ implementFeature {
   imports = [ ../../shared/features/dtm.nix ];
 
   options.dotfiles.features.dtm = {
-    linuxPackages = lib.mkOption {
-      type = lib.types.listOf lib.types.package;
-      default = with pkgs; lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [ bristol ];
-      description = "DTM packages installed only on Linux.";
-    };
-
     geonkick.enable = lib.mkOption {
       type = lib.types.bool;
       default = pkgs.stdenv.hostPlatform.isLinux;
@@ -45,9 +40,7 @@ implementFeature {
       dotfiles.programs.reaper.requestedBy.dtm = "REAPER is the DAW of dtm";
 
       home = {
-        packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-          cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
-        );
+        packages = lib.optional (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable) pkgs.pipewire.jack;
       };
     }
 

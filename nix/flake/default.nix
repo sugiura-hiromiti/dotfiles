@@ -35,7 +35,6 @@ let
       nixpkgs
       nur
       home-manager
-      nix-index-database
       mcp-servers-nix
       i-have-adhd
       interview-me

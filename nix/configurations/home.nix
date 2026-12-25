@@ -3,7 +3,6 @@
   glide,
   nur,
   home-manager,
-  nix-index-database,
   mcp-servers-nix,
   i-have-adhd,
   interview-me,
@@ -49,7 +48,6 @@ let
     ++ layerModules "home"
     ++ profileModules "home" config
     ++ [
-      nix-index-database.homeModules.default
       mcp-servers-nix.homeManagerModules.default
       glide.homeModules.default
     ];

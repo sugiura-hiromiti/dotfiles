@@ -1,7 +1,7 @@
 {
   dotfiles.features = {
     aiTools.enable = true;
-    autoRotation.enable = true;
+    auto-rotation.enable = true;
     cli.enable = true;
     desktopIntegration = {
       enable = true;

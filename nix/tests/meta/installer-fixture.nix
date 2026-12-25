@@ -4,6 +4,7 @@
   nixpkgs,
   disko,
   preservation,
+  bootstrapModules,
 }:
 let
   fixture = import ./installer/fixture.nix {
@@ -13,6 +14,7 @@ let
       nixpkgs
       disko
       preservation
+      bootstrapModules
       ;
   };
   wrongDeployment = fixture.seedTarget.extendModules {

@@ -4,6 +4,8 @@
   nixpkgs,
   disko,
   preservation,
+  bootstrapModules,
+  layout,
 }:
 let
   fixture = import ./installer/fixture.nix {
@@ -13,6 +15,7 @@ let
       nixpkgs
       disko
       preservation
+      bootstrapModules
       ;
   };
   inherit (fixture)
@@ -39,7 +42,12 @@ let
     ];
   };
   installerArguments = {
-    inherit source facterRelativePath efiArch;
+    inherit
+      source
+      facterRelativePath
+      efiArch
+      layout
+      ;
     inherit (fixture) host target primaryAccount;
   };
   observedInstaller =

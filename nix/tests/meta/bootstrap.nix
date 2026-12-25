@@ -1,8 +1,8 @@
 {
   lib,
   pkgs,
-  disko,
   preservation,
+  bootstrapModules,
 }:
 let
   evaluate =
@@ -11,12 +11,15 @@ let
       system = pkgs.stdenv.hostPlatform.system;
       modules = [
         (import ../../configurations/nixos-bootstrap.nix {
-          inherit disko preservation;
+          inherit preservation;
           hostConfig = {
             accounts.primary = "admin";
             facterPath = ./installer/facter.json;
           };
         })
+      ]
+      ++ bootstrapModules
+      ++ [
         {
           users.users.admin = {
             isNormalUser = true;

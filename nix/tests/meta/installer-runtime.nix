@@ -1,6 +1,7 @@
 {
   lib,
   pkgs,
+  layout,
   testRoot ? "/build/dotfiles-installer-runtime",
 }:
 let
@@ -249,6 +250,7 @@ let
         source = fixtureSource;
         facterRelativePath = "nix/profiles/hosts/test-host/deployments/qemu/facter.json";
         efiArch = "X64";
+        inherit layout;
       };
 in
 pkgs.runCommandLocal "installer-runtime-check"

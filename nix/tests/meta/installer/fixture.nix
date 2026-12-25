@@ -4,6 +4,9 @@
   nixpkgs,
   disko,
   preservation,
+  # The modules of the units that the fixture's flake reads from the
+  # repository it installs from.
+  bootstrapModules,
 }:
 let
   system = pkgs.stdenv.hostPlatform.system;
@@ -15,12 +18,15 @@ let
     inherit system;
     modules = [
       (import ../../../configurations/nixos-bootstrap.nix {
-        inherit disko preservation;
+        inherit preservation;
         hostConfig = {
           accounts.primary = "operator";
           facterPath = seedReport;
         };
       })
+    ]
+    ++ bootstrapModules
+    ++ [
       ./target.nix
       {
         # The real report detects QEMU's virtio display and enables graphics.
@@ -70,21 +76,31 @@ let
         };
         preservation.url = "path:${preservation}";
       };
-      outputs = { self, nixpkgs, disko, preservation }: {
-        nixosConfigurations.${target} = nixpkgs.lib.nixosSystem {
-          system = "${system}";
-          modules = [
-            (import ./nix/configurations/nixos-bootstrap.nix {
-              inherit disko preservation;
-              hostConfig = {
-                accounts.primary = "operator";
-                facterPath = self + "/${facterRelativePath}";
-              };
-            })
-            ./target.nix
-          ];
+      outputs = inputs@{ self, nixpkgs, disko, preservation }:
+        let
+          inherit (nixpkgs) lib;
+          # The units that this repository holds, read by the mechanism, as
+          # the configurations read the layers.
+          layers = (lib.evalModules {
+            modules = [ (import ./nix/loader { inherit lib; } { root = ./.; inherit inputs; }) ];
+          }).config.layers;
+        in
+        {
+          nixosConfigurations.${target} = nixpkgs.lib.nixosSystem {
+            system = "${system}";
+            modules = [
+              (import ./nix/configurations/nixos-bootstrap.nix {
+                inherit preservation;
+                hostConfig = {
+                  accounts.primary = "operator";
+                  facterPath = self + "/${facterRelativePath}";
+                };
+              })
+            ]
+            ++ lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues layers.base)
+            ++ [ ./target.nix ];
+          };
         };
-      };
     }
   '';
   source = pkgs.runCommand "dotfiles-installer-e2e-source" { } ''

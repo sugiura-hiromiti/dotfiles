@@ -8,6 +8,9 @@
   facterRelativePath,
   extraModules ? [ ],
 }:
+let
+  layout = import ../lib/storage-layout.nix { inherit (nixpkgs) lib; };
+in
 nixpkgs.lib.nixosSystem {
   inherit system;
   modules = [
@@ -22,6 +25,7 @@ nixpkgs.lib.nixosSystem {
             primaryAccount
             source
             facterRelativePath
+            layout
             ;
           efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
         };

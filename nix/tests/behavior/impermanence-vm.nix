@@ -1,7 +1,7 @@
 {
   preservation,
   lib,
-  disko,
+  bootstrapModules,
   pkgs,
   home-manager,
   ...
@@ -15,8 +15,9 @@ let
       };
     };
 
-    modules = [
-      (import ../../modules/nixos/base/storage/provisioning.nix { inherit disko; })
+    # `bootstrapModules` holds the modules of the base unit `storage`, which
+    # describes the disk.
+    modules = bootstrapModules ++ [
       ../../modules/nixos/base/impermanence
       preservation.nixosModules.default
       home-manager.nixosModules.home-manager

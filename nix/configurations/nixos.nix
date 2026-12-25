@@ -4,7 +4,6 @@
   nix-hazkey,
   fcitx-virtualkeyboard-adapter,
   preservation,
-  disko,
   catppuccin,
   nix-agent,
   home-manager,
@@ -62,7 +61,7 @@ let
     config:
     [
       (import ./nixos-bootstrap.nix {
-        inherit disko preservation;
+        inherit preservation;
         hostConfig = config;
       })
       home-manager.nixosModules.home-manager

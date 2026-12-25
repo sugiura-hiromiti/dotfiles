@@ -1,5 +1,4 @@
 {
-  disko,
   preservation,
   hostConfig,
 }:
@@ -64,7 +63,6 @@ let
 in
 {
   imports = [
-    (import ../modules/nixos/base/storage/provisioning.nix { inherit disko; })
     ../modules/nixos/base/impermanence
     ../modules/shared/base/paths.nix
     preservation.nixosModules.default

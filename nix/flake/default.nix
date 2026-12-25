@@ -52,7 +52,6 @@ let
       fcitx-virtualkeyboard-adapter
       nixpkgs
       preservation
-      disko
       catppuccin
       nix-agent
       nix-hazkey

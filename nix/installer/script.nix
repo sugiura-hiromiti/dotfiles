@@ -11,9 +11,10 @@
   source,
   facterRelativePath,
   efiArch,
+  # The layout of the disk, which the base unit `storage` holds.
+  layout,
 }:
 let
-  layout = import ../modules/nixos/base/storage/layout.nix;
   defaults = {
     nix = lib.getExe pkgs.nix;
     nixStore = lib.getExe' pkgs.nix "nix-store";

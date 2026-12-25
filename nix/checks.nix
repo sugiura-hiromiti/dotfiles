@@ -70,6 +70,19 @@ let
       value = mkEmbeddedHomeManagerCheck entry;
     }) nixosTargetEntries
   );
+  # The modules that, with `nixos-bootstrap.nix`, make the part of a NixOS
+  # configuration that the installer relies on: those that the base units
+  # give a NixOS configuration, of the units whose directories the
+  # installer's fixture copies (`configurations/nixos-bootstrap-files.nix`).
+  # The tests that evaluate the bootstrap take them, as the configurations
+  # take them from the layers.
+  bootstrapModules =
+    let
+      files = import ./configurations/nixos-bootstrap-files.nix;
+    in
+    lib.concatMap (unit: unit.common ++ unit.nixos) (
+      lib.attrValues (lib.filterAttrs (name: _: files ? "nix/layers/base/${name}") layers.base)
+    );
   # The hand-written tests, which run on Linux only. A test that only
   # evaluates gives the same result on every platform, and fakes the platform
   # where it tests Darwin; the other tests run Linux programs and VMs.
@@ -103,7 +116,11 @@ let
         home-manager
         deploymentNixosTargetEntries
         deploymentDarwinTargetEntries
+        bootstrapModules
         ;
+      # The layout of the disk, which the base unit `storage` holds. The
+      # installer's tests give it to the installer.
+      inherit (layers.base.storage.values) layout;
     };
   };
   linuxTests = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux tests;

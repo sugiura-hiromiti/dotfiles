@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 let
-  layout = import ../storage/layout.nix;
+  layout = import ../../../../lib/storage-layout.nix { inherit lib; };
   mountPoint = "/run/impermanence-root";
   root = "${mountPoint}/${layout.subvolumes.root}";
   selectRootDevice = pkgs.writeShellApplication {

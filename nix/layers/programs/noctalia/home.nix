@@ -56,7 +56,7 @@ in
           description = "Noctalia package. Null keeps the upstream Home Manager module default.";
         };
 
-        ddc.enable = lib.mkEnableOption "brightness control over DDC, which needs ddcutil";
+        ddc.enable = lib.mkEnableOption "brightness control over DDC, with ddcutil";
       };
 
       config = lib.mkIf config.dotfiles.programs.noctalia.active {
@@ -237,6 +237,8 @@ in
         // lib.optionalAttrs (cfg.package != null) {
           inherit (cfg) package;
         };
+
+        home.packages = lib.optional cfg.ddc.enable pkgs.ddcutil;
 
         # Noctalia only updates AccountsService when an avatar is picked in its UI;
         # loading shell.avatar_path from a declarative config does not register it.

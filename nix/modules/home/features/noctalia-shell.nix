@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, lib, ... }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.noctaliaShell;
@@ -41,8 +36,6 @@ implementFeature {
   };
 
   implementation = {
-    home.packages = lib.optionals cfg.ddc.enable [ pkgs.ddcutil ];
-
     dotfiles = {
       programs.noctalia = {
         requestedBy.noctaliaShell = "noctaliaShell runs Noctalia";

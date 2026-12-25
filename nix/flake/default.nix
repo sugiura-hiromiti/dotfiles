@@ -44,7 +44,6 @@ let
     inherit (inputs)
       fcitx-virtualkeyboard-adapter
       nixpkgs
-      nix-hazkey
       home-manager
       ;
     inherit (common) profileModules runtimeModule commonSpecialArgs;

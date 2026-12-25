@@ -1,7 +1,6 @@
 {
   lib,
   nixpkgs,
-  nix-hazkey,
   fcitx-virtualkeyboard-adapter,
   home-manager,
   home,
@@ -75,10 +74,7 @@ let
     ]
     ++ layerModules "nixos"
     ++ profileModules "nixos" config
-    ++ config.deployment.modules
-    ++ [
-      nix-hazkey.nixosModules.hazkey
-    ];
+    ++ config.deployment.modules;
 in
 {
   inherit modulesFor;

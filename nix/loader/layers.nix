@@ -31,7 +31,7 @@
 { entries, inputs }:
 let
   inherit (import ./file.nix { inherit lib; }) call returns quote;
-  restrict = import ./configuration.nix { inherit lib layers; };
+  restrict = import ./configuration.nix { inherit lib layers requested; };
 
   # From top to bottom (docs/flake-modules.md 3).
   layers = [
@@ -223,7 +223,7 @@ let
               };
             };
             default = { };
-            description = "What the mechanism needs to declare the switches of the unit in its entry: `enable`, `requestedBy` and `active` (`interface.nix` of the mechanism).";
+            description = "What the mechanism needs to declare the switches of the unit in its entry: `enable`, `requestedBy`, `active` and `requests` (`interface.nix` of the mechanism).";
           };
         };
     };

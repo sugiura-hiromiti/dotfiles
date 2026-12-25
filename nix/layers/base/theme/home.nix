@@ -1,5 +1,8 @@
 # Catppuccin and the pointer cursor of every Home configuration. The flavor
 # comes from the `common` class of this unit (`dotfiles.base.theme.flavor`).
+# The upstream catppuccin module is imported here; the Programs that theme
+# their app with it, such as kitty, write its options too.
+{ catppuccin, ... }:
 {
   layers.base.theme.home =
     {
@@ -12,6 +15,8 @@
       cfg = config.dotfiles.base.theme;
     in
     {
+      imports = [ catppuccin.homeModules.catppuccin ];
+
       options.dotfiles.base.theme = {
         accent = lib.mkOption {
           type = lib.types.str;

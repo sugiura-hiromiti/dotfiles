@@ -36,7 +36,6 @@ let
       nur
       home-manager
       reaper-flake
-      catppuccin
       nix-index-database
       mcp-servers-nix
       i-have-adhd
@@ -51,7 +50,6 @@ let
     inherit (inputs)
       fcitx-virtualkeyboard-adapter
       nixpkgs
-      catppuccin
       nix-agent
       nix-hazkey
       home-manager
@@ -62,7 +60,7 @@ let
   };
   darwin = import ../configurations/darwin.nix {
     inherit lib;
-    inherit (inputs) nix-darwin catppuccin;
+    inherit (inputs) nix-darwin;
     inherit (common) profileModules runtimeModule systemSpecialArgs;
     inherit layerModules;
   };

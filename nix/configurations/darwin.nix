@@ -1,7 +1,6 @@
 {
   lib,
   nix-darwin,
-  catppuccin,
   profileModules,
   runtimeModule,
   systemSpecialArgs,
@@ -29,10 +28,7 @@ let
     ]
     ++ layerModules "darwin"
     ++ profileModules "darwin" config
-    ++ config.deployment.modules
-    ++ [
-      catppuccin.darwinModules.catppuccin
-    ];
+    ++ config.deployment.modules;
 in
 {
   inherit modulesFor;

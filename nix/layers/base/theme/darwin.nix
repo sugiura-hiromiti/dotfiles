@@ -1,3 +1,4 @@
+{ catppuccin, ... }:
 {
   layers.base.theme.darwin =
     {
@@ -9,6 +10,8 @@
       cfg = config.dotfiles.base.theme;
     in
     {
+      imports = [ catppuccin.darwinModules.catppuccin ];
+
       options.dotfiles.base.theme.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;

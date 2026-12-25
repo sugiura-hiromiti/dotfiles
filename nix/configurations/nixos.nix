@@ -3,7 +3,6 @@
   nixpkgs,
   nix-hazkey,
   fcitx-virtualkeyboard-adapter,
-  catppuccin,
   nix-agent,
   home-manager,
   home,
@@ -71,7 +70,6 @@ let
     ++ profileModules "nixos" config
     ++ config.deployment.modules
     ++ [
-      catppuccin.nixosModules.catppuccin
       nix-agent.nixosModules.default
       nix-hazkey.nixosModules.hazkey
     ];

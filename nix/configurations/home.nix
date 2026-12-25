@@ -4,7 +4,6 @@
   nur,
   home-manager,
   reaper-flake,
-  catppuccin,
   nix-index-database,
   mcp-servers-nix,
   i-have-adhd,
@@ -44,7 +43,6 @@ let
     ++ layerModules "home"
     ++ profileModules "home" config
     ++ [
-      catppuccin.homeModules.catppuccin
       nix-index-database.homeModules.default
       mcp-servers-nix.homeManagerModules.default
       glide.homeModules.default

@@ -7,7 +7,7 @@
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   cfg = config.dotfiles.programs.firefox;
-  shared = import ../firefox-common.nix { inherit pkgs; };
+  shared = (import ../../../../layers/programs/firefox/values.nix).layers.programs.firefox.values.shared pkgs;
   firefoxAddons = pkgs.nur.repos.rycee.firefox-addons;
 in
 mkProgram {

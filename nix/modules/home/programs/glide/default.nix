@@ -6,7 +6,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
-  shared = import ../firefox-common.nix { inherit pkgs; };
+  shared = (import ../../../../layers/programs/firefox/values.nix).layers.programs.firefox.values.shared pkgs;
   # This Program's configuration in the working copy of the repository, and the
   # same path relative to the home directory, which home.file takes.
   configDirectory = "${config.dotfiles.base.paths.repository}/nix/modules/home/programs/glide/config";

@@ -32,19 +32,12 @@ let
         };
       };
     };
+  # The special arguments that modules of the old structure still read. They
+  # go with their readers, and specialArgs with the Hosts at stage 3
+  # (docs/flake-modules.md 5).
   commonSpecialArgs =
     config:
-    {
-      inherit (config)
-        configName
-        host
-        hostName
-        system
-        os
-        targetHost
-        ;
-    }
-    // lib.optionalAttrs (config ? account) {
+    lib.optionalAttrs (config ? account) {
       inherit (config) account;
     }
     // lib.optionalAttrs (config ? accountName) {

@@ -7,6 +7,10 @@
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.dtm;
+  # The plugins, each a Program, and whether dtm requests it on this platform.
+  plugins = {
+    dexed = true;
+  };
 in
 implementFeature {
   inherit config;
@@ -14,14 +18,6 @@ implementFeature {
   imports = [ ../../shared/features/dtm.nix ];
 
   options.dotfiles.features.dtm = {
-    packages = lib.mkOption {
-      type = lib.types.listOf lib.types.package;
-      default = with pkgs; [
-        dexed
-      ];
-      description = "DTM packages installed on every supported platform.";
-    };
-
     linuxPackages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
       default =
@@ -54,12 +50,16 @@ implementFeature {
       dotfiles.programs.reaper.requestedBy.dtm = "REAPER is the DAW of dtm";
 
       home = {
-        packages =
-          cfg.packages
-          ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-            cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
-          );
+        packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux (
+          cfg.linuxPackages ++ lib.optional cfg.jack.enable pkgs.pipewire.jack
+        );
       };
+    }
+
+    {
+      dotfiles.programs = lib.mapAttrs (
+        _: requested: lib.mkIf requested { requestedBy.dtm = "it is one of the plugins of dtm"; }
+      ) plugins;
     }
 
     (lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && cfg.jack.enable) {

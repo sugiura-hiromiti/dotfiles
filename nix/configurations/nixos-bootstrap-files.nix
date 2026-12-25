@@ -12,7 +12,7 @@
   "nix/loader" = ../loader;
   "nix/library" = ../library;
   "nix/layers/base/storage" = ../layers/base/storage;
-  "nix/lib/storage-layout.nix" = ../lib/storage-layout.nix;
+  "nix/layers/base/impermanence" = ../layers/base/impermanence;
   "nix/modules/nixos/base/impermanence" = ../modules/nixos/base/impermanence;
   "nix/modules/nixos/base/preservation.nix" = ../modules/nixos/base/preservation.nix;
   "nix/modules/shared/base/paths.nix" = ../modules/shared/base/paths.nix;

@@ -15,8 +15,8 @@ let
       };
     };
 
-    # `bootstrapModules` holds the modules of the base unit `storage`, which
-    # describes the disk.
+    # `bootstrapModules` holds the modules of the base units `storage`, which
+    # describes the disk, and `impermanence`, which empties the root at boot.
     modules = bootstrapModules ++ [
       ../../modules/nixos/base/impermanence
       preservation.nixosModules.default

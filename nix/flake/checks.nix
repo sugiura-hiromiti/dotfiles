@@ -1,5 +1,4 @@
 {
-  home-manager,
   lib,
   self,
   disko,
@@ -34,7 +33,6 @@ in
 
       checks = import ../checks.nix {
         inherit
-          home-manager
           nixosTargetEntries
           preservation
           lib

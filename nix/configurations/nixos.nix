@@ -3,7 +3,6 @@
   nixpkgs,
   nix-hazkey,
   fcitx-virtualkeyboard-adapter,
-  preservation,
   catppuccin,
   nix-agent,
   home-manager,
@@ -60,10 +59,7 @@ let
   modulesFor =
     config:
     [
-      (import ./nixos-bootstrap.nix {
-        inherit preservation;
-        hostConfig = config;
-      })
+      (import ./nixos-bootstrap.nix { hostConfig = config; })
       home-manager.nixosModules.home-manager
       (nixosProfileModule config)
       (homeManagerModule config)

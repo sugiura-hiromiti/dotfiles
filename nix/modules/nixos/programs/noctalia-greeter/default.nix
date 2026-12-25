@@ -29,7 +29,7 @@ mkProgram {
       };
     };
 
-    dotfiles.nixos.preservation.directories = [
+    dotfiles.base.preservation.directories = [
       {
         directory = "/var/lib/noctalia-greeter";
         # Appearance sync rejects a root-owned state directory.

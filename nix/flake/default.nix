@@ -51,7 +51,6 @@ let
     inherit (inputs)
       fcitx-virtualkeyboard-adapter
       nixpkgs
-      preservation
       catppuccin
       nix-agent
       nix-hazkey
@@ -110,7 +109,6 @@ in
       inherit (inputs)
         disko
         preservation
-        home-manager
         nixpkgs
         ;
       inherit (targets) mkReadyTargetConfigEntries mkTargetConfigEntries targetConfigNamesForSystem;

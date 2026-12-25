@@ -1,7 +1,6 @@
 {
   lib,
   pkgs,
-  preservation,
   bootstrapModules,
 }:
 let
@@ -11,7 +10,6 @@ let
       system = pkgs.stdenv.hostPlatform.system;
       modules = [
         (import ../../configurations/nixos-bootstrap.nix {
-          inherit preservation;
           hostConfig = {
             accounts.primary = "admin";
             facterPath = ./installer/facter.json;

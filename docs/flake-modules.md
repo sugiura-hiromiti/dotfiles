@@ -89,7 +89,7 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 - 同じ層の要求が循環することは、禁じず、見つける仕組みも作らない。評価が止まるか、要求のとおりになるかのどちらかで、黙って間違うことはない。
 - テストは、試すもの（単位か仕組み）と同じ directory に置く。どの種類のテストを書くかは、AGENTS.md のとおり。
 - library のテストは `nix/library/tests/` に置き、file は `library.tests.<名前>` に、通れば `true` になる値を書く。仕組みがそれを check にする。ほかの library の file と同じ規則で読めるので、例外が要らない。代わりに、`tests` は entry の名前に使えず、`nix/library/tests/` の `.nix` はすべてテストとして読まれる（fixture は `.nix` にしない）。
-- 単位のテストは、その単位の `tests/` に置き、file は `layers.<層>.<名前>.tests.<テスト名>` に、`pkgs` を受け取ってテストの derivation を返す関数を書く。仕組みがそれを check `<層>-<名前>-<テスト名>` にし、テスト名が `-vm` で終わるものは VM のテストとして分ける。試す class の module は、ほかの file と同じく `config.layers` から読む。単位の option の 1 つとして同じ規則で読めるので、例外が要らない。代わりに、単位の `tests/` の `.nix` はすべてテストとして読まれる（fixture は `.nix` にしない）。
+- 単位のテストは、その単位の `tests/` に置き、file は `layers.<層>.<名前>.tests.<テスト名>` に、`pkgs` を受け取ってテストの derivation を返す関数を書く。仕組みがそれを check `<層>-<名前>-<テスト名>` にし、check の名前が `-vm` で終わるもの（テスト名が `vm` か、`-vm` で終わるもの）は VM のテストとして分ける。試す class の module は、ほかの file と同じく `config.layers` から読む。単位の option の 1 つとして同じ規則で読めるので、例外が要らない。代わりに、単位の `tests/` の `.nix` はすべてテストとして読まれる（fixture は `.nix` にしない）。
 - AGENTS.md に書くのは、構造で決められない判断の手順だけ。一時的な措置は exception に置くこと、期限の来た exception で止まったら、延命せずに利用者に報告すること、など。
 
 ## 5. 移行の段

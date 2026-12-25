@@ -1,5 +1,4 @@
 {
-  home-manager,
   lib,
   preservation,
   pkgs,
@@ -113,7 +112,6 @@ let
         darwin
         disko
         preservation
-        home-manager
         deploymentNixosTargetEntries
         deploymentDarwinTargetEntries
         bootstrapModules

@@ -13,5 +13,5 @@ implementFeature {
 
   # Glide's profiles, which hold its logins. They are kept whichever Browser is
   # selected, because a Host can also enable Glide without selecting it.
-  implementation.dotfiles.nixos.preservation.userDirectories = [ ".local/share/glide" ];
+  implementation.dotfiles.base.preservation.userDirectories = [ ".local/share/glide" ];
 }

@@ -1,7 +1,4 @@
-{
-  preservation,
-  hostConfig,
-}:
+{ hostConfig }:
 {
   config,
   lib,
@@ -62,17 +59,14 @@ let
   ];
 in
 {
-  imports = [
-    ../modules/nixos/base/impermanence
-    preservation.nixosModules.default
-  ];
   options.dotfiles.installer.metadata = lib.mkOption {
     type = lib.types.attrsOf lib.types.anything;
     readOnly = true;
     description = "Effective final-system contract consumed before installer disk modification.";
   };
   config = {
-    _module.args.accounts = hostConfig.accounts;
+    # The account whose dotfiles directory the installer relies on.
+    dotfiles.base.preservation.account = primary;
     hardware.facter.reportPath = hostConfig.facterPath;
     users.mutableUsers = false;
     users.users.${primary}.hashedPasswordFile = passwordPath;

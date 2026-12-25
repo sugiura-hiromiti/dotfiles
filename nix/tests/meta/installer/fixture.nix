@@ -18,7 +18,6 @@ let
     inherit system;
     modules = [
       (import ../../../configurations/nixos-bootstrap.nix {
-        inherit preservation;
         hostConfig = {
           accounts.primary = "operator";
           facterPath = seedReport;
@@ -76,7 +75,7 @@ let
         };
         preservation.url = "path:${preservation}";
       };
-      outputs = inputs@{ self, nixpkgs, disko, preservation }:
+      outputs = inputs@{ self, nixpkgs, ... }:
         let
           inherit (nixpkgs) lib;
           # The units that this repository holds, read by the mechanism, as
@@ -90,7 +89,6 @@ let
             system = "${system}";
             modules = [
               (import ./nix/configurations/nixos-bootstrap.nix {
-                inherit preservation;
                 hostConfig = {
                   accounts.primary = "operator";
                   facterPath = self + "/${facterRelativePath}";

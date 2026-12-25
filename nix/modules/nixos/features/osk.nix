@@ -7,7 +7,7 @@
 }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
-  signals = import ../../home/programs/wvkbd/signals.nix { inherit pkgs; };
+  signals = (import ../../../layers/programs/wvkbd/values.nix).layers.programs.wvkbd.values.signals pkgs;
   autoShow = pkgs.writeShellApplication {
     name = "osk-auto-show";
     text = ''

@@ -26,6 +26,11 @@
 # modules in `imports`, which get all of `config`: an upstream module, which a
 # unit imports, declares, writes and reads the upstream options, and is not
 # told apart from a module that the file writes there.
+#
+# The module that the file gives is located at the file: its `_file` and its
+# `key` are the file, as the module system locates a module that it reads
+# from a file. What it imports is located elsewhere, so the old assembly
+# stops its own rules at the same module (`nix/lib/layer-module.nix`).
 { lib, layers }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
@@ -175,7 +180,15 @@ let
     lib.throwIf (outside != [ ])
       "${file} declares ${quote (map lib.showOption outside)}, but a module of a unit declares options only in the entry of its unit, `${lib.showOption entry}`. An upstream module, which declares its own, goes in `imports` (docs/flake-modules.md 4.1)."
       {
-        imports = [ module ];
+        imports = [
+          (
+            module
+            // {
+              _file = file;
+              key = file;
+            }
+          )
+        ];
         assertions = [
           {
             assertion = writes == [ ];

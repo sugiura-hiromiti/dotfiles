@@ -25,6 +25,12 @@
 # its `imports` are wrapped too. A file keeps the key that the module system
 # gives it, so a file that is also imported without the wrapping is loaded
 # once.
+#
+# The `imports` of the module that a file of a unit gives are not wrapped.
+# The mechanism locates that module at its file, below `nix/layers/`
+# (`nix/loader/configuration.nix`), and a unit imports its upstream modules
+# there. An upstream module is not a writer, and the rules of the mechanism do
+# not reach it either (docs/flake-modules.md 4.1).
 { lib }:
 let
   upstreamWriters = import ./upstream-writers.nix { inherit lib; };
@@ -228,12 +234,14 @@ let
                 "freeformType"
               ];
           file = toString (module._file or location._file);
+          # Whether `module` is the module that a file of a unit gives.
+          ofUnit = lib.hasPrefix "nix/layers/" (toString (module.key or ""));
         in
         location
         // (if explicit then module else removeAttrs module (lib.attrNames config))
         // {
           imports =
-            map (wrap file) (module.imports or [ ])
+            (if ofUnit then module.imports or [ ] else map (wrap file) (module.imports or [ ]))
             # It compares the definitions that are recorded below.
             ++ lib.optional (layer.records or false) upstreamWriters.module;
           config = lib.mkMerge [

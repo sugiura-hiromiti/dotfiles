@@ -7,7 +7,9 @@
 # of being dropped without a word.
 #
 # A module of the body is wrapped with the rules of its layer
-# (`nix/lib/layer-module.nix`), as the module tree of `nix/modules/` is. One
+# (`nix/lib/layer-module.nix`), as the module tree of `nix/modules/` is, but
+# what it imports, such as an upstream module, is not: the rules of the
+# mechanism do not reach it either (docs/flake-modules.md 4.1). One
 # of an exception, which the mechanism locates at its file below
 # `nix/exception/`, is not: the rules do not reach what an exception holds,
 # and it is not a writer (docs/flake-modules.md 4.4).

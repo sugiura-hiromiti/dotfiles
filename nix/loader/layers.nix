@@ -196,7 +196,7 @@ let
           tests = lib.mkOption {
             type = lib.types.lazyAttrsOf lib.types.raw;
             default = { };
-            description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs` (docs/flake-modules.md 4.5). The files of the option merge key by key.";
+            description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs` (nix/loader/checks.nix). The files of the option merge key by key.";
           };
         }
         // lib.optionalAttrs (lib.elem layer requested) {

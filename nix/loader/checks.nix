@@ -28,7 +28,7 @@ let
         if result == true then
           ''touch "$out"''
         else
-          throw "`library.tests.${name}` is not `true`, but a test of the library is `true` when it passes (docs/flake-modules.md 4.5)."
+          throw "`library.tests.${name}` is not `true`, but a test of the library is `true` when it passes (nix/loader/checks.nix)."
       )
     )
   ) (library.tests or { });
@@ -58,11 +58,11 @@ let
     if lib.length same > 1 then
       throw "${
         quote (map (entry: entry.option) same)
-      } all become the check `${check}`, but each test of a unit has a check of its own. Rename one (docs/flake-modules.md 4.5)."
+      } all become the check `${check}`, but each test of a unit has a check of its own. Rename one (nix/loader/checks.nix)."
     else if !lib.isFunction test then
-      throw "`${option}` is no function, but a test of a unit is a function that gives the derivation of the test for `pkgs` (docs/flake-modules.md 4.5)."
+      throw "`${option}` is no function, but a test of a unit is a function that gives the derivation of the test for `pkgs` (nix/loader/checks.nix)."
     else if !lib.isDerivation derivation then
-      throw "`${option}` gives no derivation for `pkgs`, but a test of a unit is a function that gives the derivation of the test (docs/flake-modules.md 4.5)."
+      throw "`${option}` gives no derivation for `pkgs`, but a test of a unit is a function that gives the derivation of the test (nix/loader/checks.nix)."
     else
       derivation
   ) (lib.groupBy (entry: entry.check) tests);

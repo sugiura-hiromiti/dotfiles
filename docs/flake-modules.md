@@ -85,12 +85,9 @@ dotfiles の構造を、flake module を単位にした形へ移すための設�
 
 - Feature と、それが要求する Program は、同じ directory にまとめない。複数の Feature が要求する Program（emacs・yazi・gh など）の置き場所がなくなる。
 - 層の file は `<class>.nix` に分ける。class は `home`・`nixos`・`darwin` と、全 class に届ける `common`。混ざると、「この行はどの評価に入るか」を毎回読み解くことになる。
-- Feature と Program の切り替え（`enable`・`requestedBy`・`active`）と、その 2 つの検査（要求されているのに無効にしたこと、Home の構成で対象外の platform で有効にしたこと）は、仕組みが、構成に module を渡す単位ごとに宣言する。単位が書くのは `interface.nix`（`layers.<層>.<名前>.interface`）だけで、graphical session が要るか（`gui`）と、Home の構成で有効にできる platform（`platforms`）を書く。どちらも既定のままなら、file を置かない。単位ごとに宣言すると、同じ宣言が単位の数だけ並ぶ。名前を引数に取る library の関数にすると、名前を別の値として書くことになる（4.1）。
 - flake 側で層の単位をまとめる option は、`layers` と呼ぶ。構成の中の名前（`dotfiles`・`programs`・`home`）とも、flake-parts の名前（`modules`）とも重ならないので、`config` を受け取り忘れても、評価がすぐに止まる。
 - 同じ層の要求が循環することは、禁じず、見つける仕組みも作らない。評価が止まるか、要求のとおりになるかのどちらかで、黙って間違うことはない。
 - テストは、試すもの（単位か仕組み）と同じ directory に置く。どの種類のテストを書くかは、AGENTS.md のとおり。
-- library のテストは `nix/library/tests/` に置き、file は `library.tests.<名前>` に、通れば `true` になる値を書く。仕組みがそれを check にする。ほかの library の file と同じ規則で読めるので、例外が要らない。代わりに、`tests` は entry の名前に使えず、`nix/library/tests/` の `.nix` はすべてテストとして読まれる（fixture は `.nix` にしない）。
-- 単位のテストは、その単位の `tests/` に置き、file は `layers.<層>.<名前>.tests.<テスト名>` に、`pkgs` を受け取ってテストの derivation を返す関数を書く。仕組みがそれを check `<層>-<名前>-<テスト名>` にし、check の名前が `-vm` で終わるもの（テスト名が `vm` か、`-vm` で終わるもの）は VM のテストとして分ける。試す class の module は、ほかの file と同じく `config.layers` から読む。単位の option の 1 つとして同じ規則で読めるので、例外が要らない。代わりに、単位の `tests/` の `.nix` はすべてテストとして読まれる（fixture は `.nix` にしない）。
 - AGENTS.md に書くのは、構造で決められない判断の手順だけ。一時的な措置は exception に置くこと、期限の来た exception で止まったら、延命せずに利用者に報告すること、など。
 
 ## 5. 移行の段

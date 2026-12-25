@@ -6,7 +6,7 @@
 }:
 let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
-  paths = config.dotfiles.paths;
+  paths = config.dotfiles.base.paths;
   emacsLispFiles = lib.attrNames (
     lib.filterAttrs (
       name: type:
@@ -38,7 +38,7 @@ let
   );
   emacsPathsConfig = ''
     ;;; -*- lexical-binding: t; -*-
-    ;; Generated from dotfiles.paths by Home Manager.
+    ;; Generated from dotfiles.base.paths by Home Manager.
 
     (defconst my/dotfiles-repository ${builtins.toJSON paths.repository})
     (defconst my/dotfiles-downloads ${builtins.toJSON paths.downloads})

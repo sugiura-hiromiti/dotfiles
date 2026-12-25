@@ -63,7 +63,7 @@ mkProgram {
         greeter_sync = {
           auto_sync = true;
         };
-        avatar_path = "${config.dotfiles.paths.mediaDirectory}/avatar.png";
+        avatar_path = "${config.dotfiles.base.paths.mediaDirectory}/avatar.png";
         launcher = {
           show_app_actions = true;
           width = 1000;
@@ -208,7 +208,7 @@ mkProgram {
 
       wallpaper = {
         enabled = true;
-        directory = "${config.dotfiles.paths.wallpaperDirectory}/";
+        directory = "${config.dotfiles.base.paths.wallpaperDirectory}/";
         automation = {
           enabled = true;
           interval_seconds = 60;

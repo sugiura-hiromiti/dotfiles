@@ -16,7 +16,8 @@ let
     };
 
     # `bootstrapModules` holds the modules of the base units `storage`, which
-    # describes the disk, and `impermanence`, which empties the root at boot.
+    # describes the disk, `impermanence`, which empties the root at boot, and
+    # `paths`, which names the directories that the preservation keeps.
     modules = bootstrapModules ++ [
       ../../modules/nixos/base/impermanence
       preservation.nixosModules.default
@@ -80,7 +81,7 @@ let
             };
           };
         };
-        dotfiles.paths = {
+        dotfiles.base.paths = {
           repository = "/home/a/dotfiles";
           downloads = "/home/a/Downloads";
         };

@@ -20,7 +20,7 @@
     };
     groups.operators.gid = 1442;
   };
-  dotfiles.paths = {
+  dotfiles.base.paths = {
     repository = "/srv/operator/dotfiles";
     downloads = "/srv/operator/Downloads";
   };

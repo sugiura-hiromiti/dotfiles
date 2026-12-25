@@ -8,7 +8,7 @@ let
   inherit (import ../../../../lib/constructors.nix { inherit lib; }) mkProgram;
   tables = import ../../../../lib/tables.nix { inherit lib; };
   cfg = config.dotfiles.programs.niri;
-  paths = config.dotfiles.paths;
+  paths = config.dotfiles.base.paths;
   kdlString = builtins.toJSON;
   regexFor = value: "^${lib.escapeRegex value}$";
   # Niri draws only the session table; it does not know who contributed.

@@ -6,13 +6,12 @@
 }:
 let
   cfg = config.dotfiles.nixos.preservation;
-  inherit (config.dotfiles) paths;
+  inherit (config.dotfiles.base) paths;
   home = config.users.users.${accounts.primary}.home;
 in
 {
   imports = [
     ../preservation.nix
-    ../../../shared/base/paths.nix
   ];
 
   config = {

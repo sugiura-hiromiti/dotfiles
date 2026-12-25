@@ -77,10 +77,10 @@ let
       ];
     };
     projects = {
-      "${config.dotfiles.paths.repository}" = {
+      "${config.dotfiles.base.paths.repository}" = {
         trust_level = "trusted";
       };
-      "${config.dotfiles.paths.workspaceRoot}/poison_girl" = {
+      "${config.dotfiles.base.paths.workspaceRoot}/poison_girl" = {
         trust_level = "trusted";
       };
     };

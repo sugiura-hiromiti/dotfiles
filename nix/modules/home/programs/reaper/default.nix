@@ -125,7 +125,7 @@ mkProgram {
           };
           general = {
             paths = {
-              defaultProjectSavePath = "${config.dotfiles.paths.workspaceRoot}/reaper";
+              defaultProjectSavePath = "${config.dotfiles.base.paths.workspaceRoot}/reaper";
             };
 
             startupSettings = {

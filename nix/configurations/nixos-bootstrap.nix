@@ -12,7 +12,7 @@ let
   primary = hostConfig.accounts.primary;
   user = config.users.users.${primary};
   passwordPath = "/persist/etc/dotfiles/password-${primary}.hash";
-  runtimePath = config.dotfiles.paths.repository;
+  runtimePath = config.dotfiles.base.paths.repository;
   persistent = config.preservation.preserveAt."/persist";
   directories = persistent.users.${primary}.directories;
   dotfiles = lib.filter (directory: directory.directory == runtimePath) directories;
@@ -64,7 +64,6 @@ in
 {
   imports = [
     ../modules/nixos/base/impermanence
-    ../modules/shared/base/paths.nix
     preservation.nixosModules.default
   ];
   options.dotfiles.installer.metadata = lib.mkOption {

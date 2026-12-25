@@ -29,7 +29,7 @@ let
             extraGroups = [ "wheel" ];
           };
           users.groups.staff.gid = 2345;
-          dotfiles.paths = {
+          dotfiles.base.paths = {
             repository = "/srv/admin/dotfiles";
             downloads = "/srv/admin/Downloads";
           };

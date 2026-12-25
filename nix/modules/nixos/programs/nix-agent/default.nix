@@ -14,7 +14,7 @@ mkProgram {
   description = "nix-agent";
   implementation.programs.nix-agent = {
     enable = true;
-    flake = config.dotfiles.paths.repository;
+    flake = config.dotfiles.base.paths.repository;
     package = nixAgentPackage;
     privilegedAutomation = {
       enable = true;

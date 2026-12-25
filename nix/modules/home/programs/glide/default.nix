@@ -9,7 +9,7 @@ let
   shared = import ../firefox-common.nix { inherit pkgs; };
   # This Program's configuration in the working copy of the repository, and the
   # same path relative to the home directory, which home.file takes.
-  configDirectory = "${config.dotfiles.paths.repository}/nix/modules/home/programs/glide/config";
+  configDirectory = "${config.dotfiles.base.paths.repository}/nix/modules/home/programs/glide/config";
   homeConfigDirectory = lib.removePrefix "${config.home.homeDirectory}/" configDirectory;
 in
 mkProgram {

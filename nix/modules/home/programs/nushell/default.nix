@@ -26,7 +26,7 @@ mkProgram {
           if systemTargetKind == "nixos" then "/run/current-system/sw/bin/nu" else "${pkgs.nushell}/bin/nu"
         );
         CLAP_PATH = lib.mkDefault "${config.home.homeDirectory}/.nix-profile/lib/clap";
-        DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.paths.repository;
+        DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.base.paths.repository;
       };
       file = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         "nushell_appsupport_config" = {

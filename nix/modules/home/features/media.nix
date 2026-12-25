@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, lib, ... }:
 let
   inherit (import ../../../lib/constructors.nix { inherit lib; }) implementFeature;
   cfg = config.dotfiles.features.media;
@@ -26,26 +21,29 @@ implementFeature {
       description = "Whether Media requests the Krita program (`dotfiles.programs.krita.enable`).";
     };
 
-    cli = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "Whether to install media-related command-line tools.";
-      };
-      packages = lib.mkOption {
-        type = lib.types.listOf lib.types.package;
-        default = with pkgs; [ yt-dlp ];
-        description = "Media-related command-line packages.";
-      };
+    cli.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether media requests its command-line tools: viu, ImageMagick, Tesseract, ZBar, FFmpeg, gifski and yt-dlp.";
     };
   };
 
   implementation = lib.mkMerge [
     (lib.mkIf cfg.cli.enable {
-      home.packages = cfg.cli.packages;
-      dotfiles.programs = lib.genAttrs [ "viu" "imagemagick" "tesseract" "zbar" "ffmpeg" "gifski" ] (_: {
-        requestedBy.media = "dotfiles.features.media.cli.enable selects it";
-      });
+      dotfiles.programs =
+        lib.genAttrs
+          [
+            "viu"
+            "imagemagick"
+            "tesseract"
+            "zbar"
+            "ffmpeg"
+            "gifski"
+            "yt-dlp"
+          ]
+          (_: {
+            requestedBy.media = "dotfiles.features.media.cli.enable selects it";
+          });
     })
 
     (lib.mkIf cfg.mpv.enable {

@@ -19,7 +19,6 @@ vim.opt.showtabline = 0
 vim.opt.termguicolors = true
 vim.opt.splitright = true
 vim.g.editorconfig = true
-vim.env.XDG_STATE_HOME = '/tmp'
 
 local function paste()
 	return {

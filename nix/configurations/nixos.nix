@@ -1,7 +1,6 @@
 {
   lib,
   nixpkgs,
-  fcitx-virtualkeyboard-adapter,
   home-manager,
   home,
   mkHomeTargetConfig,
@@ -79,9 +78,7 @@ in
     config:
     nixpkgs.lib.nixosSystem {
       inherit (config) system;
-      specialArgs = commonSpecialArgs config // {
-        virtualKeyboardAdapter = fcitx-virtualkeyboard-adapter.packages.${config.system}.default;
-      };
+      specialArgs = commonSpecialArgs config;
       modules = modulesFor config;
     };
 }

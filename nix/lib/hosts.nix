@@ -62,18 +62,19 @@ let
         ) "Host '${host}' cannot target both NixOS and Darwin";
         if systemTargetKinds == [ ] then null else lib.head systemTargetKinds;
 
+      # What differs between the deployments, the Host reads from the
+      # `deployment` of the base unit `identity`, so a deployment is a name.
       normalizeDeployment =
-        name: deployment:
+        name:
         {
           inherit name;
-          modules = deployment.modules or [ ];
         }
         // lib.optionalAttrs (systemTargetKind == "nixos") {
           facterPath = facterPath host name;
           facterRelativePath = facterRelativePath host name;
           facterReady = builtins.pathExists (facterPath host name);
         };
-      deployments = lib.mapAttrs normalizeDeployment (meta.deployments or { });
+      deployments = lib.genAttrs (meta.deployments or [ ]) normalizeDeployment;
       deploymentNames = lib.attrNames deployments;
       defaultDeploymentName = meta.defaultDeployment or null;
 

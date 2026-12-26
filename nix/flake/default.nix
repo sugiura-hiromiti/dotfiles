@@ -84,18 +84,13 @@ in
       inherit (targets) declaredNixosHostsForSystem declaredNixosTargetEntries defaultTarget;
     })
     (import ./checks.nix {
-      inherit
-        lib
-        self
-        nixos
-        darwin
-        ;
+      inherit lib self;
       inherit (inputs)
         disko
         preservation
         nixpkgs
         ;
-      inherit (targets) mkReadyTargetConfigEntries mkTargetConfigEntries targetConfigNamesForSystem;
+      inherit (targets) mkReadyTargetConfigEntries targetConfigNamesForSystem;
     })
     (import ./ci.nix {
       inherit lib self hosts;

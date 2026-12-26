@@ -4,9 +4,6 @@
   disko,
   preservation,
   nixpkgs,
-  nixos,
-  darwin,
-  mkTargetConfigEntries,
   mkReadyTargetConfigEntries,
   targetConfigNamesForSystem,
 }:
@@ -40,13 +37,9 @@ in
           self
           disko
           nixpkgs
-          nixos
-          darwin
           library
           layers
           ;
-        deploymentNixosTargetEntries = mkReadyTargetConfigEntries "nixos";
-        deploymentDarwinTargetEntries = mkTargetConfigEntries "darwin";
         formattingCheck = config.treefmt.build.check config.treefmt.projectRoot;
         targetConfigNames = {
           home = targetConfigNamesForSystem "home" system;

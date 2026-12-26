@@ -43,11 +43,9 @@ let
       (identityModule config)
     ]
     ++ layerModules "nixos"
-    ++ profileModules "nixos" config
-    ++ config.deployment.modules;
+    ++ profileModules "nixos" config;
 in
 {
-  inherit modulesFor;
   build =
     config:
     nixpkgs.lib.nixosSystem {

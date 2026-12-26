@@ -1,7 +1,7 @@
 {
   system = "aarch64-linux";
   targets = [ "nixos" ];
-  deployments.vm.modules = [ ];
+  deployments = [ "vm" ];
   defaultDeployment = "missing";
   accounts = {
     primary = "admin";

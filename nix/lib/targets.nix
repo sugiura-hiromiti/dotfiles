@@ -19,14 +19,13 @@ let
         lib.concatMap (
           deploymentName:
           let
-            deployment = h.deployments.${deploymentName};
             deployedHost =
               h
               // {
-                inherit deploymentName deployment;
+                inherit deploymentName;
               }
               // lib.optionalAttrs (target == "nixos") {
-                inherit (deployment) facterPath facterRelativePath facterReady;
+                inherit (h.deployments.${deploymentName}) facterPath facterRelativePath facterReady;
               };
           in
           map (

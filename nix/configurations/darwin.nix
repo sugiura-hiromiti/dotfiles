@@ -18,11 +18,9 @@ let
       (identityModule config)
     ]
     ++ layerModules "darwin"
-    ++ profileModules "darwin" config
-    ++ config.deployment.modules;
+    ++ profileModules "darwin" config;
 in
 {
-  inherit modulesFor;
   build =
     config:
     nix-darwin.lib.darwinSystem {

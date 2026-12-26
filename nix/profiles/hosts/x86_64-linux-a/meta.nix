@@ -4,19 +4,7 @@ in
 {
   system = "x86_64-linux";
   hostName = "thinkpad-x12";
-  # deployments.parallels.modules = [ ];
-  # deployments.qemu.modules = [ ./deployments/qemu/nixos.nix ];
-  deployments = {
-    # parallels = {
-    #   modules = [ ];
-    # };
-    # qemu = {
-    #   modules = [ ];
-    # };
-    native = {
-      modules = [ ];
-    };
-  };
+  deployments = [ "native" ];
   defaultDeployment = "native";
   accounts = {
     primary = "a";

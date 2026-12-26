@@ -3,7 +3,7 @@ let
 in
 {
   system = "aarch64-darwin";
-  deployments.native.modules = [ ];
+  deployments = [ "native" ];
   defaultDeployment = "native";
   accounts = {
     primary = "hiromichisugiura";

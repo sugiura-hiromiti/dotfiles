@@ -4,10 +4,10 @@
     "home"
     "nixos"
   ];
-  deployments = {
-    pending.modules = [ ];
-    ready.modules = [ ];
-  };
+  deployments = [
+    "pending"
+    "ready"
+  ];
   accounts = {
     primary = "admin";
     users.admin.uid = 1000;

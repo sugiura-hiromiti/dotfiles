@@ -7,10 +7,6 @@
   disko,
   nixosTargetEntries,
   nixpkgs,
-  nixos,
-  darwin,
-  deploymentNixosTargetEntries,
-  deploymentDarwinTargetEntries,
   formattingCheck,
   library,
   layers,
@@ -121,12 +117,8 @@ let
         pkgs
         self
         nixpkgs
-        nixos
-        darwin
         disko
         preservation
-        deploymentNixosTargetEntries
-        deploymentDarwinTargetEntries
         installerModules
         installerFiles
         ;

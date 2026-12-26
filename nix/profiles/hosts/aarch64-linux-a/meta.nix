@@ -4,8 +4,10 @@ in
 {
   system = "aarch64-linux";
   hostName = "nixos";
-  deployments.parallels.modules = [ ];
-  deployments.qemu.modules = [ ./deployments/qemu/nixos.nix ];
+  deployments = [
+    "parallels"
+    "qemu"
+  ];
   defaultDeployment = "parallels";
   accounts = {
     primary = "a";

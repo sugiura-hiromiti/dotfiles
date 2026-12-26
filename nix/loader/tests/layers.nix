@@ -1,8 +1,8 @@
 # The layers on the flake side (`nix/loader/layers.nix`) with fake files: what
-# a unit file writes, what it gets and reads, what a module of a unit declares,
-# writes and reads in a configuration (`nix/loader/configuration.nix`), and
-# what stops an evaluation (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives
-# `true`.
+# a unit file writes, what it gets and reads, what a module of a unit gets,
+# declares, writes and reads in a configuration
+# (`nix/loader/configuration.nix`), and what stops an evaluation
+# (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
 # case that breaks a rule replaces or adds files.
@@ -14,10 +14,19 @@
   definitions,
 }:
 let
-  # Fake inputs: `self`, and one that a file names.
+  # Fake inputs: `self`, and one that a file names. It has an upstream module,
+  # which declares an option and gives an argument.
   inputs = {
     self.outputs = { };
-    upstream.value = "upstream";
+    upstream = {
+      outPath = "/upstream";
+      value = "upstream";
+      module = {
+        _file = "/upstream/module.nix";
+        options.upstream = lib.mkOption { default = "upstream"; };
+        config._module.args.given = "given";
+      };
+    };
   };
   flake = flakeWith inputs;
 
@@ -40,23 +49,24 @@ let
       layers.programs.p.nixos.seen = [ "second" ];
     };
     # A module in a configuration: it declares an option in the entry of its
-    # unit, and imports a module that declares its own, as an upstream module
-    # does. It writes its own entry, an entry of a layer below, and, as a
-    # Program, an upstream option. It takes an argument that the configuration
-    # gives.
-    "layers/programs/p/common.nix" = {
-      layers.programs.p.common =
-        { given, ... }:
-        {
-          imports = [ { options.upstream = lib.mkOption { }; } ];
-          options.dotfiles.programs.p.given = lib.mkOption { };
-          config = {
-            dotfiles.programs.p.given = given;
-            dotfiles.base.b.given = given;
-            upstream = "upstream";
+    # unit, and imports an upstream module, which declares its own. It writes
+    # its own entry, an entry of a layer below, and, as a Program, an upstream
+    # option. It takes the argument that the upstream module gives.
+    "layers/programs/p/common.nix" =
+      { upstream, ... }:
+      {
+        layers.programs.p.common =
+          { given, ... }:
+          {
+            imports = [ upstream.module ];
+            options.dotfiles.programs.p.given = lib.mkOption { };
+            config = {
+              dotfiles.programs.p.given = given;
+              dotfiles.base.b.given = given;
+              upstream = given;
+            };
           };
-        };
-    };
+      };
     # What a file gets, and what it reads of the flake side.
     "layers/programs/p/values.nix" =
       {
@@ -98,8 +108,8 @@ let
     && !evaluates (lib.getAttrFromPath at (flake (kept // files)).layers);
   # The configuration that the class at `path`, such as `"programs.p.common"`,
   # makes of `kept` with `files` added or in place of its own. It declares
-  # `assertions`, as a configuration does, gives the argument `given`, and
-  # ignores what the modules write to options that nothing declares.
+  # `assertions`, as a configuration does, and ignores what the modules write
+  # to options that nothing declares.
   configure =
     files: path:
     lib.evalModules {
@@ -109,65 +119,68 @@ let
             type = lib.types.listOf lib.types.raw;
             default = [ ];
           };
-          config._module = {
-            args.given = "given";
-            check = false;
-          };
+          config._module.check = false;
         }
       ];
     };
-  # What the module of the class `common` of the unit `name` of `layer` reads,
-  # with `read` from its `config`, in a configuration that has an option in an
-  # entry of a layer above, of its own layer and of a layer below, in a part of
-  # `dotfiles` that is no layer, and upstream. The value of each is its place.
+  # What `read` gives for the arguments of the module of the class `common` of
+  # the unit `name` of `layer`, in a configuration with the upstream module and
+  # with an option in an entry of a layer above, of its own layer and of a
+  # layer below, and in a part of `dotfiles` that is no layer. The value of
+  # each is its place. The configuration gives `osConfig`, as a system gives it
+  # to a Home that it embeds. The module writes what it reads in an entry of
+  # base, which a unit of every layer writes.
   reads =
     layer: name: read:
     (lib.evalModules {
+      specialArgs.osConfig = "system";
       modules =
         (flake (
           kept
           // {
             "layers/${layer}/${name}/common.nix" = {
-              layers.${layer}.${name}.common =
-                { config, ... }:
-                {
-                  options.dotfiles.${layer}.${name}.read = lib.mkOption { default = read config; };
-                };
+              layers.${layer}.${name}.common = lib.mirrorFunctionArgs read (arguments: {
+                dotfiles.base.b.read = read arguments;
+              });
             };
           }
         )).layers.${layer}.${name}.common
         ++ [
+          inputs.upstream.module
           {
             options = {
               assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
               dotfiles = {
                 hosts.h.given = lib.mkOption { default = "hosts"; };
                 features.g.given = lib.mkOption { default = "features"; };
-                programs.q.given = lib.mkOption { default = "programs"; };
+                programs.q.given = lib.mkOption {
+                  type = lib.types.str;
+                  default = "programs";
+                };
+                base.b.read = lib.mkOption { };
                 other.given = lib.mkOption { default = "other"; };
               };
-              upstream = lib.mkOption { default = "upstream"; };
             };
           }
         ];
-    }).config.dotfiles.${layer}.${name}.read;
+    }).config.dotfiles.base.b.read;
   # The messages of the assertions that fail in `configuration`.
   failed =
     configuration:
     map (assertion: assertion.message) (
       lib.filter (assertion: !assertion.assertion) configuration.config.assertions
     );
-  # Whether `module`, in place of the module of `p` in `common`, stops the
-  # configuration.
+  # Whether `module`, as the module of the class `common` of the unit `name` of
+  # `layer`, stops the configuration.
   stopsConfiguration =
-    module:
+    layer: name: module:
     !evaluates (
       lib.attrNames
         (configure {
-          "layers/programs/p/common.nix" = {
-            layers.programs.p.common = module;
+          "layers/${layer}/${name}/common.nix" = {
+            layers.${layer}.${name}.common = module;
           };
-        } "programs.p.common").options
+        } "${layer}.${name}.common").options
     );
   # `kept` with a `.nix` file in `p` that names no option, which the mechanism
   # does not read, and a unit `s` of only such a file.
@@ -178,6 +191,22 @@ let
       "layers/programs/s/hom.nix" = { };
     }
   );
+  # `kept` with a tool that has a file for the option `option`.
+  tool =
+    option:
+    flake (
+      kept
+      // {
+        "layers/tools/t/values.nix" = {
+          layers.tools.t.values = { };
+        };
+      }
+      // {
+        "layers/tools/t/${option}.nix" = {
+          layers.tools.t.${option} = { };
+        };
+      }
+    );
   # `kept` with an input that has the name of an argument.
   hiding = flakeWith (inputs // { lib = { }; }) kept;
   # `kept` with a class file that does not parse, and a `values` file that does
@@ -243,6 +272,10 @@ assert expect "a unit of a stray file is listed" (lib.attrNames strayed.layers.p
 assert !evaluates strayed.layers.programs.q.values;
 assert evaluates strayed.layers.base.b.values;
 assert stops { "layers/programs/p/data/a.nix" = { }; } "programs.p.values";
+# 4.1: a tool gives a configuration no module: it makes outputs of the
+# configurations.
+assert evaluates (tool "values").layers.tools.t.values;
+assert !evaluates (tool "common").layers.tools.t.values;
 # 4.1: a `.nix` file outside every unit stops every layer, but not the
 # library, which no unit is.
 assert expect "the files outside every unit that leave a layer, or stop the library" (lib.filter
@@ -269,23 +302,64 @@ assert expect "what a module of a unit declares"
   (lib.getAttrs [ "dotfiles" "upstream" ] (configure { } "programs.p.common").config)
   {
     dotfiles.programs.p.given = "given";
-    upstream = "upstream";
+    upstream = "given";
   };
-assert stopsConfiguration { options.upstream = lib.mkOption { }; };
-assert stopsConfiguration (_: {
+assert stopsConfiguration "programs" "p" { options.upstream = lib.mkOption { }; };
+assert stopsConfiguration "programs" "p" (_: {
   options.dotfiles.programs.q.given = lib.mkOption { };
 });
-assert stopsConfiguration (
+assert stopsConfiguration "programs" "p" (
   builtins.toFile "above.nix" ''{ options.dotfiles.programs = { _type = "option"; }; }''
 );
+# 4.1: a Host declares no option: it has no entry.
+assert stopsConfiguration "hosts" "h" { options.dotfiles.hosts.h.given = lib.mkOption { }; };
+# 4.2: a Host and a Feature neither import a module nor disable one, which
+# would lead around the entries of the Programs and base.
+assert !stopsConfiguration "features" "f" { dotfiles.programs.p.given = 1; };
+assert expect "the modules that a Host or a Feature reaches" (lib.filter
+  (key: !stopsConfiguration "features" "f" { ${key} = [ { } ]; })
+  [
+    "imports"
+    "require"
+    "disabledModules"
+  ]
+) [ ];
+assert stopsConfiguration "hosts" "h" { imports = [ { } ]; };
 # 4.1 and 4.2: in a configuration, a module of a unit writes its own entry,
 # the entries of the layers below its own, and, in a Program or base, the
 # upstream options. A write elsewhere is a failed assertion that names the
 # file and what it writes: an entry of its own layer or of a layer above, a
-# part of `dotfiles` that is no layer, and, in a Host or a Feature, an
-# upstream option, `meta` beside `config` too. The conditions around a write
-# are not evaluated.
+# part of `dotfiles` that is no layer, `_module`, the module system's own, and,
+# in a Host or a Feature, an upstream option, `meta` beside `config` too. The
+# conditions around a write are not evaluated.
 assert expect "what a module of a Program writes" (failed (configure { } "programs.p.common")) [ ];
+assert expect "what a module of a Program writes of the module system"
+  (failed (
+    configure {
+      "layers/programs/p/common.nix" = {
+        layers.programs.p.common._module.args.given = 1;
+      };
+    } "programs.p.common"
+  ))
+  [
+    "nix/layers/programs/p/common.nix writes `_module`, but a module of a unit writes only its own entry, `dotfiles.programs.p`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+  ];
+assert expect "what a module of a Host writes"
+  (failed (
+    configure {
+      "layers/hosts/h/common.nix" = {
+        layers.hosts.h.common.dotfiles = {
+          hosts.h.given = 1;
+          features.f.given = 1;
+          programs.p.given = 1;
+          base.b.given = 1;
+        };
+      };
+    } "hosts.h.common"
+  ))
+  [
+    "nix/layers/hosts/h/common.nix writes `dotfiles.hosts.h`, but a module of a unit writes only the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+  ];
 assert expect "what a module of a Feature writes"
   (failed (
     configure {
@@ -329,22 +403,56 @@ assert expect "what a module of base writes in another unit of its layer"
 # 4.2: in a configuration, a module of a unit reads the entries of its own
 # layer and the layers below, and, in a Program or base, the upstream options.
 # Reading an entry of a layer above, a part of `dotfiles` that is no layer,
-# or, in a Host or a Feature, an upstream option stops the configuration.
+# `_module`, or, in a Host or a Feature, an upstream option stops the
+# configuration.
 assert expect "what a module of a Feature reads"
-  (reads "features" "f" (config: [
-    config.dotfiles.features.g.given
-    config.dotfiles.programs.q.given
-  ]))
+  (reads "features" "f" (
+    { config, ... }:
+    [
+      config.dotfiles.features.g.given
+      config.dotfiles.programs.q.given
+    ]
+  ))
   [
     "features"
     "programs"
   ];
 assert expect "what a module of a Program reads" (reads "programs" "p" (
-  config: config.upstream
+  { config, ... }: config.upstream
 )) "upstream";
-assert !evaluates (reads "features" "f" (config: config.dotfiles.hosts.h.given));
-assert !evaluates (reads "features" "f" (config: config.upstream));
-assert !evaluates (reads "programs" "p" (config: config.dotfiles.other.given));
+assert !evaluates (reads "features" "f" ({ config, ... }: config.dotfiles.hosts.h.given));
+assert !evaluates (reads "features" "f" ({ config, ... }: config.upstream));
+assert !evaluates (reads "programs" "p" ({ config, ... }: config.dotfiles.other.given));
+assert !evaluates (reads "programs" "p" ({ config, ... }: config._module.args.given));
+# 4.3: `options` shows the types of the options in the same places, and not
+# their values, which would lead around the rule on `config`.
+assert expect "what a module reads of an option" (reads "programs" "p" (
+  { options, ... }: options.dotfiles.programs.q.given.type.name
+)) "str";
+assert
+  !evaluates (reads "programs" "p" ({ options, ... }: options.dotfiles.programs.q.given.value));
+assert !evaluates (reads "features" "f" ({ options, ... }: options.upstream.type.name));
+# 4.3: a module of a unit gets only the arguments that it names: `config`,
+# `lib`, `options` and `pkgs`, and, in a unit that takes an input, what the
+# modules of the input give. The system around a Home, `osConfig`, is none of
+# them, even with a default.
+assert expect "the arguments of a module" (reads "programs" "p" (
+  { lib, ... }@arguments: lib.attrNames arguments
+)) [ "lib" ];
+assert expect "an argument of an input that the unit takes" (reads "programs" "p" (
+  { given, ... }: given
+)) "given";
+assert !evaluates (reads "programs" "q" ({ given, ... }: given));
+assert
+  !evaluates (
+    reads "programs" "p" (
+      {
+        osConfig ? null,
+        ...
+      }:
+      osConfig
+    )
+  );
 # 4.2 and 4.3: a file gets `lib`, `config` and the inputs that it names. It
 # reads the library and the units of its own layer and the layers below.
 assert expect "what a file gets and reads" passing.layers.programs.p.values {
@@ -365,6 +473,35 @@ assert expect "what a file gets and reads" passing.layers.programs.p.values {
 };
 assert expect "a unit beside" passing.layers.programs.q.values.beside "base";
 assert expect "a unit above" passing.layers.hosts.h.values.below "base";
+# 4.2: a unit reads all of its own on the flake side, but of another unit only
+# the values and the modules.
+assert
+  !stops {
+    "layers/programs/q/values.nix" =
+      { config, ... }:
+      {
+        layers.programs.q.values = {
+          inherit (config.layers.programs.q) interface tests;
+          modules = lib.length config.layers.programs.p.home;
+        };
+      };
+  } "programs.q.values";
+assert expect "what a unit reads of another" (lib.filter
+  (
+    option:
+    !stops {
+      "layers/programs/q/values.nix" =
+        { config, ... }:
+        {
+          layers.programs.q.values.beside = config.layers.programs.p.${option};
+        };
+    } "programs.q.values"
+  )
+  [
+    "interface"
+    "tests"
+  ]
+) [ ];
 # 4.2: a unit does not read the layers above its own, even one without units.
 assert stops {
   "layers/programs/p/values.nix" =

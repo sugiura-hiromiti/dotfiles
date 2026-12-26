@@ -5,32 +5,34 @@
 #
 # A unit is the directory `layers/<layer>/<name>/`. Its `<option>.nix`, and
 # every `.nix` file below its `<option>/`, writes
-# `layers.<layer>.<name>.<option>`, where <option> is a class (`home`,
-# `nixos`, `darwin`, `common`), `values` or `tests`, and, in a unit of the
-# Feature and Program layers, `interface`. A class holds one module for each
-# file, located at it, in a list whose length is known without reading the
-# files; `values` and `tests` merge key by key, and `checks.nix` makes checks
-# of the tests (4.5). From `interface`, the mechanism declares the switches
-# of the unit in its entry (`interface.nix`). In a configuration, a module of
-# a unit declares options only in the entry of its unit,
-# `dotfiles.<layer>.<name>`, writes there and in the entries of the layers
-# below, reads the entries of its own layer and the layers below, and, in a
-# Program or base, writes and reads the upstream options
-# (`configuration.nix`). A `.nix` file of a unit
-# that names none of its options stops the unit, and one outside every unit
-# stops every layer, so that no file is dropped without a word (4.1).
+# `layers.<layer>.<name>.<option>`, where <option> is `values` or `tests`, in
+# a unit of every layer but the tools a class (`home`, `nixos`, `darwin`,
+# `common`), and, in a unit of the Feature and Program layers, `interface`. A
+# class holds one module for each file, located at it, in a list whose length
+# is known without reading the files. A module keeps the rules of its unit in
+# a configuration (`configuration.nix`). `values` and `tests` merge key by
+# key, and `checks.nix` makes checks of the tests (4.5). From `interface`, the
+# mechanism declares the switches of the unit in its entry (`interface.nix`).
+# A `.nix` file of a unit that names none of its options stops the unit, and
+# one outside every unit stops every layer, so that no file is dropped without
+# a word (4.1).
 #
 # A unit file gets `lib`, `config` and each input but `self`, by its name
-# (4.3). `config` holds the library and the layers, of which a unit reads its
-# own and the ones below (4.2). A file of an exception has `guard`, which
-# stops what it gives when its exception stops it. It writes the option that
-# its path names, as a unit file does, but the other rules of the body do not
-# reach what it holds, so it gets `self` too, and all of the flake side as
-# `config` (4.4).
+# (4.3). `config` holds the library and the layers. A unit reads all of its
+# own, and the values and the classes of the other units of its layer and the
+# layers below (4.2). A file of an exception has `guard`, which stops what it
+# gives when its exception stops it. It writes the option that its path names,
+# as a unit file does, but the other rules of the body do not reach what it
+# holds, so it gets `self` too, and all of the flake side as `config` (4.4).
 { lib }:
 { entries, inputs }:
 let
-  inherit (import ./file.nix { inherit lib; }) call returns quote;
+  inherit (import ./file.nix { inherit lib; })
+    asked
+    call
+    returns
+    quote
+    ;
   restrict = import ./configuration.nix { inherit lib layers requested; };
 
   # From top to bottom (docs/flake-modules.md 3).
@@ -54,10 +56,13 @@ let
     "features"
     "programs"
   ];
+  # The classes of a unit of `layer`. A tool has none: it makes outputs of the
+  # Hosts and the configurations, and gives a configuration nothing.
+  classesOf = layer: lib.optionals (layer != "tools") classes;
   # The options of a unit of `layer`.
   unitOptions =
     layer:
-    classes
+    classesOf layer
     ++ [
       "values"
       "tests"
@@ -94,19 +99,62 @@ let
     "lib"
   ] (lib.attrNames named);
 
-  # The flake side as the file `file` of a unit of `layer` reads it: the
-  # library, and the layers of its own and below (4.2). The layers above keep
-  # their names, but reading one stops.
-  view = file: layer: config: {
-    inherit (config) library;
-    layers = lib.mapAttrs (
-      other: units:
-      if depth other < depth layer then
-        throw "${file} reads `config.layers.${other}`, but a unit reads only its own layer and the layers below (docs/flake-modules.md 4.2)."
-      else
-        units
-    ) config.layers;
-  };
+  # The sources of the inputs that the files of the unit `name` of `layer`
+  # take. A module of the unit gets what the modules of these inputs give
+  # (`configuration.nix`).
+  sources =
+    layer: name:
+    let
+      ofUnit = lib.filter (
+        entry: !(entry ? guard) && lib.hasPrefix "layers/${layer}/${name}/" entry.path
+      ) entries;
+      taken = builtins.intersectAttrs (lib.mergeAttrsList (map (entry: asked entry.value) ofUnit)) named;
+    in
+    lib.concatMap (input: lib.optional (input ? outPath) (toString input.outPath)) (
+      lib.attrValues taken
+    );
+
+  # The flake side as the file `file` of the unit `name` of `layer` reads it:
+  # the library, all of its own unit, and the values and the classes of the
+  # other units of its layer and the layers below (4.2). What it does not read
+  # keeps its name, but reading it stops.
+  view =
+    file: layer: name: config:
+    let
+      refuse =
+        path:
+        throw "${file} reads `config.${lib.showOption path}`, but a unit reads only its own options, and the values and the modules of the units of its own layer and the layers below (docs/flake-modules.md 4.2).";
+      ofUnit =
+        other: unit: options:
+        if other == layer && unit == name then
+          options
+        else
+          lib.mapAttrs (
+            option: value:
+            if option == "values" || lib.elem option classes then
+              value
+            else
+              refuse [
+                "layers"
+                other
+                unit
+                option
+              ]
+          ) options;
+    in
+    {
+      inherit (config) library;
+      layers = lib.mapAttrs (
+        other: units:
+        if depth other < depth layer then
+          refuse [
+            "layers"
+            other
+          ]
+        else
+          lib.mapAttrs (ofUnit other) units
+      ) config.layers;
+    };
 
   # The arguments of a file: `lib`, `config`, and the inputs `available`, each
   # by its name.
@@ -144,7 +192,7 @@ let
           entry.guard config (returns entry.file at (call entry.file (arguments inputs config) entry.value))
         else
           returns entry.file at (
-            call entry.file (arguments named (view entry.file layer config)) entry.value
+            call entry.file (arguments named (view entry.file layer name config)) entry.value
           );
       module =
         if entry ? guard then
@@ -153,6 +201,7 @@ let
           restrict {
             inherit (entry) file;
             inherit layer name;
+            sources = sources layer name;
           } value;
     in
     {
@@ -179,7 +228,7 @@ let
     layer:
     lib.types.submodule {
       options =
-        lib.genAttrs classes (
+        lib.genAttrs (classesOf layer) (
           class:
           lib.mkOption {
             type = lib.types.listOf lib.types.raw;

@@ -3,9 +3,13 @@
 { lib }:
 let
   quote = names: lib.concatMapStringsSep ", " (name: "`${name}`") names;
+
+  # The names of the arguments that `value`, what a file holds, asks for, as
+  # `lib.functionArgs` gives them.
+  asked = value: if lib.isFunction value then lib.functionArgs value else { };
 in
 {
-  inherit quote;
+  inherit asked quote;
 
   # `value` applied to the arguments that it names, out of `available`. A file
   # gets only the arguments that it names; naming another one stops it, even
@@ -14,13 +18,12 @@ in
     file: available: value:
     if lib.isFunction value then
       let
-        asked = lib.functionArgs value;
-        refused = lib.attrNames (removeAttrs asked (lib.attrNames available));
+        refused = lib.attrNames (removeAttrs (asked value) (lib.attrNames available));
       in
       if refused != [ ] then
         throw "${file} asks for ${quote refused}, which it does not get. It gets ${quote (lib.attrNames available)} (docs/flake-modules.md 4.3)."
       else
-        value (builtins.intersectAttrs asked available)
+        value (builtins.intersectAttrs (asked value) available)
     else
       value;
 

@@ -2,7 +2,7 @@
   dotfiles = {
     features = {
       media.graphics.krita.enable = true;
-      noctaliaShell.ddc.enable = true;
+      noctalia-shell.ddc.enable = true;
     };
     programs = {
       # SKK is used alongside Hazkey (nixos.nix).

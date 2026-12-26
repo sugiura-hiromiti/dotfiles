@@ -11,7 +11,7 @@
     file-associations.enable = true;
     game.enable = true;
     media.enable = true;
-    noctaliaShell.enable = true;
+    noctalia-shell.enable = true;
     session-gui.enable = true;
     terminal = {
       enable = true;

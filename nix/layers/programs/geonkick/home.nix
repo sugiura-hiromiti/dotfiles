@@ -14,7 +14,7 @@ in
     let
       cfg = config.dotfiles.programs.geonkick;
       format = pkgs.formats.json { };
-      presetsPath = "${config.home.homeDirectory}/.local/share/geonkick/presets";
+      presetsPath = "${config.dotfiles.base.paths.dataHome}/geonkick/presets";
     in
     {
       options.dotfiles.programs.geonkick.settings = lib.mkOption {

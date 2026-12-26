@@ -17,7 +17,8 @@ vim.g.rustaceanvim = {
 				},
 
 				cargo = {
-					targetDir = vim.fn.expand '~/.cache/rust-analyzer/target/',
+					-- The parent of Neovim's cache directory is XDG_CACHE_HOME, or its default.
+					targetDir = vim.fs.dirname(vim.fn.stdpath 'cache') .. '/rust-analyzer/target/',
 					buildScripts = {
 						enable = true,
 					},

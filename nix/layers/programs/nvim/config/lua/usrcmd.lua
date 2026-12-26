@@ -90,7 +90,12 @@ c('Make', function(opts)
 	vim.cmd(cmd .. args .. extra)
 	--vim.uv.spawn(cmd .. args .. extra)
 end, { nargs = '*' })
-c('RmSwap', function() vim.cmd '!rip ~/.local/state/nvim/swap/' end, {})
+-- The swap files are in the first directory of 'directory', which Neovim puts
+-- below XDG_STATE_HOME; the trailing slashes only ask for full-path names.
+c('RmSwap', function()
+	local swap = vim.split(vim.o.directory, ',', { plain = true })[1]:gsub('/+$', '')
+	vim.cmd('!rip ' .. vim.fn.shellescape(swap, true))
+end, {})
 
 -- NOTE: autocmd
 local au_id = vim.api.nvim_create_augroup('my_au', { clear = true })

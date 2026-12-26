@@ -6,6 +6,7 @@
     let
       cfg = config.dotfiles.features.cli;
       programs = [
+        "bat"
         "bottom"
         "cargo"
         "direnv"

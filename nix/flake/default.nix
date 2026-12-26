@@ -24,8 +24,10 @@ let
       targetNames
       ;
   };
-  # The modules that the layers give a configuration of each target.
-  layerModules = import ../configurations/layers.nix { inherit lib; } config.layers;
+  # The modules that the layers give a configuration of each class. The old
+  # assembly reads them as the mechanism does, until the Hosts move
+  # (docs/flake-modules.md 5).
+  layerModules = import ../loader/modules.nix { inherit lib; } config.layers;
   common = import ../configurations/common.nix { inherit lib; };
   home = import ../configurations/home.nix {
     inherit (inputs)
@@ -61,6 +63,7 @@ in
       inherit inputs;
     })
     (import ./configurations.nix {
+      inherit lib;
       inherit (targets) mkTargetConfigs;
       inherit home nixos darwin;
     })

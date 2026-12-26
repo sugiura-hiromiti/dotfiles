@@ -42,7 +42,7 @@ let
       (homeManagerModule config)
       (identityModule config)
     ]
-    ++ layerModules "nixos"
+    ++ layerModules { class = "nixos"; }
     ++ profileModules "nixos" config;
 in
 {

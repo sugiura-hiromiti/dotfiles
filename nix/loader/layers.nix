@@ -7,12 +7,13 @@
 # every `.nix` file below its `<option>/`, writes
 # `layers.<layer>.<name>.<option>`, where <option> is `values` or `tests`, in
 # a unit of every layer but the tools a class (`home`, `nixos`, `darwin`,
-# `common`), and, in a unit of the Feature and Program layers, `interface`. A
+# `common`), and, in a Host, a Feature and a Program, `interface`. A
 # class holds one module for each file, located at it, in a list whose length
 # is known without reading the files. A module keeps the rules of its unit in
 # a configuration (`configuration.nix`). `values` and `tests` merge key by
 # key, and `checks.nix` makes checks of the tests (4.5). From `interface`, the
-# mechanism declares the switches of the unit in its entry (`interface.nix`).
+# mechanism declares the switches of a Feature or a Program in its entry
+# (`interface.nix`), and makes the configurations of a Host (`hosts.nix`).
 # A `.nix` file of a unit that names none of its options stops the unit, and
 # one outside every unit stops every layer, so that no file is dropped without
 # a word (4.1).
@@ -34,6 +35,7 @@ let
     quote
     ;
   restrict = import ./configuration.nix { inherit lib layers requested; };
+  hosts = import ./hosts.nix { inherit lib; };
 
   # From top to bottom (docs/flake-modules.md 3).
   layers = [
@@ -67,7 +69,7 @@ let
       "values"
       "tests"
     ]
-    ++ lib.optional (lib.elem layer requested) "interface";
+    ++ lib.optional (layer == "hosts" || lib.elem layer requested) "interface";
   # The position of `layer`, counted from the top.
   depth = layer: lib.lists.findFirstIndex (candidate: candidate == layer) null layers;
 
@@ -223,9 +225,51 @@ let
       layers.${layer}.${name}.${option} = throw "${entry.file} is not read.";
     };
 
-  # A unit of `layer` on the flake side.
+  # The option `interface` of a unit of `layer`, a layer that has one. `config`
+  # is the flake side.
+  interface =
+    config: layer:
+    if layer == "hosts" then
+      lib.mkOption {
+        type = lib.types.submodule (
+          hosts.interface {
+            inherit (config) systems;
+            inherit (config.layers.base.identity.values) runtime;
+          }
+        );
+        default = { };
+        description = "What the mechanism needs to make the configurations of the Host (`hosts.nix` of the mechanism).";
+      }
+    else
+      lib.mkOption {
+        type = lib.types.submodule {
+          options = {
+            gui = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = "Whether the unit needs a graphical session. Without one, it is not active.";
+            };
+            platforms = lib.mkOption {
+              type = lib.types.nullOr (
+                lib.types.listOf (
+                  lib.types.enum [
+                    "linux"
+                    "darwin"
+                  ]
+                )
+              );
+              default = null;
+              description = "The platforms, by the kernel names of nixpkgs, on which a Home configuration may enable the unit; null for every platform. A NixOS or nix-darwin configuration runs on the platform of its class.";
+            };
+          };
+        };
+        default = { };
+        description = "What the mechanism needs to declare the switches of the unit in its entry: `enable`, `requestedBy`, `active` and `requests` (`interface.nix` of the mechanism).";
+      };
+
+  # A unit of `layer` on the flake side, `config`.
   unit =
-    layer:
+    config: layer:
     lib.types.submodule {
       options =
         lib.genAttrs (classesOf layer) (
@@ -248,32 +292,8 @@ let
             description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs` (nix/loader/checks.nix). The files of the option merge key by key.";
           };
         }
-        // lib.optionalAttrs (lib.elem layer requested) {
-          interface = lib.mkOption {
-            type = lib.types.submodule {
-              options = {
-                gui = lib.mkOption {
-                  type = lib.types.bool;
-                  default = false;
-                  description = "Whether the unit needs a graphical session. Without one, it is not active.";
-                };
-                platforms = lib.mkOption {
-                  type = lib.types.nullOr (
-                    lib.types.listOf (
-                      lib.types.enum [
-                        "linux"
-                        "darwin"
-                      ]
-                    )
-                  );
-                  default = null;
-                  description = "The platforms, by the kernel names of nixpkgs, on which a Home configuration may enable the unit; null for every platform. A NixOS or nix-darwin configuration runs on the platform of its class.";
-                };
-              };
-            };
-            default = { };
-            description = "What the mechanism needs to declare the switches of the unit in its entry: `enable`, `requestedBy`, `active` and `requests` (`interface.nix` of the mechanism).";
-          };
+        // lib.optionalAttrs (lib.elem "interface" (unitOptions layer)) {
+          interface = interface config layer;
         };
     };
 in
@@ -287,24 +307,27 @@ in
       if lib.elem option (unitOptions layer) then unitModule entry else strayModule entry
     ) (lib.filter (entry: place entry.path != null) entries)
     ++ [
-      {
-        _file = ./layers.nix;
-        options.layers = lib.genAttrs layers (
-          layer:
-          lib.mkOption {
-            type = lib.types.lazyAttrsOf (unit layer);
-            default = { };
-            apply =
-              units:
-              if outside == [ ] then
-                units
-              else
-                throw "${quote outside} ${
-                  if lib.length outside == 1 then "is" else "are"
-                } in no unit. A `.nix` file of `nix/layers/` belongs to a unit, `nix/layers/<layer>/<name>/`, where <layer> is one of ${quote layers}. One of an exception, `nix/exception/<name>/`, is its `exception.nix`, or belongs to a unit below its `layers/`, at the path that the unit has below `nix/`. A file that belongs to none does not end in `.nix` (docs/flake-modules.md 3, 4.1 and 4.4).";
-            description = "The units of the ${layer} layer, by name (docs/flake-modules.md 3).";
-          }
-        );
-      }
+      (
+        { config, ... }:
+        {
+          _file = ./layers.nix;
+          options.layers = lib.genAttrs layers (
+            layer:
+            lib.mkOption {
+              type = lib.types.lazyAttrsOf (unit config layer);
+              default = { };
+              apply =
+                units:
+                if outside == [ ] then
+                  units
+                else
+                  throw "${quote outside} ${
+                    if lib.length outside == 1 then "is" else "are"
+                  } in no unit. A `.nix` file of `nix/layers/` belongs to a unit, `nix/layers/<layer>/<name>/`, where <layer> is one of ${quote layers}. One of an exception, `nix/exception/<name>/`, is its `exception.nix`, or belongs to a unit below its `layers/`, at the path that the unit has below `nix/`. A file that belongs to none does not end in `.nix` (docs/flake-modules.md 3, 4.1 and 4.4).";
+              description = "The units of the ${layer} layer, by name (docs/flake-modules.md 3).";
+            }
+          );
+        }
+      )
     ];
 }

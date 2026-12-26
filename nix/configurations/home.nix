@@ -27,7 +27,7 @@ let
       (identityModule config)
       (hostFactsModule config)
     ]
-    ++ layerModules "home"
+    ++ layerModules { class = "home"; }
     ++ profileModules "home" config;
   build =
     config:

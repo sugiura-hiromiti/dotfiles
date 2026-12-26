@@ -1,7 +1,8 @@
 # The core of the mechanism (docs/flake-modules.md 3). It takes the `.nix`
 # files that the mechanism reads as values, so that its tests can give it
-# fake ones, and the inputs of the flake, and returns a module of the flake
-# side.
+# fake ones, the inputs of the flake, and `reports`, the paths of the reports
+# of the deployments that there are, and returns a module of the flake side.
+# `assembly.nix` makes the configurations of the units.
 #
 # `entries` holds one entry for each `.nix` file, by its path below `nix/`:
 # { file, value }, where `file` names it in messages and `value` is what it
@@ -17,7 +18,11 @@
 # its option is used, so a file that does not evaluate, or that breaks a
 # rule, stops only the evaluations that use it (4.3).
 { lib }:
-{ entries, inputs }:
+{
+  entries,
+  inputs,
+  reports,
+}:
 let
   inherit (import ./file.nix { inherit lib; }) call returns;
 
@@ -62,6 +67,7 @@ in
       inherit inputs;
     })
     exception.module
+    (import ./assembly.nix { inherit lib; } { inherit inputs reports; })
     {
       _file = ./load.nix;
       options.library = lib.mkOption {

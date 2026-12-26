@@ -1,8 +1,9 @@
 # The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
 # a file, what stops an evaluation, and the checks that it makes of the tests
 # of the library and of the units (docs/flake-modules.md 3, 4.1, 4.3 and 4.5).
-# The layers are in `layers.nix`, the exceptions in `exception.nix`, and the
-# writers of the upstream options in `writers.nix`.
+# The layers are in `layers.nix`, the exceptions in `exception.nix`, the
+# writers of the upstream options in `writers.nix`, and the configurations of
+# the Hosts in `hosts.nix`.
 #
 # `kept` holds fake files that keep the rules, and evaluates. Each case that
 # breaks a rule replaces or adds files, so that the rule is the only thing
@@ -13,18 +14,23 @@
 let
   load = import ../load.nix { inherit lib; };
 
-  # The flake side of the fake files `files`, by their paths below `nix/`, and
-  # of the fake inputs of the flake `inputs`.
+  # The fake files `files`, by their paths below `nix/`, as `load` takes them.
+  entriesOf = lib.mapAttrs (
+    path: value: {
+      file = "nix/${path}";
+      inherit value;
+    }
+  );
+  # The flake side of the fake files `files` and of the fake inputs of the
+  # flake `inputs`.
   flakeWith =
     inputs: files:
     (lib.evalModules {
       modules = [
         (load {
           inherit inputs;
-          entries = lib.mapAttrs (path: value: {
-            file = "nix/${path}";
-            inherit value;
-          }) files;
+          entries = entriesOf files;
+          reports = [ ];
         })
       ];
     }).config;
@@ -227,4 +233,13 @@ assert import ./exception.nix {
     ;
 };
 assert import ./writers.nix { inherit lib flakeWith expect; };
+assert import ./hosts.nix {
+  inherit
+    lib
+    load
+    entriesOf
+    expect
+    evaluates
+    ;
+};
 pkgs.runCommandLocal "loader" { } ''touch "$out"''

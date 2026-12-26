@@ -7,6 +7,11 @@
 # and its files are read from the copy, so that a path in them reaches
 # nothing outside it (docs/flake-modules.md 4.3). So is each exception,
 # `nix/exception/<name>/`: it reads the body through `config`.
+#
+# Of the other files, it only finds the reports of the deployments of the
+# Hosts, `nix/layers/hosts/<host>/deployments/<deployment>/facter.json`: a
+# NixOS system has no configuration before its report is there
+# (`assembly.nix`).
 { lib }:
 {
   root,
@@ -15,17 +20,23 @@
 let
   load = import ./load.nix { inherit lib; };
 
-  # The `.nix` files below `directory`, by their paths relative to it.
+  # The files below `nix/<directory>/`, if it is there, by their paths relative
+  # to it.
   files =
     directory:
-    lib.concatLists (
-      lib.mapAttrsToList (
-        name: type:
-        if type == "directory" then
-          map (path: "${name}/${path}") (files (directory + "/${name}"))
-        else
-          lib.optional (lib.hasSuffix ".nix" name) name
-      ) (builtins.readDir directory)
+    let
+      path = root + "/nix/${directory}";
+    in
+    lib.optionals (builtins.pathExists path) (
+      lib.concatLists (
+        lib.mapAttrsToList (
+          name: type:
+          if type == "directory" then
+            map (file: "${name}/${file}") (files "${directory}/${name}")
+          else
+            [ name ]
+        ) (builtins.readDir path)
+      )
     );
 
   # The entries of the `.nix` files of `nix/<part>/`, by their paths below
@@ -34,13 +45,12 @@ let
   read =
     part: depth:
     let
-      directory = root + "/nix/${part}";
-      paths = lib.optionals (builtins.pathExists directory) (files directory);
+      paths = lib.filter (lib.hasSuffix ".nix") (files part);
       holder = path: lib.concatStringsSep "/" (lib.take depth (lib.splitString "/" path));
       copies = lib.genAttrs (lib.unique (map holder paths)) (
         held:
         builtins.path {
-          path = directory + "/${held}";
+          path = root + "/nix/${part}/${held}";
           name = lib.concatStringsSep "-" ([ part ] ++ lib.splitString "/" (lib.removeSuffix ".nix" held));
         }
       );
@@ -58,4 +68,7 @@ in
 load {
   inherit inputs;
   entries = read "library" 1 // read "layers" 2 // read "exception" 1;
+  reports = map (path: "nix/layers/hosts/${path}") (
+    lib.filter (path: baseNameOf path == "facter.json") (files "layers/hosts")
+  );
 }

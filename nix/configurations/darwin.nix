@@ -17,7 +17,7 @@ let
       (darwinProfileModule config)
       (identityModule config)
     ]
-    ++ layerModules "darwin"
+    ++ layerModules { class = "darwin"; }
     ++ profileModules "darwin" config;
 in
 {

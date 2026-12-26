@@ -1,12 +1,16 @@
-# The writer rule of the Program and base layers (`nix/lib/upstream-writers.nix`):
-# a value outside `dotfiles` that does not merge has one writer. Fake
-# definitions are followed through fake upstream options, and wrapped fake
-# modules are evaluated with them.
-{ lib, pkgs }:
+# The writers of the upstream options (`nix/loader/writers.nix`): fake
+# definitions are followed through fake upstream options, and a configuration
+# with the modules of fake files fails an assertion when two of the files
+# write one value that does not merge (docs/flake-modules.md 4.1). It gives
+# `true`.
+{
+  lib,
+  flakeWith,
+  expect,
+}:
 let
   inherit (lib) mkOption types;
-  layers = import ../../lib/layer-module.nix { inherit lib; };
-  inherit (import ../../lib/upstream-writers.nix { inherit lib; }) writes;
+  inherit (import ../writers.nix { inherit lib; }) writes;
 
   declarations = {
     options = {
@@ -83,26 +87,39 @@ let
   };
   evaluate = modules: lib.evalModules { modules = [ declarations ] ++ modules; };
 
-  expect =
-    name: actual: expected:
-    lib.assertMsg (
-      actual == expected
-    ) "meta-upstream-writers: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
+  # The values that `definition`, of one module, writes.
+  written = definition: map lib.showOption (writes (evaluate [ ]).options [ definition ]);
 
-  # The values that the definitions of one module write.
-  written = definitions: map lib.showOption (writes (evaluate [ ]).options definitions);
-
-  # Wrapped modules in fake files, and what stops their evaluation.
-  base = module: layers.base (lib.setDefaultModuleLocation "/fake/base.nix" module);
-  program = module: layers.program "player" (lib.setDefaultModuleLocation "/fake/program.nix" module);
+  # The messages of the assertions that fail in a configuration with `modules`
+  # and with the modules of the fake files `files`: a Program `p`, a base unit
+  # `b`, and what an exception gives them.
   reports =
-    modules:
+    files: modules:
+    let
+      inherit (flakeWith { self.lastModifiedDate = "20260602093000"; } files) layers;
+      units = [
+        (layers.programs.p or { })
+        (layers.base.b or { })
+      ];
+    in
     map (entry: entry.message) (
-      lib.filter (entry: !entry.assertion) (evaluate modules).config.assertions
+      lib.filter (entry: !entry.assertion)
+        (evaluate (lib.concatMap (unit: unit.common or [ ]) units ++ modules)).config.assertions
     );
+  # A Program and a base unit, each of one file.
+  program = module: {
+    "layers/programs/p/common.nix" = {
+      layers.programs.p.common = module;
+    };
+  };
+  base = module: {
+    "layers/base/b/common.nix" = {
+      layers.base.b.common = module;
+    };
+  };
   writtenTwice =
     option:
-    "${option} is written by Program module '/fake/program.nix' and base module '/fake/base.nix'; a value that does not merge has one owner.";
+    "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (docs/flake-modules.md 4.1).";
 in
 # A value that does not merge is followed down to its parts.
 assert expect "a value that does not merge" (written { shell = "a"; }) [ "shell" ];
@@ -171,39 +188,47 @@ assert expect "the content of mkMerge, mkOrder and mkOverride, and of mkIf if it
     "variables.C"
   ];
 
-# Two writers of one value stop the evaluation, whatever their priorities.
-assert expect "a value with two writers" (reports [
-  (base { shell = lib.mkDefault "a"; })
-  (program { shell = "b"; })
-]) [ (writtenTwice "shell") ];
-assert expect "a write under a condition that holds" (reports [
-  (base ({ config, ... }: lib.mkIf config.condition { services.web.port = 80; }))
-  (program { services.web.port = 80; })
-  { condition = true; }
-]) [ (writtenTwice "services.web.port") ];
-assert expect "a write under a condition that does not hold" (reports [
-  (base ({ config, ... }: lib.mkIf config.condition { services.web.port = 80; }))
-  (program { services.web.port = 80; })
-]) [ ];
-assert expect "values that merge, and different parts of a value" (reports [
-  (base {
+# Two files that write one value fail an assertion, whatever the priorities.
+assert expect "a value with two writers" (reports (
+  base { shell = lib.mkDefault "a"; } // program { shell = "b"; }
+) [ ]) [ (writtenTwice "shell") ];
+assert expect "a write under a condition that holds" (reports (
+  base ({ config, ... }: lib.mkIf config.condition { services.web.port = 80; })
+  // program { services.web.port = 80; }
+) [ { condition = true; } ]) [ (writtenTwice "services.web.port") ];
+assert expect "a write under a condition that does not hold" (reports (
+  base ({ config, ... }: lib.mkIf config.condition { services.web.port = 80; })
+  // program { services.web.port = 80; }
+) [ ]) [ ];
+assert expect "values that merge, and different parts of a value" (reports (
+  base {
     packages = [ "a" ];
     variables.A = "a";
     services.web.flags = [ "a" ];
-  })
-  (program {
+  }
+  // program {
     packages = [ "b" ];
     variables.B = "b";
     services.web.port = 80;
-  })
-]) [ ];
-# A module outside the Program and base layers, such as a deployment, is not
-# counted, and a file is one writer.
-assert expect "a module that is not wrapped, and two writes in one file" (reports [
-  (base {
+  }
+) [ ]) [ ];
+# A module that a unit imports, one of the configuration, and one of an
+# exception (4.4) are no writers.
+assert expect "modules that are no writers" (reports (
+  base {
     imports = [ { shell = lib.mkDefault "a"; } ];
     shell = "b";
-  })
-  { shell = lib.mkForce "c"; }
-]) [ ];
-pkgs.runCommandLocal "meta-upstream-writers" { } ''touch "$out"''
+  }
+  // {
+    "exception/e/exception.nix" = {
+      exception.e = {
+        reason = "a fake reason";
+        reviewBy = "20260602";
+      };
+    };
+    "exception/e/layers/programs/p/common.nix" = {
+      layers.programs.p.common.shell = lib.mkForce "c";
+    };
+  }
+) [ { shell = lib.mkOverride 40 "d"; } ]) [ ];
+true

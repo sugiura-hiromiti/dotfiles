@@ -1,19 +1,21 @@
-# Stops a value outside `dotfiles` that does not merge when more than one
-# module of the Program and base layers writes it, because it has one owner.
+# The writers of the upstream options in a configuration: a value that does
+# not merge, such as a boolean or a string, has one, a file of the Programs and
+# base (docs/flake-modules.md 4.1).
 #
-# `layer-module.nix` records the definitions of each Program and base module
-# in `dotfiles.meta.upstreamWrites`, and imports `module` from each of them.
-# `writes` follows the definitions of one module through the declared options
-# and their types, down to the values that do not merge: a list, lines or a
-# module combines the definitions, and each key of an attribute set is a
-# value of its own. A definition under a `mkIf` whose condition is false is
-# not counted, so a Provider that is not selected writes nothing. Every
-# priority counts: a `mkDefault` that another module overrides is still a
-# second writer. A type that is not known here is one value, and a definition
-# that is not an attribute set, such as a function in a submodule, is not
-# followed. A file is one writer.
+# `configuration.nix` records the definitions of each module that a file of a
+# Program or a base unit gives in `dotfiles.loader.writes`, and puts `module`
+# beside it. `writes` follows the definitions through the declared options and
+# their types, down to the values that do not merge: a list, lines or a module
+# combines the definitions, and each key of an attribute set is a value of its
+# own. A definition under a `mkIf` whose condition is false is not counted, so
+# a Provider that is not selected writes nothing. Every priority counts: a
+# `mkDefault` that another file overrides is still a second writer. A type that
+# is not known here is one value, and a definition that is not an attribute
+# set, such as a function in a submodule, is not followed.
 { lib }:
 let
+  inherit (import ./file.nix { inherit lib; }) quote;
+
   # The values inside `mkMerge`, `mkOrder`, `mkOverride` and the `mkIf` whose
   # condition holds.
   open =
@@ -99,52 +101,45 @@ let
     else
       each (_: [ path ]);
 
-  # The paths outside `dotfiles` that the definitions of one module write.
+  # The paths outside `dotfiles` that `definitions`, those of one module, write.
   writes =
     options: definitions:
     lib.unique (
-      lib.concatMap (set: inTree options [ ] (removeAttrs set [ "dotfiles" ])) (sets definitions)
-    );
-
-  # The written paths with more than one module, as { option, modules }.
-  duplicates =
-    options: records:
-    let
-      written = lib.concatMap (
-        record:
-        map (path: {
-          option = lib.showOption path;
-          module = "${record.layer} module '${record.file}'";
-        }) (writes options record.definitions)
-      ) records;
-    in
-    lib.filter (entry: lib.length entry.modules > 1) (
-      lib.mapAttrsToList (option: entries: {
-        inherit option;
-        modules = lib.sort lib.lessThan (lib.unique (map (entry: entry.module) entries));
-      }) (builtins.groupBy (entry: entry.option) written)
+      lib.concatMap (set: inTree options [ ] (removeAttrs set [ "dotfiles" ])) (
+        lib.concatMap sets definitions
+      )
     );
 in
 {
   inherit writes;
 
-  # Declares the record, and stops each value with more than one writer. The
-  # module system loads it once, by its key.
+  # Declares the record, and fails an assertion for each value that more than
+  # one file writes. The module system loads it once, by its key.
   module =
     { options, config, ... }:
+    let
+      # The files that write each path.
+      writers = lib.zipAttrs (
+        map (
+          { file, definitions }:
+          lib.listToAttrs (
+            map (path: lib.nameValuePair (lib.showOption path) file) (writes options definitions)
+          )
+        ) config.dotfiles.loader.writes
+      );
+    in
     {
-      key = toString ./upstream-writers.nix;
-      _file = toString ./upstream-writers.nix;
-      options.dotfiles.meta.upstreamWrites = lib.mkOption {
+      _file = "the writers of the upstream options (nix/loader/writers.nix)";
+      key = "nix/loader/writers.nix";
+      options.dotfiles.loader.writes = lib.mkOption {
         type = lib.types.listOf lib.types.raw;
         default = [ ];
         internal = true;
-        visible = false;
-        description = "The definitions of the Program and base modules, which `layer-module.nix` records.";
+        description = "What each file of a Program or a base unit writes, as { file, definitions }, which the mechanism records.";
       };
-      config.assertions = map (entry: {
-        assertion = false;
-        message = "${entry.option} is written by ${lib.concatStringsSep " and " entry.modules}; a value that does not merge has one owner.";
-      }) (duplicates options config.dotfiles.meta.upstreamWrites);
+      config.assertions = lib.mapAttrsToList (path: files: {
+        assertion = lib.length files == 1;
+        message = "`${path}` is written by ${quote (lib.naturalSort files)}, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (docs/flake-modules.md 4.1).";
+      }) writers;
     };
 }

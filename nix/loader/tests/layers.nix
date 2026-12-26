@@ -299,9 +299,17 @@ assert expect "the files outside every unit that leave a layer, or stop the libr
 # function, a path). A module that it imports, such as an upstream module,
 # declares its own.
 assert expect "what a module of a unit declares"
-  (lib.getAttrs [ "dotfiles" "upstream" ] (configure { } "programs.p.common").config)
+  (
+    let
+      inherit (configure { } "programs.p.common") config;
+    in
+    {
+      inherit (config.dotfiles.programs.p) given;
+      inherit (config) upstream;
+    }
+  )
   {
-    dotfiles.programs.p.given = "given";
+    given = "given";
     upstream = "given";
   };
 assert stopsConfiguration "programs" "p" { options.upstream = lib.mkOption { }; };

@@ -11,34 +11,25 @@
 # (docs/flake-modules.md 5). It reads another layer when the first unit of
 # that layer moves; until then, a unit there stops the evaluation instead of
 # being dropped without a word.
-#
-# A module of the body is wrapped with the rules of its layer
-# (`nix/lib/layer-module.nix`), but what it imports, such as an upstream
-# module, is not: the rules of the mechanism do not reach it either
-# (docs/flake-modules.md 4.1). One of an exception, which the mechanism
-# locates at its file below `nix/exception/`, is not: the rules do not reach
-# what an exception holds, and it is not a writer (docs/flake-modules.md 4.4).
 { lib }:
 let
-  layerModule = import ../lib/layer-module.nix { inherit lib; };
   switches = import ../loader/interface.nix { inherit lib; };
-  # The layers that the old assembly reads, each with the old rules for a
-  # unit of it, by the unit's name.
-  read = {
-    base = _: layerModule.base;
-    features = _: layerModule.feature;
-    programs = layerModule.program;
-  };
-  wrap =
-    layer: name: module:
-    if lib.hasPrefix "nix/exception/" module._file then module else read.${layer} name module;
+  # The layers that the old assembly reads, from top to bottom, as the old
+  # module tree gave its Features and Programs: the order of the modules
+  # decides the order of lists such as `home.packages`. A layer gives its units
+  # in the order of their names.
+  read = [
+    "features"
+    "programs"
+    "base"
+  ];
 in
 layers: target:
 let
   # The units of the layers that are not read yet.
   unread = lib.concatLists (
     lib.mapAttrsToList (layer: units: map (name: "layers.${layer}.${name}") (lib.attrNames units)) (
-      removeAttrs layers (lib.attrNames read)
+      removeAttrs layers read
     )
   );
   # The modules of the unit `name` of `layer`.
@@ -52,17 +43,8 @@ let
       inherit (unit) interface;
       class = target;
     })
-    ++ map (wrap layer name) modules;
+    ++ modules;
 in
 lib.throwIf (unread != [ ])
-  "${lib.concatStringsSep ", " unread}: the old assembly reads only the ${lib.concatStringsSep " and " (lib.attrNames read)} layers so far, and reads another layer when the first unit of that layer moves (docs/flake-modules.md 5). Next: report it to the user, who decides whether the old assembly reads that layer now, or the unit stays in the current structure until then."
-  (
-    # The layers from top to bottom, as the old module tree gave its Features
-    # and Programs: the order of the modules decides the order of lists such
-    # as `home.packages`. A layer gives its units in the order of their names.
-    lib.concatMap (layer: lib.concatLists (lib.mapAttrsToList (modulesOf layer) layers.${layer})) [
-      "features"
-      "programs"
-      "base"
-    ]
-  )
+  "${lib.concatStringsSep ", " unread}: the old assembly reads only the ${lib.concatStringsSep " and " read} layers so far, and reads another layer when the first unit of that layer moves (docs/flake-modules.md 5). Next: report it to the user, who decides whether the old assembly reads that layer now, or the unit stays in the current structure until then."
+  (lib.concatMap (layer: lib.concatLists (lib.mapAttrsToList (modulesOf layer) layers.${layer})) read)

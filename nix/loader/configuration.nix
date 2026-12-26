@@ -15,6 +15,9 @@
 # `mkOverride`, as the module system pushes them down, without evaluating the
 # conditions, so that a write that a condition turns off counts too.
 #
+# Of an upstream value that does not merge, only one file is the writer (4.1):
+# `writers.nix` compares what the files of the Programs and base write.
+#
 # In the entries of the layers whose units others request, the mechanism
 # writes the switches (`interface.nix`): what enables a unit is the selection
 # of a Host, or the request of an active unit, which a unit writes in its own
@@ -48,8 +51,7 @@
 #
 # The module that the file gives is located at the file: its `_file` and its
 # `key` are the file, as the module system locates a module that it reads
-# from a file. What it imports is located elsewhere, so the old assembly
-# stops its own rules at the same module (`nix/lib/layer-module.nix`).
+# from a file.
 {
   lib,
   layers,
@@ -57,6 +59,7 @@
 }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
+  writers = import ./writers.nix { inherit lib; };
 
   # The paths of the options that `options`, the declarations of a module,
   # declares, below `path`.
@@ -325,37 +328,45 @@ let
       lib.optional (!upstream && modules != [ ])
         "${file} has ${quote modules}, but a Host and a Feature do not reach the upstream options, or the modules that declare them. They write the entries of the layers below, and a Program or base imports an upstream module (docs/flake-modules.md 4.2).";
   # `module`, an attribute set, which fails an assertion when it writes outside
-  # the places of the unit, or writes a switch.
+  # the places of the unit, or writes a switch. What a module of a Program or
+  # base writes is recorded, to find the values with more than one writer.
   keep =
     module:
     let
       stopped = stops module;
-      writes = strays (written module);
-      switched = switches (written module);
+      definitions = written module;
+      writes = strays definitions;
+      switched = switches definitions;
     in
-    lib.throwIf (stopped != [ ]) (lib.concatStringsSep "\n" stopped) {
-      imports = [
-        (
-          module
-          // {
-            _file = file;
-            key = file;
+    lib.throwIf (stopped != [ ]) (lib.concatStringsSep "\n" stopped) (
+      {
+        imports = [
+          (
+            module
+            // {
+              _file = file;
+              key = file;
+            }
+          )
+        ]
+        ++ lib.optional upstream writers.module;
+        assertions = [
+          {
+            assertion = writes == [ ];
+            message = "${file} writes ${quote (map lib.showOption writes)}, but a module of a unit writes only ${
+              lib.optionalString (entry != null) "its own entry, `${lib.showOption entry}`, "
+            }the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2).";
           }
-        )
-      ];
-      assertions = [
-        {
-          assertion = writes == [ ];
-          message = "${file} writes ${quote (map lib.showOption writes)}, but a module of a unit writes only ${
-            lib.optionalString (entry != null) "its own entry, `${lib.showOption entry}`, "
-          }the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2).";
-        }
-        {
-          assertion = switched == [ ];
-          message = "${file} writes ${quote (map lib.showOption switched)}, which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (docs/flake-modules.md 4.2).";
-        }
-      ];
-    };
+          {
+            assertion = switched == [ ];
+            message = "${file} writes ${quote (map lib.showOption switched)}, which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (docs/flake-modules.md 4.2).";
+          }
+        ];
+      }
+      // lib.optionalAttrs upstream {
+        dotfiles.loader.writes = [ { inherit file definitions; } ];
+      }
+    );
   restrict =
     module:
     if lib.isFunction module then

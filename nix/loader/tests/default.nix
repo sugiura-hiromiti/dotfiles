@@ -1,7 +1,8 @@
 # The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
 # a file, what stops an evaluation, and the checks that it makes of the tests
 # of the library and of the units (docs/flake-modules.md 3, 4.1, 4.3 and 4.5).
-# The layers are in `layers.nix`, and the exceptions in `exception.nix`.
+# The layers are in `layers.nix`, the exceptions in `exception.nix`, and the
+# writers of the upstream options in `writers.nix`.
 #
 # `kept` holds fake files that keep the rules, and evaluates. Each case that
 # breaks a rule replaces or adds files, so that the rule is the only thing
@@ -225,4 +226,5 @@ assert import ./exception.nix {
     definitions
     ;
 };
+assert import ./writers.nix { inherit lib flakeWith expect; };
 pkgs.runCommandLocal "loader" { } ''touch "$out"''

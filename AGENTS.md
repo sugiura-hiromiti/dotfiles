@@ -51,5 +51,4 @@
   `nix/layers/` exists, add new units in the current structure; after that,
   follow the document. Remove this item together with that document.
 - The layer rules are in the header comments of `nix/lib/host-file.nix`
-  (Hosts) and `nix/lib/layer-module.nix` (Features, Programs and base
-  settings).
+  (Hosts) and `nix/loader/configuration.nix` (the units of `nix/layers/`).

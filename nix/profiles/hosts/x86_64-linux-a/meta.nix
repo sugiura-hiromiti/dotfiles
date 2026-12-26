@@ -1,5 +1,5 @@
 let
-  personalIdentity = import ../../identities/sugiura-hiromiti.nix;
+  inherit (import ../../../library/people.nix) library;
 in
 {
   system = "x86_64-linux";
@@ -21,7 +21,8 @@ in
   accounts = {
     primary = "a";
     users = {
-      a = personalIdentity // {
+      a = {
+        person = library.people.sugiura-hiromiti;
         uid = 1000;
         extraGroups = [
           "networkmanager"

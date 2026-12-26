@@ -1,5 +1,5 @@
 let
-  personalIdentity = import ../../identities/sugiura-hiromiti.nix;
+  inherit (import ../../../library/people.nix) library;
 in
 {
   system = "aarch64-darwin";
@@ -8,7 +8,8 @@ in
   accounts = {
     primary = "hiromichisugiura";
     users = {
-      hiromichisugiura = personalIdentity // {
+      hiromichisugiura = {
+        person = library.people.sugiura-hiromiti;
         uid = 502;
       };
     };

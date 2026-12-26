@@ -1,31 +1,14 @@
-# Git, as the user of the account of the Home, with its includes, and the files
-# that every repository ignores.
+# Git, as the person who uses the account of the Home, and the files that every
+# repository ignores.
 {
   layers.programs.git.home =
     { config, lib, ... }:
     let
-      cfg = config.dotfiles.programs.git;
-      gitAccount = cfg.account.git or { };
-      userSettings =
-        lib.optionalAttrs (gitAccount ? name) {
-          inherit (gitAccount) name;
-        }
-        // lib.optionalAttrs (gitAccount ? email) {
-          inherit (gitAccount) email;
-        };
+      inherit (config.dotfiles.base) identity users;
+      inherit (users.accounts.${identity.account}) person;
     in
     {
-      options.dotfiles.programs.git.account = lib.mkOption {
-        type = lib.types.attrs;
-        default = { };
-        description = ''
-          The account of the Home, from its Host, whose `git` gives the
-          `name` and the `email` of the user and the `includes`. Until the
-          Hosts move, the Home assembly writes it.
-        '';
-      };
-
-      config = lib.mkIf cfg.active {
+      config = lib.mkIf config.dotfiles.programs.git.active {
         programs.git = {
           enable = true;
           # The editor comes from VISUAL, which the emacs Program sets.
@@ -35,9 +18,8 @@
               rebase = false;
               ff = "only";
             };
-          }
-          // lib.optionalAttrs (userSettings != { }) { user = userSettings; };
-          includes = gitAccount.includes or [ ];
+            user = lib.mkIf (person != null) { inherit (person) name email; };
+          };
           ignores = [
             ".direnv/"
             ".serena/"

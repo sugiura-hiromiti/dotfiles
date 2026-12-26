@@ -4,9 +4,10 @@
   nixpkgs,
   disko,
   preservation,
-  # The modules of the units that the fixture's flake reads from the
-  # repository it installs from.
-  bootstrapModules,
+  # The units that the installer relies on, as modules of this evaluation and
+  # as files of the repository that the fixture's flake is in.
+  installerModules,
+  installerFiles,
 }:
 let
   system = pkgs.stdenv.hostPlatform.system;
@@ -16,13 +17,7 @@ let
   seedReport = ./facter.json;
   seedTarget = nixpkgs.lib.nixosSystem {
     inherit system;
-    modules = [
-      (import ../../../configurations/nixos-bootstrap.nix {
-        hostConfig.facterPath = seedReport;
-      })
-    ]
-    ++ bootstrapModules
-    ++ [
+    modules = installerModules ++ [
       ./target.nix
       {
         dotfiles.base.hardware.report = seedReport;
@@ -81,18 +76,19 @@ let
           layers = (lib.evalModules {
             modules = [ (import ./nix/loader { inherit lib; } { root = ./.; inherit inputs; }) ];
           }).config.layers;
-          facterPath = self + "/${facterRelativePath}";
+          report = self + "/${facterRelativePath}";
         in
         {
           nixosConfigurations.${target} = nixpkgs.lib.nixosSystem {
             system = "${system}";
-            modules = [
-              (import ./nix/configurations/nixos-bootstrap.nix {
-                hostConfig = { inherit facterPath; };
-              })
-            ]
-            ++ lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues layers.base)
-            ++ [ ./target.nix { dotfiles.base.hardware.report = facterPath; } ];
+            modules = lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues layers.base) ++ [
+              ./target.nix
+              { dotfiles.base.hardware = { inherit report; }; }
+            ];
+          };
+          installerMetadata.${target} = import ./nix/installer/metadata.nix { inherit lib; } {
+            configuration = self.nixosConfigurations.${target};
+            inherit report;
           };
         };
     }
@@ -105,7 +101,7 @@ let
       lib.mapAttrsToList (path: file: ''
         mkdir -p "$out/${dirOf path}"
         cp -R ${file} "$out/${path}"
-      '') (import ../../../configurations/nixos-bootstrap-files.nix)
+      '') installerFiles
     )}
     cp ${./target.nix} "$out/target.nix"
     cp ${seedReport} "$out/${facterRelativePath}"

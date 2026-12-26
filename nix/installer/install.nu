@@ -139,7 +139,7 @@ def prepare-post-facter-source [] {
 	$post_source
 }
 def evaluate-metadata [post_source: string] {
-	let selector = $"path:($post_source)#nixosConfigurations.($TARGET).config.dotfiles.installer.metadata"
+	let selector = $"path:($post_source)#installerMetadata.($TARGET)"
 	let metadata = (^$NIX eval --json --no-update-lock-file $selector | from json)
 	validate-metadata $metadata
 	$metadata

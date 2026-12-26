@@ -1,20 +1,15 @@
 {
   lib,
   pkgs,
-  bootstrapModules,
+  installerModules,
 }:
 let
+  report = ./installer/facter.json;
   evaluate =
     extra:
     lib.nixosSystem {
       system = pkgs.stdenv.hostPlatform.system;
-      modules = [
-        (import ../../configurations/nixos-bootstrap.nix {
-          hostConfig.facterPath = ./installer/facter.json;
-        })
-      ]
-      ++ bootstrapModules
-      ++ [
+      modules = installerModules ++ [
         {
           users.users.admin.group = "staff";
           users.groups.staff.gid = 2345;
@@ -25,7 +20,7 @@ let
           };
           dotfiles.base = {
             identity = {
-              host = "bootstrap";
+              host = "installer-metadata";
               deployment = "test";
               account = "admin";
             };
@@ -34,12 +29,12 @@ let
               homeDirectory = "/srv/admin";
               extraGroups = [ "wheel" ];
             };
-            # The bootstrap's modules hold these units because preservation
+            # The installer's modules hold these units because preservation
             # reads their entries; the cases turn on only the services they
             # name.
             hardware = {
               enable = false;
-              report = ./installer/facter.json;
+              inherit report;
             };
             networking.enable = false;
             remote-access.enable = false;
@@ -48,13 +43,13 @@ let
         extra
       ];
     };
+  metadataOf =
+    configuration:
+    import ../../installer/metadata.nix { inherit lib; } { inherit configuration report; };
   system = evaluate { };
   networkManagerSystem = evaluate { networking.networkmanager.enable = true; };
-  metadata = system.config.dotfiles.installer.metadata;
-  rejects =
-    extra:
-    !(builtins.tryEval (builtins.deepSeq (evaluate extra).config.dotfiles.installer.metadata true))
-    .success;
+  metadata = metadataOf system;
+  rejects = extra: !(builtins.tryEval (builtins.deepSeq (metadataOf (evaluate extra)) true)).success;
 in
 assert metadata.primaryUser.uid == 1234;
 assert metadata.primaryUser.gid == 2345;
@@ -65,7 +60,7 @@ assert metadata.preservation.runtimePath == "/srv/admin/dotfiles";
 assert metadata.boot.systemdBoot && !metadata.boot.canTouchEfiVariables;
 assert !metadata.mutableUsers && metadata.sudoEnabled;
 assert !metadata.networkManagerEnabled;
-assert networkManagerSystem.config.dotfiles.installer.metadata.networkManagerEnabled;
+assert (metadataOf networkManagerSystem).networkManagerEnabled;
 assert lib.any (
   directory: directory.directory == "/etc/NetworkManager/system-connections"
 ) networkManagerSystem.config.preservation.preserveAt."/persist".directories;
@@ -90,4 +85,5 @@ assert rejects { security.sudo.enable = lib.mkForce false; };
 assert rejects { boot.loader.efi.canTouchEfiVariables = lib.mkForce true; };
 assert rejects { users.users.admin.hashedPasswordFile = lib.mkForce "/wrong"; };
 assert rejects { preservation.preserveAt."/persist".users.admin.directories = lib.mkForce [ ]; };
-pkgs.runCommandLocal "bootstrap-eval-test" { } ''touch "$out"''
+assert rejects { hardware.facter.reportPath = lib.mkForce (builtins.toFile "facter.json" "{}"); };
+pkgs.runCommandLocal "installer-metadata-test" { } ''touch "$out"''

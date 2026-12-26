@@ -69,19 +69,35 @@ let
       value = mkEmbeddedHomeManagerCheck entry;
     }) nixosTargetEntries
   );
-  # The modules that, with `nixos-bootstrap.nix`, make the part of a NixOS
-  # configuration that the installer relies on: those that the base units
-  # give a NixOS configuration, of the units whose directories the
-  # installer's fixture copies (`configurations/nixos-bootstrap-files.nix`).
-  # The tests that evaluate the bootstrap take them, as the configurations
-  # take them from the layers.
-  bootstrapModules =
-    let
-      files = import ./configurations/nixos-bootstrap-files.nix;
-    in
-    lib.concatMap (unit: unit.common ++ unit.nixos) (
-      lib.attrValues (lib.filterAttrs (name: _: files ? "nix/layers/base/${name}") layers.base)
-    );
+  # The base units that make the part of a NixOS configuration that the
+  # installer relies on, with the units whose entries they read. The tests of
+  # the installer make configurations of them, in place (`installerModules`)
+  # and in the flake that the end-to-end test installs from
+  # (`installerFiles`), as the configurations take the units from the layers.
+  installerUnits = lib.getAttrs [
+    "hardware"
+    "identity"
+    "impermanence"
+    "networking"
+    "paths"
+    "preservation"
+    "remote-access"
+    "storage"
+    "users"
+  ] layers.base;
+  installerModules = lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues installerUnits);
+  # The files of the repository that this flake reads, by their path in the
+  # repository: the units, the mechanism that reads them, and what the
+  # installer reads of a configuration. A file missing here stops the
+  # end-to-end test.
+  installerFiles = {
+    "nix/loader" = ./loader;
+    "nix/library" = ./library;
+    "nix/installer/metadata.nix" = ./installer/metadata.nix;
+  }
+  // lib.mapAttrs' (
+    name: _: lib.nameValuePair "nix/layers/base/${name}" (./layers/base + "/${name}")
+  ) installerUnits;
   # The hand-written tests, which run on Linux only. A test that only
   # evaluates gives the same result on every platform, and fakes the platform
   # where it tests Darwin; the other tests run Linux programs and VMs.
@@ -111,7 +127,8 @@ let
         preservation
         deploymentNixosTargetEntries
         deploymentDarwinTargetEntries
-        bootstrapModules
+        installerModules
+        installerFiles
         ;
       # The layout of the disk, which the base unit `storage` holds. The
       # installer's tests give it to the installer.
@@ -138,10 +155,15 @@ let
   // (import ./apps/build-installer/tests { inherit lib pkgs; })
   // (import ./apps/drv-paths/tests { inherit lib pkgs; })
   // linuxTests.nonVm or { }
-  # The tests of the mechanism are beside it. They only evaluate, so they run
-  # on Linux only, like `tests`.
+  # These only evaluate, so they run on Linux only, like `tests`.
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    # The tests of the mechanism are beside it.
     loader = import ./loader/tests { inherit lib pkgs; };
+    # The installer can install every NixOS configuration, of each system. No
+    # other output evaluates this, and the installer does it on the machine.
+    installer-metadata = pkgs.writeText "installer-metadata.json" (
+      builtins.toJSON self.installerMetadata
+    );
   }
   // layerTests.nonVm or { };
   vm = linuxTests.vm or { } // layerTests.vm or { };

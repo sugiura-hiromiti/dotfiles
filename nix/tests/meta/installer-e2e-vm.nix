@@ -4,7 +4,8 @@
   nixpkgs,
   disko,
   preservation,
-  bootstrapModules,
+  installerModules,
+  installerFiles,
   layout,
 }:
 let
@@ -15,7 +16,8 @@ let
       nixpkgs
       disko
       preservation
-      bootstrapModules
+      installerModules
+      installerFiles
       ;
   };
   inherit (fixture)

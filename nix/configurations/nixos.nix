@@ -37,7 +37,6 @@ let
   modulesFor =
     config:
     [
-      (import ./nixos-bootstrap.nix { hostConfig = config; })
       home-manager.nixosModules.home-manager
       (nixosProfileModule config)
       (homeManagerModule config)

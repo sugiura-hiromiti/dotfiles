@@ -4,7 +4,8 @@
   nixpkgs,
   disko,
   preservation,
-  bootstrapModules,
+  installerModules,
+  installerFiles,
 }:
 let
   fixture = import ./installer/fixture.nix {
@@ -14,15 +15,9 @@ let
       nixpkgs
       disko
       preservation
-      bootstrapModules
+      installerModules
+      installerFiles
       ;
-  };
-  wrongDeployment = fixture.seedTarget.extendModules {
-    modules = [
-      {
-        hardware.facter.reportPath = lib.mkForce ../fixtures/hosts/ready/deployments/vm/facter.json;
-      }
-    ];
   };
   sourceClosure = pkgs.closureInfo { rootPaths = [ fixture.source ]; };
   expectedMetadata = pkgs.writeText "installer-fixture-metadata.json" (
@@ -52,9 +47,6 @@ let
     }
   );
 in
-assert
-  !(builtins.tryEval (builtins.deepSeq wrongDeployment.config.dotfiles.installer.metadata true))
-  .success;
 pkgs.runCommandLocal "installer-fixture-contract"
   {
     nativeBuildInputs = [
@@ -85,16 +77,16 @@ pkgs.runCommandLocal "installer-fixture-contract"
       '.locks == $lock[0]' flake-metadata.json
 
     nix eval "''${frozen[@]}" --json \
+      path:${fixture.source}#installerMetadata.${fixture.target} > metadata.json
+    jq -e --slurpfile expected ${expectedMetadata} '. == $expected[0]' metadata.json
+    nix eval "''${frozen[@]}" --json \
       path:${fixture.source}#nixosConfigurations.${fixture.target} \
       --apply 'configuration: {
-        metadata = configuration.config.dotfiles.installer.metadata;
         facterPath = toString configuration.config.hardware.facter.reportPath;
         facterExists = builtins.pathExists configuration.config.hardware.facter.reportPath;
         diskoDrvPath = configuration.config.system.build.diskoScript.drvPath;
       }' > configuration.json
-    jq -e --slurpfile expected ${expectedMetadata} \
-      --arg facterPath "$(jq -r .path flake-metadata.json)/${fixture.facterRelativePath}" '
-      .metadata == $expected[0] and
+    jq -e --arg facterPath "$(jq -r .path flake-metadata.json)/${fixture.facterRelativePath}" '
       .facterExists and .facterPath == $facterPath and
       (.diskoDrvPath | test("^/nix/store/[a-z0-9]{32}-.+\\.drv$"))
     ' configuration.json
@@ -105,5 +97,5 @@ pkgs.runCommandLocal "installer-fixture-contract"
     grep -Eq '^/nix/store/[a-z0-9]{32}-.+$' disko-outputs
 
     mkdir "$out"
-    cp flake-metadata.json configuration.json disko-outputs "$out/"
+    cp flake-metadata.json metadata.json configuration.json disko-outputs "$out/"
   ''

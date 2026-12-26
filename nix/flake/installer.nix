@@ -6,7 +6,21 @@
   declaredNixosHostsForSystem,
   defaultTarget,
 }:
+let
+  metadata = import ../installer/metadata.nix { inherit lib; };
+in
 {
+  # What the installer reads of each configuration that it can install. The
+  # check `installer-metadata` evaluates all of it.
+  flake.installerMetadata = lib.listToAttrs (
+    map (entry: {
+      inherit (entry) name;
+      value = metadata {
+        configuration = self.nixosConfigurations.${entry.name};
+        report = self + "/${entry.config.facterRelativePath}";
+      };
+    }) (lib.filter (entry: entry.config.facterReady) declaredNixosTargetEntries)
+  );
   perSystem =
     { system, ... }:
     let

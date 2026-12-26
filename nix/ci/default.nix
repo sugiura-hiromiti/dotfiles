@@ -126,7 +126,7 @@ let
   );
   darwinHostName =
     if darwinHostNames == [ ] then
-      throw "The CI's Darwin jobs run for the system of a Darwin Host, but no Host in the registry has a Darwin system."
+      throw "The CI's Darwin jobs run for the system of a Darwin Host, but no Host has a Darwin system."
     else
       lib.head darwinHostNames;
   darwinSystem = hosts.${darwinHostName}.system;

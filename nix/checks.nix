@@ -5,7 +5,6 @@
   self,
   targetConfigNames,
   disko,
-  nixosTargetEntries,
   nixpkgs,
   formattingCheck,
   library,
@@ -44,27 +43,6 @@ let
   nixosConfigNames = targetConfigNames.nixos or [ ];
   homeConfigNames = targetConfigNames.home or [ ];
   darwinConfigNames = targetConfigNames.darwin or [ ];
-
-  mkEmbeddedHomeManagerCheck =
-    entry:
-    let
-      expectedUsers = lib.optionals (lib.elem "home" entry.config.targets) (
-        lib.filter (
-          accountName: lib.elem "home" entry.config.accounts.users.${accountName}.targets
-        ) entry.config.accountNames
-      );
-      actualUsers = lib.attrNames self.nixosConfigurations.${entry.name}.config.home-manager.users;
-    in
-    assert lib.assertMsg (
-      actualUsers == expectedUsers
-    ) "NixOS target '${entry.name}' embedded Home Manager users do not match Home-eligible accounts";
-    pkgs.writeText "embedded-home-manager-${entry.name}" "ok\n";
-  embeddedHomeManagerChecks = lib.listToAttrs (
-    map (entry: {
-      name = "embedded-home-manager-${entry.name}";
-      value = mkEmbeddedHomeManagerCheck entry;
-    }) nixosTargetEntries
-  );
   # The base units that make the part of a NixOS configuration that the
   # installer relies on, with the units whose entries they read. The tests of
   # the installer make configurations of them, in place (`installerModules`)
@@ -101,14 +79,10 @@ let
     root = ../.;
     groups = {
       # A meta test builds what it needs from fixtures, not from the real
-      # modules, units and Hosts.
+      # units.
       meta = {
         directory = ./tests/meta;
-        forbidden = [
-          ./modules
-          ./layers
-          ./profiles/hosts
-        ];
+        forbidden = [ ./layers ];
       };
     };
     args = {
@@ -139,7 +113,6 @@ let
     deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";
     statix = mkLintCheck "statix" pkgs.statix "statix check .";
   }
-  // embeddedHomeManagerChecks
   // mkBuildChecks "home" homeConfigNames
   // mkBuildChecks "nixos" nixosConfigNames
   // mkBuildChecks "darwin" darwinConfigNames

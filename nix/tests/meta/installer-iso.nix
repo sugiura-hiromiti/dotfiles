@@ -12,7 +12,7 @@ let
     config = {
       inherit host system;
       deploymentName = deployment;
-      facterRelativePath = "nix/profiles/hosts/${host}/deployments/${deployment}/facter.json";
+      facterRelativePath = "nix/layers/hosts/${host}/deployments/${deployment}/facter.json";
       facterReady = false;
       accounts.primary = "operator";
     };
@@ -66,7 +66,7 @@ let
     host = "unprobed-host";
     target = "unprobed-host--deployment-qemu--theme-dark--session-tty";
     primaryAccount = "operator";
-    facterRelativePath = "nix/profiles/hosts/unprobed-host/deployments/qemu/facter.json";
+    facterRelativePath = "nix/layers/hosts/unprobed-host/deployments/qemu/facter.json";
   };
   service = installer.config.systemd.services.dotfiles-installer;
   collidingPackages =

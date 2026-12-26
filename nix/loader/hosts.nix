@@ -65,13 +65,13 @@
 
         runtime = {
           themes = mkOption {
-            type = types.nonEmptyListOf (types.enum (lib.attrNames runtime.themes));
+            type = types.nonEmptyListOf (types.enum runtime.themes);
             default = [ runtime.defaults.theme ];
             description = "The themes that the Host has configurations of.";
           };
 
           sessions = mkOption {
-            type = types.nonEmptyListOf (types.enum (lib.attrNames runtime.sessions));
+            type = types.nonEmptyListOf (types.enum runtime.sessions);
             default = [ runtime.defaults.session ];
             description = "The sessions that the Host has configurations of.";
           };

@@ -13,7 +13,7 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
   target = "e2e--deployment-qemu";
-  facterRelativePath = "nix/profiles/hosts/e2e/deployments/qemu/facter.json";
+  facterRelativePath = "nix/layers/hosts/e2e/deployments/qemu/facter.json";
   seedReport = ./facter.json;
   seedTarget = nixpkgs.lib.nixosSystem {
     inherit system;
@@ -94,7 +94,7 @@ let
     }
   '';
   source = pkgs.runCommand "dotfiles-installer-e2e-source" { } ''
-    mkdir -p "$out/nix/profiles/hosts/e2e/deployments/qemu"
+    mkdir -p "$out/${dirOf facterRelativePath}"
     cp ${fixtureFlake} "$out/flake.nix"
     cp ${fixtureLockFile} "$out/flake.lock"
     ${lib.concatStrings (

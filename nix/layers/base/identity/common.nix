@@ -49,13 +49,13 @@ in
 
         runtime = {
           theme = lib.mkOption {
-            type = lib.types.enum (lib.attrNames runtime.themes);
+            type = lib.types.enum runtime.themes;
             readOnly = true;
             description = "The theme of this configuration.";
           };
 
           session = lib.mkOption {
-            type = lib.types.enum (lib.attrNames runtime.sessions);
+            type = lib.types.enum runtime.sessions;
             readOnly = true;
             description = "The session of this configuration: a graphical session or a text console.";
           };

@@ -6,7 +6,7 @@
 }:
 let
   fixtureSource = pkgs.runCommandLocal "installer-runtime-source" { } ''
-    mkdir -p "$out/nix/profiles/hosts/test-host/deployments/qemu" "$out/bin"
+    mkdir -p "$out/nix/layers/hosts/test-host/deployments/qemu" "$out/bin"
     printf '%s\n' locked > "$out/flake.lock"
     printf '%s\n' immutable > "$out/source-marker"
     printf '#!/bin/sh\nprintf executable\\n' > "$out/bin/probe"
@@ -248,7 +248,7 @@ let
         target = "test-host--deployment-qemu--theme-dark--session-tty";
         primaryAccount = "alice";
         source = fixtureSource;
-        facterRelativePath = "nix/profiles/hosts/test-host/deployments/qemu/facter.json";
+        facterRelativePath = "nix/layers/hosts/test-host/deployments/qemu/facter.json";
         efiArch = "X64";
         inherit layout;
       };

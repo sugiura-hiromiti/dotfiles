@@ -14,15 +14,9 @@
 #
 # A class file of the Host that none of its `targets` reads stops the
 # configurations of the Host, so that no file is dropped without a word (4.1).
-#
-# Until the Hosts move, the old assembly gives no `host`, and adds the modules
-# of the Host itself (docs/flake-modules.md 5).
 { lib }:
 layers:
-{
-  class,
-  host ? null,
-}:
+{ class, host }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
   switches = import ./interface.nix { inherit lib; };
@@ -54,7 +48,7 @@ let
     })
     ++ modules;
 in
-lib.optionals (host != null) ofHost
+ofHost
 ++ lib.concatMap (layer: lib.concatLists (lib.mapAttrsToList (ofUnit layer) layers.${layer})) [
   "features"
   "programs"

@@ -64,6 +64,8 @@ in
 {
   inherit hosts mkTargetConfigEntries;
 
+  hostNames = lib.attrNames hosts;
+
   declaredNixosTargetEntries = mkTargetConfigEntries "nixos";
 
   declaredNixosHostsForSystem =

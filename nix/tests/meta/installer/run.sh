@@ -236,9 +236,9 @@ run_installer "$state" "$metadata" TEST_MUTATE_WORKSPACE=1
 
 test ! -e "$root/run/source/stale-marker"
 test "$(cat "$state/facter-path")" = \
-  "$root/run/source/nix/profiles/hosts/test-host/deployments/qemu/facter.json"
-test ! -e "$root/run/source/nix/profiles/hosts/test-host/facter.json"
-test "$(cat "$state/store-snapshot/nix/profiles/hosts/test-host/deployments/qemu/facter.json")" = '{"fixture":true}'
+  "$root/run/source/nix/layers/hosts/test-host/deployments/qemu/facter.json"
+test ! -e "$root/run/source/nix/layers/hosts/test-host/facter.json"
+test "$(cat "$state/store-snapshot/nix/layers/hosts/test-host/deployments/qemu/facter.json")" = '{"fixture":true}'
 test "$(cat "$state/store-add-count")" = 1
 test -L "$root/run/post-facter-source"
 test "$(cat "$state/store-snapshot/source-marker")" = immutable
@@ -273,7 +273,7 @@ test "$(dirname "$password_temporary")" = "$(dirname "$password_file")"
 test "$(sed -n '2p' "$state/password-mv-args")" = "$password_file"
 test ! -e "$password_temporary"
 test "$(cat "$root/mnt/persist/custom/alice-dotfiles/source-marker")" = immutable
-test "$(cat "$root/mnt/persist/custom/alice-dotfiles/nix/profiles/hosts/test-host/deployments/qemu/facter.json")" = '{"fixture":true}'
+test "$(cat "$root/mnt/persist/custom/alice-dotfiles/nix/layers/hosts/test-host/deployments/qemu/facter.json")" = '{"fixture":true}'
 test -x "$root/mnt/persist/custom/alice-dotfiles/bin/probe"
 test "$(cat "$state/mountpoints")" = \
   "$(printf '%s\n%s\n%s\n%s' \

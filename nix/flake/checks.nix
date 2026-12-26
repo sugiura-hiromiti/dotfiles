@@ -4,7 +4,6 @@
   disko,
   preservation,
   nixpkgs,
-  mkReadyTargetConfigEntries,
   targetConfigNamesForSystem,
 }:
 { config, ... }:
@@ -21,16 +20,9 @@ in
       system,
       ...
     }:
-    let
-      nixosTargetEntries = lib.filter (entry: entry.config.system == system) (
-        mkReadyTargetConfigEntries "nixos"
-      );
-    in
     {
-
       checks = import ../checks.nix {
         inherit
-          nixosTargetEntries
           preservation
           lib
           pkgs

@@ -46,9 +46,10 @@
   upstream modules, and packages. Write a script only where a program takes
   a command, and build it with `writeShellApplication`.
 - The repository is moving to the structure in `docs/flake-modules.md`. For
-  structure, that document takes precedence over the existing code and tests
-  and over the rules in `nix/lib`; read it before changing structure. Until
-  `nix/layers/` exists, add new units in the current structure; after that,
-  follow the document. Remove this item together with that document.
-- The layer rules are in the header comments of `nix/lib/host-file.nix`
-  (Hosts) and `nix/loader/configuration.nix` (the units of `nix/layers/`).
+  structure, that document takes precedence over the existing code and tests;
+  read it before changing structure. Until `nix/layers/` exists, add new units
+  in the current structure; after that, follow the document. Remove this item
+  together with that document.
+- The layer rules are in the header comments of `nix/loader/layers.nix` (the
+  files of `nix/layers/`) and `nix/loader/configuration.nix` (their modules in
+  a configuration).

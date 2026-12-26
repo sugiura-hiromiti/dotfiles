@@ -1,6 +1,6 @@
 { lib, pkgs }:
 let
-  # The workflows that the CI generates from a fake registry. The fake
+  # The workflows that the CI generates from fake Hosts. The fake
   # `defaultTarget` names the Host and the target it is asked for, so that an
   # attribute shows which Host the CI chose. The fake `nixVersionFor` names
   # the platform it is asked for, so that an install step shows whose Nix it
@@ -172,7 +172,7 @@ assert
 assert lib.all hasThemeCache (
   lib.filter (job: job.runs-on == "ubuntu-24.04-arm") (lib.attrValues ci ++ lib.attrValues fullBuild)
 );
-# A registry without a Darwin Host stops the Darwin jobs.
+# Without a Darwin Host, the Darwin jobs stop.
 assert lib.all fails (
   map (workflow: workflow.jobs.darwin-build) (
     lib.attrValues (workflowsFor {

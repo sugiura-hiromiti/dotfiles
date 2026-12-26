@@ -1,1 +1,0 @@
-import ../pending/meta.nix

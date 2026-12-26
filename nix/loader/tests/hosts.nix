@@ -70,14 +70,14 @@ let
           theme = "light";
           session = "gui";
         };
-        themes = {
-          dark = { };
-          light = { };
-        };
-        sessions = {
-          gui = { };
-          tty = { };
-        };
+        themes = [
+          "dark"
+          "light"
+        ];
+        sessions = [
+          "gui"
+          "tty"
+        ];
       };
     };
     "layers/base/identity/common.nix" = {

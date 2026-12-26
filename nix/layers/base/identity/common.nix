@@ -1,7 +1,7 @@
 # The entry that holds the values that tell the configurations apart, which
 # the mechanism writes, read-only (docs/flake-modules.md 3). Until the
 # mechanism assembles the configurations, the old assembly writes them
-# (`runtimeModule` in `nix/configurations/common.nix`).
+# (`identityModule` in `nix/configurations/common.nix`).
 { config, ... }:
 let
   inherit (config.layers.base.identity.values) runtime;
@@ -15,6 +15,18 @@ in
           type = lib.types.str;
           readOnly = true;
           description = "The name of this configuration among the flake's configurations of its kind. A Home inside a NixOS system has the name of its account's Home configuration.";
+        };
+
+        host = lib.mkOption {
+          type = lib.types.str;
+          readOnly = true;
+          description = "The Host of this configuration.";
+        };
+
+        deployment = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          readOnly = true;
+          description = "The deployment of the Host that this system is. Null in a Home, which is the same on every deployment of its Host.";
         };
 
         runtime = {

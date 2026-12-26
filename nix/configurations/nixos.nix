@@ -5,7 +5,7 @@
   home,
   mkHomeTargetConfig,
   profileModules,
-  runtimeModule,
+  identityModule,
   layerModules,
 }:
 let
@@ -51,9 +51,8 @@ let
       home-manager.nixosModules.home-manager
       (nixosProfileModule config)
       (homeManagerModule config)
-      (runtimeModule config)
+      (identityModule config)
       (hostFactsModule config)
-      (import ./system-identity.nix { targetConfig = config; })
     ]
     ++ layerModules "nixos"
     ++ profileModules "nixos" config

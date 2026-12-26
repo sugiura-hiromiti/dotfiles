@@ -2,7 +2,7 @@
   nixpkgs,
   home-manager,
   profileModules,
-  runtimeModule,
+  identityModule,
   layerModules,
 }:
 let
@@ -28,7 +28,7 @@ let
   modulesFor =
     config:
     [
-      (runtimeModule config)
+      (identityModule config)
       (hostFactsModule config)
     ]
     ++ layerModules "home"

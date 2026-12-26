@@ -2,7 +2,7 @@
   lib,
   nix-darwin,
   profileModules,
-  runtimeModule,
+  identityModule,
   layerModules,
 }:
 let
@@ -21,8 +21,7 @@ let
     config:
     [
       (darwinProfileModule config)
-      (runtimeModule config)
-      (import ./system-identity.nix { targetConfig = config; })
+      (identityModule config)
     ]
     ++ layerModules "darwin"
     ++ profileModules "darwin" config

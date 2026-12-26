@@ -7,32 +7,28 @@ let
       inherit target;
       inherit (config) host;
     };
-  # Sets what the assembly decides for each configuration. The name of the
-  # configuration and its runtime context go in the entry of the base unit
-  # `identity` (`nix/layers/base/identity/`, docs/flake-modules.md 3). The
-  # home directory, in the entry of the base unit `paths`, is that of a Home's
-  # account, or of a system's primary account; the unit derives the locations
-  # in it.
-  runtimeModule =
-    config:
-    let
-      runtime = {
-        inherit (config) theme session;
-      };
-    in
-    {
-      dotfiles.base = {
-        identity = {
-          name = config.configName;
-          inherit runtime;
+  # Sets what the assembly decides for each configuration. The values that tell
+  # it apart go in the entry of the base unit `identity`
+  # (`nix/layers/base/identity/`, docs/flake-modules.md 3). The home directory,
+  # in the entry of the base unit `paths`, is that of a Home's account, or of a
+  # system's primary account; the unit derives the locations in it.
+  identityModule = config: {
+    dotfiles.base = {
+      identity = {
+        name = config.configName;
+        inherit (config) host;
+        deployment = if config ? account then null else config.deploymentName;
+        runtime = {
+          inherit (config) theme session;
         };
-        paths.homeDirectory = (config.account or config.primaryAccount).homeDirectory;
       };
+      paths.homeDirectory = (config.account or config.primaryAccount).homeDirectory;
     };
+  };
 in
 {
   inherit
     profileModules
-    runtimeModule
+    identityModule
     ;
 }

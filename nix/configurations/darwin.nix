@@ -3,7 +3,6 @@
   nix-darwin,
   profileModules,
   runtimeModule,
-  commonSpecialArgs,
   layerModules,
 }:
 let
@@ -35,7 +34,6 @@ in
     config:
     nix-darwin.lib.darwinSystem {
       inherit (config) system;
-      specialArgs = commonSpecialArgs config;
       modules = modulesFor config;
     };
 }

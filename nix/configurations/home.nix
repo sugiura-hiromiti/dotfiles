@@ -3,22 +3,26 @@
   home-manager,
   profileModules,
   runtimeModule,
-  commonSpecialArgs,
   layerModules,
 }:
 let
   pkgsFor = system: import nixpkgs { inherit system; };
-  specialArgsFor = commonSpecialArgs;
-  # Writes the facts of the Host that the moved Programs read in their
-  # entries, until the Hosts move (docs/flake-modules.md 5): the account of
-  # the Home and the system configuration of its Host.
+  # Writes the facts of the Host that the moved units read in their entries,
+  # until the Hosts move (docs/flake-modules.md 5): the account of the Home
+  # and the system configuration of its Host.
   hostFactsModule = config: {
-    dotfiles.programs = {
-      ssh.account = config.account;
-      git.account = config.account;
-      jujutsu.account = config.account;
-      nushell.systemTargetKind = config.systemTargetKind;
-      mcp.systemTargetKind = config.systemTargetKind;
+    dotfiles = {
+      base.core = {
+        username = config.accountName;
+        inherit (config.account) homeDirectory;
+      };
+      programs = {
+        ssh.account = config.account;
+        git.account = config.account;
+        jujutsu.account = config.account;
+        nushell.systemTargetKind = config.systemTargetKind;
+        mcp.systemTargetKind = config.systemTargetKind;
+      };
     };
   };
   modulesFor =
@@ -34,7 +38,6 @@ let
     config:
     home-manager.lib.homeManagerConfiguration {
       pkgs = pkgsFor config.system;
-      extraSpecialArgs = specialArgsFor config;
       modules = modulesFor config;
     };
 in
@@ -43,6 +46,5 @@ in
     build
     modulesFor
     pkgsFor
-    specialArgsFor
     ;
 }

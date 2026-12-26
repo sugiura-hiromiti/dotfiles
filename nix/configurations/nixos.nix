@@ -6,7 +6,6 @@
   mkHomeTargetConfig,
   profileModules,
   runtimeModule,
-  commonSpecialArgs,
   layerModules,
 }:
 let
@@ -34,20 +33,9 @@ let
       homeConfigFor = accountName: mkHomeTargetConfig config accountName;
     in
     {
-      home-manager = {
-        users = lib.genAttrs homeAccountNames (
-          accountName:
-          let
-            homeConfig = homeConfigFor accountName;
-          in
-          {
-            imports = home.modulesFor homeConfig;
-            _module = {
-              args = home.specialArgsFor homeConfig;
-            };
-          }
-        );
-      };
+      home-manager.users = lib.genAttrs homeAccountNames (accountName: {
+        imports = home.modulesFor (homeConfigFor accountName);
+      });
     };
   # Writes the facts of the Host that the moved Programs read in their
   # entries, until the Hosts move (docs/flake-modules.md 5): the accounts of
@@ -77,7 +65,6 @@ in
     config:
     nixpkgs.lib.nixosSystem {
       inherit (config) system;
-      specialArgs = commonSpecialArgs config;
       modules = modulesFor config;
     };
 }

@@ -31,7 +31,7 @@ let
       nixpkgs
       home-manager
       ;
-    inherit (common) profileModules runtimeModule commonSpecialArgs;
+    inherit (common) profileModules runtimeModule;
     inherit layerModules;
   };
   nixos = import ../configurations/nixos.nix {
@@ -40,14 +40,14 @@ let
       nixpkgs
       home-manager
       ;
-    inherit (common) profileModules runtimeModule commonSpecialArgs;
+    inherit (common) profileModules runtimeModule;
     inherit (targets) mkHomeTargetConfig;
     inherit layerModules;
   };
   darwin = import ../configurations/darwin.nix {
     inherit lib;
     inherit (inputs) nix-darwin;
-    inherit (common) profileModules runtimeModule commonSpecialArgs;
+    inherit (common) profileModules runtimeModule;
     inherit layerModules;
   };
 in

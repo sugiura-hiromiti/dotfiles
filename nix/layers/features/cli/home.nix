@@ -21,6 +21,7 @@
         "nushell"
         "nvim"
         "ripgrep"
+        "rm-improved"
         "ssh"
         "starship"
         "yazi"

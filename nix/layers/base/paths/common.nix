@@ -1,20 +1,24 @@
 # The locations in the home directory that every target shares: this
 # repository, the XDG base directories, and the directories that Home uses and
-# the NixOS preservation keeps. The assembly (`nix/configurations/common.nix`)
-# writes `homeDirectory`, and the other locations follow from it here; modules
-# read these options instead of writing `~/dotfiles`, `~/.config` or the
-# directories under `~/Downloads`.
+# the NixOS preservation keeps. The home directory is that of the account of
+# the configuration, in the table of the base unit `users`, and the other
+# locations follow from it here; modules read these options instead of writing
+# `~/dotfiles`, `~/.config` or the directories under `~/Downloads`.
 {
   layers.base.paths.common =
     { config, lib, ... }:
     let
       cfg = config.dotfiles.base.paths;
+      inherit (config.dotfiles.base) identity users;
     in
     {
       options.dotfiles.base.paths = {
         homeDirectory = lib.mkOption {
           type = lib.types.str;
-          description = "Home directory of the configuration's account (on NixOS and nix-darwin, the primary account).";
+          default = users.accounts.${identity.account}.homeDirectory;
+          defaultText = lib.literalMD "the home directory of the account in `dotfiles.base.users.accounts`";
+          readOnly = true;
+          description = "Home directory of the account of the configuration (in a system, the primary account).";
         };
 
         repository = lib.mkOption {

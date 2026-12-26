@@ -96,9 +96,6 @@ let
           inherit name;
           description = account.description or name;
           extraGroups = account.extraGroups or [ ];
-          # The only place that fills in the default home directory.
-          homeDirectory =
-            account.homeDirectory or (if systemPlatform.isDarwin then "/Users/${name}" else "/home/${name}");
           targets = account.targets or [ "home" ];
           inherit (account) uid;
         };

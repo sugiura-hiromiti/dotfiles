@@ -10,13 +10,10 @@ let
   # Writes the facts of the Host that the moved units read in their entries,
   # until the Hosts move (docs/flake-modules.md 5): the account of the Home.
   hostFactsModule = config: {
-    dotfiles = {
-      base.core = { inherit (config.account) homeDirectory; };
-      programs = {
-        ssh.account = config.account;
-        git.account = config.account;
-        jujutsu.account = config.account;
-      };
+    dotfiles.programs = {
+      ssh.account = config.account;
+      git.account = config.account;
+      jujutsu.account = config.account;
     };
   };
   modulesFor =

@@ -1,4 +1,9 @@
-{ lib, modulesPath, ... }:
+{
+  lib,
+  pkgs,
+  modulesPath,
+  ...
+}:
 {
   imports = [
     (modulesPath + "/profiles/minimal.nix")
@@ -9,13 +14,7 @@
   networking.hostName = "installed-dotfiles";
   users = {
     users = {
-      operator = {
-        isNormalUser = true;
-        uid = 1441;
-        group = "operators";
-        home = "/srv/operator";
-        extraGroups = [ "wheel" ];
-      };
+      operator.group = "operators";
       root.initialHashedPassword = lib.mkForce null;
     };
     groups.operators.gid = 1442;
@@ -26,9 +25,14 @@
       deployment = "qemu";
       account = "operator";
     };
-    paths = {
-      repository = "/srv/operator/dotfiles";
-      downloads = "/srv/operator/Downloads";
+    users = {
+      accounts.operator = {
+        uid = 1441;
+        homeDirectory = "/srv/operator";
+        extraGroups = [ "wheel" ];
+      };
+      # The end-to-end test signs in and runs commands of a POSIX shell.
+      shell = pkgs.bashInteractive;
     };
     # The fixture's units hold these units because preservation reads their
     # entries; the installed system runs none of their services.

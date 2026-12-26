@@ -16,6 +16,7 @@
   "nix/layers/base/storage" = ../layers/base/storage;
   "nix/layers/base/impermanence" = ../layers/base/impermanence;
   "nix/layers/base/paths" = ../layers/base/paths;
+  "nix/layers/base/users" = ../layers/base/users;
   "nix/layers/base/preservation" = ../layers/base/preservation;
   "nix/layers/base/hardware" = ../layers/base/hardware;
   "nix/layers/base/networking" = ../layers/base/networking;

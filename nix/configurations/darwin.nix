@@ -7,12 +7,9 @@
 }:
 let
   darwinProfileModule = config: {
-    dotfiles.base.users.accounts = lib.mkDefault (
-      lib.mapAttrs (_: account: {
-        uid = account.uid or null;
-        inherit (account) homeDirectory;
-      }) config.accounts.users
-    );
+    dotfiles.base.users.accounts = lib.mapAttrs (_: account: {
+      inherit (account) uid;
+    }) config.accounts.users;
   };
   modulesFor =
     config:

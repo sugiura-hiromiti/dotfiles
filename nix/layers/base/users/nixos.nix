@@ -8,78 +8,67 @@
     }:
     let
       cfg = config.dotfiles.base.users;
-      mkUser =
-        name: account:
-        {
-          isNormalUser = true;
-          description = if account.description != null then account.description else name;
-          inherit (account) extraGroups uid;
-          inherit (cfg) shell;
-          openssh.authorizedKeys.keys = account.authorizedKeys;
-        }
-        // lib.optionalAttrs (account.homeDirectory != null) {
-          home = account.homeDirectory;
-        };
     in
     {
       options.dotfiles.base.users = {
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure NixOS users from account metadata.";
+          description = "Whether to make a NixOS user of each account.";
         };
 
+        # What a NixOS user has beside the options of `common.nix`.
         accounts = lib.mkOption {
           type = lib.types.attrsOf (
-            lib.types.submodule {
-              options = {
-                description = lib.mkOption {
-                  type = lib.types.nullOr lib.types.str;
-                  default = null;
-                  description = "NixOS user description. Null defaults to the account name.";
-                };
+            lib.types.submodule (
+              { name, ... }:
+              {
+                options = {
+                  uid = lib.mkOption {
+                    type = lib.types.int;
+                    description = "Explicit UID of the NixOS user.";
+                  };
 
-                extraGroups = lib.mkOption {
-                  type = lib.types.listOf lib.types.str;
-                  default = [ ];
-                  description = "Supplementary groups for the generated NixOS user.";
-                };
+                  description = lib.mkOption {
+                    type = lib.types.str;
+                    default = name;
+                    defaultText = lib.literalMD "the name of the account";
+                    description = "Description of the NixOS user.";
+                  };
 
-                authorizedKeys = lib.mkOption {
-                  type = lib.types.listOf lib.types.str;
-                  default = [ ];
-                  description = "SSH authorized keys for the generated NixOS user.";
-                };
+                  extraGroups = lib.mkOption {
+                    type = lib.types.listOf lib.types.str;
+                    default = [ ];
+                    description = "Supplementary groups of the NixOS user.";
+                  };
 
-                uid = lib.mkOption {
-                  type = lib.types.int;
-                  description = "Explicit UID for the NixOS user.";
+                  authorizedKeys = lib.mkOption {
+                    type = lib.types.listOf lib.types.str;
+                    default = [ ];
+                    description = "SSH keys that may sign in as the NixOS user.";
+                  };
                 };
-
-                homeDirectory = lib.mkOption {
-                  type = lib.types.nullOr lib.types.str;
-                  default = null;
-                  description = "NixOS user home directory. Null leaves the NixOS default.";
-                };
-              };
-            }
+              }
+            )
           );
-          default = { };
-          description = "NixOS account metadata used to generate users.users entries.";
         };
 
         shell = lib.mkOption {
           type = lib.types.package;
           default = pkgs.nushell;
           defaultText = "pkgs.nushell";
-          description = "Login shell for generated NixOS users.";
+          description = "Login shell of the NixOS users.";
         };
       };
 
       config = lib.mkIf cfg.enable {
-        users = {
-          users = lib.mapAttrs mkUser cfg.accounts;
-        };
+        users.users = lib.mapAttrs (_: account: {
+          isNormalUser = true;
+          home = account.homeDirectory;
+          inherit (account) description extraGroups uid;
+          inherit (cfg) shell;
+          openssh.authorizedKeys.keys = account.authorizedKeys;
+        }) cfg.accounts;
         environment = {
           shells = [
             cfg.shell

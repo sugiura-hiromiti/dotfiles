@@ -16,13 +16,7 @@ let
       ++ bootstrapModules
       ++ [
         {
-          users.users.admin = {
-            isNormalUser = true;
-            uid = 1234;
-            group = "staff";
-            home = "/srv/admin";
-            extraGroups = [ "wheel" ];
-          };
+          users.users.admin.group = "staff";
           users.groups.staff.gid = 2345;
           dotfiles.base = {
             identity = {
@@ -30,9 +24,10 @@ let
               deployment = "test";
               account = "admin";
             };
-            paths = {
-              repository = "/srv/admin/dotfiles";
-              downloads = "/srv/admin/Downloads";
+            users.accounts.admin = {
+              uid = 1234;
+              homeDirectory = "/srv/admin";
+              extraGroups = [ "wheel" ];
             };
             # The bootstrap's modules hold these units because preservation
             # reads their entries; the cases turn on only the services they

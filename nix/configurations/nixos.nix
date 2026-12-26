@@ -12,14 +12,10 @@ let
   nixosProfileModule = config: {
     dotfiles.base = {
       networking.hostName = lib.mkDefault config.hostName;
-      users.accounts = lib.mkDefault (
-        lib.mapAttrs (_: account: {
-          description = account.description or null;
-          extraGroups = account.extraGroups or [ ];
-          authorizedKeys = account.authorizedKeys or [ ];
-          inherit (account) uid homeDirectory;
-        }) config.accounts.users
-      );
+      users.accounts = lib.mapAttrs (_: account: {
+        inherit (account) uid description extraGroups;
+        authorizedKeys = account.authorizedKeys or [ ];
+      }) config.accounts.users;
     };
   };
   homeManagerModule =

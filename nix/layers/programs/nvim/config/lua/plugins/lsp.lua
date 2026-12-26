@@ -157,7 +157,10 @@ return {
 			})
 			vim.lsp.config('html', { init_options = { embeddedLanguages = { markdown = true } } })
 			vim.lsp.config('scheme_langserver', {
-				cmd = { 'scheme-langserver', '~/.cache/scheme-langserver.log' },
+				-- Neovim starts the server without a shell, so nothing expands `~`. The path
+				-- of its log is absolute instead: below XDG_CACHE_HOME, the parent of
+				-- Neovim's cache directory.
+				cmd = { 'scheme-langserver', vim.fs.dirname(vim.fn.stdpath 'cache') .. '/scheme-langserver.log' },
 				root_markers = { 'flake.nix', '.gitignore' },
 			})
 

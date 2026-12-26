@@ -1,5 +1,5 @@
 {
-  dotfiles.features = {
+  layers.hosts.x86_64-linux-a.common.dotfiles.features = {
     ai-tools.enable = true;
     auto-rotation.enable = true;
     cli.enable = true;

@@ -37,12 +37,6 @@
           default = [ ];
           description = "System directories to keep, as items of the upstream `preservation.preserveAt.<path>.directories`.";
         };
-
-        userDirectories = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Directories of the primary account to keep, as absolute paths in its home directory, such as the ones below the XDG base directories of the base unit `paths`.";
-        };
       };
 
       config = {
@@ -61,7 +55,6 @@
                   # Upstream joins these to the home directory.
                   directories = map (lib.removePrefix "${home}/") (
                     homeDirectories
-                    ++ cfg.userDirectories
                     ++ [
                       paths.repository
                       paths.workspaceRoot

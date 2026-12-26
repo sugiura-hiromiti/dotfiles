@@ -1,8 +1,9 @@
 [general]
 import = [
-  "~/.config/alacritty/catppuccin-macchiato.toml",
-  # "~/.config/alacritty/newt-dark-normal.toml",
-  # "~/.config/alacritty/newt-light-normal.toml",
+  # Relative to the directory of this file, which holds the themes.
+  "catppuccin-macchiato.toml",
+  # "newt-dark-normal.toml",
+  # "newt-light-normal.toml",
 ]
 
 [window]

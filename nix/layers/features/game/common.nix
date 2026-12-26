@@ -1,5 +1,4 @@
-# The Feature game: game related tools. Its Home requests Prism Launcher, and
-# its NixOS keeps the data of the launcher.
+# The Feature game: game related tools. Its Home requests Prism Launcher.
 {
   layers.features.game.common =
     { lib, ... }:

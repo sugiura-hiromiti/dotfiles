@@ -24,6 +24,27 @@ let
       targetNames
       ;
   };
+  # The Hosts and their configurations, as the tools read them: those of the
+  # Hosts that are units, and those of the old registry.
+  moved = import ../lib/host-configurations.nix { inherit lib; } {
+    units = config.layers.hosts;
+    runtime = runtimeContexts;
+    inherit (config) configurations;
+  };
+  tools = {
+    hosts = hosts // moved.hosts;
+    hostNames = lib.attrNames tools.hosts;
+    mkTargetConfigEntries =
+      target: targets.mkTargetConfigEntries target ++ moved.mkTargetConfigEntries target;
+    declaredNixosTargetEntries = targets.declaredNixosTargetEntries ++ moved.declaredNixosTargetEntries;
+    declaredNixosHostsForSystem =
+      system: targets.declaredNixosHostsForSystem system ++ moved.declaredNixosHostsForSystem system;
+    targetConfigNamesForSystem =
+      target: system:
+      targets.targetConfigNamesForSystem target system ++ moved.targetConfigNamesForSystem target system;
+    defaultTarget =
+      selection: (if moved.hosts ? ${selection.hostName} then moved else targets).defaultTarget selection;
+  };
   # The modules that the layers give a configuration of each class. The old
   # assembly reads them as the mechanism does, until the Hosts move
   # (docs/flake-modules.md 5).
@@ -72,19 +93,14 @@ in
       inherit (inputs) treefmt-nix;
     })
     (import ./apps.nix {
-      inherit
-        lib
-        self
-        hosts
-        hostNames
-        ;
-      inherit (targets) mkTargetConfigEntries;
+      inherit lib self;
+      inherit (tools) hosts hostNames mkTargetConfigEntries;
     })
     (import ./dev-shells.nix { inherit lib; })
     (import ./installer.nix {
       inherit lib self;
       inherit (inputs) nixpkgs;
-      inherit (targets) declaredNixosHostsForSystem declaredNixosTargetEntries defaultTarget;
+      inherit (tools) declaredNixosHostsForSystem declaredNixosTargetEntries defaultTarget;
     })
     (import ./checks.nix {
       inherit lib self;
@@ -93,11 +109,12 @@ in
         preservation
         nixpkgs
         ;
-      inherit (targets) mkReadyTargetConfigEntries targetConfigNamesForSystem;
+      inherit (targets) mkReadyTargetConfigEntries;
+      inherit (tools) targetConfigNamesForSystem;
     })
     (import ./ci.nix {
-      inherit lib self hosts;
-      inherit (targets) defaultTarget;
+      inherit lib self;
+      inherit (tools) hosts defaultTarget;
       inherit (inputs) actions-nix nixpkgs;
     })
   ];

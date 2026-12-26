@@ -1,5 +1,5 @@
 {
-  dotfiles.features = {
+  layers.hosts.aarch64-darwin-a.common.dotfiles.features = {
     ai-tools.enable = true;
     cli.enable = true;
     darwin-apps.enable = true;

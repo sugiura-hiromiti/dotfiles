@@ -10,12 +10,12 @@ let
   # Sets what the assembly decides for each configuration. The name of the
   # configuration and its runtime context go in the entry of the base unit
   # `identity` (`nix/layers/base/identity/`, docs/flake-modules.md 3). The
-  # locations in the home directory, in the entry of the base unit `paths`,
-  # are in that of a Home's account, or of a system's primary account.
+  # home directory, in the entry of the base unit `paths`, is that of a Home's
+  # account, or of a system's primary account; the unit derives the locations
+  # in it.
   runtimeModule =
     config:
     let
-      home = (config.account or config.primaryAccount).homeDirectory;
       runtime = {
         inherit (config) theme session;
       };
@@ -26,10 +26,7 @@ let
           name = config.configName;
           inherit runtime;
         };
-        paths = {
-          repository = "${home}/dotfiles";
-          downloads = "${home}/Downloads";
-        };
+        paths.homeDirectory = (config.account or config.primaryAccount).homeDirectory;
       };
     };
 in

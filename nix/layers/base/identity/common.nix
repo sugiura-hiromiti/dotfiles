@@ -1,8 +1,7 @@
 # The entry that holds the values that tell the configurations apart, which
-# the mechanism writes, read-only (docs/flake-modules.md 3), with what a
-# configuration knows of the other ones of its Host (`targets`). Until the
-# mechanism assembles the configurations, the old assembly writes them
-# (`identityModule` in `nix/configurations/common.nix`).
+# the mechanism writes, read-only (`nix/loader/assembly.nix`,
+# docs/flake-modules.md 3), with what a configuration knows of the other ones
+# of its Host (`targets`).
 { config, ... }:
 let
   inherit (config.layers.base.identity.values) runtime;

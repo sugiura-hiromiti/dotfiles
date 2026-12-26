@@ -15,7 +15,7 @@
         hostName = lib.mkOption {
           type = lib.types.str;
           default = "nixos";
-          description = "The host name of the system on the network. Until the Hosts move, the old assembly writes the Host's.";
+          description = "The host name of the system on the network.";
         };
 
         state.directories = lib.mkOption {

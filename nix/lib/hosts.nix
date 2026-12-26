@@ -33,7 +33,8 @@ let
     "theme"
     "session"
   ];
-  hostEntries = builtins.readDir hostDir;
+  # Every Host has moved to the layers, so there may be no directory to read.
+  hostEntries = lib.optionalAttrs (builtins.pathExists hostDir) (builtins.readDir hostDir);
   hostNames = lib.attrNames (lib.filterAttrs (_: type: type == "directory") hostEntries);
   mkHost =
     host:

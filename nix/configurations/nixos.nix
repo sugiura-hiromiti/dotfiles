@@ -63,7 +63,6 @@ let
       home-manager.nixosModules.home-manager
       (nixosProfileModule config)
       (homeManagerModule config)
-      ../nixos/configuration.nix
       (runtimeModule config)
       (hostFactsModule config)
       (import ./system-identity.nix { targetConfig = config; })

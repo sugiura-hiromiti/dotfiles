@@ -9,7 +9,6 @@
 #   here, and the reasons that it gives one unit merge.
 # - `requestedBy`: what needs the unit, each with the reason. The mechanism
 #   writes there the requests of the units that are active, by their names.
-#   Until the Features move to `nix/layers/`, the old Features write it too.
 #   It enables the unit by default.
 # - `enable`: the selection, which a Host writes. Without one, it is true
 #   while something requests the unit.
@@ -27,8 +26,8 @@
 # `interface.platforms` does not list (a NixOS or nix-darwin configuration
 # runs on the platform of its class); a request for a name that no unit of
 # its own layer or the layers below has in the configuration, because the
-# unit is not there, is an old Feature, or is in a layer above; and a Program
-# with the name of a Feature, which a request would reach together with it.
+# unit is not there or is in a layer above; and a Program with the name of a
+# Feature, which a request would reach together with it.
 #
 # To find what requests a unit, the mechanism evaluates the conditions of all
 # the requests of the units that may request it. A condition that reads a
@@ -146,7 +145,7 @@ in
             }
             {
               assertion = unknown == [ ];
-              message = "${path} requests ${quote unknown}, but a request reaches only the ${targets} whose switches the mechanism declares, and this configuration has none by that name: the unit is not in it, is an old Feature, or is in a layer above (docs/flake-modules.md 4.2).";
+              message = "${path} requests ${quote unknown}, but a request reaches only the ${targets} whose switches the mechanism declares, and this configuration has none by that name: the unit is not in it or is in a layer above (docs/flake-modules.md 4.2).";
             }
             {
               assertion = shared == [ ];

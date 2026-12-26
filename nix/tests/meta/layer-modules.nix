@@ -1,12 +1,8 @@
 # The rules of the Feature, Program and base layers (`nix/lib/layer-module.nix`).
-# Fake modules are wrapped and evaluated with Features from the constructors,
-# Programs whose switches the mechanism declares, and fake upstream options.
+# Fake modules are wrapped and evaluated with Features and Programs whose
+# switches the mechanism declares, and fake upstream options.
 { lib, pkgs }:
 let
-  inherit (import ../../lib/constructors.nix { inherit lib; })
-    implementFeature
-    mkFeature
-    ;
   layers = import ../../lib/layer-module.nix { inherit lib; };
 
   declarations = {
@@ -29,29 +25,32 @@ let
       osConfig.home.shell = "from the system";
     };
   };
-  media = mkFeature {
-    name = "media";
-    description = "the fake Feature that the wrapped modules implement";
-    options.films.enable = lib.mkEnableOption "a choice inside the fake Feature";
-  };
-  game = mkFeature {
-    name = "game";
-    description = "another fake Feature";
-  };
-  # A fake Program: the switches that the mechanism declares in its entry
-  # (`nix/loader/interface.nix`), and a module of its own, which declares an
-  # option of the entry.
+  # The switches that the mechanism declares in the entry of a fake unit of
+  # `layer` (`nix/loader/interface.nix`).
   switches =
-    name:
+    layer: name:
     import ../../loader/interface.nix { inherit lib; } {
-      layer = "programs";
-      inherit name;
+      inherit layer name;
       interface = {
         gui = false;
         platforms = null;
       };
       class = "home";
     };
+  # The fake Feature that the wrapped modules implement, with a choice inside
+  # it, and another fake Feature.
+  media = {
+    imports = [
+      (switches "features" "media")
+      {
+        options.dotfiles.features.media.films.enable =
+          lib.mkEnableOption "a choice inside the fake Feature";
+      }
+    ];
+  };
+  game = switches "features" "game";
+  # A fake Program: its switches, and a module of its own, which declares an
+  # option of the entry.
   entry = name: {
     options.dotfiles.programs.${name}.volume = lib.mkOption {
       type = lib.types.int;
@@ -60,7 +59,7 @@ let
   };
   program = name: {
     imports = [
-      (switches name)
+      (switches "programs" name)
       (entry name)
     ];
   };
@@ -198,11 +197,7 @@ assert stops feature "the enable of another Feature" {
 } [ (enableWritten "dotfiles.features.game.enable") ];
 assert stops feature "an implementation that is not active" (
   { config, ... }:
-  implementFeature {
-    inherit config;
-    name = "media";
-    implementation.dotfiles.programs.player.enable = true;
-  }
+  lib.mkIf config.dotfiles.features.media.active { dotfiles.programs.player.enable = true; }
 ) [ playerEnable ];
 assert stops feature "a definition under a false condition" (lib.mkIf false {
   dotfiles.programs.player.enable = true;
@@ -298,7 +293,7 @@ assert expect "a Program evaluates without Features" (reports (
   lib.evalModules {
     modules = [
       declarations
-      (switches "player")
+      (switches "programs" "player")
       (layers.program "player" (entry "player"))
     ];
   }

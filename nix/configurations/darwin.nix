@@ -22,7 +22,6 @@ let
     config:
     [
       (darwinProfileModule config)
-      ../nix-darwin
       (runtimeModule config)
       (import ./system-identity.nix { targetConfig = config; })
     ]

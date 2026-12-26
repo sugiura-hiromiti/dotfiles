@@ -13,12 +13,11 @@
 # being dropped without a word.
 #
 # A module of the body is wrapped with the rules of its layer
-# (`nix/lib/layer-module.nix`), as the module tree of `nix/modules/` is, but
-# what it imports, such as an upstream module, is not: the rules of the
-# mechanism do not reach it either (docs/flake-modules.md 4.1). One
-# of an exception, which the mechanism locates at its file below
-# `nix/exception/`, is not: the rules do not reach what an exception holds,
-# and it is not a writer (docs/flake-modules.md 4.4).
+# (`nix/lib/layer-module.nix`), but what it imports, such as an upstream
+# module, is not: the rules of the mechanism do not reach it either
+# (docs/flake-modules.md 4.1). One of an exception, which the mechanism
+# locates at its file below `nix/exception/`, is not: the rules do not reach
+# what an exception holds, and it is not a writer (docs/flake-modules.md 4.4).
 { lib }:
 let
   layerModule = import ../lib/layer-module.nix { inherit lib; };
@@ -56,14 +55,11 @@ let
     ++ map (wrap layer name) modules;
 in
 lib.throwIf (unread != [ ])
-  "${lib.concatStringsSep ", " unread}: the old assembly reads only the ${lib.concatStringsSep " and " (lib.attrNames read)} layers so far, and reads another layer when the first unit of that layer moves (docs/flake-modules.md 5). Next: report it to the user, who decides whether the old assembly reads that layer now, or the unit goes in the current structure, under `nix/modules/`, until then."
+  "${lib.concatStringsSep ", " unread}: the old assembly reads only the ${lib.concatStringsSep " and " (lib.attrNames read)} layers so far, and reads another layer when the first unit of that layer moves (docs/flake-modules.md 5). Next: report it to the user, who decides whether the old assembly reads that layer now, or the unit stays in the current structure until then."
   (
-    # The layers from top to bottom, as the old module tree gives its
-    # Features, and gave its Programs, before these modules: the order of the
-    # modules decides the order of lists such as `home.packages`. A layer
-    # gives its units in the order of their names, after the old modules, so
-    # the units of a layer move from the last name to the first, and each
-    # keeps its place.
+    # The layers from top to bottom, as the old module tree gave its Features
+    # and Programs: the order of the modules decides the order of lists such
+    # as `home.packages`. A layer gives its units in the order of their names.
     lib.concatMap (layer: lib.concatLists (lib.mapAttrsToList (modulesOf layer) layers.${layer})) [
       "features"
       "programs"

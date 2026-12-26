@@ -22,6 +22,7 @@
         "nvim"
         "ripgrep"
         "rm-improved"
+        "sd"
         "ssh"
         "starship"
         "yazi"

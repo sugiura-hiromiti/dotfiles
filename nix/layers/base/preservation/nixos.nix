@@ -1,9 +1,9 @@
 # What a NixOS Host keeps across boots, in `/persist`, with the upstream
-# preservation module: the state of the system and of its services, with the
-# state that the base units of the same layer name in their entries
-# (`state`), the directories of the primary account that the base unit
-# `paths` names, and the directories that the owners of other modules ask
-# for in the entry: the system's here, and the home's in the Home part
+# preservation module: the state of NixOS itself (`/var/lib/nixos`, the
+# machine ID), the state that the base units of the same layer name in their
+# entries (`state`), the directories of the primary account that the base
+# unit `paths` names, and the directories that the owners of other modules
+# ask for in the entry: the system's here, and the home's in the Home part
 # (`home.nix`), which this part reads from the Home of the primary account.
 # The base unit `impermanence` empties the root at every boot.
 { preservation, ... }:
@@ -76,7 +76,6 @@
                 }
                 "/var/lib/nixos"
               ]
-              ++ lib.optionals config.services.accounts-daemon.enable [ "/var/lib/AccountsService" ]
               ++ hardware.state.directories
               ++ networking.state.directories
               ++ remote-access.state.directories

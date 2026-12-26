@@ -1,5 +1,6 @@
 # The Noctalia greeter, the display manager, which signs the primary account in
-# without a password to sync its appearance, and keeps its state.
+# without a password to sync its appearance, and keeps its state and that of
+# AccountsService.
 {
   layers.programs.noctalia-greeter.nixos =
     { config, lib, ... }:
@@ -43,7 +44,10 @@
             inherit (config.users.users.${user}) group;
             mode = "0750";
           }
-        ];
+        ]
+        # The upstream module turns AccountsService on, which holds the avatar
+        # that Noctalia gives it for the greeter.
+        ++ lib.optional config.services.accounts-daemon.enable "/var/lib/AccountsService";
       };
     };
 }

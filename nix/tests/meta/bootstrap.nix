@@ -27,9 +27,14 @@ let
             extraGroups = [ "wheel" ];
           };
           users.groups.staff.gid = 2345;
-          dotfiles.base.paths = {
-            repository = "/srv/admin/dotfiles";
-            downloads = "/srv/admin/Downloads";
+          dotfiles.base = {
+            paths = {
+              repository = "/srv/admin/dotfiles";
+              downloads = "/srv/admin/Downloads";
+            };
+            # The bootstrap's modules hold this unit because preservation
+            # reads its entry; the cases turn on only the services they name.
+            remote-access.enable = false;
           };
         }
         extra

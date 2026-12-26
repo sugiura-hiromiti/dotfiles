@@ -9,12 +9,14 @@
   ...
 }:
 let
-  # The units that the test runs.
+  # The units that the test runs, with the units that turn on the services
+  # whose state the test checks, as the configurations do.
   units = lib.attrVals [
     "storage"
     "impermanence"
     "paths"
     "preservation"
+    "remote-access"
   ] config.layers.base;
 in
 {
@@ -41,16 +43,12 @@ in
           }
 
           {
-            services.openssh.enable = true;
             system.activationScripts.impermanenceActivationProbe = ''
               mkdir -p /var/lib/nixos
               previous=$(cat /var/lib/nixos/impermanence-activation-count 2>/dev/null || echo 0)
               printf '%s\n' "$((previous + 1))" > /var/lib/nixos/impermanence-activation-count
             '';
-            services.tailscale = {
-              enable = true;
-              disableUpstreamLogging = true;
-            };
+            services.tailscale.disableUpstreamLogging = true;
             networking.networkmanager.enable = true;
             home-manager = {
               users = {

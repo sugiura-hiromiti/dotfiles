@@ -1,10 +1,11 @@
 # What a NixOS Host keeps across boots, in `/persist`, with the upstream
-# preservation module: the state of the system and of its services, the
-# directories of the primary account that the base unit `paths` names, and
-# the directories that the owners of other modules ask for in the entry: the
-# system's here, and the home's in the Home part (`home.nix`), which this
-# part reads from the Home of the primary account. The base unit
-# `impermanence` empties the root at every boot.
+# preservation module: the state of the system and of its services, with the
+# state that the base units of the same layer name in their entries
+# (`state`), the directories of the primary account that the base unit
+# `paths` names, and the directories that the owners of other modules ask
+# for in the entry: the system's here, and the home's in the Home part
+# (`home.nix`), which this part reads from the Home of the primary account.
+# The base unit `impermanence` empties the root at every boot.
 { preservation, ... }:
 {
   layers.base.preservation.nixos =
@@ -15,7 +16,7 @@
     }:
     let
       cfg = config.dotfiles.base.preservation;
-      inherit (config.dotfiles.base) paths;
+      inherit (config.dotfiles.base) paths remote-access;
       home = config.users.users.${cfg.account}.home;
       # The directories that the Home of the primary account asks for. The
       # installer's fixtures embed no Home, and the impermanence test one
@@ -71,12 +72,12 @@
                 "/var/lib/nixos"
               ]
               ++ lib.optionals config.services.accounts-daemon.enable [ "/var/lib/AccountsService" ]
-              ++ lib.optionals config.services.tailscale.enable [ "/var/lib/tailscale" ]
               ++ lib.optionals config.hardware.bluetooth.enable [ "/var/lib/bluetooth" ]
               ++ lib.optionals config.networking.networkmanager.enable [
                 "/etc/NetworkManager/system-connections"
               ]
               ++ lib.optionals config.services.power-profiles-daemon.enable [ "/var/lib/power-profiles-daemon" ]
+              ++ remote-access.state.directories
               ++ cfg.directories;
               files = [
                 {
@@ -87,13 +88,7 @@
                   configureParent = true;
                 }
               ]
-              ++ lib.optionals config.services.openssh.enable (
-                map (key: {
-                  file = key.path;
-                  how = "symlink";
-                  configureParent = true;
-                }) config.services.openssh.hostKeys
-              );
+              ++ remote-access.state.files;
             };
           };
         };

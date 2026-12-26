@@ -20,9 +20,14 @@
     };
     groups.operators.gid = 1442;
   };
-  dotfiles.base.paths = {
-    repository = "/srv/operator/dotfiles";
-    downloads = "/srv/operator/Downloads";
+  dotfiles.base = {
+    paths = {
+      repository = "/srv/operator/dotfiles";
+      downloads = "/srv/operator/Downloads";
+    };
+    # The fixture's units hold this unit because preservation reads its
+    # entry; the installed system runs none of its services.
+    remote-access.enable = false;
   };
   security.sudo.enable = true;
   security.sudo.wheelNeedsPassword = true;

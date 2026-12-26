@@ -16,6 +16,8 @@
           description = "Whether to configure baseline hardware and power services.";
         };
 
+        qemuGuest.enable = lib.mkEnableOption "the guest agent of QEMU, for a deployment that is a virtual machine of QEMU";
+
         state.directories = lib.mkOption {
           type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
           readOnly = true;
@@ -41,6 +43,10 @@
             power-profiles-daemon.enable = lib.mkDefault true;
             xserver.enable = lib.mkDefault false;
           };
+        })
+
+        (lib.mkIf cfg.qemuGuest.enable {
+          services.qemuGuest.enable = true;
         })
       ];
     };

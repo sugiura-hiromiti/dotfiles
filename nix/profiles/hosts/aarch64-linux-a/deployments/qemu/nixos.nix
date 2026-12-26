@@ -1,3 +1,3 @@
 {
-  services.qemuGuest.enable = true;
+  dotfiles.base.hardware.qemuGuest.enable = true;
 }

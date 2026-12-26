@@ -20,6 +20,7 @@ in
       # same path relative to the home directory, which home.file takes.
       configDirectory = "${config.dotfiles.base.paths.repository}/nix/layers/programs/glide/config";
       homeConfigDirectory = lib.removePrefix "${config.home.homeDirectory}/" configDirectory;
+      inherit (config.dotfiles.base.paths) dataHome;
     in
     {
       imports = [ glide.homeModules.default ];
@@ -80,7 +81,8 @@ in
               # and the profiles hold logins: `path:.` copies even the ignored files of
               # the repository to the Nix store, which every user can read. On NixOS,
               # the desktop-integration Feature keeps the directory across boots.
-              configPath = ".local/share/glide";
+              # Upstream takes the path relative to the home directory.
+              configPath = lib.removePrefix "${config.home.homeDirectory}/" "${dataHome}/glide";
 
               profiles = {
                 dflt = {

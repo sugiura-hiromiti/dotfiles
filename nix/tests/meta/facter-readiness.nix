@@ -1,6 +1,18 @@
 { lib, pkgs }:
 let
-  runtimeContexts = import ../../runtime-contexts.nix;
+  # Fake runtime contexts, with the names that the fixtures use.
+  runtimeContexts = {
+    defaults = {
+      theme = "light";
+      session = "gui";
+    };
+    themes = lib.genAttrs [ "light" "dark" ] (theme: {
+      inherit theme;
+    });
+    sessions = lib.genAttrs [ "gui" "tty" ] (session: {
+      inherit session;
+    });
+  };
   registry = import ../../lib/hosts.nix {
     inherit lib runtimeContexts;
     hostDir = ../fixtures/hosts;

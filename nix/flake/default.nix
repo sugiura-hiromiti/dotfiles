@@ -4,7 +4,8 @@
 { config, ... }:
 let
   inherit (inputs.nixpkgs) lib;
-  runtimeContexts = import ../runtime-contexts.nix;
+  # The runtime contexts, which the base unit `identity` holds.
+  runtimeContexts = config.layers.base.identity.values.runtime;
   targetNames = import ../lib/target-names.nix { inherit lib; };
   hostRegistry = import ../lib/hosts.nix {
     inherit lib runtimeContexts;
@@ -52,7 +53,6 @@ let
   };
 in
 {
-  systems = lib.unique (map (host: hosts.${host}.system) hostNames);
   imports = [
     # The mechanism (docs/flake-modules.md 3). It reads `nix/library/`,
     # `nix/layers/` and `nix/exception/`.

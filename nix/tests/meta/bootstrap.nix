@@ -35,6 +35,7 @@ let
             # The bootstrap's modules hold these units because preservation
             # reads their entries; the cases turn on only the services they
             # name.
+            hardware.enable = false;
             networking.enable = false;
             remote-access.enable = false;
           };

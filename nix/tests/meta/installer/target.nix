@@ -27,6 +27,7 @@
     };
     # The fixture's units hold these units because preservation reads their
     # entries; the installed system runs none of their services.
+    hardware.enable = false;
     networking.enable = false;
     remote-access.enable = false;
   };

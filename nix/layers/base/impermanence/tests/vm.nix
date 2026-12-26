@@ -16,6 +16,7 @@ let
     "impermanence"
     "paths"
     "preservation"
+    "hardware"
     "networking"
     "remote-access"
   ] config.layers.base;

@@ -16,7 +16,7 @@
     }:
     let
       cfg = config.dotfiles.base.preservation;
-      inherit (config.dotfiles.base) paths remote-access;
+      inherit (config.dotfiles.base) networking paths remote-access;
       home = config.users.users.${cfg.account}.home;
       # The directories that the Home of the primary account asks for. The
       # installer's fixtures embed no Home, and the impermanence test one
@@ -73,10 +73,8 @@
               ]
               ++ lib.optionals config.services.accounts-daemon.enable [ "/var/lib/AccountsService" ]
               ++ lib.optionals config.hardware.bluetooth.enable [ "/var/lib/bluetooth" ]
-              ++ lib.optionals config.networking.networkmanager.enable [
-                "/etc/NetworkManager/system-connections"
-              ]
               ++ lib.optionals config.services.power-profiles-daemon.enable [ "/var/lib/power-profiles-daemon" ]
+              ++ networking.state.directories
               ++ remote-access.state.directories
               ++ cfg.directories;
               files = [

@@ -32,8 +32,10 @@ let
               repository = "/srv/admin/dotfiles";
               downloads = "/srv/admin/Downloads";
             };
-            # The bootstrap's modules hold this unit because preservation
-            # reads its entry; the cases turn on only the services they name.
+            # The bootstrap's modules hold these units because preservation
+            # reads their entries; the cases turn on only the services they
+            # name.
+            networking.enable = false;
             remote-access.enable = false;
           };
         }

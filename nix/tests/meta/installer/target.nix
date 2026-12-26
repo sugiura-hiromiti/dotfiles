@@ -25,8 +25,9 @@
       repository = "/srv/operator/dotfiles";
       downloads = "/srv/operator/Downloads";
     };
-    # The fixture's units hold this unit because preservation reads its
-    # entry; the installed system runs none of its services.
+    # The fixture's units hold these units because preservation reads their
+    # entries; the installed system runs none of their services.
+    networking.enable = false;
     remote-access.enable = false;
   };
   security.sudo.enable = true;

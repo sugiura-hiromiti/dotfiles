@@ -16,6 +16,7 @@ let
     "impermanence"
     "paths"
     "preservation"
+    "networking"
     "remote-access"
   ] config.layers.base;
 in
@@ -49,7 +50,6 @@ in
               printf '%s\n' "$((previous + 1))" > /var/lib/nixos/impermanence-activation-count
             '';
             services.tailscale.disableUpstreamLogging = true;
-            networking.networkmanager.enable = true;
             home-manager = {
               users = {
                 a = {

@@ -6,7 +6,9 @@
     in
     {
       config = lib.mkIf (cfg.active && cfg.prismlauncher.enable) {
-        dotfiles.base.preservation.userDirectories = [ ".local/share/PrismLauncher" ];
+        dotfiles.base.preservation.userDirectories = [
+          "${config.dotfiles.base.paths.dataHome}/PrismLauncher"
+        ];
       };
     };
 }

@@ -6,7 +6,7 @@
     { config, lib, ... }:
     {
       config = lib.mkIf config.dotfiles.features.desktop-integration.active {
-        dotfiles.base.preservation.userDirectories = [ ".local/share/glide" ];
+        dotfiles.base.preservation.userDirectories = [ "${config.dotfiles.base.paths.dataHome}/glide" ];
       };
     };
 }

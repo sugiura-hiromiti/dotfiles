@@ -34,7 +34,7 @@
         userDirectories = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
-          description = "Directories of the primary account to keep, relative to its home directory.";
+          description = "Directories of the primary account to keep, as absolute paths in its home directory, such as the ones below the XDG base directories of the base unit `paths`.";
         };
       };
 
@@ -51,14 +51,15 @@
             "/persist" = {
               users = {
                 ${cfg.account} = {
-                  directories =
+                  # Upstream joins these to the home directory.
+                  directories = map (lib.removePrefix "${home}/") (
                     cfg.userDirectories
-                    # Upstream joins these to the home directory.
-                    ++ map (lib.removePrefix "${home}/") [
+                    ++ [
                       paths.repository
                       paths.workspaceRoot
                       paths.mediaDirectory
-                    ];
+                    ]
+                  );
                 };
               };
               directories = [

@@ -25,6 +25,7 @@
         "sd"
         "ssh"
         "starship"
+        "tokei"
         "yazi"
         "zoxide"
       ];

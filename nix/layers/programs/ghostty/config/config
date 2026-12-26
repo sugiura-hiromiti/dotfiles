@@ -19,7 +19,8 @@ cursor-color = cell-foreground
 cursor-text = cell-background
 
 mouse-hide-while-typing = true
-custom-shader = ~/.config/ghostty/shaders/cursor.glsl
+# Relative to the directory of this file, which holds the shaders.
+custom-shader = shaders/cursor.glsl
 
 # https://ghostty.org/docs/config/keybind/sequence sequence on global keybind is not allowed currently
 #  NOTE: keybind

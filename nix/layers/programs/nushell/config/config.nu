@@ -1,15 +1,14 @@
 if (sys host | get name) == "Darwin" {
 	$env.PATH = (
 		($env.PATH? | default [] | if ($in | describe) == "string" { $in | split row (char esep) } else { $in })
-		| prepend [
+		| prepend ([
 			"/run/current-system/sw/bin"
 			"/nix/var/nix/profiles/default/bin"
 			$"($env.HOME)/.nix-profile/bin"
-			"~/.local/bin"
-		]
+			$env.XDG_BIN_HOME?
+		] | compact)
 	)
 }
-$env.XDG_CONFIG_HOME = $'($env.HOME)/.config'
 $env.path = ($env.path | prepend $'($env.HOME)/.cargo/bin')
 $env.config.hooks.env_change.PWD = ( $env.config.hooks.env_change.PWD? | default [] | append { code: { |_,_|
 	let rslt = s
@@ -32,7 +31,7 @@ def --wrapped u [...args: string] {
 	let flake_roots = (
 		[
 			$env.DOTFILES_REPOSITORY?
-			$'($env.HOME)/.config/nix'
+			($env.XDG_CONFIG_HOME? | if $in != null { $in | path join nix })
 		]
 		| compact
 		| where {|candidate| (($'($candidate)/flake.nix' | path type) == "file") }

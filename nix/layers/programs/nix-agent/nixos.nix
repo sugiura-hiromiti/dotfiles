@@ -16,15 +16,6 @@
     {
       imports = [ nix-agent.nixosModules.default ];
 
-      options.dotfiles.programs.nix-agent.accounts = lib.mkOption {
-        type = lib.types.attrs;
-        description = ''
-          The accounts of the Host, whose `primary` names the account that
-          runs the privileged automation. Until the Hosts move, the NixOS
-          assembly writes it.
-        '';
-      };
-
       config = lib.mkIf cfg.active {
         programs.nix-agent = {
           enable = true;
@@ -32,7 +23,7 @@
           package = nix-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
           privilegedAutomation = {
             enable = true;
-            user = cfg.accounts.primary;
+            user = config.dotfiles.base.identity.account;
           };
         };
       };

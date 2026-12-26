@@ -12,6 +12,7 @@ let
   # The units that the test runs, with the units that turn on the services
   # whose state the test checks, as the configurations do.
   units = lib.attrVals [
+    "identity"
     "storage"
     "impermanence"
     "paths"
@@ -85,11 +86,15 @@ in
               };
             };
             dotfiles.base = {
+              identity = {
+                host = "impermanence";
+                deployment = "vm";
+                account = "a";
+              };
               paths = {
                 repository = "/home/a/dotfiles";
                 downloads = "/home/a/Downloads";
               };
-              preservation.account = "a";
             };
           }
         ];

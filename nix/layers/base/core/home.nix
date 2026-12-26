@@ -18,11 +18,6 @@
           description = "Home Manager state version for baseline Homes.";
         };
 
-        username = lib.mkOption {
-          type = lib.types.str;
-          description = "The user of the Home: `home.username`.";
-        };
-
         homeDirectory = lib.mkOption {
           type = lib.types.str;
           description = "The home directory of the user: `home.homeDirectory`.";
@@ -33,7 +28,8 @@
         nixpkgs.config.allowUnfree = true;
 
         home = {
-          inherit (cfg) username stateVersion;
+          inherit (cfg) stateVersion;
+          username = config.dotfiles.base.identity.account;
           # A default, because Home Manager's NixOS module writes the same value.
           homeDirectory = lib.mkDefault cfg.homeDirectory;
         };

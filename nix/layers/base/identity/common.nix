@@ -29,6 +29,12 @@ in
           description = "The deployment of the Host that this system is. Null in a Home, which is the same on every deployment of its Host.";
         };
 
+        account = lib.mkOption {
+          type = lib.types.str;
+          readOnly = true;
+          description = "The account of this configuration: the one that a Home is for, or the primary account of the Host of a system.";
+        };
+
         runtime = {
           theme = lib.mkOption {
             type = lib.types.enum (lib.attrNames runtime.themes);

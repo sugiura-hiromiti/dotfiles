@@ -22,12 +22,6 @@
           default = 6;
           description = "nix-darwin state version for baseline hosts.";
         };
-
-        primaryUser = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Primary nix-darwin user. Null leaves system.primaryUser unset.";
-        };
       };
 
       config = lib.mkIf cfg.enable {
@@ -64,9 +58,7 @@
         };
         system = {
           inherit (cfg) stateVersion;
-        }
-        // lib.optionalAttrs (cfg.primaryUser != null) {
-          primaryUser = lib.mkDefault cfg.primaryUser;
+          primaryUser = lib.mkDefault config.dotfiles.base.identity.account;
         };
       };
     };

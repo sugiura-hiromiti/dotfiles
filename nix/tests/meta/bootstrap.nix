@@ -10,10 +10,7 @@ let
       system = pkgs.stdenv.hostPlatform.system;
       modules = [
         (import ../../configurations/nixos-bootstrap.nix {
-          hostConfig = {
-            accounts.primary = "admin";
-            facterPath = ./installer/facter.json;
-          };
+          hostConfig.facterPath = ./installer/facter.json;
         })
       ]
       ++ bootstrapModules
@@ -28,6 +25,11 @@ let
           };
           users.groups.staff.gid = 2345;
           dotfiles.base = {
+            identity = {
+              host = "bootstrap";
+              deployment = "test";
+              account = "admin";
+            };
             paths = {
               repository = "/srv/admin/dotfiles";
               downloads = "/srv/admin/Downloads";

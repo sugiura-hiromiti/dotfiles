@@ -12,6 +12,7 @@
   "nix/configurations/nixos-bootstrap.nix" = ./nixos-bootstrap.nix;
   "nix/loader" = ../loader;
   "nix/library" = ../library;
+  "nix/layers/base/identity" = ../layers/base/identity;
   "nix/layers/base/storage" = ../layers/base/storage;
   "nix/layers/base/impermanence" = ../layers/base/impermanence;
   "nix/layers/base/paths" = ../layers/base/paths;

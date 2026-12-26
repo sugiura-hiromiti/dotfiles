@@ -21,6 +21,11 @@
     groups.operators.gid = 1442;
   };
   dotfiles.base = {
+    identity = {
+      host = "e2e";
+      deployment = "qemu";
+      account = "operator";
+    };
     paths = {
       repository = "/srv/operator/dotfiles";
       downloads = "/srv/operator/Downloads";

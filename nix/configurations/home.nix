@@ -13,7 +13,6 @@ let
   hostFactsModule = config: {
     dotfiles = {
       base.core = {
-        username = config.accountName;
         inherit (config.account) homeDirectory;
       };
       programs = {

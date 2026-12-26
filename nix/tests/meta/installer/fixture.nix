@@ -18,10 +18,7 @@ let
     inherit system;
     modules = [
       (import ../../../configurations/nixos-bootstrap.nix {
-        hostConfig = {
-          accounts.primary = "operator";
-          facterPath = seedReport;
-        };
+        hostConfig.facterPath = seedReport;
       })
     ]
     ++ bootstrapModules
@@ -89,10 +86,7 @@ let
             system = "${system}";
             modules = [
               (import ./nix/configurations/nixos-bootstrap.nix {
-                hostConfig = {
-                  accounts.primary = "operator";
-                  facterPath = self + "/${facterRelativePath}";
-                };
+                hostConfig.facterPath = self + "/${facterRelativePath}";
               })
             ]
             ++ lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues layers.base)

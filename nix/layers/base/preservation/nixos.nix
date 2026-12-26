@@ -16,33 +16,28 @@
     }:
     let
       cfg = config.dotfiles.base.preservation;
+      # The primary account, whose directories are kept.
+      inherit (config.dotfiles.base.identity) account;
       inherit (config.dotfiles.base)
         hardware
         networking
         paths
         remote-access
         ;
-      home = config.users.users.${cfg.account}.home;
+      home = config.users.users.${account}.home;
       # The directories that the Home of the primary account asks for. The
       # installer's fixtures embed no Home, and the impermanence test one
       # without the units; they ask for none.
       homeDirectories =
-        config.home-manager.users.${cfg.account}.dotfiles.base.preservation.directories or [ ];
+        config.home-manager.users.${account}.dotfiles.base.preservation.directories or [ ];
     in
     {
       imports = [ preservation.nixosModules.default ];
 
-      options.dotfiles.base.preservation = {
-        account = lib.mkOption {
-          type = lib.types.str;
-          description = "The primary account, whose directories are kept.";
-        };
-
-        directories = lib.mkOption {
-          type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
-          default = [ ];
-          description = "System directories to keep, as items of the upstream `preservation.preserveAt.<path>.directories`.";
-        };
+      options.dotfiles.base.preservation.directories = lib.mkOption {
+        type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
+        default = [ ];
+        description = "System directories to keep, as items of the upstream `preservation.preserveAt.<path>.directories`.";
       };
 
       config = {
@@ -57,7 +52,7 @@
           preserveAt = {
             "/persist" = {
               users = {
-                ${cfg.account} = {
+                ${account} = {
                   # Upstream joins these to the home directory.
                   directories = map (lib.removePrefix "${home}/") (
                     homeDirectories

@@ -37,13 +37,6 @@ let
         imports = home.modulesFor (homeConfigFor accountName);
       });
     };
-  # Writes the facts of the Host that the moved Programs read in their
-  # entries, until the Hosts move (docs/flake-modules.md 5): the accounts of
-  # the Host.
-  hostFactsModule = config: {
-    dotfiles.programs.noctalia-greeter.accounts = config.accounts;
-    dotfiles.programs.nix-agent.accounts = config.accounts;
-  };
   modulesFor =
     config:
     [
@@ -52,7 +45,6 @@ let
       (nixosProfileModule config)
       (homeManagerModule config)
       (identityModule config)
-      (hostFactsModule config)
     ]
     ++ layerModules "nixos"
     ++ profileModules "nixos" config

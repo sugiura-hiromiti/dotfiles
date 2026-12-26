@@ -6,7 +6,8 @@
   ...
 }:
 let
-  primary = hostConfig.accounts.primary;
+  # The account whose dotfiles directory the installer relies on.
+  primary = config.dotfiles.base.identity.account;
   user = config.users.users.${primary};
   passwordPath = "/persist/etc/dotfiles/password-${primary}.hash";
   runtimePath = config.dotfiles.base.paths.repository;
@@ -65,8 +66,6 @@ in
     description = "Effective final-system contract consumed before installer disk modification.";
   };
   config = {
-    # The account whose dotfiles directory the installer relies on.
-    dotfiles.base.preservation.account = primary;
     hardware.facter.reportPath = hostConfig.facterPath;
     users.mutableUsers = false;
     users.users.${primary}.hashedPasswordFile = passwordPath;

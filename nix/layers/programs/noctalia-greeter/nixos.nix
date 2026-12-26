@@ -9,27 +9,16 @@
       inherit (config.services.greetd.settings.default_session) user;
     in
     {
-      options.dotfiles.programs.noctalia-greeter = {
-        accounts = lib.mkOption {
-          type = lib.types.attrs;
-          description = ''
-            The accounts of the Host, whose `primary` names the account that
-            the greeter signs in without a password. Until the Hosts move, the
-            NixOS assembly writes it.
-          '';
-        };
-
-        defaultSession = lib.mkOption {
-          type = lib.types.str;
-          example = "niri";
-          description = "Name of the session entry that the greeter selects.";
-        };
+      options.dotfiles.programs.noctalia-greeter.defaultSession = lib.mkOption {
+        type = lib.types.str;
+        example = "niri";
+        description = "Name of the session entry that the greeter selects.";
       };
 
       config = lib.mkIf cfg.active {
         services.displayManager.noctalia-greeter = {
           enable = true;
-          passwordlessSyncUsers = [ cfg.accounts.primary ];
+          passwordlessSyncUsers = [ config.dotfiles.base.identity.account ];
           settings = {
             session.default = cfg.defaultSession;
             keyboard.layout = "us";

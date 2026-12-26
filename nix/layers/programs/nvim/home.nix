@@ -19,34 +19,38 @@
         description = "The Neovim package to install.";
       };
 
-      config = lib.mkIf config.dotfiles.programs.nvim.active {
-        home = {
-          packages = [
-            cfg.package
-            pkgs.tree-sitter
-            # pluginの依存たち
-            pkgs.gnumake
-            # nvim-treesitter builds the parsers that it installs with the C
-            # compiler.
-            pkgs.stdenv.cc
-          ];
-          sessionVariables = {
-            LIBSQLITE = "${pkgs.sqlite.out}/lib/${
-              if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"
-            }";
+      config = lib.mkMerge [
+        {
+          dotfiles.programs.nvim.requests.cc =
+            "nvim-treesitter builds the parsers that it installs, and LuaSnip builds jsregexp, with the C compiler";
+        }
+
+        (lib.mkIf config.dotfiles.programs.nvim.active {
+          home = {
+            packages = [
+              cfg.package
+              pkgs.tree-sitter
+              # pluginの依存たち
+              pkgs.gnumake
+            ];
+            sessionVariables = {
+              LIBSQLITE = "${pkgs.sqlite.out}/lib/${
+                if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"
+              }";
+            };
           };
-        };
-        xdg.configFile = {
-          "nvim/init.lua".source = ./config/init.lua;
-          "nvim/lua" = {
-            source = ./config/lua;
-            recursive = true;
+          xdg.configFile = {
+            "nvim/init.lua".source = ./config/init.lua;
+            "nvim/lua" = {
+              source = ./config/lua;
+              recursive = true;
+            };
+            "nvim/after" = {
+              source = ./config/after;
+              recursive = true;
+            };
           };
-          "nvim/after" = {
-            source = ./config/after;
-            recursive = true;
-          };
-        };
-      };
+        })
+      ];
     };
 }

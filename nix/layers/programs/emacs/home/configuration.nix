@@ -77,15 +77,15 @@
             mimeTypes.textEditor = [ "text/plain" ];
           };
         }
+        {
+          dotfiles.programs.emacs.requests.cc =
+            "treesit builds the grammars that `config/lisp/init-ts.el` installs with the C compiler";
+        }
         (lib.mkIf config.dotfiles.programs.emacs.active {
           home.sessionVariables = {
             EDITOR = lib.mkDefault emacsEditor;
             VISUAL = lib.mkDefault emacsEditor;
           };
-
-          # treesit builds the grammars that `config/lisp/init-ts.el` installs
-          # with the C compiler.
-          home.packages = [ pkgs.stdenv.cc ];
 
           programs.emacs = {
             enable = lib.mkDefault true;

@@ -1,3 +1,5 @@
+# Gives the XDG base directories of the primary account, from the entry of
+# the base unit `paths`, to the apps that launchd starts, such as GUI apps.
 {
   layers.base.xdg-env.darwin =
     {
@@ -7,6 +9,7 @@
     }:
     let
       cfg = config.dotfiles.base.xdg-env;
+      inherit (config.dotfiles.base) paths;
     in
     {
       options.dotfiles.base.xdg-env.enable = lib.mkOption {
@@ -23,10 +26,10 @@
             "/bin/sh"
             "-c"
             ''
-              /bin/launchctl setenv XDG_CONFIG_HOME "$HOME/.config"
-              /bin/launchctl setenv XDG_DATA_HOME "$HOME/.local/share"
-              /bin/launchctl setenv XDG_STATE_HOME "$HOME/.local/state"
-              /bin/launchctl setenv XDG_CACHE_HOME "$HOME/.cache"
+              /bin/launchctl setenv XDG_CONFIG_HOME ${lib.escapeShellArg paths.configHome}
+              /bin/launchctl setenv XDG_DATA_HOME ${lib.escapeShellArg paths.dataHome}
+              /bin/launchctl setenv XDG_STATE_HOME ${lib.escapeShellArg paths.stateHome}
+              /bin/launchctl setenv XDG_CACHE_HOME ${lib.escapeShellArg paths.cacheHome}
             ''
           ];
         };

@@ -1,7 +1,7 @@
 {
 	"runtime.version": "Lua 5.4",
 	"workspace.library": [
-		"${env:HOME}/.local/share/reaper-lua-types"
+		"${env:XDG_DATA_HOME}/reaper-lua-types"
 	],
 	"workspace.checkThirdParty": false
 }

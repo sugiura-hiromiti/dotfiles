@@ -1,8 +1,10 @@
 # What a NixOS Host keeps across boots, in `/persist`, with the upstream
 # preservation module: the state of the system and of its services, the
 # directories of the primary account that the base unit `paths` names, and
-# the directories that the owners of other modules ask for in the entry. The
-# base unit `impermanence` empties the root at every boot.
+# the directories that the owners of other modules ask for in the entry: the
+# system's here, and the home's in the Home part (`home.nix`), which this
+# part reads from the Home of the primary account. The base unit
+# `impermanence` empties the root at every boot.
 { preservation, ... }:
 {
   layers.base.preservation.nixos =
@@ -15,6 +17,11 @@
       cfg = config.dotfiles.base.preservation;
       inherit (config.dotfiles.base) paths;
       home = config.users.users.${cfg.account}.home;
+      # The directories that the Home of the primary account asks for. The
+      # installer's fixtures embed no Home, and the impermanence test one
+      # without the units; they ask for none.
+      homeDirectories =
+        config.home-manager.users.${cfg.account}.dotfiles.base.preservation.directories or [ ];
     in
     {
       imports = [ preservation.nixosModules.default ];
@@ -53,7 +60,8 @@
                 ${cfg.account} = {
                   # Upstream joins these to the home directory.
                   directories = map (lib.removePrefix "${home}/") (
-                    cfg.userDirectories
+                    homeDirectories
+                    ++ cfg.userDirectories
                     ++ [
                       paths.repository
                       paths.workspaceRoot

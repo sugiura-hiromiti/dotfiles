@@ -1,5 +1,6 @@
 # The entry that holds the values that tell the configurations apart, which
-# the mechanism writes, read-only (docs/flake-modules.md 3). Until the
+# the mechanism writes, read-only (docs/flake-modules.md 3), with what a
+# configuration knows of the other ones of its Host (`targets`). Until the
 # mechanism assembles the configurations, the old assembly writes them
 # (`identityModule` in `nix/configurations/common.nix`).
 { config, ... }:
@@ -33,6 +34,18 @@ in
           type = lib.types.str;
           readOnly = true;
           description = "The account of this configuration: the one that a Home is for, or the primary account of the Host of a system.";
+        };
+
+        targets = lib.mkOption {
+          type = lib.types.listOf (
+            lib.types.enum [
+              "home"
+              "nixos"
+              "darwin"
+            ]
+          );
+          readOnly = true;
+          description = "The kinds of configuration that the flake has for the Host. A Home reads here whether a NixOS system of the flake runs below it.";
         };
 
         runtime = {

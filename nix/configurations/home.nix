@@ -8,19 +8,14 @@
 let
   pkgsFor = system: import nixpkgs { inherit system; };
   # Writes the facts of the Host that the moved units read in their entries,
-  # until the Hosts move (docs/flake-modules.md 5): the account of the Home
-  # and the system configuration of its Host.
+  # until the Hosts move (docs/flake-modules.md 5): the account of the Home.
   hostFactsModule = config: {
     dotfiles = {
-      base.core = {
-        inherit (config.account) homeDirectory;
-      };
+      base.core = { inherit (config.account) homeDirectory; };
       programs = {
         ssh.account = config.account;
         git.account = config.account;
         jujutsu.account = config.account;
-        nushell.systemTargetKind = config.systemTargetKind;
-        mcp.systemTargetKind = config.systemTargetKind;
       };
     };
   };

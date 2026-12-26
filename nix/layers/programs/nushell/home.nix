@@ -12,20 +12,6 @@
       cfg = config.dotfiles.programs.nushell;
     in
     {
-      options.dotfiles.programs.nushell.systemTargetKind = lib.mkOption {
-        type = lib.types.nullOr (
-          lib.types.enum [
-            "nixos"
-            "darwin"
-          ]
-        );
-        description = ''
-          The system configuration of the Host that holds the Home: "nixos",
-          "darwin", or null for a Home on its own. Until the Hosts move, the
-          Home assembly writes it.
-        '';
-      };
-
       config = lib.mkIf cfg.active {
         home = {
           shell.enableNushellIntegration = lib.mkDefault true;
@@ -33,7 +19,7 @@
           sessionVariables = {
             # Keep long-lived sessions valid against /etc/shells after NixOS upgrades.
             SHELL = lib.mkDefault (
-              if cfg.systemTargetKind == "nixos" then
+              if lib.elem "nixos" config.dotfiles.base.identity.targets then
                 "/run/current-system/sw/bin/nu"
               else
                 "${pkgs.nushell}/bin/nu"

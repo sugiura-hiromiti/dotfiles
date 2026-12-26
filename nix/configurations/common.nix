@@ -19,6 +19,7 @@ let
         inherit (config) host;
         deployment = if config ? account then null else config.deploymentName;
         account = config.accountName or config.primaryAccountName;
+        inherit (config) targets;
         runtime = {
           inherit (config) theme session;
         };

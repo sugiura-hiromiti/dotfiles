@@ -11,7 +11,8 @@
     }:
     let
       cfg = config.dotfiles.programs.mcp;
-      nixAgentMcpServers = lib.optionalAttrs (cfg.systemTargetKind == "nixos") {
+      # nix-agent runs in the NixOS system of the flake.
+      nixAgentMcpServers = lib.optionalAttrs (lib.elem "nixos" config.dotfiles.base.identity.targets) {
         nix-agent = {
           command = "nix-agent";
         };
@@ -19,20 +20,6 @@
     in
     {
       imports = [ mcp-servers-nix.homeManagerModules.default ];
-
-      options.dotfiles.programs.mcp.systemTargetKind = lib.mkOption {
-        type = lib.types.nullOr (
-          lib.types.enum [
-            "nixos"
-            "darwin"
-          ]
-        );
-        description = ''
-          The system configuration of the Host that holds the Home: "nixos",
-          "darwin", or null for a Home on its own. nix-agent is a server on
-          NixOS. Until the Hosts move, the Home assembly writes it.
-        '';
-      };
 
       config = lib.mkIf cfg.active {
         programs = {

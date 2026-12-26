@@ -2,7 +2,7 @@
 # Browser and its FileChooser Portal Provider in every configuration; the
 # FileChooser requests session-gui, and termfilechooser also terminal. The
 # files of `home/` hold the Browser, the FileChooser and the Org Protocol of
-# Home; NixOS keeps the profiles of Glide.
+# Home.
 {
   layers.features.desktop-integration.common =
     {

@@ -20,7 +20,8 @@ in
       # same path relative to the home directory, which home.file takes.
       configDirectory = "${config.dotfiles.base.paths.repository}/nix/layers/programs/glide/config";
       homeConfigDirectory = lib.removePrefix "${config.home.homeDirectory}/" configDirectory;
-      inherit (config.dotfiles.base.paths) dataHome;
+      # Glide's profiles, which hold its logins.
+      profilesDirectory = "${config.dotfiles.base.paths.dataHome}/glide";
     in
     {
       imports = [ glide.homeModules.default ];
@@ -46,6 +47,8 @@ in
           };
         }
         (lib.mkIf config.dotfiles.programs.glide.active {
+          dotfiles.base.preservation.directories = [ profilesDirectory ];
+
           home = {
             file = {
               "${homeConfigDirectory}/tsconfig.json".text = builtins.toJSON {
@@ -80,9 +83,9 @@ in
               # ~/.config/glide, which links to the repository (xdg.configFile below),
               # and the profiles hold logins: `path:.` copies even the ignored files of
               # the repository to the Nix store, which every user can read. On NixOS,
-              # the desktop-integration Feature keeps the directory across boots.
+              # the base unit preservation keeps the directory across boots (above).
               # Upstream takes the path relative to the home directory.
-              configPath = lib.removePrefix "${config.home.homeDirectory}/" "${dataHome}/glide";
+              configPath = lib.removePrefix "${config.home.homeDirectory}/" profilesDirectory;
 
               profiles = {
                 dflt = {

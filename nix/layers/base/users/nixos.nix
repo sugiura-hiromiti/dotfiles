@@ -62,13 +62,21 @@
       };
 
       config = lib.mkIf cfg.enable {
-        users.users = lib.mapAttrs (_: account: {
-          isNormalUser = true;
-          home = account.homeDirectory;
-          inherit (account) description extraGroups uid;
-          inherit (cfg) shell;
-          openssh.authorizedKeys.keys = account.authorizedKeys;
-        }) cfg.accounts;
+        users = {
+          mutableUsers = false;
+          users = lib.mapAttrs (name: account: {
+            isNormalUser = true;
+            home = account.homeDirectory;
+            inherit (account) description extraGroups uid;
+            inherit (cfg) shell;
+            openssh.authorizedKeys.keys = account.authorizedKeys;
+            # The installer asks for the password of the primary account, and
+            # writes it there. No other account has a password.
+            hashedPasswordFile = lib.mkIf (
+              name == config.dotfiles.base.identity.account
+            ) "/persist/etc/dotfiles/password-${name}.hash";
+          }) cfg.accounts;
+        };
         environment = {
           shells = [
             cfg.shell

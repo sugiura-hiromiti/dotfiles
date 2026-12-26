@@ -18,6 +18,11 @@ let
         {
           users.users.admin.group = "staff";
           users.groups.staff.gid = 2345;
+          # The base unit `boot` sets these in a configuration of the flake.
+          boot.loader = {
+            systemd-boot.enable = true;
+            efi.canTouchEfiVariables = false;
+          };
           dotfiles.base = {
             identity = {
               host = "bootstrap";
@@ -32,7 +37,10 @@ let
             # The bootstrap's modules hold these units because preservation
             # reads their entries; the cases turn on only the services they
             # name.
-            hardware.enable = false;
+            hardware = {
+              enable = false;
+              report = ./installer/facter.json;
+            };
             networking.enable = false;
             remote-access.enable = false;
           };

@@ -72,9 +72,11 @@
             };
 
             boot = {
+              # What the installer relies on: it installs the fallback loader of
+              # systemd-boot, and the machine keeps its EFI variables.
               loader = {
-                systemd-boot.enable = lib.mkDefault true;
-                efi.canTouchEfiVariables = lib.mkDefault false;
+                systemd-boot.enable = true;
+                efi.canTouchEfiVariables = false;
               };
 
               kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;

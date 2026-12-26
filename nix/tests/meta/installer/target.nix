@@ -19,6 +19,11 @@
     };
     groups.operators.gid = 1442;
   };
+  # The base unit `boot` sets these in a configuration of the flake.
+  boot.loader = {
+    systemd-boot.enable = true;
+    efi.canTouchEfiVariables = false;
+  };
   dotfiles.base = {
     identity = {
       host = "e2e";

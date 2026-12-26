@@ -16,6 +16,12 @@
           description = "Whether to configure baseline hardware and power services.";
         };
 
+        report = lib.mkOption {
+          type = lib.types.nullOr lib.types.path;
+          default = null;
+          description = "The report that nixos-facter made of the machine, from which NixOS takes what its hardware needs. Null leaves NixOS without one.";
+        };
+
         qemuGuest.enable = lib.mkEnableOption "the guest agent of QEMU, for a deployment that is a virtual machine of QEMU";
 
         state.directories = lib.mkOption {
@@ -33,6 +39,10 @@
           dotfiles.base.hardware.state.directories =
             lib.optionals config.hardware.bluetooth.enable [ "/var/lib/bluetooth" ]
             ++ lib.optionals config.services.power-profiles-daemon.enable [ "/var/lib/power-profiles-daemon" ];
+        }
+
+        {
+          hardware.facter.reportPath = cfg.report;
         }
 
         (lib.mkIf cfg.enable {

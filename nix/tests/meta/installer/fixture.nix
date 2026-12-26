@@ -25,6 +25,7 @@ let
     ++ [
       ./target.nix
       {
+        dotfiles.base.hardware.report = seedReport;
         # The real report detects QEMU's virtio display and enables graphics.
         # Seed its build closure in the ISO so that transition stays offline.
         hardware.graphics.enable = true;
@@ -80,17 +81,18 @@ let
           layers = (lib.evalModules {
             modules = [ (import ./nix/loader { inherit lib; } { root = ./.; inherit inputs; }) ];
           }).config.layers;
+          facterPath = self + "/${facterRelativePath}";
         in
         {
           nixosConfigurations.${target} = nixpkgs.lib.nixosSystem {
             system = "${system}";
             modules = [
               (import ./nix/configurations/nixos-bootstrap.nix {
-                hostConfig.facterPath = self + "/${facterRelativePath}";
+                hostConfig = { inherit facterPath; };
               })
             ]
             ++ lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues layers.base)
-            ++ [ ./target.nix ];
+            ++ [ ./target.nix { dotfiles.base.hardware.report = facterPath; } ];
           };
         };
     }

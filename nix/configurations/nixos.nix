@@ -11,6 +11,7 @@
 let
   nixosProfileModule = config: {
     dotfiles.base = {
+      hardware.report = config.facterPath;
       networking.hostName = lib.mkDefault config.hostName;
       users.accounts = lib.mapAttrs (_: account: {
         inherit (account) uid description extraGroups;

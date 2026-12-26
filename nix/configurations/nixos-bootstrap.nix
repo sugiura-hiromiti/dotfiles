@@ -66,11 +66,6 @@ in
     description = "Effective final-system contract consumed before installer disk modification.";
   };
   config = {
-    hardware.facter.reportPath = hostConfig.facterPath;
-    users.mutableUsers = false;
-    users.users.${primary}.hashedPasswordFile = passwordPath;
-    boot.loader.systemd-boot.enable = true;
-    boot.loader.efi.canTouchEfiVariables = false;
     assertions = contracts;
     dotfiles.installer.metadata =
       assert lib.assertMsg (lib.all (contract: contract.assertion) contracts) (

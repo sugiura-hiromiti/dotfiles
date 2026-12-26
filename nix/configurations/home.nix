@@ -28,7 +28,6 @@ let
   modulesFor =
     config:
     [
-      ../home
       (runtimeModule config)
       (hostFactsModule config)
     ]

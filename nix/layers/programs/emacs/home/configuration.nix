@@ -83,6 +83,10 @@
             VISUAL = lib.mkDefault emacsEditor;
           };
 
+          # treesit builds the grammars that `config/lisp/init-ts.el` installs
+          # with the C compiler.
+          home.packages = [ pkgs.stdenv.cc ];
+
           programs.emacs = {
             enable = lib.mkDefault true;
             package = lib.mkDefault emacsPackage;

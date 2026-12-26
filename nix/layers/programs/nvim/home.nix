@@ -26,6 +26,9 @@
             pkgs.tree-sitter
             # pluginの依存たち
             pkgs.gnumake
+            # nvim-treesitter builds the parsers that it installs with the C
+            # compiler.
+            pkgs.stdenv.cc
           ];
           sessionVariables = {
             LIBSQLITE = "${pkgs.sqlite.out}/lib/${

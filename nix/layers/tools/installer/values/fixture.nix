@@ -1,6 +1,6 @@
-# What the tests of the installer share: the base units that make the part of a
-# NixOS configuration that the installer relies on, a report of a machine, and
-# a flake with one such configuration, which the end-to-end test installs.
+# installer のテストが共有するもの。NixOS の構成のうち installer が当てにする
+# 部分を作る、base の単位と、機器の報告と、そういう構成を 1 つ持つ
+# flake がある。end-to-end のテストは、この flake の構成を入れる。
 {
   lib,
   config,
@@ -11,7 +11,7 @@
 }:
 let
   inherit (config.layers.tools.installer.values) fixtureTarget;
-  # The units that the installer relies on, and those whose entries these read.
+  # installer が当てにする単位と、それらが entry を読む単位。
   units = lib.getAttrs [
     "hardware"
     "identity"
@@ -25,10 +25,11 @@ let
   ] config.layers.base;
   modules = lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues units);
   report = ./facter.json;
-  # What the flake has of the repository, by its path there: these units, the
-  # mechanism, which reads them, the module of the configuration, and what the
-  # installer reads of one. A file missing here stops the tests of the flake.
-  # Each is copied on its own, so that no other file changes the flake.
+  # flake が、このリポジトリから持つもの。リポジトリの中の path で引く。
+  # これらの単位と、それを読む仕組みと、構成の module と、
+  # installer が構成について読むものがある。ここに file が足りないと、
+  # flake のテストが止まる。1 つずつ別に写すので、ほかの file が変わっても、
+  # flake は変わらない。
   files =
     lib.genAttrs
       (
@@ -64,8 +65,9 @@ in
             fixtureTarget
             {
               dotfiles.base.hardware = { inherit report; };
-              # The real report detects QEMU's virtio display and enables graphics.
-              # Seed its build closure in the ISO so that transition stays offline.
+              # 本物の報告は、QEMU の virtio の display を見つけて、
+              # graphics を有効にする。その build に要るものを、
+              # 前もって ISO に入れておくので、切り替えに network が要らない。
               hardware.graphics.enable = true;
             }
           ];
@@ -99,8 +101,9 @@ in
           version = 7;
         };
         fixtureLockFile = pkgs.writeText "e2e-flake.lock" (builtins.toJSON fixtureLock);
-        # Locked store-path inputs reuse the check's pinned module sources without a
-        # second network graph, while remaining valid under pure flake evaluation.
+        # input は、lock した store の path にする。check が pin している
+        # module の source をそのまま使うので、network から別の input の組を
+        # 取らずに済み、pure な flake の評価でも使える。
         fixtureFlake = pkgs.writeText "e2e-flake.nix" ''
           {
             inputs = {

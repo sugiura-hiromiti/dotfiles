@@ -1,4 +1,4 @@
-# No Nix file has unused code.
+# どの Nix の file にも、使われていないコードがないこと。
 { source }:
 {
   layers.tools.formatting.checks.deadnix =

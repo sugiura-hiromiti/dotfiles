@@ -1,6 +1,5 @@
-# The NixOS system of the ISO that installs one configuration, `target`: the
-# minimal installation medium of nixpkgs, which runs the script (`script.nix`)
-# on the first terminal.
+# 構成 1 つ（`target`）を入れる ISO の、NixOS の system。nixpkgs の最小の
+# install 用の media で、1 つ目の terminal で script（`script.nix`）を動かす。
 {
   lib,
   config,
@@ -63,8 +62,9 @@ in
                 conflicts = [ "getty@tty1.service" ];
                 serviceConfig = {
                   Type = "oneshot";
-                  # Settle initial device discovery and wired autoconnection before
-                  # prompting. A timeout still permits an offline installation.
+                  # 最初の device の検出と、有線の自動接続が落ち着いてから、
+                  # 入力を求める。時間切れになっても、network なしで
+                  # install できる。
                   ExecStartPre = "-${lib.getExe' pkgs.networkmanager "nm-online"} --wait-for-startup --quiet --timeout 30";
                   ExecStart = toString installer;
                   UMask = "0077";

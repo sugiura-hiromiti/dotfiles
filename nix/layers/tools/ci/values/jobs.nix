@@ -1,22 +1,24 @@
-# The jobs that the CI runs for the platform `system`: one for each attribute of
-# `outputs`, the outputs of the flake, that `nix flake check` examines there, and
-# one for each installer, which it does not know. The CI builds the checks that
-# `non-vm` collects, which need no VM. It evaluates the other checks, which run a
-# VM, and the other outputs. `non-vm` itself gets no job, since the checks that it
-# collects have their own. NixOS configurations are not outputs of a platform:
-# the jobs of a Linux system evaluate all of them.
+# CI が、platform `system` のために動かす job。`outputs`（flake の
+# 出力）のうち、`nix flake check` がその platform で調べる attribute ごとに
+# 1 つと、`nix flake check` が知らない installer ごとに 1 つある。
+# CI は、`non-vm` が集める、VM の要らない check を build する。
+# VM を動かすほかの check と、ほかの出力は、評価だけする。`non-vm` が集める
+# check にはそれぞれ job があるので、`non-vm` 自身の job は作らない。
+# NixOS の構成は、platform ごとの出力ではないので、Linux の platform の
+# job が、すべてを評価する。
 { lib }:
 {
   layers.tools.ci.values.jobs =
     { outputs, system }:
     let
-      # The attribute path of `name` in `output` of the platform, then `rest`.
+      # platform の `output` にある `name` の attribute path。
+      # その後に `rest` を付ける。
       attr =
         output: rest: name:
         "${output}.${system}.${lib.strings.escapeNixIdentifier name}${rest}";
       namesOf = output: lib.attrNames (outputs.${output}.${system} or { });
       checks = outputs.checks.${system};
-      # Without `non-vm`, the CI would build none of the checks.
+      # `non-vm` がなければ、CI は、どの check も build しなくなる。
       nonVm =
         checks.non-vm
           or (throw "The CI builds the checks that `checks.${system}.non-vm` collects, but there is no such check.");

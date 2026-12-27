@@ -1,10 +1,9 @@
-# The plan of `update` (`values/plan.nix`), from fake configurations in the
-# list of the mechanism (`nix/loader/assembly.nix`).
+# `update` の plan（`values/plan.nix`）を、仕組みが持つ形
+# （`nix/loader/assembly.nix`）の、偽の構成から作る。
 { lib, config }:
 let
-  # A configuration of the Host `host`, by its name: one that is ready and the
-  # default one, but for what `rest` says. `part` is its account or its
-  # deployment.
+  # Host `host` の構成 1 つと、その名前。`rest` で変えない限り、評価できて、
+  # どの値も Host の既定になる。`part` は、account か deployment。
   one =
     class: system: host: part: session: rest:
     let
@@ -36,8 +35,8 @@ let
         };
       } rest
     );
-  # By name, the default account, deployment and session of a Host are neither
-  # the first nor the last one.
+  # 名前の順に並べたとき、Host の既定の account・deployment・session は、
+  # 最初でも最後でもない。
   configurations = lib.mapAttrs (_: lib.listToAttrs) {
     home = [
       (one "home" "here" "machine" "other" "gui" {
@@ -93,7 +92,7 @@ let
     };
   here = plan "here" { };
   elsewhere = plan "elsewhere" { };
-  # What the script reads of a target, but for the commands.
+  # script が target について読むもの。command は除く。
   target = lib.getAttrs [
     "name"
     "eval"
@@ -107,8 +106,8 @@ let
 in
 {
   layers.tools.update.tests.plan =
-    # The Hosts of the platform, by each of their names and by the account that
-    # is the primary one of each.
+    # platform の Host を、それぞれの名前と、それぞれの primary account で
+    # 引く。
     assert expect "the names of the Hosts" here.aliases {
       account-only = "account-only";
       machine = "machine";
@@ -122,7 +121,7 @@ in
     assert expect "a Host with a name of another one"
       (builtins.tryEval (plan "here" { account-only = "machine"; }).aliases).success
       false;
-    # What the script chooses when the person names nothing.
+    # 何も名指されないときに、script が選ぶもの。
     assert expect "the defaults of a Host"
       (removeAttrs here.hosts.machine [
         "home"
@@ -156,7 +155,7 @@ in
     assert expect "the default deployment of a Host that names none"
       elsewhere.hosts.mac.defaultDeployment
       null;
-    # The configurations, by what tells them apart.
+    # 構成を、それを見分ける値で引く。
     assert expect "a Home" (target here.hosts.machine.home.primary.dark.tty) {
       name = "machine--primary--tty";
       eval = "homeConfigurations.machine--primary--tty.drv.drvPath";

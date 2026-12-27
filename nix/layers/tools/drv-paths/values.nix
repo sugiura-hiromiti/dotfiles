@@ -1,7 +1,7 @@
-# The script of the app. It lists the drvPath of each of `configurations`, as
-# the mechanism has them (`nix/loader/assembly.nix`), that is ready, in the
-# flake at `source`. Comparing two listings shows what a structure-only change
-# changed.
+# app の script。仕組みが持つ形（`nix/loader/assembly.nix`）の
+# `configurations` のうち、評価できるものすべての drvPath を、`source` にある
+# flake から並べる。2 つの一覧を比べると、構造だけの変更が何を変えたかが
+# 分かる。
 { lib }:
 {
   layers.tools.drv-paths.values.script =
@@ -12,7 +12,7 @@
       nixEvalJobs ? lib.getExe pkgs.nix-eval-jobs,
     }:
     let
-      # `each class name one` of every configuration that is ready.
+      # 評価できる構成のそれぞれについての、`each class name one`。
       eachReady =
         each:
         lib.concatLists (
@@ -25,7 +25,7 @@
         class: name: _:
         "${class}/${name}"
       );
-      # `<class>.<name> = <the derivation that builds it>;` for each one.
+      # 構成 1 つごとの、`<class>.<名前> = <それを build する derivation>;`。
       derivations = eachReady (
         class: name: one:
         "${class}.${attribute [ name ]} = flake.${attribute one.attrPath};"

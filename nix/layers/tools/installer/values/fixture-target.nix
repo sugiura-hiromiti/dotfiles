@@ -1,5 +1,5 @@
-# The module of the NixOS configuration that the end-to-end test installs, over
-# the base units that the installer relies on (`fixture.nix`).
+# end-to-end のテストが入れる NixOS の構成の module。installer が当てにする
+# base の単位（`fixture.nix`）に重ねる。
 {
   layers.tools.installer.values.fixtureTarget =
     {
@@ -23,7 +23,7 @@
         };
         groups.operators.gid = 1442;
       };
-      # The base unit `boot` sets these in a configuration of the flake.
+      # flake の構成では、base の単位 `boot` が、これらを決める。
       boot.loader = {
         systemd-boot.enable = true;
         efi.canTouchEfiVariables = false;
@@ -40,11 +40,12 @@
             homeDirectory = "/srv/operator";
             extraGroups = [ "wheel" ];
           };
-          # The end-to-end test signs in and runs commands of a POSIX shell.
+          # end-to-end のテストは、login して、POSIX shell の command を
+          # 実行する。
           shell = pkgs.bashInteractive;
         };
-        # The fixture's units hold these units because preservation reads their
-        # entries; the installed system runs none of their services.
+        # これらの単位が fixture にあるのは、preservation が、その entry を
+        # 読むから。入れた system は、これらの service をどれも動かさない。
         hardware.enable = false;
         networking.enable = false;
         remote-access.enable = false;

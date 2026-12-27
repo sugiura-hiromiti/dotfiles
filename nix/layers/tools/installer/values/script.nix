@@ -1,5 +1,5 @@
-# The script that the ISO runs (`install.nu`), with what it knows of the NixOS
-# configuration that it installs, `target`, and the programs that it runs.
+# ISO が動かす script（`install.nu`）に、これから入れる NixOS の構成
+# （`target`）について知っていることと、動かす program を渡したもの。
 { lib, config }:
 {
   layers.tools.installer.values.script =
@@ -8,9 +8,9 @@
       host,
       target,
       primaryAccount,
-      # The source of the flake that has the configuration.
+      # 構成を持つ flake の source。
       source,
-      # Where the source has the report of the machine.
+      # source の中で、機器の報告がある場所。
       facterRelativePath,
       efiArch,
       toolOverrides ? { },
@@ -42,7 +42,7 @@
       tools = defaults // toolOverrides;
       runtimePaths = {
         runtimeRoot = "/run/dotfiles-installer";
-        # The disk that the base unit `storage` lays out.
+        # base の単位 `storage` が layout を決める disk。
         targetAlias = config.layers.base.storage.values.layout.installerDisk;
         mountRoot = "/mnt";
       }

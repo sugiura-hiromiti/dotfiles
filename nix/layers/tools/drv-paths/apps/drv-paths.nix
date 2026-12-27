@@ -1,5 +1,5 @@
-# `nix run .#drv-paths` lists the drvPath of every configuration of the source
-# that the app was built from.
+# `nix run .#drv-paths` は、この app の元になった source の、すべての構成の
+# drvPath を並べる。
 {
   lib,
   config,

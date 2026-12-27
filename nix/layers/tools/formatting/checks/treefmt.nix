@@ -1,11 +1,11 @@
-# Every file of the repository is formatted.
+# リポジトリのどの file も、format 済みであること。
 { config, source }:
 let
-  # The source without `.git`. The check of treefmt-nix commits the source in
-  # a new git repository, runs treefmt, and finds its changes with
-  # `git diff`. A `path:` flake copies `.git` too, so the check reuses that
-  # repository, and when the working copy has no changes, the commit finds
-  # nothing to record and fails.
+  # `.git` を除いた source。treefmt-nix の check は、新しい Git のリポジトリに
+  # source を commit し、treefmt を動かし、変わった所を `git diff` で
+  # 見つける。`path:` の flake は `.git` も写すので、check は、
+  # そのリポジトリをそのまま使う。すると、working copy に変更がないときに、
+  # commit するものがなく、check が失敗する。
   projectRoot = builtins.path {
     name = "source";
     path = source;

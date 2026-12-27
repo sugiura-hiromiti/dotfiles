@@ -1,4 +1,4 @@
-# The settings of the formatters that both treefmt and the editors run.
+# treefmt と editor の両方が動かす formatter の、設定。
 {
   layers.tools.formatting.values.settings = pkgs: {
     dprint = {

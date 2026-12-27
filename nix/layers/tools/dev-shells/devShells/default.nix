@@ -1,4 +1,4 @@
-# `nix develop`: the shell to maintain the repository in.
+# `nix develop`。このリポジトリを手入れするための shell。
 { config }:
 {
   layers.tools.dev-shells.devShells.default =

@@ -1,6 +1,6 @@
-# Runs the script of the installer (`install.nu`) against fake programs, in
-# directories of its own (`runtime/run.sh`): the transaction, the Wi-Fi
-# connection, and every failure that must not reach the disk.
+# installer の script（`install.nu`）を、専用の directory の中で、
+# 偽の program で動かす（`runtime/run.sh`）。install の一連の手順と、
+# Wi-Fi の接続と、disk に及んではならない失敗のすべてを確かめる。
 { lib, config }:
 {
   layers.tools.installer.tests.runtime =

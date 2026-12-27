@@ -1,6 +1,6 @@
-# The installer from end to end, in a VM: without a network, the ISO installs a
-# configuration on an empty disk. The system then boots from that disk, and
-# keeps what it preserves over a reboot.
+# installer を、VM の中で、最初から最後まで動かす。ISO が、network なしで、
+# 空の disk に構成を入れる。system は、その後、その disk から起動し、
+# 残すと決めたものを、起動をまたいで残す。
 {
   lib,
   config,
@@ -23,8 +23,8 @@ in
         source
         target
         ;
-      # Pause only the final unmount to inspect the real backing files. All disk
-      # operations before and after this observation use the production tools.
+      # 最後の unmount だけを待たせて、disk にある本物の file を調べる。
+      # その前と後の disk の操作には、本番と同じ program を使う。
       observedUmount = pkgs.writeShellScriptBin "umount" ''
         if [[ " $* " == *" /mnt "* ]]; then
           touch /run/e2e-before-unmount
@@ -69,8 +69,9 @@ in
               substituters = lib.mkForce [ ];
               connect-timeout = 1;
             };
-            # Derivation roots include their build closures, allowing configuration
-            # files affected by the real facter report to be rebuilt offline.
+            # derivation を入れると、その build に要るものも、すべて入る。
+            # だから、本物の facter の報告で変わる設定の file を、
+            # network なしで build し直せる。
             isoImage.squashfsCompression = "zstd -Xcompression-level 1";
             isoImage.storeContents = [
               seedTarget.config.system.build.toplevel

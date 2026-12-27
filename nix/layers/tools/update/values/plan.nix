@@ -1,7 +1,7 @@
-# The plan of `update`: what its script chooses from on a platform, `system`.
-# It comes from `configurations`, as the mechanism has them
-# (`nix/loader/assembly.nix`), and `networkNames`, the name that each Host has
-# on the network.
+# `update` の plan。script が、platform `system` で、何から選ぶかを
+# 書いたもの。仕組みが持つ形（`nix/loader/assembly.nix`）の
+# `configurations` と、それぞれの Host の network での名前
+# （`networkNames`）から作る。
 { lib }:
 {
   layers.tools.update.values.plan =
@@ -11,9 +11,8 @@
       networkNames,
     }:
     let
-      # How the script switches to a configuration of each class: a command that
-      # asks for the rights first, and the one that takes the configuration as
-      # its last argument.
+      # script が、class ごとに、どう構成に切り替えるか。先に権限を求める
+      # command と、構成を最後の引数に取る command を持つ。
       policies = {
         home = {
           authorize = [ ];
@@ -63,8 +62,8 @@
         lib.concatMap (ones: map (one: one.identity.host) (lib.attrValues ones)) (lib.attrValues onSystem)
       );
 
-      # The targets of `ones`, configurations of `class` of one Host, by `part`,
-      # the account or the deployment, by theme and by session.
+      # `ones`（1 つの Host の、`class` の構成）の target。`part`（account か
+      # deployment）、theme、session の順に引く。
       targets =
         class: part: ones:
         lib.foldl' lib.recursiveUpdate { } (
@@ -92,31 +91,32 @@
           ) ones
         );
 
-      # What the script needs of `host`, with its primary account.
+      # script が `host` について必要とするものと、その primary account。
       hostPlan =
         host:
         let
           own = lib.mapAttrs (_: lib.filterAttrs (_: one: one.identity.host == host)) onSystem;
-          # The class of its system, if it has one.
+          # system があるなら、その class。
           kind = lib.findFirst (class: own.${class} != { }) null [
             "nixos"
             "darwin"
           ];
           homes = lib.attrValues own.home;
           systems = lib.optionals (kind != null) (lib.attrValues own.${kind});
-          # The first of `ones` whose `mark` says that it is the default one.
+          # `ones` のうち、`mark` の値が Host の既定である、最初のもの。
           marked = mark: ones: lib.findFirst (one: one.default.${mark}) null ones;
           sessions = map (one: one.identity.runtime.session) (homes ++ systems);
           defaultSession = (marked "session" (homes ++ systems)).identity.runtime.session;
           defaultSystem = marked "deployment" systems;
         in
         {
-          # A system has the primary account of its Host.
+          # system の account は、その Host の primary account。
           primaryAccount =
             (if systems == [ ] then marked "account" homes else lib.head systems).identity.account;
           plan = {
             inherit defaultSession;
-            # The session of the machine, where the Host has it.
+            # 機器の今の session に当てる session。Host にその構成があれば
+            # 同じもの、なければ Host の既定。
             autoSession = lib.genAttrs [ "gui" "tty" ] (
               session: if lib.elem session sessions then session else defaultSession
             );
@@ -135,8 +135,7 @@
         };
       plans = lib.genAttrs hosts hostPlan;
 
-      # The names that a person may call a Host by: its own, and the one that it
-      # has on the network.
+      # 人が Host を呼ぶときの名前。Host 自身の名前と、network での名前。
       aliases = lib.concatMap (
         host:
         map (alias: lib.nameValuePair alias host) (
@@ -154,9 +153,10 @@
             lib.concatMapStringsSep ", " (alias: "${alias.name} (${alias.value})") aliases
           }."
           (lib.listToAttrs aliases);
-      # TODO: Treat account -> host as an update-time selection hint, not yet as
-      # a domain invariant. Revisit ambiguity handling after host/account semantics
-      # are formally defined in the host model
+      # TODO: account から Host を決めるのは、update が選ぶときの
+      # 手がかりとして扱い、まだ、いつも成り立つ約束とはしない。
+      # Host と account の意味が Host の model で正式に決まったら、
+      # あいまいなときの扱いを見直す。
       defaultHosts = lib.listToAttrs (
         lib.mapAttrsToList (host: { primaryAccount, ... }: lib.nameValuePair primaryAccount host) plans
       );

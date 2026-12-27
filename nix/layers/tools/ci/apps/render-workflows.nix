@@ -1,5 +1,5 @@
-# `nix run .#render-workflows` writes the workflows to `.github/workflows/`. The
-# CI runs it too, to see that they are those of the flake.
+# `nix run .#render-workflows` は、workflow を `.github/workflows/` に書く。
+# CI もこれを動かし、そこにある workflow が flake のものと同じかを確かめる。
 {
   lib,
   config,
@@ -12,7 +12,7 @@
     let
       workflows = config.layers.tools.ci.values.workflows {
         inherit (config) configurations;
-        # The configurations and the installer use the Nix of nixpkgs.
+        # 構成と installer は、nixpkgs の Nix を使う。
         nixVersionFor = system: nixpkgs.legacyPackages.${system}.nix.version;
       };
     in

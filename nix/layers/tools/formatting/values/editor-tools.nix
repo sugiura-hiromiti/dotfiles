@@ -1,5 +1,5 @@
-# The formatters that the editors run on a file: `dprint` and `stylua`, with
-# the settings that treefmt gives them.
+# editor が file に対して動かす formatter。`dprint` と `stylua` に、
+# treefmt が渡すのと同じ設定を渡す。
 { lib, config }:
 {
   layers.tools.formatting.values.editorTools =

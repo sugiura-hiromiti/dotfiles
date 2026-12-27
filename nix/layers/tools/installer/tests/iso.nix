@@ -1,5 +1,5 @@
-# The ISO (`values/iso.nix`) of a Host whose machine has no report yet: what its
-# service needs of the terminal, the network and Nix.
+# まだ機器の報告がない Host の ISO（`values/iso.nix`）で、その service が、
+# terminal と network と Nix について必要とするもの。
 {
   lib,
   config,

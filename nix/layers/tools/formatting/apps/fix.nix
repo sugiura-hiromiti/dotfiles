@@ -1,4 +1,4 @@
-# `nix run .#fix` fixes what the checks of this tool find.
+# `nix run .#fix` は、この道具の check が見つけるものを直す。
 { lib, config }:
 {
   layers.tools.formatting.apps.fix = pkgs: {

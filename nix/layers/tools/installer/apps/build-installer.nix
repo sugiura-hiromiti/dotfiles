@@ -1,5 +1,5 @@
-# `nix run .#build-installer` builds the ISO of one NixOS configuration, from
-# the files that the checkout it runs in has under version control.
+# `nix run .#build-installer` は、NixOS の構成 1 つの ISO を build する。
+# 材料は、実行した場所の checkout で version 管理されている file。
 { lib, config }:
 {
   layers.tools.installer.apps.build-installer = pkgs: {
@@ -7,7 +7,7 @@
     meta.description = "Build installation media from the current versioned dotfiles";
     program = toString (
       config.layers.tools.installer.values.buildInstaller pkgs {
-        # Those of the output `installers` (`outputs/installers.nix`).
+        # 出力の `installers` にあるもの（`outputs/installers.nix`）。
         installers = lib.mapAttrsToList (name: one: {
           inherit name;
           inherit (one) system default;

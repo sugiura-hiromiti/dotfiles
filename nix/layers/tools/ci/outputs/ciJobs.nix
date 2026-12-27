@@ -1,5 +1,5 @@
-# The jobs of each platform of the flake, which the workflows read when they
-# run, so that a new check gets a job without a change of the workflows.
+# flake の platform ごとの job。workflow は、これを実行のときに読む。
+# だから、新しい check には、workflow を変えなくても job ができる。
 {
   lib,
   config,

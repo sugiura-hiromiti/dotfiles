@@ -1,4 +1,4 @@
-# `nix develop .#nvim`: also what maintaining the configuration of Neovim needs.
+# `nix develop .#nvim`。Neovim の設定を手入れするのに要るものも入っている。
 { config }:
 {
   layers.tools.dev-shells.devShells.nvim =

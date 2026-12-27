@@ -1,22 +1,21 @@
-# What the installer reads of the NixOS configuration that it installs, before
-# it changes a disk. The flake gives it for each NixOS configuration, in the
-# output `installerMetadata`. It stops for a configuration that the installer
-# cannot install, and names every requirement that the configuration breaks.
-# All requirements stand here but those that only the running installer can
-# check (`validate-metadata` in `install.nu`).
+# installer が、disk を変える前に、これから入れる NixOS の構成について
+# 読むもの。flake は、NixOS の構成のそれぞれについて、これを出力の
+# `installerMetadata` で渡す。installer で入れられない構成では、評価が止まり、
+# 満たしていない条件をすべて挙げる。条件は、すべてここにある。
+# 例外は、動いている installer にしか確かめられないものだけ（`install.nu` の
+# `validate-metadata`）。
 { lib }:
 {
   layers.tools.installer.values.metadata =
     {
-      # The NixOS configuration, as `nixosSystem` returns it.
+      # `nixosSystem` が返す、NixOS の構成。
       configuration,
-      # The file where the installer puts its report of the machine, in the source
-      # of the configuration.
+      # installer が、機器の報告を書く file。構成の source の中にある。
       report,
     }:
     let
       inherit (configuration) config pkgs;
-      # The account whose dotfiles directory the installer fills.
+      # installer が、dotfiles の directory の中身を入れる account。
       primary = config.dotfiles.base.identity.account;
       user = config.users.users.${primary};
       inherit (config.users.groups.${user.group}) gid;
@@ -25,8 +24,8 @@
       persistent = config.preservation.preserveAt."/persist";
       directories = persistent.users.${primary}.directories;
       dotfiles = lib.filter (directory: directory.directory == repository) directories;
-      # Whether `path` is absolute, without an empty, `.` or `..` part. The root
-      # directory has an empty one.
+      # `path` が、空の部分も、`.` や `..` の部分もない、絶対 path かどうか。
+      # root の directory には、空の部分がある。
       isNormalized =
         path:
         lib.hasPrefix "/" path
@@ -73,7 +72,7 @@
           message = "Installer requires impermanent root.";
         }
         {
-          # The configuration may read a copy of the file, so the contents count.
+          # 構成は、file の写しを読むこともあるので、中身で比べる。
           met = reportPath != null && builtins.readFile reportPath == builtins.readFile report;
           message = "Installer requires the canonical deployment facter report.";
         }
@@ -89,7 +88,7 @@
         };
         networkManagerEnabled = config.networking.networkmanager.enable;
         boot.efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
-        # Where the disk holds the dotfiles directory.
+        # disk の中で、dotfiles の directory がある場所。
         preservation.backingPath = persistent.persistentStoragePath + repository;
       };
 }

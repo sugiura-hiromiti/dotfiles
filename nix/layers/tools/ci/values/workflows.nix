@@ -1,7 +1,7 @@
-# The workflows of the CI, as actions.nix takes them: `ci.yml` runs on a push and
-# a pull request, and `full-build.yml` every day. They are made for
-# `configurations`, as the mechanism has them (`nix/loader/assembly.nix`), and for
-# `nixVersionFor`, which gives the version of Nix that a platform has.
+# CI の workflow を、actions.nix が受け取る形で書いたもの。`ci.yml` は push と
+# pull request で、`full-build.yml` は毎日動く。材料は、仕組みが持つ形
+# （`nix/loader/assembly.nix`）の `configurations` と、platform の Nix の
+# version を返す `nixVersionFor`。
 { lib }:
 {
   layers.tools.ci.values.workflows =
@@ -12,14 +12,15 @@
         uses = "actions/checkout@v6";
         "with".persist-credentials = false;
       };
-      # Installs the Nix release that the configurations and the installer for
-      # `system` use, so that CI evaluates and builds with the same version.
+      # `system` の構成と installer が使うのと同じ release の Nix を入れる。
+      # CI は、同じ version で評価し、build する。
       installNix = system: {
         uses = "cachix/install-nix-action@v31";
         "with" = {
           install_url = "https://releases.nixos.org/nix/nix-${nixVersionFor system}/install";
-          # Evaluating another architecture's NixOS configuration can need built
-          # Catppuccin themes through IFD, even when no system is being built.
+          # ほかの architecture の NixOS の構成は、build しなくても、
+          # 評価するだけで、build 済みの Catppuccin の theme が IFD で
+          # 要ることがある。
           extra_nix_config = ''
             extra-substituters = https://catppuccin.cachix.org
             extra-trusted-public-keys = catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU=
@@ -30,9 +31,10 @@
         group = "\${{ github.workflow }}-\${{ github.ref }}";
         cancel-in-progress = true;
       };
-      # One job for each flake attribute in `attrs`, a list or an expression that
-      # gives one when the workflow runs. Each job runs `command` on its
-      # attribute, so that a runner's memory holds the evaluation of only one.
+      # `attrs` にある flake の attribute ごとに、job を 1 つ作る。
+      # `attrs` は、list か、workflow の実行のときに list になる式。
+      # どの job も、自分の attribute にだけ `command` を実行するので、
+      # runner の memory には、1 つの評価だけが載る。
       matrixJob =
         {
           runs-on,
@@ -66,9 +68,9 @@
             command = "nix build --no-update-lock-file --print-build-logs";
           }
         );
-      # The jobs that the output `ciJobs` names for `system` (`jobs.nix`). The list
-      # job reads them when the workflow runs, so that a new check gets a job
-      # without changes here, and hands them to one job each.
+      # 出力の `ciJobs` が `system` について挙げる job（`jobs.nix`）。
+      # list の job は、workflow の実行のときにそれを読み、1 つずつ別の job に
+      # 渡す。だから、新しい check には、ここを変えなくても job ができる。
       platformJobs =
         {
           platform,
@@ -120,14 +122,14 @@
         runs-on = "ubuntu-24.04-arm";
         system = linuxPlatform;
       };
-      # The configurations of each class that a person means who names only their
-      # Host, by name.
+      # class ごとの、どの値も Host の既定である構成。名前の順に並ぶ。
+      # Host だけを名指す人が指すのは、これ。
       defaults = lib.mapAttrs (
         _: ones: lib.filter (one: lib.all lib.id (lib.attrValues one.default)) (lib.attrValues ones)
       ) configurations;
-      # The Darwin jobs run for the platform of the first of them that is a system
-      # of nix-darwin. For a push or a pull request, they build only it and the
-      # default Home of its Host.
+      # Darwin の job は、このうち最初の nix-darwin の system の platform で
+      # 動く。push と pull request では、その system と、その Host の既定の
+      # Home だけを build する。
       darwin =
         if defaults.darwin == [ ] then
           throw "The Darwin jobs of the CI run for a system of nix-darwin that is the default one of its Host, but there is none."

@@ -1,4 +1,4 @@
-# `nix fmt` runs treefmt.
+# `nix fmt` は、treefmt を動かす。
 { config }:
 {
   layers.tools.formatting.formatter =

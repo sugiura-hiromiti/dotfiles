@@ -1,13 +1,13 @@
-# The script of the app `build-installer` (`build.nu`), with the installers
-# that it chooses from, and the programs that it runs.
+# app の `build-installer` の script（`build.nu`）に、選ぶ元になる
+# installer と、動かす program を渡したもの。
 { lib }:
 {
   layers.tools.installer.values.buildInstaller =
     pkgs:
     {
-      # The installers that there are, in a list. Each is a NixOS configuration,
-      # with its `name`, `system`, `host` and `deployment`, and `default`, as the
-      # mechanism has it (`nix/loader/assembly.nix`).
+      # 今ある installer の list。1 つが NixOS の構成 1 つに当たり、
+      # `name`・`system`・`host`・`deployment` と、仕組みが持つ形
+      # （`nix/loader/assembly.nix`）の `default` を持つ。
       installers,
       nixExecutable ? lib.getExe pkgs.nix,
       mktempExecutable ? lib.getExe' pkgs.coreutils "mktemp",

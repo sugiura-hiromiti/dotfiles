@@ -1,6 +1,6 @@
-# The flake that the end-to-end test installs from (`values/fixture.nix`), as
-# the installer uses it on the machine: evaluated by Nix, offline, and with its
-# lock file as it is.
+# end-to-end のテストが構成を入れる元の flake（`values/fixture.nix`）を、
+# installer が機器の上で使うのと同じように使う。Nix が、network なしで、
+# lock file を変えずに評価する。
 { lib, config }:
 {
   layers.tools.installer.tests.fixture =

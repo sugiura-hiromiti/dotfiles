@@ -1,5 +1,5 @@
-# A shell of the repository: treefmt with its formatters, what the editors run
-# on the files here, and `packages`.
+# このリポジトリの shell。treefmt とその formatter と、editor がここの file に
+# 対して動かすものと、`packages` が入っている。
 { config }:
 {
   layers.tools.dev-shells.values.shell =

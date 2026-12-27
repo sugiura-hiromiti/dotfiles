@@ -1,6 +1,6 @@
-# treefmt with the settings of the repository, as treefmt-nix builds it:
-# `wrapper` runs it, `check` checks a source, and `devShell` holds it with its
-# formatters.
+# このリポジトリの設定を渡した treefmt を、treefmt-nix が build したもの。
+# `wrapper` は treefmt を動かし、`check` は source を確かめる。
+# `devShell` には、treefmt とその formatter が入っている。
 {
   lib,
   config,
@@ -22,10 +22,9 @@
       configuration = {
         projectRootFile = ".git/config";
 
-        # Generated completions are kept as-is; formatter output is not stable.
         settings = {
           global.excludes = [
-            # actions.nix is the sole owner
+            # 書くのは actions.nix だけ。
             ".github/workflows/**"
           ];
           formatter = {
@@ -72,7 +71,8 @@
             settings = settings.stylua;
           };
 
-          # dprint rewrites TOML schema directives such as #:schema; taplo preserves them.
+          # dprint は、#:schema のような、TOML の schema の指定を書き換える。
+          # taplo は、それを残す。
           # taplo.enable = true;
         };
       };

@@ -1,4 +1,4 @@
-# No Nix file has what statix warns of.
+# どの Nix の file にも、statix が警告するものがないこと。
 { source }:
 {
   layers.tools.formatting.checks.statix =

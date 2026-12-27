@@ -1,7 +1,6 @@
-# Runs the script of `update` against a fake `nix`, in repositories of its own
-# (`run.sh`): what it chooses, and that the source, the lock file and the
-# configurations that it activates belong together, whatever fails or runs at
-# the same time.
+# `update` の script を、専用のリポジトリの中で、偽の `nix` で動かす
+# （`run.sh`）。何を選ぶかと、何が失敗しても、同時に何が動いても、source と、
+# lock file と、有効にする構成が、互いに対応していることを確かめる。
 { lib, config }:
 let
   inherit (config.layers.tools.update.values) script;
@@ -30,7 +29,7 @@ in
         ID=nixos
         PRETTY_NAME="NixOS"
       '';
-      # The same theme at each hour of the day.
+      # 1 日のどの時刻にも、同じ theme を使う。
       themeByHour = lib.genAttrs (map (lib.fixedWidthNumber 2) (lib.range 0 23)) (_: "dark");
 
       fixtureOperationApp = pkgs.writeTextFile {
@@ -100,7 +99,8 @@ in
         eval = "nixosConfigurations.nixos-${deployment}-${session}-test.config.system.build.toplevel.drvPath";
         inherit ready;
         authorize = [ ];
-        # Reuse fake activation to test selection without switching the test machine.
+        # 偽の activation をここでも使い、テストを動かす機器を切り替えずに、
+        # 何を選ぶかを確かめる。
         switch = [
           "nix"
           "run"
@@ -122,7 +122,8 @@ in
           tty = "tty";
         };
         defaultSession = "gui";
-        # A Home target exists so readiness regressions cannot hide behind a missing Home.
+        # Home の target も置く。Home がないことの陰に、`ready` の扱いの誤りが
+        # 隠れないようにするため。
         home.tester.dark.tty = fixtureSystemTarget "home" "tty" true;
         system = {
           kind = "nixos";

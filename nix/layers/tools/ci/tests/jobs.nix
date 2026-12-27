@@ -1,4 +1,4 @@
-# The jobs of the platforms of a fake flake, whose values are never read.
+# 偽の flake の、platform ごとの job。flake の値は、読まれることがない。
 { lib, config }:
 let
   inherit (config.layers.tools.ci.values) jobs;
@@ -30,10 +30,9 @@ let
 in
 {
   layers.tools.ci.tests.jobs =
-    # The CI builds the checks that `non-vm` collects, and evaluates the other
-    # checks and outputs. The jobs of a Linux system evaluate the NixOS
-    # configurations. A name that an attribute path cannot hold as it is gets
-    # quotes.
+    # CI は、`non-vm` が集める check を build し、ほかの check と出力は、
+    # 評価だけする。NixOS の構成は、Linux の platform の job が評価する。
+    # attribute path にそのまま書けない名前には、引用符を付ける。
     assert
       jobsFor "aarch64-linux" flake == {
         build = [
@@ -60,7 +59,8 @@ in
         build = [ ];
         evaluate = [ machine ];
       };
-    # Checks without `non-vm` stop the jobs, which would build none of them.
+    # `non-vm` がないと、job の評価が止まる。止まらなければ、どの check も
+    # build されない。
     assert
       !(builtins.tryEval (
         lib.deepSeq (jobsFor "aarch64-linux" { checks.aarch64-linux.lint = null; }) true

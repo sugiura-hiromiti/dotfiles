@@ -1,8 +1,8 @@
-# The ISO that installs each NixOS configuration, by platform and by the name
-# of the configuration, also of one that is not ready: its installer makes the
-# report that it lacks. They are an output of their own, because `nix develop`
-# and `nix run` read the names of the `packages`, and an error in a Host would
-# stop them (nix/loader/default.nix 4.3).
+# NixOS の構成のそれぞれを入れる ISO。platform と、構成の名前で引く。
+# まだ評価できない構成のものもあり、足りない報告は、その installer が作る。
+# `packages` ではなく、別の出力にしてある。`nix develop` と `nix run` は
+# `packages` の名前を読むので、Host に誤りがあると、どちらも止まってしまう
+# （`nix/loader/default.nix` の 4.3）。
 {
   lib,
   config,

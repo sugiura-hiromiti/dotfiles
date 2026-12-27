@@ -1,6 +1,6 @@
-# Runs the script of `build-installer` against a fake `nix`, in a repository of
-# its own (`run.sh`): which installer it chooses, and that it builds from the
-# files under version control only, whatever fails.
+# `build-installer` の script を、専用のリポジトリの中で、偽の `nix` で動かす
+# （`run.sh`）。どの installer を選ぶかと、何が失敗しても、
+# version 管理されている file だけから build することを確かめる。
 { lib, config }:
 let
   inherit (config.layers.tools.installer.values) buildInstaller;
@@ -9,17 +9,16 @@ in
   layers.tools.installer.checks.build-installer-source-staging =
     pkgs:
     let
-      # The identity of the build machine, whose Host has installers too.
+      # build する機器の identity。その機器の Host にも、installer がある。
       installedIdentity = pkgs.writeText "installer-build-machine-identity.json" (
         builtins.toJSON {
           host = "build-machine";
           deployment = "native";
         }
       );
-      # The configurations of a fake Host, as the app lists the real ones. The
-      # default session, the default theme and the default deployment of
-      # `test-host` are neither the first nor the last ones, so that the app cannot
-      # find them by their place.
+      # 偽の Host の構成を、app が本物を並べるのと同じ形で並べる。
+      # `test-host` の既定の session・theme・deployment は、
+      # 最初でも最後でもない。だから、app は、並んだ位置では見つけられない。
       declared =
         host: system: deployments: defaultDeployment:
         map

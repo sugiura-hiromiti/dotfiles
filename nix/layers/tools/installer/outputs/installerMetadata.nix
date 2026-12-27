@@ -1,6 +1,6 @@
-# What the installer reads of each NixOS configuration that it can install
-# (`values/metadata.nix`), by name. The installer evaluates it on the machine,
-# from the source that has the report of that machine.
+# installer が、入れることのできる NixOS の構成のそれぞれについて読むもの
+# （`values/metadata.nix`）。構成の名前で引く。installer は、
+# これを機器の上で、その機器の報告を加えた source から評価する。
 {
   lib,
   config,

@@ -1,9 +1,9 @@
-# What the workflows run, for fake configurations.
+# workflow が、偽の構成について何を動かすか。
 { lib, config }:
 let
-  # The workflows of `configurations`. The fake `nixVersionFor` names the
-  # platform that it is asked for, so that an install step shows whose Nix it
-  # installs.
+  # `configurations` のための workflow。偽の `nixVersionFor` は、
+  # 尋ねられた platform の名前が入った version を返す。Nix を入れる step を
+  # 見れば、どの platform の Nix を入れるかが分かる。
   workflowsFor =
     configurations:
     (config.layers.tools.ci.values.workflows {
@@ -11,9 +11,9 @@ let
       nixVersionFor = system: "fake-${system}";
     }).workflows;
 
-  # The configurations of `class` of a fake Host on `system`, by name, as the
-  # mechanism gives them to the tools, with what the workflows read of one.
-  # `defaults` says of each name what is the default of the Host.
+  # `system` で動く偽の Host の、`class` の構成。仕組みが道具に渡すのと同じく
+  # 名前で引き、workflow が読むものだけを持つ。`defaults` は、
+  # それぞれの名前について、どの値が Host の既定かを書く。
   ofHost =
     class: host: system:
     lib.mapAttrs (
@@ -34,9 +34,9 @@ let
     session = true;
   };
   linuxHomes = ofHost "home" "linux-box" "aarch64-linux" { linux-box-a = chosenHome; };
-  # Two Hosts have a system of nix-darwin. The first configuration by name that
-  # has only defaults is the representative, and its platform is used. The
-  # Homes of the other Hosts are not built.
+  # 2 つの Host に、nix-darwin の system がある。どの値も既定の構成のうち、
+  # 名前の順で最初のものが代表になり、その platform を使う。ほかの Host の
+  # Home は build しない。
   workflows = workflowsFor {
     nixos = ofHost "nixos" "linux-box" "aarch64-linux" { linux-box-vm = chosen; };
     darwin =
@@ -67,15 +67,15 @@ let
   fullBuild = workflows.".github/workflows/full-build.yml".jobs;
   fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
 
-  # The installer URL of each step of a job that installs Nix.
+  # job の、Nix を入れる step ごとの、installer の URL。
   installs =
     job:
     map (step: step."with".install_url or null) (
       lib.filter (step: lib.hasPrefix "cachix/install-nix-action@" (step.uses or "")) job.steps
     );
   release = system: [ "https://releases.nixos.org/nix/nix-fake-${system}/install" ];
-  # What a job does: where it runs, the jobs it waits for and what it hands
-  # on, its matrix, the Nix it installs, and its commands.
+  # job が何をするか。どこで動き、どの job を待ち、何を次に渡すかと、
+  # matrix と、入れる Nix と、command。
   shape = job: {
     inherit (job) runs-on;
     needs = job.needs or [ ];
@@ -88,14 +88,14 @@ let
     fail-fast = false;
     matrix = { inherit attr; };
   };
-  # The command of a job for one attribute of a matrix.
+  # matrix の attribute 1 つのための、job の command。
   forAttr = command: {
     env.ATTR = "\${{ matrix.attr }}";
     run = ''${command} ".#$ATTR"'';
   };
   build = forAttr "nix build --no-update-lock-file --print-build-logs";
-  # The jobs of a platform: the list job reads the jobs of `system` from the
-  # flake, and the build and evaluate jobs get one job for each of them.
+  # 1 つの platform の job。list の job が、`system` の job を flake から
+  # 読む。build と evaluate は、その 1 つずつを、別々の job で動かす。
   platformJobs =
     platform: runs-on: system:
     let
@@ -137,7 +137,7 @@ let
       };
     };
   linuxJobs = platformJobs "linux" "ubuntu-24.04-arm" "aarch64-linux";
-  # The jobs that `ci.yml` runs besides the Linux jobs.
+  # `ci.yml` が、Linux の job のほかに動かす job。
   ciOnlyJobs = {
     darwin-build = {
       runs-on = "macos-latest";
@@ -177,19 +177,18 @@ let
 in
 {
   layers.tools.ci.tests.workflows =
-    # On a push or a pull request, the CI runs the Linux jobs of
-    # `aarch64-linux`, builds the representative and the default Home of its
-    # Host, and checks the generated workflows.
+    # push と pull request では、CI は、`aarch64-linux` の Linux の job を
+    # 動かし、代表と、その Host の既定の Home を build し、
+    # 生成した workflow を確かめる。
     assert lib.mapAttrs (_: shape) ci == linuxJobs // ciOnlyJobs;
-    # The full build adds the Darwin jobs of the platform of the representative.
+    # full build は、代表の platform の Darwin の job も動かす。
     assert
       lib.mapAttrs (_: shape) fullBuild
       == linuxJobs // platformJobs "darwin" "macos-latest" "x86_64-darwin";
     assert lib.all hasThemeCache (
       lib.filter (job: job.runs-on == "ubuntu-24.04-arm") (lib.attrValues ci ++ lib.attrValues fullBuild)
     );
-    # Without a configuration of nix-darwin that has only defaults, the Darwin
-    # jobs stop.
+    # どの値も既定の nix-darwin の構成がないと、Darwin の job の評価が止まる。
     assert lib.all fails (
       lib.concatMap
         (

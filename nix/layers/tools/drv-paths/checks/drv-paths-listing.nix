@@ -1,9 +1,9 @@
-# The script of the app, against a fake nix-eval-jobs: what it asks for, and
-# that it lists either every configuration or none.
+# app の script を、偽の nix-eval-jobs で動かす。何を尋ねるかと、
+# 構成をすべて並べるか、1 つも並べないかの、どちらかになることを確かめる。
 { lib, config }:
 let
-  # One configuration of each class, as the mechanism has it, and a NixOS
-  # system that is not ready.
+  # 仕組みが持つ形の、class ごとに 1 つの構成と、まだ評価できない NixOS の
+  # system。
   configurations = {
     home.h = {
       ready = true;

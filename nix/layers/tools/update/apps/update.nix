@@ -1,5 +1,5 @@
-# `nix run .#update` updates the inputs of the flake that it is built from, and
-# switches the machine to the configurations that come out.
+# `nix run .#update` は、この app の元になった flake の input を更新し、
+# そこからできる構成に、機器を切り替える。
 {
   lib,
   config,

@@ -4,13 +4,23 @@
 #
 # 単位の module が option を宣言できるのは、単位の entry
 # （`dotfiles.<層>.<名前>`）の中だけ。ほかの場所に宣言すると、構成が止まる。
-# entry のない Host は、どこに宣言しても止まる（4.1）。書けるのは、
-# 自分の entry と、下の層の entry。Program と base は、上流の option も
-# 書ける。上流の option は、`dotfiles` の外の option から、module system
-# 自身の `_module` を除いたもの（4.1・4.2）。ほかの場所に書くと、file の名前を
-# 挙げた assertion が失敗する。module を読むときのエラーにはしない。
-# module が `dotfiles` の下に書くものは、構成によって変わることがあり、
-# 構成は、すべての module を読むまでできないから。
+# entry のない Host は、どこに宣言しても止まる（4.1）。
+#
+# 書けるのは、自分の entry と、下の層の entry。Program と base は、
+# 上流の option も書ける（4.1・4.2）。上流の option は、`dotfiles` の外の
+# option から、次のものを除いたもの。
+#
+# - `_module`：module system 自身のもの。
+# - `home-manager`：system の中の Home。Home の module は、仕組みが渡す。
+# - `nixpkgs` のうち、package を取り替えるもの（`overlays` など）。どの単位の
+#   `pkgs` も変わるのに、どの file の引数にも現れない（4.3）。Program は、
+#   `nixpkgs` に何も書けない。`pkgs` は、どの Program が効くかより先に決まる。
+#
+# ほかの場所に書くと、file の名前を挙げた assertion が失敗する。module を
+# 読むときのエラーにはしない。module が `dotfiles` の下に書くものは、構成に
+# よって変わることがあり、構成は、すべての module を読むまでできないから。
+# 断られた書き込みは、構成に届かない。届くと、assertion より先に、値の衝突や
+# 評価の循環のエラーが出る。
 # 規則は、`mkIf`・`mkMerge`・`mkOverride` の下の名前を、
 # module system がこれらを下へ送るのと同じように読む。条件は評価しないので、
 # 条件が偽の書き込みも数える。
@@ -34,7 +44,8 @@
 #
 # - `lib` と `pkgs`。
 # - `config`：読めるのは、同じ層と下の層の entry。Program と base は、
-#   上流の option も読める（4.2）。
+#   上流の option も読める（4.2）。system の中の Home
+#   （`home-manager.users`）からは、entry だけ。
 # - `options`：同じ場所の option の、型だけを見せる。値を見せると、
 #   `config` の規則を迂回できる。
 # - input の module が `_module.args` で渡すもの：その input を受け取った
@@ -43,6 +54,11 @@
 # `config` と `options` のほかの場所は、名前だけが残る。`osConfig`（Home を
 # 包む system）のような、受け取れない引数も同じ。読むと、file の名前を挙げた
 # エラーで、構成が止まる。
+#
+# 上流の option には、構成をもう 1 つ持つものがある（`specialisation` など。
+# 下の `nested`）。この入れ子の構成は、外の構成の module をすべて持ち、
+# そこに書いた module が加わる。だから、単位がそこに書く module にも、
+# そこから読む値にも、同じ規則を掛ける。
 #
 # 規則は、file が渡す module を、どの形でも読む。関数と、attribute set と、
 # path。path は、module system が付けるのと同じ key と場所で import する。
@@ -131,8 +147,8 @@ let
       open value.content
     else
       [ value ];
-  # `value`（attribute set の定義）の、`mkIf`・`mkMerge`・`mkOverride` の下の
-  # attribute set に、`f` を掛けたもの。この 3 つは、元の場所に残る。
+  # `value`（定義）の、`mkIf`・`mkMerge`・`mkOverride` の下の値に、`f` を
+  # 掛けたもの。この 3 つは、元の場所に残る。
   through =
     f: value:
     let
@@ -142,37 +158,103 @@ let
       value // { contents = map (through f) value.contents; }
     else if type == "if" || type == "override" then
       value // { content = through f value.content; }
-    else if lib.isAttrs value then
-      f value
     else
-      value;
+      f value;
+  # `through` と同じ。ただし、attribute set でない値は、元のまま。
+  # module system が自分で止めるから。
+  inSets = f: through (value: if lib.isAttrs value then f value else value);
+  # `value` の、`path` にある値に、`f` を掛けたもの。`path` の "*" は、
+  # どの名前も指す。
+  at =
+    path: f:
+    if path == [ ] then
+      through f
+    else
+      inSets (
+        set:
+        set
+        // lib.mapAttrs (_: at (lib.tail path) f) (
+          if lib.head path == "*" then set else builtins.intersectAttrs { ${lib.head path} = null; } set
+        )
+      );
   # `value` のうち、`path` に書くものだけを残したもの。
   within =
     path:
     if path == [ ] then
       lib.id
     else
-      through (
+      inSets (
         set:
         lib.mapAttrs (_: within (lib.tail path)) (builtins.intersectAttrs { ${lib.head path} = null; } set)
       );
   # `value` から、`path` に書くものを除いたもの。
-  without =
-    path:
-    through (
-      set:
-      if lib.tail path == [ ] then
-        removeAttrs set path
-      else
-        set
-        // lib.mapAttrs (_: without (lib.tail path)) (
-          builtins.intersectAttrs { ${lib.head path} = null; } set
-        )
-    );
+  without = path: at (lib.init path) (inSets (set: removeAttrs set [ (lib.last path) ]));
   # `definitions` が書く名前と、その名前に渡す定義。attribute set のはずの
   # 所にほかのものを書いた定義は、module system が自分で止めるので、
   # ここでは除く。
   names = definitions: lib.zipAttrs (lib.filter lib.isAttrs (lib.concatMap open definitions));
+
+  # 書いてよいかを、名前ごとに答える関数 `permits` が断る、`definitions` の
+  # 書き込み。それぞれの path と理由。`permits` の答えは、書ければ `true`、
+  # 断るなら理由の文字列、その下の名前によるなら、下の名前ごとに答える関数。
+  # `{ each = 理由; }` は、断って、下の名前を 1 つずつ挙げる。
+  refused =
+    permits: path: definitions:
+    lib.concatLists (
+      lib.mapAttrsToList (
+        name: values:
+        let
+          answer = permits name;
+          here = path ++ [ name ];
+        in
+        if lib.isFunction answer then
+          refused answer here values
+        else if answer ? each then
+          refused (_: answer.each) here values
+        else
+          lib.optional (answer != true) {
+            path = here;
+            reason = answer;
+          }
+      ) (names definitions)
+    );
+  # `value`（定義）から、`permits` が断る書き込みを除いたもの。
+  permitted =
+    permits:
+    inSets (
+      lib.concatMapAttrs (
+        name: value:
+        let
+          answer = permits name;
+        in
+        if lib.isFunction answer then
+          { ${name} = permitted answer value; }
+        else
+          lib.optionalAttrs (answer == true) { ${name} = value; }
+      )
+    );
+
+  # 入れ子の構成を持つ、上流の option。
+  nested = [
+    [
+      "specialisation"
+      "*"
+      "configuration"
+    ]
+    [
+      "virtualisation"
+      "vmVariant"
+    ]
+    [
+      "virtualisation"
+      "vmVariantWithBootLoader"
+    ]
+    [
+      "image"
+      "modules"
+      "*"
+    ]
+  ];
 
   # `path` にある option の木 `options` に、option の型だけを残したもの。
   # 型のほかの属性を読むと、`file` の名前を挙げたエラーで止まる。
@@ -224,40 +306,67 @@ let
     "programs"
     "base"
   ];
-  # 単位の module が、`option`（`dotfiles` の外の option）を
-  # 読み書きしてよいか。
-  reaches = option: upstream && option != "_module";
-  # 単位の module から見た、引数 `argument`（`config` か `options`）の値。
+
+  # 単位の module から見た、`path` にある構成 `config`。
+  seen =
+    path: config:
+    lib.foldl' (outer: place: at place (seen (path ++ place)) outer) (at [ "home-manager" ] (homes (
+      path ++ [ "home-manager" ]
+    )) (view path config)) nested;
+  # 単位の module から見た、`path` にある `config` か `options` の値。
   # 同じ層と下の層の entry が読める。Program と base では、上流の option も。
   # ほかの場所は、名前だけが残り、読むと止まる。
   view =
-    argument:
+    path:
     lib.mapAttrs (
       option: value:
+      let
+        here = path ++ [ option ];
+      in
       if option == "dotfiles" then
-        lib.mapAttrs (
-          other: units:
-          if other == layer || lib.elem other below then
-            units
-          else
-            refuse [
-              argument
-              "dotfiles"
-              other
-            ]
-        ) value
-      else if reaches option then
+        entries here value
+      else if upstream && option != "_module" then
         value
       else
-        refuse [
-          argument
-          option
-        ]
+        refuse here hidden
     );
-  # 単位が読めない場所 `path` を、読んだときの値。file の名前を挙げたエラー。
-  refuse =
+  # `path` にある `dotfiles` の値のうち、単位の module が読めるもの。
+  entries =
     path:
-    throw "${file} reads `${lib.showOption path}`, but a module of a unit reads only the entries of its own layer and the layers below, and, in a Program or base, the upstream options (nix/loader/default.nix 4.2).";
+    lib.mapAttrs (
+      other: units:
+      if other == layer || lib.elem other below then units else refuse (path ++ [ other ]) hidden
+    );
+  # `path` にある `home-manager` の値のうち、単位の module が読めるもの。
+  # system の中の Home の entry。
+  homes =
+    path:
+    lib.mapAttrs (
+      part: value:
+      if part == "users" then
+        lib.mapAttrs (
+          account:
+          lib.mapAttrs (
+            option: value:
+            let
+              here = path ++ [
+                part
+                account
+                option
+              ];
+            in
+            if option == "dotfiles" then entries here value else refuse here hiddenHome
+          )
+        ) value
+      else
+        refuse (path ++ [ part ]) hiddenHome
+    );
+  # 単位が読めない場所 `path` を、読んだときの値。file の名前と理由を挙げた
+  # エラー。
+  refuse = path: reason: throw "${file} reads `${lib.showOption path}`, ${reason}.";
+  hidden = "but a module of a unit reads only the entries of its own layer and the layers below, and, in a Program or base, the upstream options (nix/loader/default.nix 4.2)";
+  hiddenHome = "but of a Home in a system, a module of a unit reads only the entries of its own layer and the layers below (nix/loader/default.nix 4.2)";
+
   # 単位の module が受け取る引数。module system が用意した引数
   # （`arguments`）から選ぶ。`asked` は、module が名前で挙げた引数。
   give =
@@ -267,9 +376,9 @@ let
       if argument == "lib" || argument == "pkgs" then
         arguments.${argument}
       else if argument == "config" then
-        view "config" arguments.config
+        seen [ "config" ] arguments.config
       else if argument == "options" then
-        types file [ "options" ] (view "options" arguments.options)
+        types file [ "options" ] (view [ "options" ] arguments.options)
       else if lib.any (gives argument) arguments.options._module.args.definitionsWithLocations then
         arguments.config._module.args.${argument}
       else
@@ -285,40 +394,61 @@ let
     && lib.any (directory: lib.hasPrefix "${directory}/" (toString definition.file)) (
       sources ++ [ "nix/layers/${layer}/${name}" ]
     );
-  # `definitions`（`dotfiles.<other>` の定義）が、単位の書ける場所の外に書く
-  # path。同じ層と上の層では、自分のものを除く entry。`dotfiles` の、
-  # 層でない部分では、そのすべて。
-  inDotfiles =
-    other: definitions:
-    if lib.elem other below then
-      [ ]
-    else if lib.elem other layers then
-      lib.remove entry (
-        map (unit: [
-          "dotfiles"
-          other
-          unit
-        ]) (lib.attrNames (names definitions))
-      )
+
+  # 単位の module が書けるもの（`refused` の `permits`）。
+  permits =
+    option:
+    if option == "dotfiles" then
+      permitsLayer
+    else if !upstream || option == "_module" then
+      outside
+    else if option == "home-manager" then
+      "but the mechanism gives the Homes in a system their modules: what a unit sets in a Home stands in the `home.nix` of that unit (nix/loader/default.nix 4.2)"
+    else if option == "nixpkgs" then
+      if layer == "base" then
+        permitsPackages
+      else
+        "but that decides the packages of every unit, before the mechanism knows which Programs are active, so only base writes it (nix/loader/default.nix 4.2)"
     else
-      [
-        [
-          "dotfiles"
-          other
+      true;
+  # `dotfiles` の、層 `other` の単位 `unit` の entry のうち。
+  permitsLayer =
+    other:
+    if !lib.elem other layers then
+      outside
+    else if !lib.elem other below && (other != layer || entry == null) then
+      { each = outside; }
+    else
+      unit:
+      if other == layer && unit != name then
+        outside
+      else if lib.elem other requested then
+        option: if lib.elem option (mechanisms other unit) then switched else true
+      else
+        true;
+  # `nixpkgs` のうち。
+  permitsPackages =
+    option:
+    if
+      lib.elem option [
+        "overlays"
+        "pkgs"
+      ]
+    then
+      replaced
+    else if option == "config" then
+      key:
+      if
+        lib.elem key [
+          "packageOverrides"
+          "perlPackageOverrides"
         ]
-      ];
-  # `definitions`（単位の module の定義）が、単位の書ける場所の外に書く path。
-  strays =
-    definitions:
-    lib.concatLists (
-      lib.mapAttrsToList (
-        option: values:
-        if option == "dotfiles" then
-          lib.concatLists (lib.mapAttrsToList inDotfiles (names values))
-        else
-          lib.optional (!reaches option) [ option ]
-      ) (names definitions)
-    );
+      then
+        replaced
+      else
+        true
+    else
+      true;
   # `other`（ほかの単位から要求される単位の層）の単位 `unit` の entry の
   # スイッチのうち、この単位の module が書けないもの（`interface.nix`）。
   # 仕組みが書く `requestedBy` と `active`、ほかの単位の `requests`。
@@ -331,40 +461,19 @@ let
     ]
     ++ lib.optional (lib.elem layer requested) "enable"
     ++ lib.optional (other != layer || unit != name) "requests";
-  # `definitions`（単位の module の定義）が、自分の entry と下の層の entry に
-  # 書く、書けないスイッチ。同じ層のほかの単位の entry は、もともと単位の
-  # 書ける場所ではない。
-  switches =
-    definitions:
-    lib.concatLists (
-      lib.mapAttrsToList
-        (
-          other: entries:
-          lib.concatLists (
-            lib.mapAttrsToList (
-              unit: values:
-              map (option: [
-                "dotfiles"
-                other
-                unit
-                option
-              ]) (lib.intersectLists (mechanisms other unit) (lib.attrNames (names values)))
-            ) (lib.filterAttrs (unit: _: other != layer || unit == name) (names entries))
-          )
-        )
-        (
-          lib.filterAttrs (other: _: lib.elem other requested && (other == layer || lib.elem other below)) (
-            names ((names definitions).dotfiles or [ ])
-          )
-        )
-    );
+  outside = "but a module of a unit writes only ${
+    lib.optionalString (entry != null) "its own entry, `${lib.showOption entry}`, "
+  }the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)";
+  switched = "which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (nix/loader/default.nix 4.2)";
+  replaced = "but that changes packages for every unit, and no argument of a file shows it (nix/loader/default.nix 4.3). A file that needs a changed package changes it where it uses it, with `override` or `overrideAttrs`. A repair that upstream will make unnecessary is an exception (4.4)";
+
   # `module`（attribute set）を止めるもの。1 つにつき、メッセージ 1 つ。
   # entry の外の option の宣言と、Host と Feature では、
   # import する module と、無効にする module。
   stops =
     module:
     let
-      outside = lib.filter (path: entry == null || !lib.lists.hasPrefix entry path) (
+      elsewhere = lib.filter (path: entry == null || !lib.lists.hasPrefix entry path) (
         declared [ ] (module.options or { })
       );
       modules = lib.filter (key: module.${key} or [ ] != [ ]) [
@@ -373,8 +482,8 @@ let
         "require"
       ];
     in
-    lib.optional (outside != [ ])
-      "${file} declares ${quote (map lib.showOption outside)}, but ${
+    lib.optional (elsewhere != [ ])
+      "${file} declares ${quote (map lib.showOption elsewhere)}, but ${
         if entry == null then
           "a Host declares no option: it chooses what the machine uses, and passes its facts, in the entries of the layers below"
         else
@@ -395,18 +504,20 @@ let
       ]
     else
       definitions;
-  # `config` を構成とする `module`（attribute set）に、`active` の条件を掛け、
-  # assertion を加えたもの。単位の書ける場所の外に書くか、スイッチを書くと、
-  # assertion が失敗する。書くものは、記録して、書き手を比べるのに使う。
+  # `config` を構成とする `module`（attribute set）に、規則を掛けたもの。
+  # 断った書き込みを除き、assertion を失敗させる。残りは、記録して、書き手を
+  # 比べるのに使う。`inner` は、入れ子の構成の module かどうか。1 つの file が
+  # いくつも持てるので、key を付けない。
   keep =
-    config: module:
+    inner: config: module:
     let
       stopped = stops module;
-      inherit (split module) rest;
-      given = (split module).definitions;
-      writes = strays given;
-      switched = switches given;
-      definitions = whileActive config given;
+      inherit (split module) definitions rest;
+      kept = map (
+        definition:
+        lib.foldl' (outer: place: at place (restrict true) outer) (permitted permits definition) nested
+      ) definitions;
+      written = whileActive config kept;
     in
     lib.throwIf (stopped != [ ]) (lib.concatStringsSep "\n" stopped) {
       imports = [
@@ -414,39 +525,36 @@ let
           rest
           // {
             _file = file;
-            key = file;
-            config = lib.mkMerge definitions;
+            config = lib.mkMerge written;
           }
+          // lib.optionalAttrs (!inner) { key = file; }
         )
         (writers.module layers)
       ];
-      dotfiles.loader.writes = [ { inherit file layer definitions; } ];
-      assertions = [
+      dotfiles.loader.writes = [
         {
-          assertion = writes == [ ];
-          message = "${file} writes ${quote (map lib.showOption writes)}, but a module of a unit writes only ${
-            lib.optionalString (entry != null) "its own entry, `${lib.showOption entry}`, "
-          }the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2).";
-        }
-        {
-          assertion = switched == [ ];
-          message = "${file} writes ${quote (map lib.showOption switched)}, which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (nix/loader/default.nix 4.2).";
+          inherit file layer;
+          definitions = written;
         }
       ];
+      assertions = lib.mapAttrsToList (reason: writes: {
+        assertion = false;
+        message = "${file} writes ${quote (map (write: lib.showOption write.path) writes)}, ${reason}.";
+      }) (lib.groupBy (write: write.reason) (refused permits [ ] definitions));
     };
   restrict =
-    module:
+    inner: module:
     if lib.isFunction module then
       lib.mirrorFunctionArgs module (
-        arguments: keep arguments.config (module (give (lib.functionArgs module) arguments))
+        arguments: keep inner arguments.config (module (give (lib.functionArgs module) arguments))
       )
     else if lib.isAttrs module then
-      { config, ... }: keep config module
+      { config, ... }: keep inner config module
     else
       {
         _file = toString module;
         key = toString module;
-        imports = [ (restrict (import module)) ];
+        imports = [ (restrict inner (import module)) ];
       };
 in
-restrict
+restrict false

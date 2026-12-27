@@ -10,6 +10,11 @@
 # module の順番は、層は上から下へ、同じ層の単位は名前の順。
 # この順番が、`home.packages` のような list の順番を決める。
 #
+# Home には、入れ子の構成（上流の `specialisation`）の assertion を、
+# 外の構成の assertion に並べる module も渡す。Home Manager は、入れ子の
+# 構成の assertion を調べないので、これがないと、そこでの規則の違反
+# （`configuration.nix`）が、黙って通る。
+#
 # Host の class の file のうち、`targets` のどれも読まないものがあると、
 # その Host の構成が止まる。黙って捨てられる file を作らないため（4.1）。
 { lib }:
@@ -45,8 +50,24 @@ let
       inherit (unit) interface;
     })
     ++ modules;
+
+  nestedAssertions =
+    { config, ... }:
+    {
+      _file = "the assertions of the nested configurations (nix/loader/modules.nix)";
+      assertions = lib.concatLists (
+        lib.mapAttrsToList (
+          name:
+          { configuration, ... }:
+          map (
+            assertion: assertion // { message = "specialisation.${name}: ${assertion.message}"; }
+          ) configuration.assertions
+        ) config.specialisation
+      );
+    };
 in
-ofHost
+lib.optional (class == "home") nestedAssertions
+++ ofHost
 ++ lib.concatMap (layer: lib.concatLists (lib.mapAttrsToList (ofUnit layer) layers.${layer})) [
   "features"
   "programs"

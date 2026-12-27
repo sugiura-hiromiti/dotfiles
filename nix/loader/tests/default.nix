@@ -71,6 +71,21 @@ let
           active = lib.mkOption { default = true; };
         })
       );
+  # 上流の、入れ子の構成（`specialisation`）を宣言する module の代わり。
+  nesting =
+    { extendModules, ... }:
+    {
+      options.specialisation = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.submodule {
+            options.configuration = lib.mkOption {
+              inherit (extendModules { modules = [ { specialisation = lib.mkOverride 0 { }; } ]; }) type;
+            };
+          }
+        );
+        default = { };
+      };
+    };
   # `modules`（class の module）が option `seen` に書く定義。
   # それぞれに file を付け、file の順に並べる。構成がどの順で merge するかは、
   # module system が決める。構成と同じように、`assertions` を宣言する。
@@ -156,6 +171,7 @@ assert import ./layers.nix {
     expect
     evaluates
     active
+    nesting
     definitions
     ;
 };
@@ -174,6 +190,7 @@ assert import ./writers.nix {
     flakeWith
     expect
     active
+    nesting
     ;
 };
 assert import ./hosts.nix {
@@ -183,6 +200,7 @@ assert import ./hosts.nix {
     entriesOf
     expect
     evaluates
+    nesting
     ;
 };
 assert import ./outputs.nix {

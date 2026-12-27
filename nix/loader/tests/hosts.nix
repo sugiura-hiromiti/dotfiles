@@ -11,10 +11,14 @@
   entriesOf,
   expect,
   evaluates,
+  nesting,
 }:
 let
   # どの構成も宣言するもの。
-  declarations.options.assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
+  declarations = {
+    imports = [ nesting ];
+    options.assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
+  };
   # input が構成の module から作るものの、偽物。どの関数が、
   # どの platform のために、module を受け取ったかを残す。
   evaluate =
@@ -366,6 +370,23 @@ assert expect "the systems of a Host with an error" (lib.attrNames brokenClass.c
   ];
 assert !evaluates (seen brokenClass.configurations.nixos.linux--deployment-ready.configuration);
 assert evaluates (seen brokenClass.configurations.home.linux--account-a.configuration);
+# 4.1・4.2：Home Manager は、入れ子の構成の assertion を調べない。だから、
+# 仕組みが、Home の assertion に並べる。
+assert expect "the assertions of a nested configuration of a Home"
+  (map (assertion: assertion.message) (
+    lib.filter (assertion: !assertion.assertion)
+      (flake (
+        kept
+        // {
+          "layers/base/b/home.nix" = {
+            layers.base.b.home.specialisation.n.configuration.dotfiles.hosts.linux = { };
+          };
+        }
+      )).configurations.home.linux--account-a.configuration.assertions
+  ))
+  [
+    "specialisation.n: nix/layers/base/b/home.nix writes `dotfiles.hosts.linux`, but a module of a unit writes only its own entry, `dotfiles.base.b`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
+  ];
 # 4.1：Host の class の file のうち、`targets` のどれも読まないものは、
 # 黙って捨てられずに、その Host の構成を止める。
 assert !evaluates (seen unusedClass.configurations.home.linux--account-a.configuration);

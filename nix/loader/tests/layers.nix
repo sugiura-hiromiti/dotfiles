@@ -12,6 +12,7 @@
   expect,
   evaluates,
   active,
+  nesting,
   definitions,
 }:
 let
@@ -113,13 +114,14 @@ let
     && !evaluates (lib.getAttrFromPath at (flake (kept // files)).layers);
   # `kept` に `files` を加えるか置き換えて、`path` の class
   # （`"programs.p.common"` など）から作った構成。構成と同じように、
-  # `assertions` を宣言する。宣言のない option に module が書くものは、
-  # 無視する。
+  # `assertions` と、入れ子の構成を宣言する。宣言のない option に module が
+  # 書くものは、無視する。
   configure =
     files: path:
     lib.evalModules {
       modules = lib.getAttrFromPath (lib.splitString "." path) (flake (kept // files)).layers ++ [
         active
+        nesting
         {
           options.assertions = lib.mkOption {
             type = lib.types.listOf lib.types.raw;
@@ -133,7 +135,8 @@ let
   # `read` が取り出すもの。構成には、上流の module と、
   # 読む相手の option がある。option は、上の層と、同じ層と、
   # 下の層の entry と、`dotfiles` の、層でない部分に 1 つずつあり、値は、
-  # その場所の名前。構成は、system が、埋め込む Home に渡すのと同じように、
+  # その場所の名前。system の中の Home と、入れ子の構成にも、同じように
+  # option がある。構成は、system が、埋め込む Home に渡すのと同じように、
   # `osConfig` を渡す。module は、読んだものを、base の entry に書く。
   # base には、どの層の単位も書ける。
   reads =
@@ -167,6 +170,19 @@ let
                 base.b.read = lib.mkOption { };
                 other.given = lib.mkOption { default = "other"; };
               };
+              home-manager.users = lib.mkOption {
+                default.a = {
+                  dotfiles.features.g.given = "features";
+                  dotfiles.programs.q.given = "programs";
+                  upstream = "upstream";
+                };
+              };
+              specialisation = lib.mkOption {
+                default.n.configuration = {
+                  dotfiles.features.g.given = "features";
+                  upstream = "upstream";
+                };
+              };
             };
           }
         ];
@@ -177,6 +193,20 @@ let
     map (assertion: assertion.message) (
       lib.filter (assertion: !assertion.assertion) configuration.config.assertions
     );
+  # base の単位 `c` が、上流の module を import し、入れ子の構成に `module` を
+  # 渡したときの、その構成。
+  nested =
+    module:
+    (configure {
+      "layers/base/c/common.nix" =
+        { upstream, ... }:
+        {
+          layers.base.c.common = {
+            imports = [ upstream.module ];
+            specialisation.n.configuration = module;
+          };
+        };
+    } "base.c.common").config.specialisation.n.configuration;
   # `module` を、`layer` の単位 `name` の、class `common` の module にすると、
   # 構成が止まるか。
   stopsConfiguration =
@@ -438,6 +468,81 @@ assert expect "what a module of base writes in another unit of its layer"
   [
     "nix/layers/base/c/common.nix writes `dotfiles.base.b`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
   ];
+# 4.2：system の中の Home には、どの単位も書けない。Home には、単位の
+# Home の module が届く。
+assert expect "what a module of base writes of the Homes in a system"
+  (failed (
+    configure {
+      "layers/base/c/common.nix" = {
+        layers.base.c.common.home-manager.sharedModules = [ { } ];
+      };
+    } "base.c.common"
+  ))
+  [
+    "nix/layers/base/c/common.nix writes `home-manager`, but the mechanism gives the Homes in a system their modules: what a unit sets in a Home stands in the `home.nix` of that unit (nix/loader/default.nix 4.2)."
+  ];
+# 4.2・4.3：`nixpkgs` は、どの単位の `pkgs` も決める。Program は書けず、
+# base も、package を取り替えることはできない。
+assert expect "what a module of a Program writes of the packages"
+  (failed (
+    configure {
+      "layers/programs/p/common.nix" = {
+        layers.programs.p.common.nixpkgs.config.allowUnfree = true;
+      };
+    } "programs.p.common"
+  ))
+  [
+    "nix/layers/programs/p/common.nix writes `nixpkgs`, but that decides the packages of every unit, before the mechanism knows which Programs are active, so only base writes it (nix/loader/default.nix 4.2)."
+  ];
+assert expect "what a module of base writes of the packages"
+  (failed (
+    configure {
+      "layers/base/c/common.nix" = {
+        layers.base.c.common.nixpkgs = {
+          config = {
+            allowUnfree = true;
+            packageOverrides = _: { };
+          };
+          overlays = [ ];
+        };
+      };
+    } "base.c.common"
+  ))
+  [
+    "nix/layers/base/c/common.nix writes `nixpkgs.config.packageOverrides`, `nixpkgs.overlays`, but that changes packages for every unit, and no argument of a file shows it (nix/loader/default.nix 4.3). A file that needs a changed package changes it where it uses it, with `override` or `overrideAttrs`. A repair that upstream will make unnecessary is an exception (4.4)."
+  ];
+# 4.1・4.2：断られた書き込みは、構成に届かない。届くと、assertion より先に、
+# module system のエラー（値の衝突や、評価の循環）が出る。
+assert expect "a write that is refused has no effect"
+  (configure {
+    "layers/programs/p/common.nix" =
+      { upstream, ... }:
+      {
+        layers.programs.p.common =
+          { given, ... }:
+          {
+            imports = [ upstream.module ];
+            _module.args.given = 1;
+            upstream = given;
+          };
+      };
+  } "programs.p.common").config.upstream
+  "given";
+# 4.1・4.2：入れ子の構成（上流の `specialisation` など）に渡す module も、
+# 同じ規則を守る。
+assert expect "a module of a nested configuration" (nested { upstream = "nested"; }).upstream
+  "nested";
+assert expect "what a module of a nested configuration writes"
+  (failed {
+    config = nested (_: {
+      dotfiles.programs.q.given = 1;
+    });
+  })
+  [
+    "nix/layers/base/c/common.nix writes `dotfiles.programs.q`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
+  ];
+assert
+  !evaluates (nested ({ config, ... }: { upstream = config.dotfiles.programs.q.active; })).upstream;
 # 4.2：構成の中で、単位の module が読めるのは、同じ層と下の層の entry。
 # Program と base は、上流の option も読める。上の層の entry と、
 # `dotfiles` の、層でない部分と、`_module` を読むと、構成が止まる。
@@ -461,6 +566,25 @@ assert !evaluates (reads "features" "f" ({ config, ... }: config.dotfiles.hosts.
 assert !evaluates (reads "features" "f" ({ config, ... }: config.upstream));
 assert !evaluates (reads "programs" "p" ({ config, ... }: config.dotfiles.other.given));
 assert !evaluates (reads "programs" "p" ({ config, ... }: config._module.args.given));
+# 4.2：system の中の Home から読めるのは、同じ層と下の層の entry だけ。
+# 入れ子の構成からは、外の構成と同じものが読める。
+assert expect "what a module of a Program reads of a Home in a system" (reads "programs" "p" (
+  { config, ... }: config.home-manager.users.a.dotfiles.programs.q.given
+)) "programs";
+assert
+  !evaluates (
+    reads "programs" "p" ({ config, ... }: config.home-manager.users.a.dotfiles.features.g.given)
+  );
+assert !evaluates (reads "programs" "p" ({ config, ... }: config.home-manager.users.a.upstream));
+assert expect "what a module of a Program reads of a nested configuration" (reads "programs" "p" (
+  { config, ... }: config.specialisation.n.configuration.upstream
+)) "upstream";
+assert
+  !evaluates (
+    reads "programs" "p" (
+      { config, ... }: config.specialisation.n.configuration.dotfiles.features.g.given
+    )
+  );
 # 4.3：`options` は、同じ場所の option の、型だけを見せる。値を見せると、
 # `config` の規則を迂回できる。
 assert expect "what a module reads of an option" (reads "programs" "p" (

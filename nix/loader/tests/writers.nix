@@ -8,6 +8,7 @@
   flakeWith,
   expect,
   active,
+  nesting,
 }:
 let
   inherit (lib) mkOption types;
@@ -117,7 +118,15 @@ let
       };
     };
   };
-  evaluate = modules: lib.evalModules { modules = [ declarations ] ++ modules; };
+  evaluate =
+    modules:
+    lib.evalModules {
+      modules = [
+        declarations
+        nesting
+      ]
+      ++ modules;
+    };
 
   # `definition`（1 つの module の定義）が書く、merge されない値。
   written =
@@ -126,10 +135,10 @@ let
       lib.filter (write: !write.merges) (writes (evaluate [ ]).options [ definition ])
     );
 
-  # `modules` と、偽の file `files` の module から作った構成で、
-  # 失敗する assertion のメッセージ。`files` の単位は、Feature の `f` と、
-  # Program の `p` と、base の `b`。exception が、この 3 つに渡すものも入る。
-  reports =
+  # `modules` と、偽の file `files` の module から作った構成。`files` の
+  # 単位は、Feature の `f` と、Program の `p` と、base の `b`。exception が、
+  # この 3 つに渡すものも入る。
+  configure =
     files: modules:
     let
       inherit (flakeWith { self.lastModifiedDate = "20260602093000"; } files) layers;
@@ -139,11 +148,11 @@ let
         (layers.base.b or { })
       ];
     in
-    map (entry: entry.message) (
-      lib.filter (entry: !entry.assertion)
-        (evaluate ([ active ] ++ lib.concatMap (unit: unit.common or [ ]) units ++ modules))
-        .config.assertions
-    );
+    (evaluate ([ active ] ++ lib.concatMap (unit: unit.common or [ ]) units ++ modules)).config;
+  # 構成 `config` で、失敗する assertion のメッセージ。
+  failed =
+    config: map (entry: entry.message) (lib.filter (entry: !entry.assertion) config.assertions);
+  reports = files: modules: failed (configure files modules);
   # file を 1 つずつ持つ、Feature と Program と base の単位。
   feature = module: {
     "layers/features/f/common.nix" = {
@@ -325,6 +334,33 @@ assert expect "values of an entry, which a layer above and a layer below replace
   [
     "`dotfiles.base.b.names` is written by `nix/layers/base/b/common.nix` with the priority 50, which drops what `nix/layers/features/f/common.nix` writes, but in an entry, only a layer above replaces what a file writes (nix/loader/default.nix 4.2)."
     "`dotfiles.base.b.settings.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`, but its type keeps only the last definition, without a word, so it has one writer (nix/loader/default.nix 4.1)."
+  ];
+# 入れ子の構成（上流の `specialisation` など）では、外の構成の module と、
+# 入れ子の module の両方を数える。1 つの file が両方で書くのは、1 人の書き手。
+assert expect "the writers of a value in a nested configuration"
+  (map
+    (
+      files:
+      failed
+        (configure (
+          base {
+            shell = lib.mkDefault "a";
+            specialisation.n.configuration = {
+              shell = lib.mkForce "b";
+              services.web.port = 80;
+            };
+          }
+          // files
+        ) [ ]).specialisation.n.configuration
+    )
+    [
+      { }
+      (program { services.web.port = 81; })
+    ]
+  )
+  [
+    [ ]
+    [ (writtenTwice "services.web.port") ]
   ];
 # 単位が import する module と、構成の module と、exception の module
 # （4.4）は、書き手に数えない。

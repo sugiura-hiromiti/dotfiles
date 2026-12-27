@@ -18,7 +18,9 @@
 # 数えない。だから、選ばれていない Provider は、何も書かない。
 #
 # ここで知らない型は、1 つの値とみなす。attribute set でない定義
-# （submodule の中の関数など）は、たどらない。
+# （submodule の中の関数など）は、たどらない。入れ子の構成に渡す module も
+# 関数なので、外の構成ではたどらない。入れ子の構成は、外の構成の module と
+# 記録も持つので、その構成の中で、両方を比べる（`configuration.nix`）。
 { lib }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
@@ -44,7 +46,7 @@ let
     else
       [ { inherit priority value; } ];
 
-  isSet = value: lib.isAttrs value && !lib.isDerivation value;
+  isSet = value: lib.isAttrs value && !lib.isDerivation value && !lib.isFunction value;
 
   # どの定義も残る型。
   adding = [
@@ -244,22 +246,26 @@ in
     let
       depth = layer: lib.lists.findFirstIndex (other: other == layer) null layers;
       # path ごとの、それを書く file。1 つの file が何度も書くと、
-      # いちばん強い優先度の定義が残る。
+      # いちばん強い優先度の定義が残る。入れ子の構成では、1 つの file の
+      # 記録が、いくつもある。
       writers = lib.zipAttrs (
-        map (
-          {
-            file,
-            layer,
-            definitions,
-          }:
-          lib.mapAttrs (_: some: {
-            inherit file layer;
-            inherit (lib.head some) path;
-            priority = lib.foldl' lib.min (lib.head some).priority (map (write: write.priority) some);
-            merges = lib.all (write: write.merges) some;
-            replaces = lib.any (write: write.replaces) some;
-          }) (lib.groupBy (write: lib.showOption write.path) (writes options definitions))
-        ) config.dotfiles.loader.writes
+        lib.mapAttrsToList (
+          file: records:
+          lib.mapAttrs
+            (_: some: {
+              inherit file;
+              inherit (lib.head records) layer;
+              inherit (lib.head some) path;
+              priority = lib.foldl' lib.min (lib.head some).priority (map (write: write.priority) some);
+              merges = lib.all (write: write.merges) some;
+              replaces = lib.any (write: write.replaces) some;
+            })
+            (
+              lib.groupBy (write: lib.showOption write.path) (
+                writes options (lib.concatMap (record: record.definitions) records)
+              )
+            )
+        ) (lib.groupBy (record: record.file) config.dotfiles.loader.writes)
       );
     in
     {

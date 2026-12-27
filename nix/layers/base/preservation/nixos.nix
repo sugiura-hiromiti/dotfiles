@@ -1,11 +1,11 @@
-# What a NixOS Host keeps across boots, in `/persist`, with the upstream
-# preservation module: the state of NixOS itself (`/var/lib/nixos`, the
-# machine ID), the state that the base units of the same layer name in their
-# entries (`state`), the directories of the primary account that the base
-# unit `paths` names, and the directories that the owners of other modules
-# ask for in the entry: the system's here, and the home's in the Home part
-# (`home.nix`), which this part reads from the Home of the primary account.
-# The base unit `impermanence` empties the root at every boot.
+# NixOS の Host が、起動をまたいで残すもの。上流の preservation の module で、
+# `/persist` に置く。NixOS 自身の state（`/var/lib/nixos` と machine ID）、
+# 同じ層の base の単位が自分の entry で挙げる state（`state`）、
+# base の単位 `paths` が挙げる primary account の directory、
+# ほかの所有者がこの単位の entry で頼む directory の 4 つ。
+# system の directory はこの file の option で、home の directory は Home の
+# 部分（`home.nix`）で頼む。後者は、この file が primary account の Home から
+# 読む。起動のたびに root を空にするのは、base の単位 `impermanence`。
 { preservation, ... }:
 {
   layers.base.preservation.nixos =
@@ -16,7 +16,7 @@
     }:
     let
       cfg = config.dotfiles.base.preservation;
-      # The primary account, whose directories are kept.
+      # directory を残す相手の、primary account。
       inherit (config.dotfiles.base.identity) account;
       inherit (config.dotfiles.base)
         hardware
@@ -25,9 +25,9 @@
         remote-access
         ;
       home = config.users.users.${account}.home;
-      # The directories that the Home of the primary account asks for. The
-      # installer's fixtures embed no Home, and the impermanence test one
-      # without the units; they ask for none.
+      # primary account の Home が頼む directory。installer の fixture は
+      # Home を埋め込まず、impermanence のテストが埋め込む Home には
+      # 単位がないので、どちらも何も頼まない。
       homeDirectories =
         config.home-manager.users.${account}.dotfiles.base.preservation.directories or [ ];
     in
@@ -53,7 +53,7 @@
             "/persist" = {
               users = {
                 ${account} = {
-                  # Upstream joins these to the home directory.
+                  # 上流は、これらを home directory につなげる。
                   directories = map (lib.removePrefix "${home}/") (
                     homeDirectories
                     ++ [
@@ -88,8 +88,8 @@
             };
           };
         };
-        # systemd places a transient machine ID over the symlink target on first
-        # boot. Commit it to persistent storage before that transient mount goes away.
+        # 最初の起動では、systemd が、symlink の先に一時的な machine ID を
+        # mount する。その mount がなくなる前に、残る storage に書き込む。
         systemd.services.systemd-machine-id-commit = {
           unitConfig.ConditionPathIsMountPoint = [
             ""

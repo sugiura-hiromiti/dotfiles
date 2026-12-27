@@ -33,9 +33,9 @@
 
       config = lib.mkMerge [
         {
-          # Computed from the services, so that their state is kept whoever turns
-          # them on. A definition rather than the default, so that a second
-          # definition stops the evaluation.
+          # service から求めるので、誰が有効にしても、その state が残る。
+          # 既定値ではなく定義にして、2 つ目の定義があれば評価が
+          # 止まるようにする。
           dotfiles.base.hardware.state.directories =
             lib.optionals config.hardware.bluetooth.enable [ "/var/lib/bluetooth" ]
             ++ lib.optionals config.services.power-profiles-daemon.enable [ "/var/lib/power-profiles-daemon" ];

@@ -23,9 +23,9 @@
           enable = lib.mkDefault true;
           autoEnable = lib.mkDefault true;
           inherit (cfg) flavor;
-          # Evaluating a configuration builds Catppuccin themes for its system
-          # through import-from-derivation. With the cache, the Mac evaluates
-          # Linux configurations without building them.
+          # 構成を評価すると、その platform 用の Catppuccin の theme が、
+          # import-from-derivation で build される。cache があれば、Mac は、
+          # それを build せずに Linux の構成を評価できる。
           cache = {
             enable = lib.mkDefault true;
           };

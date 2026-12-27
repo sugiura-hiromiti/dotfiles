@@ -1,5 +1,4 @@
-# Runs the selection of the root device (`../root-device.sh`) with a fake
-# blkid.
+# root の device の選択（`../root-device.sh`）を、偽の blkid で動かす。
 {
   layers.base.impermanence.tests.root-device =
     pkgs:

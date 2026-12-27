@@ -1,5 +1,6 @@
-# What Homebrew installs. The Programs whose apps come from Homebrew add their
-# casks and taps, and nix-darwin manages Homebrew while something is listed.
+# Homebrew で入れるもの。app が Homebrew にある Program が、その cask と
+# tap を足す。何か 1 つでも挙がっている間は、nix-darwin が Homebrew を
+# 管理する。
 {
   layers.base.homebrew.darwin =
     { config, lib, ... }:

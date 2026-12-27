@@ -1,7 +1,6 @@
-# The default apps of macOS. macOS keeps them in a database of its own, not in
-# a file that Home Manager could write, so duti sets them from the table.
-# Features add the defaults that they select, and the apps come from their
-# Programs.
+# macOS の既定の app。macOS はこれを、Home Manager が書ける file ではなく、
+# 自分の database に持つので、duti が表から設定する。Feature は、
+# 自分が選んだ既定を足す。app を入れるのは、その app の Program。
 {
   layers.base.launch-services.home =
     {
@@ -16,13 +15,14 @@
       settings = "duti/default-apps";
       lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 
-      # duti names an app by its bundle ID, which the app itself states.
+      # duti は app を bundle ID で名指す。bundle ID は、
+      # app 自身が持っている。
       setting = app: handled: ''
         id=$(PlistBuddy -c "Print :CFBundleIdentifier" "${app}/Contents/Info.plist")
         echo "$id ${handled}" >>"$out"
       '';
 
-      # The copies that Home Manager makes of the apps in the table.
+      # 表にある app を、Home Manager が写したもの。
       copies = map (
         app: "${config.home.homeDirectory}/${config.targets.darwin.copyApps.directory}/${baseNameOf app}"
       ) (lib.unique (lib.attrValues types ++ lib.attrValues schemes));
@@ -55,9 +55,9 @@
       };
 
       config = lib.mkIf (types != { } || schemes != { }) {
-        # macOS may ask the user to confirm each default, so a switch requests them
-        # only when the table changes. Running duti with this file requests them
-        # again, for example after the user declined one.
+        # macOS は、既定を変えるたびに利用者に確かめることがあるので、
+        # switch が変更を頼むのは、表が変わったときだけ。もう一度頼むには
+        # （利用者が断った後など）、この file を渡して duti を実行する。
         xdg.configFile.${settings} = {
           source = pkgs.runCommandLocal "default-apps" { nativeBuildInputs = [ pkgs.re-plistbuddy ]; } (
             lib.concatStrings (
@@ -68,8 +68,8 @@
           onChange = ''${lib.getExe pkgs.duti} "${config.xdg.configHome}/${settings}"'';
         };
 
-        # An app that macOS does not know cannot become a default. -f makes macOS
-        # read an app again even if its modification date is the same.
+        # macOS が知らない app は、既定にできない。`-f` を付けると、
+        # 更新日時が同じでも、macOS が app を読み直す。
         home.activation.registerApps = lib.hm.dag.entryBetween [ "onFilesChange" ] [ "copyApps" ] ''
           run ${lsregister} -f ${lib.escapeShellArgs copies}
         '';

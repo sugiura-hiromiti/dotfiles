@@ -1,6 +1,6 @@
-# Switches a VM from one deployment to another, and checks that the file with
-# the Host and the deployment is the one of the running system, after a
-# rollback too.
+# VM を、ある deployment から別の deployment に切り替え、Host と deployment を
+# 書いた file が、動いている system のものであることを確かめる。
+# rollback の後にも確かめる。
 { config, ... }:
 let
   inherit (config.layers.base) identity;

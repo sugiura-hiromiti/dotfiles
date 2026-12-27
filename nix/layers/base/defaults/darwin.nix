@@ -49,7 +49,7 @@
             wvous-tr-corner = lib.mkDefault 1;
           };
 
-          # add custom pref as you like
+          # 独自の設定は、好きなように足す。
           # CustomSystemPreferences = {};
           # CustomUserPreferences = {};
           finder = {

@@ -1,8 +1,8 @@
-# The accounts of the Host, by name. Every configuration knows its own account
-# (`identity.account`) and its home directory; a Host writes the home directory
-# where it is not the usual one of the platform. A system also makes a user of
-# each account that the table holds, with the facts that `nixos.nix` and
-# `darwin.nix` add to the table.
+# Host の account の、名前で引く表。どの構成も、自分の account
+# （`identity.account`）と、その home directory を知っている。
+# home directory が platform のいつもの場所でなければ、Host が書く。
+# system は、さらに、表のどの account についても user を作る。
+# user に要る事実の欄は、`nixos.nix` と `darwin.nix` が表に足す。
 {
   layers.base.users.common =
     {

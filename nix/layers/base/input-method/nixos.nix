@@ -74,7 +74,8 @@
                   PreferTextIcon = false;
                   ShowLayoutNameInIcon = true;
                   UseInputMethodLanguageToDisplayText = true;
-                  # Use the theme selected by Nix/Catppuccin for this configuration.
+                  # theme は、この構成のために Nix（Catppuccin）が選んだものを
+                  # 使う。
                   UseDarkTheme = false;
                   UseAccentColor = false;
                   PerScreenDPI = false;

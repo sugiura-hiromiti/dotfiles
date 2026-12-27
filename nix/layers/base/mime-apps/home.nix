@@ -1,13 +1,13 @@
-# The default applications of the desktop, and the entries that open MIME types
-# their desktop files do not declare. Features add the defaults that they
-# select, Programs add the associations of their own entries, and the
-# applications come from their Programs.
+# desktop の既定の app と、desktop file が宣言していない MIME type を開く
+# desktop entry。Feature は、自分が選んだ既定を足し、Program は、
+# 自分の desktop entry の関連付けを足す。app を入れるのは、
+# その app の Program。
 {
   layers.base.mime-apps.home =
     { config, lib, ... }:
     let
       inherit (config.dotfiles.base.mime-apps) defaultApplications addedAssociations;
-      # The type of the upstream options.
+      # 上流の option の型。
       entries = lib.types.attrsOf (
         lib.types.coercedTo (lib.types.either (lib.types.listOf lib.types.str) lib.types.str) lib.toList (
           lib.types.listOf lib.types.str

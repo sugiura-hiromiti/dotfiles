@@ -9,12 +9,11 @@
       cfg = config.dotfiles.base.paths;
     in
     {
-      # dotfiles.base.paths is the home-layout contract. Host/profile modules may
-      # override these options, while program modules should consume them instead
-      # of hard-coding local directory rules. The home directory, the repository,
-      # the XDG base directories, `downloads`, `mediaDirectory` and
-      # `workspaceRoot` are declared in `common.nix`, which NixOS and nix-darwin
-      # read too.
+      # `dotfiles.base.paths` は、home の中の配置についての約束。
+      # 上の層はこれらの option を書き換えられ、Program は、directory の規則を
+      # 直接書かずに、これらを読む。home directory・リポジトリ・XDG の
+      # base directory・`downloads`・`mediaDirectory`・`workspaceRoot` は、
+      # NixOS と nix-darwin も読むので、`common.nix` で宣言する。
       options.dotfiles.base.paths = {
         orgDirectory = lib.mkOption {
           type = lib.types.str;
@@ -36,9 +35,9 @@
       };
 
       config = {
-        # Home Manager derives these from `home.homeDirectory` by itself, and
-        # exports them to the session. They follow this entry instead, which the
-        # other targets read too.
+        # Home Manager は、これらを自分で `home.homeDirectory` から導き、
+        # session に export する。ここでは、ほかの target も読むこの entry に
+        # 合わせる。
         xdg = {
           inherit (cfg)
             configHome

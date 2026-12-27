@@ -32,9 +32,9 @@
       };
 
       config = {
-        # Computed from the services, so that their state is kept whoever turns
-        # them on. A definition rather than the default, so that a second
-        # definition stops the evaluation.
+        # service から求めるので、誰が有効にしても、その state が残る。
+        # 既定値ではなく定義にして、2 つ目の定義があれば評価が
+        # 止まるようにする。
         dotfiles.base.remote-access.state = {
           directories = lib.optionals config.services.tailscale.enable [ "/var/lib/tailscale" ];
           files = lib.optionals config.services.openssh.enable (

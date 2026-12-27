@@ -12,7 +12,7 @@
           description = "Whether to manage the Darwin user of each account.";
         };
 
-        # What a Darwin user has beside the options of `common.nix`.
+        # Darwin の user が、`common.nix` の option のほかに持つもの。
         accounts = lib.mkOption {
           type = lib.types.attrsOf (
             lib.types.submodule {

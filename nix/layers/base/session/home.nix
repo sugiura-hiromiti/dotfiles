@@ -1,9 +1,10 @@
-# dotfiles.base.session collects what Features contribute to the GUI session.
-# It is not a Feature: contributors add named items, and one Program uses the
-# enabled ones in name order without knowing who added them. Niri draws the
-# session, and Noctalia the bar.
-# Contributors define each field with lib.mkDefault, so a Host replaces a field
-# at normal priority; command is a list and would otherwise be concatenated.
+# `dotfiles.base.session` は、Feature が GUI の session に足すものを集める。
+# これ自体は Feature ではない。足す側は名前の付いた項目を加え、
+# 1 つの Program が、誰が加えたかを知らずに、有効な項目を名前の順に使う。
+# session を描くのは Niri で、bar は Noctalia。
+# 足す側は、どの欄も `lib.mkDefault` で書く。だから、Host は、普通の優先度で
+# 欄を置き換えられる。`command` は list なので、そうしないと、
+# つながってしまう。
 { config, ... }:
 let
   inherit (config.library.tables) tableOf uniqueField;
@@ -108,7 +109,7 @@ in
         };
       };
 
-      # Niri rejects the whole configuration when one key is bound twice.
+      # 1 つの key に 2 つ割り当てると、Niri は設定の全体を拒む。
       config.assertions = [
         (uniqueField {
           path = "dotfiles.base.session.binds";

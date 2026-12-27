@@ -1,9 +1,9 @@
-# The locations in the home directory that every target shares: this
-# repository, the XDG base directories, and the directories that Home uses and
-# the NixOS preservation keeps. The home directory is that of the account of
-# the configuration, in the table of the base unit `users`, and the other
-# locations follow from it here; modules read these options instead of writing
-# `~/dotfiles`, `~/.config` or the directories under `~/Downloads`.
+# home directory の中の、どの target にも共通の場所。このリポジトリと、
+# XDG の base directory と、Home が使い NixOS の preservation が残す
+# directory を持つ。home directory は、構成の account のもの（base の単位
+# `users` の表にある）で、ほかの場所は、ここで、それを元に決める。
+# `~/dotfiles` や `~/.config` や `~/Downloads` の下の directory は、
+# 直接書かずに、これらの option を読む。
 {
   layers.base.paths.common =
     { config, lib, ... }:
@@ -33,9 +33,9 @@
           description = "Directory used as the base for personal downloads and local media.";
         };
 
-        # The XDG base directories, at the defaults of the XDG Base Directory
-        # Specification, and the directory of executables that Home Manager
-        # exports with them.
+        # XDG の base directory（値は、XDG Base Directory Specification の
+        # 既定のとおり）と、Home Manager がそれらと一緒に export する、
+        # 実行 file の directory。
         configHome = lib.mkOption {
           type = lib.types.str;
           default = "${cfg.homeDirectory}/.config";

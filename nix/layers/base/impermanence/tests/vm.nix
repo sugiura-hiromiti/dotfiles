@@ -1,7 +1,7 @@
-# Installs a NixOS system with the disk of the base unit `storage` on a VM,
-# boots it twice, and checks what a boot keeps: the base unit `impermanence`
-# empties the root, and the base unit `preservation` keeps the state of the
-# system and the directories of the base unit `paths`.
+# base の単位 `storage` の disk を持つ NixOS を VM に入れ、2 回起動して、
+# 何が残るかを確かめる。base の単位 `impermanence` は root を空にし、
+# base の単位 `preservation` は、system の state と、base の単位 `paths` の
+# directory を残す。
 {
   config,
   lib,
@@ -9,8 +9,8 @@
   ...
 }:
 let
-  # The units that the test runs, with the units that turn on the services
-  # whose state the test checks, as the configurations do.
+  # テストが動かす単位。テストが state を確かめる service を有効にする単位も、
+  # 構成と同じように入れる。
   units = lib.attrVals [
     "identity"
     "storage"
@@ -29,7 +29,7 @@ in
       targetSystem = lib.nixosSystem {
         system = pkgs.stdenv.hostPlatform.system;
         modules = lib.concatMap (unit: unit.common ++ unit.nixos) units ++ [
-          # Home Manager writes the home directory again after a boot empties it.
+          # 起動で空になった home directory は、Home Manager が書き直す。
           home-manager.nixosModules.home-manager
 
           ({ modulesPath, ... }: {

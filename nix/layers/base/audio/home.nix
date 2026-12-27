@@ -1,5 +1,5 @@
-# The Home part of audio: pw-jack, PipeWire's JACK compatibility, for the
-# programs of the user.
+# audio の Home の部分。PipeWire を JACK として使わせる `pw-jack` を、
+# 利用者の program のために入れる。
 {
   layers.base.audio.home =
     {

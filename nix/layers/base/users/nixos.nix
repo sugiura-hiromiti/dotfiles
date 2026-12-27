@@ -17,7 +17,7 @@
           description = "Whether to make a NixOS user of each account.";
         };
 
-        # What a NixOS user has beside the options of `common.nix`.
+        # NixOS の user が、`common.nix` の option のほかに持つもの。
         accounts = lib.mkOption {
           type = lib.types.attrsOf (
             lib.types.submodule (
@@ -70,8 +70,8 @@
             inherit (account) description extraGroups uid;
             inherit (cfg) shell;
             openssh.authorizedKeys.keys = account.authorizedKeys;
-            # The installer asks for the password of the primary account, and
-            # writes it there. No other account has a password.
+            # installer は、primary account の password を尋ね、ここに書く。
+            # ほかの account には password がない。
             hashedPasswordFile = lib.mkIf (
               name == config.dotfiles.base.identity.account
             ) "/persist/etc/dotfiles/password-${name}.hash";

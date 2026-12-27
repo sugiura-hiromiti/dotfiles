@@ -25,7 +25,8 @@
         home = {
           inherit (cfg) stateVersion;
           username = config.dotfiles.base.identity.account;
-          # A default, because Home Manager's NixOS module writes the same value.
+          # Home Manager の NixOS module も同じ値を書くので、
+          # `mkDefault` にする。
           homeDirectory = lib.mkDefault config.dotfiles.base.paths.homeDirectory;
         };
 

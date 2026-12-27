@@ -72,8 +72,8 @@
             };
 
             boot = {
-              # What the installer relies on: it installs the fallback loader of
-              # systemd-boot, and the machine keeps its EFI variables.
+              # installer が当てにする設定。installer は systemd-boot の
+              # fallback の loader を入れ、機器の EFI variable には触れない。
               loader = {
                 systemd-boot.enable = true;
                 efi.canTouchEfiVariables = false;
@@ -93,7 +93,7 @@
             };
           }
 
-          # A text-console session boots to the console.
+          # text console の session の構成は、console で起動する。
           (lib.mkIf (config.dotfiles.base.identity.runtime.session == "tty") {
             systemd.defaultUnit = lib.mkDefault "multi-user.target";
           })
@@ -101,11 +101,12 @@
           (lib.mkIf cfg.noGuiSpecialisation.enable {
             specialisation.no-gui.configuration = {
               system.nixos.tags = [ "no-gui" ];
-              # Suppress graphical autostart while keeping the same generation's
-              # services, shared Programs and session contracts available.
+              # GUI の自動起動だけを止める。同じ世代の service も、
+              # 共有の Program も、session の約束も、そのまま使える。
               systemd.defaultUnit = lib.mkForce "multi-user.target";
-              # greetd masks autovt@tty1 and suppresses the default tty1 want.
-              # Request the canonical template instance for the recovery prompt.
+              # greetd は autovt@tty1 を mask し、既定の tty1 の want を消す。
+              # 復旧用の prompt のために、本来の template の instance を
+              # 要求する。
               systemd.targets.getty.wants = [ "getty@tty1.service" ];
             };
           })

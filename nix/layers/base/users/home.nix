@@ -1,10 +1,10 @@
-# The person who uses an account, whom a Home names in what the person signs,
-# such as the commits of Git.
+# account を使う本人。Home は、Git の commit のように、
+# 本人の名前で残すものに、これを書く。
 {
   layers.base.users.home =
     { lib, ... }:
     {
-      # What the Home of an account reads beside the options of `common.nix`.
+      # account の Home が、`common.nix` の option のほかに読むもの。
       options.dotfiles.base.users.accounts = lib.mkOption {
         type = lib.types.attrsOf (
           lib.types.submodule {

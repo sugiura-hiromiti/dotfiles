@@ -1,7 +1,7 @@
-# Catppuccin and the pointer cursor of every Home configuration. The flavor
-# comes from the `common` class of this unit (`dotfiles.base.theme.flavor`).
-# The upstream catppuccin module is imported here; the Programs that theme
-# their app with it, such as kitty, write its options too.
+# どの Home の構成にも共通の、Catppuccin と pointer の cursor。flavor は、
+# この単位の `common`（`dotfiles.base.theme.flavor`）で決まる。
+# 上流の catppuccin の module は、ここで import する。kitty のように、
+# app の theme をこれで決める Program も、その option を書く。
 { catppuccin, ... }:
 {
   layers.base.theme.home =

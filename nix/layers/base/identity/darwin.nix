@@ -1,5 +1,5 @@
-# The Host and the deployment of the running system, in a file: the `update`
-# app reads there what it rebuilds.
+# 動いている system の Host と deployment を、file に書く。
+# `update` の app は、何を rebuild するかを、ここから読む。
 {
   layers.base.identity.darwin =
     { config, ... }:

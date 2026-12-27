@@ -1,7 +1,6 @@
-# The impermanent root of a NixOS Host: at every boot, before the root is
-# mounted, the initrd replaces the root subvolume of the layout of the base
-# unit `storage` with an empty one. What a boot keeps is in the other
-# subvolumes.
+# NixOS の Host の、起動のたびに空になる root。root を mount する前に、
+# initrd が、base の単位 `storage` の layout にある root の subvolume を、
+# 空のものに置き換える。起動をまたいで残すものは、ほかの subvolume にある。
 { config, ... }:
 let
   inherit (config.layers.base.storage.values) layout;
@@ -27,8 +26,9 @@ in
           systemd = {
             additionalUpstreamUnits = [ "systemd-udev-settle.service" ];
             services.impermanence-reset = {
-              # Initrd cleanup stops udev-settle before switching root. Requiring
-              # it would propagate that stop through this service to sysroot.mount.
+              # initrd の後片付けは、root を切り替える前に udev-settle を
+              # 止める。`requires` にすると、それがこの service を通して
+              # sysroot.mount に及び、sysroot.mount も止まる。
               wants = [ "systemd-udev-settle.service" ];
               after = [ "systemd-udev-settle.service" ];
               requiredBy = [ "sysroot.mount" ];

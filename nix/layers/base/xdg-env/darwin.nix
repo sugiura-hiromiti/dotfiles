@@ -1,5 +1,5 @@
-# Gives the XDG base directories of the primary account, from the entry of
-# the base unit `paths`, to the apps that launchd starts, such as GUI apps.
+# launchd が起動する app（GUI の app など）に、primary account の XDG の
+# base directory を渡す。値は、base の単位 `paths` の entry から読む。
 {
   layers.base.xdg-env.darwin =
     {

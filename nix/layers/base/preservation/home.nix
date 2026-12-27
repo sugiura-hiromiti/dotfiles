@@ -1,7 +1,7 @@
-# The Home part of preservation: the directories of the home that their
-# owners ask to keep across boots. A NixOS Host keeps those of the Home of its
-# primary account (`nixos.nix`); elsewhere the home is not emptied, and
-# nothing reads them.
+# preservation の Home の部分。home の directory のうち、その所有者が、
+# 起動をまたいで残すように頼むもの。NixOS の Host は、primary account の
+# Home が頼むものを残す（`nixos.nix`）。ほかでは home が空にならないので、
+# これを読むものはない。
 {
   layers.base.preservation.home =
     { lib, ... }:

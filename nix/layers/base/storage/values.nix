@@ -1,7 +1,7 @@
-# The layout of the disk of a NixOS Host: the label of its system partition,
-# the device that the installer points at the disk it installs to, and the
-# btrfs subvolumes. `nixos.nix` describes the disk with it; the installer
-# and impermanence read it too.
+# NixOS の Host の disk の layout。system partition の label と、
+# installer が入れる先の disk に向ける device と、btrfs の subvolume を持つ。
+# `nixos.nix` は、これで disk を記述する。installer と impermanence も、
+# これを読む。
 {
   layers.base.storage.values.layout = {
     partitionLabel = "dotfiles-system";

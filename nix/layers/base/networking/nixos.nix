@@ -26,9 +26,9 @@
       };
 
       config = {
-        # Computed from the service, so that its state is kept whoever turns it
-        # on. A definition rather than the default, so that a second definition
-        # stops the evaluation.
+        # service から求めるので、誰が有効にしても、その state が残る。
+        # 既定値ではなく定義にして、2 つ目の定義があれば評価が
+        # 止まるようにする。
         dotfiles.base.networking.state.directories = lib.optionals config.networking.networkmanager.enable [
           "/etc/NetworkManager/system-connections"
         ];

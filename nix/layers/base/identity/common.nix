@@ -1,7 +1,6 @@
-# The entry that holds the values that tell the configurations apart, which
-# the mechanism writes, read-only (`nix/loader/assembly.nix`,
-# nix/loader/default.nix 3), with what a configuration knows of the other ones
-# of its Host (`targets`).
+# 構成を見分ける値を持つ entry。仕組みが、読み取り専用で書く
+# （`nix/loader/assembly.nix`、`nix/loader/default.nix` の 3）。
+# 同じ Host のほかの構成について、構成が知ること（`targets`）も、ここにある。
 { config, ... }:
 let
   inherit (config.layers.base.identity.values) runtime;

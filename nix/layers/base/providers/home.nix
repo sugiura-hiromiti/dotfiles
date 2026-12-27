@@ -1,9 +1,9 @@
-# The Provider tables. Each Provider's Program registers itself here, and a
-# Feature reads the entry that its selection names.
+# Provider の表。Provider の Program は、それぞれ自分をここに登録し、
+# Feature は、自分の選択が名指す項目を読む。
 #
-# The Providers that no Host selects are kept on purpose: a Host can switch to
-# one at any time by changing only its selection. Do not delete one because it
-# is not selected.
+# どの Host も選んでいない Provider を残しているのは、意図どおり。
+# Host は、選択を変えるだけで、いつでも切り替えられる。
+# 選ばれていないからといって、消さない。
 {
   layers.base.providers.home =
     { lib, ... }:
@@ -16,7 +16,7 @@
           inherit description;
         };
 
-      # What a Program registers for one platform.
+      # Program が、1 つの platform のために登録するもの。
       registration =
         description: options:
         lib.mkOption {
@@ -25,7 +25,7 @@
           inherit description;
         };
 
-      # An option that lists what a Handler opens.
+      # Handler が開くものを並べる option。
       byCategory = description: {
         type = lib.types.attrsOf (lib.types.listOf lib.types.str);
         description = ''

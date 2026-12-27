@@ -1,37 +1,50 @@
-# 構成の中の、上流の option の書き手。merge されない値（真偽値・文字列など）の
-# 書き手は、Program と base の file のうち、1 つだけ（`default.nix` の 4.1）。
+# 構成の中の値の書き手。ほかの file が書いたものを、黙って消す file が
+# ないことを確かめる（`default.nix` の 4.1・4.2）。
 #
-# `configuration.nix` が、Program と base の file が渡す module の定義を
+# - 上流の option：merge されない値（真偽値・文字列など）の書き手は、
+#   Program と base の file のうち、1 つだけ。merge される値（list・
+#   attribute set など）は、どの file も書けて、どの定義も残る。
+# - entry の option：上の層の file だけが、下の層の file の定義を、優先度
+#   （`mkDefault`・`mkForce` など）で置き換える。上の層が決めた値は、
+#   下の層から変えられない。同じ優先度の定義は、型のとおりに、
+#   module system が合わせるか、止める。
+#
+# `configuration.nix` が、単位の file が渡す module の定義を
 # `dotfiles.loader.writes` に記録し、下の `module` を、その module と並べて
 # import する。`writes` は、宣言された option とその型に沿って、定義を、
-# merge されない値までたどる。list と、行を連ねる文字列と、module は、
-# 定義を合わせるので、書き手を数えない。attribute set は、key ごとに 1 つの
-# 値とみなす。条件が偽の `mkIf` の下の定義は、数えない。だから、選ばれていない
-# Provider は、何も書かない。定義は、どの優先度でも数える。ほかの file が
-# 上書きする `mkDefault` も、2 つ目の書き手になる。ここで知らない型は、
-# 1 つの値とみなす。attribute set でない定義（submodule の中の関数など）は、
-# たどらない。
+# merge されない値までたどる。途中の、merge される所も数える。module system は、
+# option と、attribute set の key ごとに、いちばん強い優先度の定義だけを残し、
+# ほかの定義を、中身ごと黙って捨てるから。条件が偽の `mkIf` の下の定義は、
+# 数えない。だから、選ばれていない Provider は、何も書かない。
+#
+# ここで知らない型は、1 つの値とみなす。attribute set でない定義
+# （submodule の中の関数など）は、たどらない。
 { lib }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
 
-  # `mkMerge`・`mkOrder`・`mkOverride` と、条件が真の `mkIf` の、中の値。
+  # `mkOverride` のない定義の優先度。
+  plain = lib.modules.defaultOverridePriority;
+
+  # `mkMerge`・`mkOrder`・`mkOverride` と、条件が真の `mkIf` の、中の値と、
+  # その優先度。`priority` は、`value` の外で決まった優先度。
   open =
-    value:
+    priority: value:
     let
       type = value._type or null;
     in
     if type == "merge" then
-      lib.concatMap open value.contents
+      lib.concatMap (open priority) value.contents
     else if type == "if" then
-      lib.optionals value.condition (open value.content)
-    else if type == "order" || type == "override" then
-      open value.content
+      lib.optionals value.condition (open priority value.content)
+    else if type == "order" then
+      open priority value.content
+    else if type == "override" then
+      open value.priority value.content
     else
-      [ value ];
+      [ { inherit priority value; } ];
 
   isSet = value: lib.isAttrs value && !lib.isDerivation value;
-  sets = value: lib.filter isSet (open value);
 
   # どの定義も残る型。
   adding = [
@@ -40,82 +53,121 @@ let
     "deferredModule"
   ];
 
-  # `value` が、`path` の下に書く path。`tree` は、宣言された option を持つ。
+  # `value` が、`path` の下に書くもの。`tree` は、宣言された option を持つ。
   inTree =
     tree: path:
     let
       freeform = tree._module.freeformType.value or null;
       # `node` は、`tree` の中の、`below` にある部分。
       walk =
-        node: below: value:
+        node: below: priority: value:
         lib.concatMap (
-          set:
+          item:
           lib.concatMap (
             name:
             let
               child = node.${name} or null;
               here = below ++ [ name ];
+              inner = item.value.${name};
             in
             if name == "_module" then
               [ ]
             else if child == null then
               # 宣言されていない名前は、`tree` に freeform の型があれば、
-              # `tree` から見た path で、その型に入る。なければ、
-              # module system が知らせる。
-              lib.optionals (freeform != null) (inType freeform path (lib.setAttrByPath here set.${name}))
+              # `tree` から見た path で、その型に入る。`path` そのものは、
+              # もう数えてある。freeform の型がなければ、module system が
+              # 知らせる。
+              lib.optionals (freeform != null) (
+                lib.filter (write: write.path != path) (
+                  inType freeform path plain (lib.setAttrByPath here (lib.mkOverride item.priority inner))
+                )
+              )
             else if lib.isOption child then
-              inType child.type (path ++ here) set.${name}
+              inType child.type (path ++ here) item.priority inner
             else
-              walk child here set.${name}
-          ) (lib.attrNames set)
-        ) (sets value);
+              walk child here item.priority inner
+          ) (lib.attrNames item.value)
+        ) (lib.filter (item: isSet item.value) (open priority value));
     in
-    walk tree [ ];
+    walk tree [ ] plain;
 
-  # `value` が、`path` の下に書く path。`type` は、`value` の型。
+  # `value` が、`path` と、その下に書くもの。`type` は、`value` の型。
   inType =
-    type: path: value:
+    type: path: priority: value:
     let
       name = type.name or null;
       nested = type.nestedTypes or { };
-      each = f: lib.concatMap f (open value);
+      each = f: lib.concatMap f (open priority value);
+      # `path` に書く定義 1 つ。
+      write = fields: item: [
+        (
+          {
+            inherit path;
+            inherit (item) priority;
+            # ほかの定義と合わさるか。
+            merges = false;
+            # 同じ優先度の、ほかの定義を、黙って置き換えるか。
+            replaces = false;
+          }
+          // fields
+        )
+      ];
+      merged = write { merges = true; };
+      single = write { };
+      # attribute set の定義 1 つ。`child` は、key とその値が書くもの。
       keys =
-        elemType: set:
-        lib.concatMap (key: inType elemType (path ++ [ key ]) set.${key}) (lib.attrNames set);
+        child: item:
+        if isSet item.value then
+          merged item ++ lib.concatLists (lib.mapAttrsToList child item.value)
+        else
+          single item;
+      below = elemType: key: inType elemType (path ++ [ key ]) plain;
     in
     if lib.elem name adding then
-      [ ]
+      each merged
     else if name == "attrsOf" || name == "lazyAttrsOf" then
-      each (set: if isSet set then keys nested.elemType set else [ path ])
+      each (keys (below nested.elemType))
     else if name == "submodule" then
-      inTree (type.getSubOptions path) path value
+      let
+        inside = inTree (type.getSubOptions path) path;
+      in
+      each (item: merged item ++ inside item.value)
     else if name == "nullOr" then
-      each (set: if set == null then [ path ] else inType nested.elemType path set)
+      each (
+        item:
+        if item.value == null then single item else inType nested.elemType path item.priority item.value
+      )
     else if name == "either" then
-      each (set: inType (if nested.left.check set then nested.left else nested.right) path set)
+      each (
+        item:
+        inType (
+          if nested.left.check item.value then nested.left else nested.right
+        ) path item.priority item.value
+      )
     else if name == "coercedTo" then
       each (
-        set:
-        if nested.finalType.check set then
-          inType nested.finalType path set
-        else
+        item:
+        if nested.finalType.check item.value then
+          inType nested.finalType path item.priority item.value
+        else if
           # 変換した後の値は、ここでは分からない。attribute set に変わるなら、
           # 同じ key の衝突は、module system が知らせる。
-          lib.optional (
-            !lib.elem nested.finalType.name (
-              adding
-              ++ [
-                "attrsOf"
-                "lazyAttrsOf"
-              ]
-            )
-          ) path
+          lib.elem nested.finalType.name (
+            adding
+            ++ [
+              "attrsOf"
+              "lazyAttrsOf"
+            ]
+          )
+        then
+          merged item
+        else
+          single item
       )
     else if name == "anything" then
-      each (set: if isSet set then keys type set else [ path ])
+      each (keys (below type))
     else if
       lib.elem name [
-        # 後の定義が、key ごとに置き換える。
         "attrs"
         # Home Manager の、順番を持つ項目（`home.activation` など）。
         "dagOf"
@@ -123,49 +175,110 @@ let
         "nixpkgs-config"
       ]
     then
-      each (set: if isSet set then map (key: path ++ [ key ]) (lib.attrNames set) else [ path ])
-    else
-      each (_: [ path ]);
-
-  # `definitions`（1 つの module の定義）が、`dotfiles` の外に書く path。
-  writes =
-    options: definitions:
-    lib.unique (
-      lib.concatMap (set: inTree options [ ] (removeAttrs set [ "dotfiles" ])) (
-        lib.concatMap sets definitions
+      # 後の定義が、key ごとに置き換える。
+      each (
+        keys (
+          key: inner:
+          map (
+            item:
+            item
+            // {
+              path = path ++ [ key ];
+              merges = false;
+              replaces = true;
+            }
+          ) (lib.concatMap merged (open plain inner))
+        )
       )
-    );
+    else
+      each single;
+
+  # `definitions`（1 つの module の定義）が書くもの。
+  writes = options: lib.concatMap (inTree options [ ]);
+
+  # 1 つの path の書き手 `writers` の、食い違い。1 つにつき、メッセージ 1 つ。
+  # `writers` は、file ごとに 1 つ。`above` は、層 `upper` が層 `lower` より
+  # 上かどうか。
+  conflicts =
+    above: path: writers:
+    let
+      files = some: quote (lib.naturalSort (map (writer: writer.file) some));
+      strongest = lib.foldl' lib.min (lib.head writers).priority (map (writer: writer.priority) writers);
+      kept = lib.filter (writer: writer.priority == strongest) writers;
+      others = lib.filter (writer: writer.priority != strongest) writers;
+      inEntry = lib.head (lib.head writers).path == "dotfiles";
+      # 黙って消えてはいけないのに、消える定義。
+      dropped = lib.filter (
+        lower: !(inEntry && lib.all (upper: above upper.layer lower.layer) kept)
+      ) others;
+      single = lib.filter (writer: !writer.merges) writers;
+      replacing = lib.filter (writer: writer.replaces) kept;
+      written = some: "`${path}` is written by ${files some}";
+    in
+    if !inEntry && lib.length single > 1 then
+      [
+        "${written writers}, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1)."
+      ]
+    else if inEntry && lib.length replacing > 1 then
+      [
+        "${written replacing}, but its type keeps only the last definition, without a word, so it has one writer (nix/loader/default.nix 4.1)."
+      ]
+    else
+      lib.optional (dropped != [ ])
+        "${written kept} with the priority ${toString strongest}, which drops what ${files dropped} writes, but ${
+          if inEntry then
+            "in an entry, only a layer above replaces what a file writes (nix/loader/default.nix 4.2)"
+          else
+            "in an upstream option that merges, the definitions of every file stay (nix/loader/default.nix 4.1)"
+        }.";
 in
 {
   inherit writes;
 
-  # 記録を宣言し、2 つ以上の file が書く値ごとに、assertion を失敗させる。
+  # `layers`（上から下の順）の単位の file の記録を宣言し、書き手の
+  # 食い違いごとに、assertion を失敗させる。
   # key があるので、module system は、これを 1 回だけ読み込む。
   module =
+    layers:
     { options, config, ... }:
     let
-      # path ごとの、それを書く file。
+      depth = layer: lib.lists.findFirstIndex (other: other == layer) null layers;
+      # path ごとの、それを書く file。1 つの file が何度も書くと、
+      # いちばん強い優先度の定義が残る。
       writers = lib.zipAttrs (
         map (
-          { file, definitions }:
-          lib.listToAttrs (
-            map (path: lib.nameValuePair (lib.showOption path) file) (writes options definitions)
-          )
+          {
+            file,
+            layer,
+            definitions,
+          }:
+          lib.mapAttrs (_: some: {
+            inherit file layer;
+            inherit (lib.head some) path;
+            priority = lib.foldl' lib.min (lib.head some).priority (map (write: write.priority) some);
+            merges = lib.all (write: write.merges) some;
+            replaces = lib.any (write: write.replaces) some;
+          }) (lib.groupBy (write: lib.showOption write.path) (writes options definitions))
         ) config.dotfiles.loader.writes
       );
     in
     {
-      _file = "the writers of the upstream options (nix/loader/writers.nix)";
+      _file = "the writers of the options (nix/loader/writers.nix)";
       key = "nix/loader/writers.nix";
       options.dotfiles.loader.writes = lib.mkOption {
         type = lib.types.listOf lib.types.raw;
         default = [ ];
         internal = true;
-        description = "What each file of a Program or a base unit writes, as { file, definitions }, which the mechanism records.";
+        description = "What each file of a unit writes, as { file, layer, definitions }, which the mechanism records.";
       };
-      config.assertions = lib.mapAttrsToList (path: files: {
-        assertion = lib.length files == 1;
-        message = "`${path}` is written by ${quote (lib.naturalSort files)}, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1).";
-      }) writers;
+      config.assertions =
+        map
+          (message: {
+            assertion = false;
+            inherit message;
+          })
+          (
+            lib.concatLists (lib.mapAttrsToList (conflicts (upper: lower: depth upper < depth lower)) writers)
+          );
     };
 }

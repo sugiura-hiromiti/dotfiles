@@ -20,8 +20,8 @@
 # 構成を変えない。だから、file には、この条件を書かない。自分の entry に
 # 書くもの（option の値や要求）には、条件が掛からない。
 #
-# merge されない上流の値の書き手は、1 つの file だけ（4.1）。
-# Program と base の file が書くものを、`writers.nix` が比べる。
+# 単位の file が書くものは、どれも記録する。ほかの file が書いたものを
+# 消していないかを、`writers.nix` が比べる（4.1・4.2）。
 #
 # ほかの単位から要求される単位の層では、entry のスイッチを仕組みが書く
 # （`interface.nix`）。単位を有効にするのは、Host の選択か、効いている単位の
@@ -397,8 +397,7 @@ let
       definitions;
   # `config` を構成とする `module`（attribute set）に、`active` の条件を掛け、
   # assertion を加えたもの。単位の書ける場所の外に書くか、スイッチを書くと、
-  # assertion が失敗する。Program と base の module が書くものは、記録して、
-  # 書き手が 2 つ以上ある値を見つけるのに使う。
+  # assertion が失敗する。書くものは、記録して、書き手を比べるのに使う。
   keep =
     config: module:
     let
@@ -409,36 +408,32 @@ let
       switched = switches given;
       definitions = whileActive config given;
     in
-    lib.throwIf (stopped != [ ]) (lib.concatStringsSep "\n" stopped) (
-      {
-        imports = [
-          (
-            rest
-            // {
-              _file = file;
-              key = file;
-              config = lib.mkMerge definitions;
-            }
-          )
-        ]
-        ++ lib.optional upstream writers.module;
-        assertions = [
-          {
-            assertion = writes == [ ];
-            message = "${file} writes ${quote (map lib.showOption writes)}, but a module of a unit writes only ${
-              lib.optionalString (entry != null) "its own entry, `${lib.showOption entry}`, "
-            }the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2).";
+    lib.throwIf (stopped != [ ]) (lib.concatStringsSep "\n" stopped) {
+      imports = [
+        (
+          rest
+          // {
+            _file = file;
+            key = file;
+            config = lib.mkMerge definitions;
           }
-          {
-            assertion = switched == [ ];
-            message = "${file} writes ${quote (map lib.showOption switched)}, which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (nix/loader/default.nix 4.2).";
-          }
-        ];
-      }
-      // lib.optionalAttrs upstream {
-        dotfiles.loader.writes = [ { inherit file definitions; } ];
-      }
-    );
+        )
+        (writers.module layers)
+      ];
+      dotfiles.loader.writes = [ { inherit file layer definitions; } ];
+      assertions = [
+        {
+          assertion = writes == [ ];
+          message = "${file} writes ${quote (map lib.showOption writes)}, but a module of a unit writes only ${
+            lib.optionalString (entry != null) "its own entry, `${lib.showOption entry}`, "
+          }the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2).";
+        }
+        {
+          assertion = switched == [ ];
+          message = "${file} writes ${quote (map lib.showOption switched)}, which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (nix/loader/default.nix 4.2).";
+        }
+      ];
+    };
   restrict =
     module:
     if lib.isFunction module then

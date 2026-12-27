@@ -1,7 +1,8 @@
-# 上流の option の書き手（`nix/loader/writers.nix`）を試す。偽の定義を、
-# 偽の上流の option に沿ってたどる。偽の file の module から作った構成では、
-# merge されない 1 つの値を 2 つの file が書くと、assertion が失敗する
-# （`nix/loader/default.nix` の 4.1）。通れば、`true` を返す。
+# 値の書き手（`nix/loader/writers.nix`）を試す。偽の定義を、偽の上流の option に
+# 沿ってたどる。偽の file の module から作った構成では、merge されない 1 つの
+# 上流の値を 2 つの file が書くと、assertion が失敗する。ほかの file が
+# 書いたものを消すときも、entry の値を上の層が書くのでなければ、同じ
+# （`nix/loader/default.nix` の 4.1・4.2）。通れば、`true` を返す。
 {
   lib,
   flakeWith,
@@ -68,7 +69,7 @@ let
       units = mkOption {
         type = types.attrsOf (
           types.submodule {
-            freeformType = types.attrsOf (types.attrsOf types.str);
+            freeformType = types.attrsOf (types.attrsOf (types.either types.str (types.listOf types.str)));
             options.Service.Type = mkOption {
               type = types.str;
               default = "simple";
@@ -118,17 +119,22 @@ let
   };
   evaluate = modules: lib.evalModules { modules = [ declarations ] ++ modules; };
 
-  # `definition`（1 つの module の定義）が書く値。
-  written = definition: map lib.showOption (writes (evaluate [ ]).options [ definition ]);
+  # `definition`（1 つの module の定義）が書く、merge されない値。
+  written =
+    definition:
+    map (write: lib.showOption write.path) (
+      lib.filter (write: !write.merges) (writes (evaluate [ ]).options [ definition ])
+    );
 
   # `modules` と、偽の file `files` の module から作った構成で、
-  # 失敗する assertion のメッセージ。`files` の単位は、Program の `p` と、
-  # base の `b`。exception が、この 2 つに渡すものも入る。
+  # 失敗する assertion のメッセージ。`files` の単位は、Feature の `f` と、
+  # Program の `p` と、base の `b`。exception が、この 3 つに渡すものも入る。
   reports =
     files: modules:
     let
       inherit (flakeWith { self.lastModifiedDate = "20260602093000"; } files) layers;
       units = [
+        (layers.features.f or { })
         (layers.programs.p or { })
         (layers.base.b or { })
       ];
@@ -138,7 +144,12 @@ let
         (evaluate ([ active ] ++ lib.concatMap (unit: unit.common or [ ]) units ++ modules))
         .config.assertions
     );
-  # file を 1 つずつ持つ、Program と base の単位。
+  # file を 1 つずつ持つ、Feature と Program と base の単位。
+  feature = module: {
+    "layers/features/f/common.nix" = {
+      layers.features.f.common = module;
+    };
+  };
   program = module: {
     "layers/programs/p/common.nix" = {
       layers.programs.p.common = module;
@@ -152,6 +163,10 @@ let
   writtenTwice =
     option:
     "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1).";
+  # `by` の優先度 `priority` の定義が、`other` の定義を消す。
+  dropped =
+    option: priority: by: other:
+    "`${option}` is written by `nix/layers/${by}/common.nix` with the priority ${toString priority}, which drops what `nix/layers/${other}/common.nix` writes, but in an upstream option that merges, the definitions of every file stay (nix/loader/default.nix 4.1).";
 in
 # merge されない値は、その部分までたどる。
 assert expect "a value that does not merge" (written { shell = "a"; }) [ "shell" ];
@@ -265,6 +280,52 @@ assert expect "values that merge, and different parts of a value" (reports (
     services.web.port = 80;
   }
 ) [ ]) [ ];
+# 優先度で消せるのは、上の層の file が、下の層の file が entry に書いたもの
+# だけ。型が黙って置き換える値（`attrs` の key）は、entry でも、書き手が 1 つ。
+assert expect "values that merge, which another file would drop"
+  (reports (
+    base {
+      packages = lib.mkForce [ "a" ];
+      settings = lib.mkDefault { name = "a"; };
+      units.web.Service = lib.mkForce { Environment = [ "a" ]; };
+    }
+    // program {
+      packages = [ "b" ];
+      settings.ui.theme = "dark";
+      units.web.Service.Environment = [ "b" ];
+    }
+  ) [ ])
+  [
+    (dropped "packages" 50 "base/b" "programs/p")
+    (dropped "settings" 100 "programs/p" "base/b")
+    (dropped "units.web.Service.Environment" 50 "base/b" "programs/p")
+  ];
+assert expect "values of an entry, which a layer above and a layer below replace"
+  (reports (
+    base {
+      options.dotfiles.base.b = {
+        size = mkOption { type = types.int; };
+        names = mkOption { type = types.listOf types.str; };
+        settings = mkOption { type = types.attrs; };
+      };
+      config.dotfiles.base.b = {
+        size = lib.mkDefault 1;
+        names = lib.mkForce [ "a" ];
+      };
+    }
+    // program { dotfiles.base.b.settings.theme = "light"; }
+    // feature {
+      dotfiles.base.b = {
+        size = 2;
+        names = [ "b" ];
+        settings.theme = "dark";
+      };
+    }
+  ) [ ])
+  [
+    "`dotfiles.base.b.names` is written by `nix/layers/base/b/common.nix` with the priority 50, which drops what `nix/layers/features/f/common.nix` writes, but in an entry, only a layer above replaces what a file writes (nix/loader/default.nix 4.2)."
+    "`dotfiles.base.b.settings.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`, but its type keeps only the last definition, without a word, so it has one writer (nix/loader/default.nix 4.1)."
+  ];
 # 単位が import する module と、構成の module と、exception の module
 # （4.4）は、書き手に数えない。
 assert expect "modules that are no writers" (reports (

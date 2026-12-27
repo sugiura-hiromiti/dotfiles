@@ -10,85 +10,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-metadata_file() {
-  destination=$1
-  sudo_enabled=${2:-true}
-  cat > "$destination" <<EOF
-{
-  "primaryUser": {
-    "name": "alice",
-    "home": "/home/alice",
-    "uid": 1000,
-    "group": "users",
-    "gid": 100,
-    "isNormalUser": true,
-    "extraGroups": ["wheel"],
-    "hashedPasswordFile": "/persist/etc/dotfiles/password-alice.hash"
-  },
-  "sudoEnabled": $sudo_enabled,
-  "networkManagerEnabled": true,
-  "mutableUsers": false,
-  "boot": {
-    "systemdBoot": true,
-    "canTouchEfiVariables": false,
-    "efiArch": "X64"
-  },
-  "preservation": {
-    "backingPath": "/persist/custom/alice-dotfiles",
-    "runtimePath": "/home/alice/dotfiles"
-  }
-}
-EOF
-}
-
-invalid_metadata_file() {
-  scenario=$1
-  destination=$2
-  metadata_file "$destination"
-  case "$scenario" in
-    metadata-sudo)
-      sed -i 's/"sudoEnabled": true/"sudoEnabled": false/' "$destination"
-      ;;
-    metadata-home)
-      sed -i 's|"home": "/home/alice"|"home": "/home/alice/../root"|' "$destination"
-      ;;
-    metadata-uid)
-      sed -i 's/"uid": 1000/"uid": "1000"/' "$destination"
-      ;;
-    metadata-gid)
-      sed -i 's/"gid": 100/"gid": "100"/' "$destination"
-      ;;
-    metadata-group)
-      sed -i 's/"group": "users"/"group": ""/' "$destination"
-      ;;
-    metadata-normal)
-      sed -i 's/"isNormalUser": true/"isNormalUser": false/' "$destination"
-      ;;
-    metadata-wheel)
-      sed -i 's/"extraGroups": \["wheel"\]/"extraGroups": []/' "$destination"
-      ;;
-    metadata-password)
-      sed -i 's|password-alice.hash|password-someone-else.hash|' "$destination"
-      ;;
-    metadata-mutable)
-      sed -i 's/"mutableUsers": false/"mutableUsers": true/' "$destination"
-      ;;
-    metadata-network-manager)
-      sed -i 's/"networkManagerEnabled": true/"networkManagerEnabled": "true"/' "$destination"
-      ;;
-    metadata-boot)
-      sed -i 's/"systemdBoot": true/"systemdBoot": false/' "$destination"
-      ;;
-    metadata-preservation)
-      sed -i 's|"backingPath": "/persist/custom/alice-dotfiles"|"backingPath": "/persist/../escape"|' "$destination"
-      ;;
-    *)
-      printf 'unknown invalid metadata scenario: %s\n' "$scenario" >&2
-      exit 64
-      ;;
-  esac
-}
-
 run_installer() {
   local state=$1
   local metadata=$2
@@ -165,7 +86,19 @@ assert_pre_destructive() {
 }
 
 metadata="$root/metadata.json"
-metadata_file "$metadata"
+cat > "$metadata" <<'EOF'
+{
+  "primaryUser": {
+    "name": "alice",
+    "uid": 1000,
+    "gid": 100,
+    "hashedPasswordFile": "/persist/etc/dotfiles/password-alice.hash"
+  },
+  "networkManagerEnabled": true,
+  "boot": { "efiArch": "X64" },
+  "preservation": { "backingPath": "/persist/custom/alice-dotfiles" }
+}
+EOF
 
 # A real frozen, offline flake evaluation must reject an incomplete existing
 # lock graph without changing it. The local input is valid, so allowing lock
@@ -377,25 +310,16 @@ printf '%s\n' retry-stale > "$root/run/source/retry-stale"
 run_installer "$retry_state" "$metadata"
 test ! -e "$root/run/source/retry-stale"
 
-# Source-copy, facter, rooting, locked-input, metadata, Disko realization,
+# Source-copy, facter, rooting, and locked-input failures, a configuration for
+# another account or firmware, and malformed-metadata, Disko realization,
 # disk-cardinality, and alias-creation failures do not reach Disko.
 for scenario in \
   copy \
   facter \
   root \
   lock \
-  metadata-sudo \
-  metadata-home \
-  metadata-uid \
-  metadata-gid \
-  metadata-group \
-  metadata-normal \
-  metadata-wheel \
-  metadata-password \
-  metadata-mutable \
-  metadata-network-manager \
-  metadata-boot \
-  metadata-preservation \
+  account \
+  firmware \
   malformed \
   build \
   no-disk \
@@ -412,9 +336,13 @@ do
     facter) extra='TEST_FACTER_FAIL=1' ;;
     root) extra='TEST_ROOT_FAIL=1' ;;
     lock) extra='TEST_LOCK_INVALID=1' ;;
-    metadata-*)
-      failure_metadata="$root/invalid-$scenario.json"
-      invalid_metadata_file "$scenario" "$failure_metadata"
+    account)
+      failure_metadata="$root/another-account.json"
+      sed 's/"name": "alice"/"name": "bob"/' "$metadata" > "$failure_metadata"
+      ;;
+    firmware)
+      failure_metadata="$root/another-firmware.json"
+      sed 's/"efiArch": "X64"/"efiArch": "AA64"/' "$metadata" > "$failure_metadata"
       ;;
     malformed)
       failure_metadata="$root/malformed-metadata.json"

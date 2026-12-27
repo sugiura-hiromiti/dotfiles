@@ -2,6 +2,8 @@
 # it changes a disk. The flake gives it for each NixOS configuration, in the
 # output `installerMetadata`. It stops for a configuration that the installer
 # cannot install, and names every requirement that the configuration breaks.
+# All requirements stand here but those that only the running installer can
+# check (`validate-metadata` in `install.nu`).
 { lib }:
 {
   # The NixOS configuration, as `nixosSystem` returns it.
@@ -15,27 +17,31 @@ let
   # The account whose dotfiles directory the installer fills.
   primary = config.dotfiles.base.identity.account;
   user = config.users.users.${primary};
+  inherit (config.users.groups.${user.group}) gid;
   passwordPath = "/persist/etc/dotfiles/password-${primary}.hash";
-  runtimePath = config.dotfiles.base.paths.repository;
+  inherit (config.dotfiles.base.paths) repository;
   persistent = config.preservation.preserveAt."/persist";
   directories = persistent.users.${primary}.directories;
-  dotfiles = lib.filter (directory: directory.directory == runtimePath) directories;
-  normalizedHome =
-    lib.hasPrefix "/" user.home
-    && user.home != "/"
-    && lib.all (part: part != "" && part != "." && part != "..") (
-      lib.tail (lib.splitString "/" user.home)
-    );
+  dotfiles = lib.filter (directory: directory.directory == repository) directories;
+  # Whether `path` is absolute, without an empty, `.` or `..` part. The root
+  # directory has an empty one.
+  isNormalized =
+    path:
+    lib.hasPrefix "/" path
+    && lib.all (part: part != "" && part != "." && part != "..") (lib.tail (lib.splitString "/" path));
   inherit (config.hardware.facter) reportPath;
   requirements = [
     {
-      met = normalizedHome;
-      message = "Installer primary home must be absolute, normalized, and non-root.";
+      met = isNormalized user.home && user.home != "/root";
+      message = "Installer primary home must be absolute and normalized, and neither / nor /root.";
     }
     {
-      met =
-        builtins.isInt user.uid && user.group != "" && builtins.isInt config.users.groups.${user.group}.gid;
-      message = "Installer primary account requires explicit UID and primary-group GID.";
+      met = builtins.isInt user.uid && user.uid > 0;
+      message = "Installer primary account requires an explicit UID above 0.";
+    }
+    {
+      met = user.group != "" && builtins.isInt gid && gid >= 0;
+      message = "Installer primary account requires a primary group with an explicit GID, not below 0.";
     }
     {
       met = user.isNormalUser && lib.elem "wheel" user.extraGroups && config.security.sudo.enable;
@@ -57,6 +63,10 @@ let
       message = "Installer requires the primary dotfiles directory preserved under /persist.";
     }
     {
+      met = isNormalized repository;
+      message = "Installer requires an absolute and normalized path of the dotfiles directory.";
+    }
+    {
       met = config.boot.initrd.systemd.services ? impermanence-reset;
       message = "Installer requires impermanent root.";
     }
@@ -72,26 +82,11 @@ lib.throwIf (broken != [ ]) (lib.concatMapStringsSep "\n" (requirement: requirem
   {
     primaryUser = {
       name = primary;
-      inherit (user)
-        home
-        uid
-        group
-        isNormalUser
-        extraGroups
-        hashedPasswordFile
-        ;
-      gid = config.users.groups.${user.group}.gid;
+      inherit gid;
+      inherit (user) uid hashedPasswordFile;
     };
-    sudoEnabled = config.security.sudo.enable;
-    mutableUsers = config.users.mutableUsers;
     networkManagerEnabled = config.networking.networkmanager.enable;
-    boot = {
-      systemdBoot = config.boot.loader.systemd-boot.enable;
-      canTouchEfiVariables = config.boot.loader.efi.canTouchEfiVariables;
-      efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
-    };
-    preservation = {
-      inherit runtimePath;
-      backingPath = persistent.persistentStoragePath + (lib.head dotfiles).directory;
-    };
+    boot.efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
+    # Where the disk holds the dotfiles directory.
+    preservation.backingPath = persistent.persistentStoragePath + repository;
   }

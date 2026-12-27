@@ -24,26 +24,13 @@ let
     builtins.toJSON {
       primaryUser = {
         name = "operator";
-        home = "/srv/operator";
         uid = 1441;
-        group = "operators";
         gid = 1442;
-        isNormalUser = true;
-        extraGroups = [ "wheel" ];
         hashedPasswordFile = "/persist/etc/dotfiles/password-operator.hash";
       };
-      sudoEnabled = true;
       networkManagerEnabled = false;
-      mutableUsers = false;
-      boot = {
-        systemdBoot = true;
-        canTouchEfiVariables = false;
-        inherit (fixture) efiArch;
-      };
-      preservation = {
-        runtimePath = "/srv/operator/dotfiles";
-        backingPath = "/persist/srv/operator/dotfiles";
-      };
+      boot = { inherit (fixture) efiArch; };
+      preservation.backingPath = "/persist/srv/operator/dotfiles";
     }
   );
 in

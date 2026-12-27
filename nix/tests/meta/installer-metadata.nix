@@ -51,15 +51,18 @@ let
   metadata = metadataOf system;
   rejects = extra: !(builtins.tryEval (builtins.deepSeq (metadataOf (evaluate extra)) true)).success;
 in
-assert metadata.primaryUser.uid == 1234;
-assert metadata.primaryUser.gid == 2345;
-assert metadata.primaryUser.home == "/srv/admin";
-assert metadata.primaryUser.hashedPasswordFile == "/persist/etc/dotfiles/password-admin.hash";
-assert metadata.preservation.backingPath == "/persist/srv/admin/dotfiles";
-assert metadata.preservation.runtimePath == "/srv/admin/dotfiles";
-assert metadata.boot.systemdBoot && !metadata.boot.canTouchEfiVariables;
-assert !metadata.mutableUsers && metadata.sudoEnabled;
-assert !metadata.networkManagerEnabled;
+assert
+  metadata == {
+    primaryUser = {
+      name = "admin";
+      uid = 1234;
+      gid = 2345;
+      hashedPasswordFile = "/persist/etc/dotfiles/password-admin.hash";
+    };
+    networkManagerEnabled = false;
+    boot.efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
+    preservation.backingPath = "/persist/srv/admin/dotfiles";
+  };
 assert (metadataOf networkManagerSystem).networkManagerEnabled;
 assert lib.any (
   directory: directory.directory == "/etc/NetworkManager/system-connections"
@@ -80,6 +83,10 @@ assert
 assert rejects { users.mutableUsers = lib.mkForce true; };
 assert rejects { users.users.admin.home = lib.mkForce "/srv/../admin"; };
 assert rejects { users.users.admin.home = lib.mkForce "/"; };
+assert rejects { dotfiles.base.users.accounts.admin.homeDirectory = lib.mkForce "/root"; };
+assert rejects { users.users.admin.uid = lib.mkForce 0; };
+assert rejects { users.groups.staff.gid = lib.mkForce (-1); };
+assert rejects { dotfiles.base.paths.repository = "/srv/admin/../admin/dotfiles"; };
 assert rejects { users.users.admin.extraGroups = lib.mkForce [ ]; };
 assert rejects { security.sudo.enable = lib.mkForce false; };
 assert rejects { boot.loader.efi.canTouchEfiVariables = lib.mkForce true; };

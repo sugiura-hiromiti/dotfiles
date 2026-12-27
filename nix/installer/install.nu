@@ -6,15 +6,6 @@ def require [condition: bool, message: string] {
 		fail $message
 	}
 }
-def normalized-absolute-path [value: string, label: string] {
-	require ($value | str starts-with "/") $"($label) must be absolute"
-	let pieces = $value | split row "/" | skip 1
-	require (
-		($pieces | is-not-empty) and ($pieces | all {|piece| $piece != "" and $piece != "." and $piece != ".." })
-	) $"($label) must be normalized and contain no traversal"
-	let normalized = $"/($pieces | str join '/')"
-	require ($normalized == $value) $"($label) must be normalized"
-}
 def validate-facter-relative-path [] {
 	require (not ($FACTER_RELATIVE_PATH | str starts-with "/")) "facter path must be relative"
 	let pieces = $FACTER_RELATIVE_PATH | split row "/"
@@ -22,47 +13,16 @@ def validate-facter-relative-path [] {
 		($pieces | is-not-empty) and ($pieces | all {|piece| $piece != "" and $piece != "." and $piece != ".." })
 	) "facter path must be canonical and contain no traversal"
 }
+# What only the running installer can check: that the configuration is for the
+# account and the firmware of this ISO, and that it can use the Wi-Fi
+# connection that was made here. The evaluation has checked the rest
+# (`metadata.nix`).
 def validate-metadata [metadata: record] {
-	let user = $metadata.primaryUser
-	require (($user.name | describe) == "string") "primary user name must be a string"
-	require ($user.name == $PRIMARY_ACCOUNT) $"primary user must be ($PRIMARY_ACCOUNT)"
-	require (($user.home | describe) == "string") "primary user home must be a string"
-	normalized-absolute-path $user.home "primary user home"
-	require ($user.home != "/root") "primary user home must not be root's home"
-	require (($user.uid | describe) == "int") "primary user UID must be an integer"
-	require ($user.uid > 0) "primary user UID must be non-root"
-	require (($user.group | describe) == "string") "primary group must be a string"
-	require (($user.group | str trim | is-not-empty)) "primary group must not be empty"
-	require (($user.gid | describe) == "int") "primary group GID must be an integer"
-	require ($user.gid >= 0) "primary group GID must not be negative"
-	require (($user.isNormalUser | describe) == "bool" and $user.isNormalUser) "primary user must be a normal user"
-	require (
-		($user.extraGroups | describe | str starts-with "list") and ($user.extraGroups | all {|group| ($group | describe) == "string" })
-	) "primary user extraGroups must be a list of strings"
-	require ("wheel" in $user.extraGroups) "primary user must belong to wheel"
-	let expected_password = $"/persist/etc/dotfiles/password-($PRIMARY_ACCOUNT).hash"
-	require (($user.hashedPasswordFile | describe) == "string") "hashed password file must be a string"
-	require ($user.hashedPasswordFile == $expected_password) $"hashed password file must be ($expected_password)"
-	require (($metadata.sudoEnabled | describe) == "bool" and $metadata.sudoEnabled) "sudo must be enabled"
-	require (($metadata.mutableUsers | describe) == "bool" and not $metadata.mutableUsers) "users must be immutable"
-	require (($metadata.networkManagerEnabled | describe) == "bool") "NetworkManager enabled flag must be a boolean"
+	require ($metadata.primaryUser.name == $PRIMARY_ACCOUNT) $"primary user must be ($PRIMARY_ACCOUNT)"
 	if ($WIFI_PROFILE | path exists) {
 		require $metadata.networkManagerEnabled "NetworkManager must be enabled to preserve the Wi-Fi connection"
 	}
-	require (
-		($metadata.boot.systemdBoot | describe) == "bool" and $metadata.boot.systemdBoot
-	) "systemd-boot must be enabled"
-	require (
-		($metadata.boot.canTouchEfiVariables | describe) == "bool" and not $metadata.boot.canTouchEfiVariables
-	) "EFI variable writes must be disabled"
-	require (
-		($metadata.boot.efiArch | describe) == "string" and $metadata.boot.efiArch == $EFI_ARCH
-	) $"boot EFI architecture must be ($EFI_ARCH)"
-	require (($metadata.preservation.backingPath | describe) == "string") "Preservation backing path must be a string"
-	normalized-absolute-path $metadata.preservation.backingPath "Preservation backing path"
-	require (($metadata.preservation.runtimePath | describe) == "string") "Preservation runtime path must be a string"
-	normalized-absolute-path $metadata.preservation.runtimePath "Preservation runtime path"
-	require ($metadata.preservation.backingPath | str starts-with "/persist/") "Preservation backing path must be below /persist"
+	require ($metadata.boot.efiArch == $EFI_ARCH) $"boot EFI architecture must be ($EFI_ARCH)"
 }
 def configure-wifi [] {
 	let devices = (^$NMCLI --get-values TYPE device status | lines)

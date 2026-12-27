@@ -18,10 +18,7 @@ in
       inherit inputs;
     })
     ../loader/flake-parts.nix
-    (import ./apps.nix {
-      inherit lib self;
-      inherit (registry) hosts hostNames mkTargetConfigEntries;
-    })
+    (import ./apps.nix { inherit lib; })
     (import ./installer.nix {
       inherit lib self;
       inherit (inputs) nixpkgs;

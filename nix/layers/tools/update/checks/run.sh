@@ -5,7 +5,9 @@ new_repository() {
   mkdir -p "$repository"
   git -C "$repository" init -q
   printf '%s\n' L0 > "$repository/flake.lock"
-  printf '%s\n' S0 > "$repository/source-marker"
+  # Not the source that the app has, S0, so that each run shows which one it
+  # activates.
+  printf '%s\n' S1 > "$repository/source-marker"
   git -C "$repository" add flake.lock source-marker
   git -C "$repository" \
     -c user.name=fixture \

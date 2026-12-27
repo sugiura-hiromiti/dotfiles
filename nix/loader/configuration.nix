@@ -13,7 +13,8 @@
 # - `_module`：module system 自身のもの。
 # - `home-manager`：system の中の Home。Home の module は、仕組みが渡す。
 # - `nixpkgs` のうち、package を取り替えるもの（`overlays` など）。どの単位の
-#   `pkgs` も変わるのに、どの file の引数にも現れない（4.3）。Program は、
+#   `pkgs` も変わるのに、どの file の引数にも現れない（4.3）。
+#   `nixpkgs.config` の関数も、何を書くかが見えないので、書けない。Program は、
 #   `nixpkgs` に何も書けない。`pkgs` は、どの Program が効くかより先に決まる。
 #
 # ほかの場所に書くと、file の名前と、代わりに何を書くかを挙げた assertion が
@@ -22,9 +23,8 @@
 # 読むまでできないから。
 # 断られた書き込みは、構成に届かない。届くと、assertion より先に、値の衝突や
 # 評価の循環のエラーが出る。
-# 規則は、`mkIf`・`mkMerge`・`mkOverride` の下の名前を、
-# module system がこれらを下へ送るのと同じように読む。条件は評価しないので、
-# 条件が偽の書き込みも数える。
+# 規則は、`mkIf`・`mkMerge`・`mkOverride`・`mkOrder` の下の名前も読む。
+# 条件は評価しないので、条件が偽の書き込みも数える。
 #
 # Feature と Program の module が、自分の entry の外に書くものには、仕組みが
 # 単位の `active`（`interface.nix`）の条件を掛ける。効いていない単位は、
@@ -134,9 +134,10 @@ let
             imports = module.require or [ ] ++ module.imports or [ ];
           };
       };
-  # `value`（attribute set の定義）が、`mkIf`・`mkMerge`・`mkOverride` の下に
-  # 持つ値。条件は問わない。この 3 つは、module system が attribute set の中へ
-  # 送るもの（`pushDownProperties`）。
+  # `value`（attribute set の定義）が、`mkIf`・`mkMerge`・`mkOverride`・
+  # `mkOrder` の下に持つ値。条件は問わない。前の 3 つは、module system が
+  # attribute set の中へ送るもの（`pushDownProperties`）。`mkOrder` は、option の
+  # 値に付く。
   open =
     value:
     let
@@ -144,12 +145,12 @@ let
     in
     if type == "merge" then
       lib.concatMap open value.contents
-    else if type == "if" || type == "override" then
+    else if type == "if" || type == "override" || type == "order" then
       open value.content
     else
       [ value ];
-  # `value`（定義）の、`mkIf`・`mkMerge`・`mkOverride` の下の値に、`f` を
-  # 掛けたもの。この 3 つは、元の場所に残る。
+  # `value`（定義）の、同じ 4 つの下の値に、`f` を掛けたもの。4 つは、元の
+  # 場所に残る。
   through =
     f: value:
     let
@@ -157,7 +158,7 @@ let
     in
     if type == "merge" then
       value // { contents = map (through f) value.contents; }
-    else if type == "if" || type == "override" then
+    else if type == "if" || type == "override" || type == "order" then
       value // { content = through f value.content; }
     else
       f value;
@@ -190,16 +191,19 @@ let
       );
   # `value` から、`path` に書くものを除いたもの。
   without = path: at (lib.init path) (inSets (set: removeAttrs set [ (lib.last path) ]));
-  # `definitions` が書く名前と、その名前に渡す定義。attribute set のはずの
-  # 所にほかのものを書いた定義は、module system が自分で止めるので、
-  # ここでは除く。
+  # `value` が書く名前が見えるか。module system や nixpkgs が呼び出す関数は、
+  # 呼び出すまで、名前が見えない。
+  named = value: lib.isAttrs value && !lib.isFunction value;
+  # `definitions` が書く名前と、その名前に渡す定義。attribute set でない定義は
+  # 除く。いちばん外の定義なら、module system が止め、その下では、`refused` が
+  # 断る。
   names = definitions: lib.zipAttrs (lib.filter lib.isAttrs (lib.concatMap open definitions));
 
   # 書いてよいかを、名前ごとに答える関数 `permits` が断る、`definitions` の
   # 書き込み。それぞれの path と理由。`permits` の答えは、書ければ `true`、
   # 断るなら理由の文字列、その下の名前によるなら、下の名前ごとに答える関数。
   # `{ each = 関数; }` は、断って、下の名前を 1 つずつ挙げる。関数は、
-  # それぞれの理由を答える。
+  # それぞれの理由を答える。下の名前を見る 2 つでは、名前の見えない値も断る。
   refused =
     permits: path: definitions:
     lib.concatLists (
@@ -209,10 +213,12 @@ let
           answer = permits name;
           here = path ++ [ name ];
         in
-        if lib.isFunction answer then
-          refused answer here values
-        else if answer ? each then
-          refused answer.each here values
+        if lib.isFunction answer || answer ? each then
+          lib.optional (!lib.all named (lib.concatMap open values)) {
+            path = here;
+            reason = "but the names that it sets there do not show. Write an attribute set, not a function (nix/loader/default.nix 4.3)";
+          }
+          ++ refused (answer.each or answer) here values
         else
           lib.optional (answer != true) {
             path = here;
@@ -230,7 +236,7 @@ let
           answer = permits name;
         in
         if lib.isFunction answer then
-          { ${name} = permitted answer value; }
+          { ${name} = permitted answer (through (inner: if named inner then inner else { }) value); }
         else
           lib.optionalAttrs (answer == true) { ${name} = value; }
       )

@@ -478,7 +478,8 @@ assert expect "what a module of base writes of the Homes in a system"
     "nix/layers/base/c/common.nix writes `home-manager`"
   ];
 # 4.2・4.3：`nixpkgs` は、どの単位の `pkgs` も決める。Program は書けず、
-# base も、package を取り替えることはできない。
+# base も、package を取り替えることはできない。中の名前が分からない関数も
+# 書けない。
 assert expect "what a module of a Program writes of the packages"
   (refused {
     "layers/programs/p/common.nix" = {
@@ -492,16 +493,18 @@ assert expect "what a module of base writes of the packages"
   (refused {
     "layers/base/c/common.nix" = {
       layers.base.c.common.nixpkgs = {
-        config = {
-          allowUnfree = true;
-          packageOverrides = _: { };
-        };
+        config = lib.mkMerge [
+          { allowUnfree = true; }
+          (lib.mkBefore { packageOverrides = _: { }; })
+          (_: { allowUnfree = true; })
+        ];
         overlays = [ ];
       };
     };
   } "base.c.common")
   [
     "nix/layers/base/c/common.nix writes `nixpkgs.config.packageOverrides`, `nixpkgs.overlays`"
+    "nix/layers/base/c/common.nix writes `nixpkgs.config`"
   ];
 # 4.1・4.2：断られた書き込みは、構成に届かない。届くと、assertion より先に、
 # module system のエラー（値の衝突や、評価の循環）が出る。

@@ -72,14 +72,6 @@ in
     system:
     lib.filter (host: host.system == system && host.systemTargetKind == "nixos") (lib.attrValues hosts);
 
-  targetConfigNamesForSystem =
-    target: system:
-    map (entry: entry.name) (
-      lib.filter (entry: entry.config.system == system && entry.config.facterReady) (
-        mkTargetConfigEntries target
-      )
-    );
-
   # The name of the configuration of `target` that a person means who names a
   # Host, and maybe one of its deployments.
   defaultTarget =

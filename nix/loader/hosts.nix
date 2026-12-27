@@ -84,17 +84,30 @@
     };
 
   # The configurations that the Host `host` declares in `interface`, in a list
-  # for each of its `targets`. Each one has its `identity`, the values that
-  # tell it apart, as the entry of the base unit `identity` has them. A system
-  # also has `homes`, the identities of the Homes of its theme and session, by
-  # account.
+  # for each of its `targets`. `defaults` holds the default theme and session
+  # of every Host. Each configuration has:
+  #
+  # - `identity`, the values that tell it apart, as the entry of the base unit
+  #   `identity` has them.
+  # - `default`, whether its `account` (in a Home) or its `deployment` (in a
+  #   system), its `theme` and its `session` are the ones that a person means
+  #   who names only the Host. They are the `primaryAccount` and the
+  #   `defaultDeployment` of the Host, and the theme and the session of
+  #   `defaults`, or the first one of the Host if it does not have that one.
+  # - `homes`, in a system: the identities of the Homes of its theme and
+  #   session, by account.
   declared =
-    host: interface:
+    defaults: host: interface:
     let
       inherit (interface) accounts runtime targets;
       contexts = lib.cartesianProduct {
         theme = runtime.themes;
         session = runtime.sessions;
+      };
+      preferred = default: names: if lib.elem default names then default else lib.head names;
+      defaultOf = context: {
+        theme = context.theme == preferred defaults.theme runtime.themes;
+        session = context.session == preferred defaults.session runtime.sessions;
       };
       # The identity of the configuration of `context`, a theme and a session,
       # for the account or the deployment that `part` names.
@@ -133,13 +146,22 @@
             inherit deployment;
             account = interface.primaryAccount;
           };
+          default = defaultOf context // {
+            deployment = deployment == interface.defaultDeployment;
+          };
           homes = homes context;
         }) interface.deployments
       ) contexts;
     in
     lib.getAttrs targets {
       home = lib.concatMap (
-        context: lib.mapAttrsToList (_: identity: { inherit identity; }) (homes context)
+        context:
+        lib.mapAttrsToList (account: identity: {
+          inherit identity;
+          default = defaultOf context // {
+            account = account == interface.primaryAccount;
+          };
+        }) (homes context)
       ) contexts;
       nixos = systems;
       darwin = systems;

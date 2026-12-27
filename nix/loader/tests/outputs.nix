@@ -4,7 +4,8 @@
 # file stops (docs/flake-modules.md 4.1, 4.3 and 4.5). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
-# case that breaks a rule replaces or adds files.
+# case that breaks a rule replaces or adds files. The outputs that hold the
+# configurations are in `hosts.nix`.
 {
   lib,
   pkgs,
@@ -127,7 +128,12 @@ assert expect "the outputs on Linux" (names passing pkgs) {
     "tools-t-test"
   ];
   devShells = [ "shell" ];
-  flake = [ "output" ];
+  flake = [
+    "darwinConfigurations"
+    "homeConfigurations"
+    "nixosConfigurations"
+    "output"
+  ];
 };
 assert expect "the checks on Darwin" (names passing darwin).checks [ "check" ];
 assert evaluates (passing.apps pkgs).app;

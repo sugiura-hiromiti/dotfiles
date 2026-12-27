@@ -18,7 +18,6 @@ in
       inherit inputs;
     })
     ../loader/flake-parts.nix
-    ./configurations.nix
     (import ./formatting.nix {
       inherit self;
       inherit (inputs) treefmt-nix;
@@ -40,7 +39,6 @@ in
         preservation
         nixpkgs
         ;
-      inherit (registry) targetConfigNamesForSystem;
     })
     (import ./ci.nix {
       inherit lib self;

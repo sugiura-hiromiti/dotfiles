@@ -1,7 +1,8 @@
 # The configurations that the mechanism makes of the Hosts
 # (`nix/loader/assembly.nix`) with fake files: their names, the values that
-# tell them apart, the modules that each one gets, and what an error in a Host
-# stops (docs/flake-modules.md 3 and 4.3). It gives `true`.
+# tell them apart, the modules that each one gets, the outputs of the flake
+# that hold them, and what an error in a Host stops (docs/flake-modules.md 3
+# and 4.3). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
 # case that breaks a rule replaces or adds files.
@@ -151,10 +152,31 @@ let
     };
   };
   passing = (flake kept).configurations;
+  inherit (flake kept) outputs;
+  # The names of the checks of the platform `system`.
+  checks =
+    system: isLinux:
+    lib.attrNames (outputs.checks { stdenv.hostPlatform = { inherit isLinux system; }; });
   system = passing.nixos.linux--deployment-ready;
   # What the configuration `configuration` has seen of the modules, in the order
   # of the alphabet.
   seen = configuration: lib.naturalSort configuration.dotfiles.base.b.seen;
+
+  # `kept` with a Host that does not have the default session.
+  withoutDefault = flake (
+    kept
+    // {
+      "layers/hosts/mac/interface.nix" = lib.recursiveUpdate kept."layers/hosts/mac/interface.nix" {
+        layers.hosts.mac.interface.runtime.sessions = [ "tty" ];
+      };
+    }
+  );
+  # The names of the configurations of each class of `configurations` that a
+  # person means who names a Host and nothing else.
+  defaults = lib.mapAttrs (
+    _: configurations:
+    lib.attrNames (lib.filterAttrs (_: one: lib.all lib.id (lib.attrValues one.default)) configurations)
+  );
 
   # `kept` with a Host whose `interface` does not evaluate, one with a class
   # file that does not evaluate, and one with a class file that none of its
@@ -198,6 +220,26 @@ assert expect "the names of the configurations" (lib.mapAttrs (_: lib.attrNames)
     "mac--deployment-native--theme-light--session-tty"
   ];
 };
+# 3: the mechanism marks the configurations of the default account or
+# deployment, theme and session of their Host. A Host with several deployments
+# that names no default has none, and one without the default session of every
+# Host takes its first.
+assert expect "the default configurations" (defaults passing) {
+  home = [
+    "linux--account-b"
+    "mac--account-a--theme-light--session-gui"
+  ];
+  nixos = [ ];
+  darwin = [ "mac--deployment-native--theme-light--session-gui" ];
+};
+assert expect "the marks of a system" passing.nixos.linux--deployment-ready.default {
+  deployment = false;
+  theme = true;
+  session = true;
+};
+assert expect "the default configurations without the default session"
+  (defaults withoutDefault.configurations).darwin
+  [ "mac--deployment-native--theme-light" ];
 # 3: the mechanism writes the values that tell a configuration apart in the
 # entry of `identity`. A Home that a system embeds has those of the Home of its
 # account.
@@ -287,9 +329,32 @@ assert expect "the configurations that are not ready"
   };
 assert expect "where the report of a deployment goes" passing.nixos.linux--deployment-pending.report
   "nix/layers/hosts/linux/deployments/pending/facter.json";
+# 3 and 4.1: the outputs of the flake hold the configurations that are ready,
+# and a check for each one, on its platform, that builds it.
+assert expect "the outputs of the configurations" (lib.mapAttrs (_: lib.attrNames) outputs.flake) {
+  homeConfigurations = lib.attrNames passing.home;
+  nixosConfigurations = [ "linux--deployment-ready" ];
+  darwinConfigurations = lib.attrNames passing.darwin;
+};
+assert expect "the checks of the configurations on Linux" (checks "x86_64-linux" true) [
+  "build-home-linux--account-a"
+  "build-home-linux--account-b"
+  "build-nixos-linux--deployment-ready"
+  "loader"
+];
+assert expect "the checks of the configurations on another platform" (checks "aarch64-linux" true) [
+  "loader"
+];
+assert expect "the number of the checks of the configurations on Darwin" (lib.length (
+  checks "aarch64-darwin" false
+)) 8;
 # 4.3: an error in the `interface` of a Host stops the lists of the
-# configurations, which it is part of, and nothing else.
+# configurations, which it is part of, and nothing else. The names of the
+# outputs do not come from the Hosts, so that the others still evaluate.
 assert !evaluates (lib.attrNames brokenInterface.configurations.home);
+assert expect "the outputs of the flake with an error in a Host"
+  (lib.attrNames brokenInterface.outputs.flake)
+  (lib.attrNames outputs.flake);
 assert evaluates brokenInterface.layers.hosts.linux.interface;
 assert evaluates (lib.length brokenInterface.layers.base.b.common);
 assert evaluates brokenInterface.library.shared;

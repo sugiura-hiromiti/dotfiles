@@ -4,7 +4,6 @@
   disko,
   preservation,
   nixpkgs,
-  targetConfigNamesForSystem,
 }:
 { config, ... }:
 let
@@ -16,7 +15,6 @@ in
     {
       config,
       pkgs,
-      system,
       ...
     }:
     {
@@ -31,11 +29,6 @@ in
             nixpkgs
             layers
             ;
-          targetConfigNames = {
-            home = targetConfigNamesForSystem "home" system;
-            nixos = targetConfigNamesForSystem "nixos" system;
-            darwin = targetConfigNamesForSystem "darwin" system;
-          };
         }
         // {
           # All the checks that need no VM, for CI (`nix/ci/jobs.nix`). The name

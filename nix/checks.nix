@@ -3,7 +3,6 @@
   preservation,
   pkgs,
   self,
-  targetConfigNames,
   disko,
   nixpkgs,
   layers,
@@ -24,23 +23,6 @@ let
         touch "$out"
       '';
 
-  configurationOutputs = import ./lib/configuration-outputs.nix;
-
-  mkBuildChecks =
-    kind: names:
-    let
-      inherit (configurationOutputs.${kind}) flakeOutput derivation;
-    in
-    lib.listToAttrs (
-      map (target: {
-        name = "build-${kind}-${target}";
-        value = derivation self.${flakeOutput}.${target};
-      }) names
-    );
-
-  nixosConfigNames = targetConfigNames.nixos or [ ];
-  homeConfigNames = targetConfigNames.home or [ ];
-  darwinConfigNames = targetConfigNames.darwin or [ ];
   # The base units that make the part of a NixOS configuration that the
   # installer relies on, with the units whose entries they read. The tests of
   # the installer make configurations of them, in place (`installerModules`)
@@ -104,9 +86,6 @@ in
   deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";
   statix = mkLintCheck "statix" pkgs.statix "statix check .";
 }
-// mkBuildChecks "home" homeConfigNames
-// mkBuildChecks "nixos" nixosConfigNames
-// mkBuildChecks "darwin" darwinConfigNames
 // (import ./apps/update/tests { inherit lib pkgs; })
 // (import ./apps/build-installer/tests { inherit lib pkgs; })
 // (import ./apps/drv-paths/tests { inherit lib pkgs; })

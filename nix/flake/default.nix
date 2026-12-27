@@ -22,7 +22,6 @@ in
       inherit lib self;
       inherit (registry) hosts hostNames mkTargetConfigEntries;
     })
-    ./dev-shells.nix
     (import ./installer.nix {
       inherit lib self;
       inherit (inputs) nixpkgs;

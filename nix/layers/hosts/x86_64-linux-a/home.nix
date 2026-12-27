@@ -10,7 +10,7 @@ in
       noctalia-shell.ddc.enable = true;
     };
     programs = {
-      # SKK is used alongside Hazkey (nixos.nix).
+      # SKK は、Hazkey（`nixos.nix`）と並べて使う。
       libskk.enable = true;
       niri.absoluteInputOutput = display;
       noctalia.settings.bar.main.monitor.${display} = {

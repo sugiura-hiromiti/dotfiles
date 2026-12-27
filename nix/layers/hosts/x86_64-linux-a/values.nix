@@ -1,8 +1,8 @@
 {
   layers.hosts.x86_64-linux-a.values = {
-    # The name of the machine on the network. `update` knows the Host by it too.
+    # network での、機器の名前。`update` も、これで Host を見分ける。
     hostName = "thinkpad-x12";
-    # The output of the built-in display.
+    # 内蔵の display の output。
     display = "eDP-1";
   };
 }

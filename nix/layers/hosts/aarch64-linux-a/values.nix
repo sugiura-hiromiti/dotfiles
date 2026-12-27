@@ -1,4 +1,4 @@
 {
-  # The name of the machine on the network. `update` knows the Host by it too.
+  # network での、機器の名前。`update` も、これで Host を見分ける。
   layers.hosts.aarch64-linux-a.values.hostName = "nixos";
 }

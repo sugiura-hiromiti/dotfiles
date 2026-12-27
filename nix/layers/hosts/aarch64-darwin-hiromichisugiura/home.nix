@@ -6,8 +6,9 @@ in
   layers.hosts.aarch64-darwin-hiromichisugiura.home.dotfiles = {
     base.users.accounts.hiromichisugiura.person = { inherit (person) name email; };
     programs = {
-      # nixpkgs' wrapper makes Claude Code trust only the system store, and this
-      # Mac's store alone does not verify Anthropic's hosts.
+      # nixpkgs の wrapper は、Claude Code に、system の証明書の store だけを
+      # 信頼させる。この Mac の store だけでは、Anthropic の host を
+      # 検証できない。
       claude-code.settings.env.CLAUDE_CODE_CERT_STORE = "bundled,system";
       ssh = { inherit (person.ssh) includes settings; };
     };

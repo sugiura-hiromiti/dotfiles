@@ -314,24 +314,32 @@ assert expect "values of an entry, which a layer above and a layer below replace
         size = mkOption { type = types.int; };
         names = mkOption { type = types.listOf types.str; };
         settings = mkOption { type = types.attrs; };
+        untyped = mkOption { };
       };
       config.dotfiles.base.b = {
         size = lib.mkDefault 1;
         names = lib.mkForce [ "a" ];
       };
     }
-    // program { dotfiles.base.b.settings.theme = "light"; }
+    // program {
+      dotfiles.base.b = {
+        settings.theme = "light";
+        untyped.theme = "light";
+      };
+    }
     // feature {
       dotfiles.base.b = {
         size = 2;
         names = [ "b" ];
         settings.theme = "dark";
+        untyped.theme = "dark";
       };
     }
   ) [ ])
   [
     (dropped "dotfiles.base.b.names" 50 "base/b" "features/f")
     "`dotfiles.base.b.settings.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`"
+    "`dotfiles.base.b.untyped.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`"
   ];
 # 入れ子の構成（上流の `specialisation` など）では、外の構成の module と、
 # 入れ子の module の両方を数える。1 つの file が両方で書くのは、1 人の書き手。

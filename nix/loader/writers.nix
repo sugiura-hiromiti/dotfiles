@@ -171,6 +171,8 @@ let
     else if
       lib.elem name [
         "attrs"
+        # 型を書かなかった option。
+        "unspecified"
         # Home Manager の、順番を持つ項目（`home.activation` など）。
         "dagOf"
         # `nixpkgs.config`。

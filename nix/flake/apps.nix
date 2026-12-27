@@ -7,12 +7,7 @@
 }:
 {
   perSystem =
-    {
-      config,
-      pkgs,
-      system,
-      ...
-    }:
+    { pkgs, system, ... }:
     {
       apps = {
         build-installer = import ../apps/build-installer {
@@ -35,10 +30,6 @@
             mkTargetConfigEntries
             ;
           source = self.outPath;
-        };
-        fix = import ../apps/fix {
-          inherit lib pkgs;
-          formatter = config.treefmt.build.wrapper;
         };
       };
     };

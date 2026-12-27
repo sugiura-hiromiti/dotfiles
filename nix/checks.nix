@@ -8,21 +8,6 @@
   layers,
 }:
 let
-  mkLintCheck =
-    name: package: command:
-    pkgs.runCommandLocal "${name}-check"
-      {
-        nativeBuildInputs = [
-          package
-        ];
-        src = self.outPath;
-      }
-      ''
-        cd "$src"
-        ${command}
-        touch "$out"
-      '';
-
   # The base units that make the part of a NixOS configuration that the
   # installer relies on, with the units whose entries they read. The tests of
   # the installer make configurations of them, in place (`installerModules`)
@@ -82,11 +67,7 @@ let
     };
   };
 in
-{
-  deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";
-  statix = mkLintCheck "statix" pkgs.statix "statix check .";
-}
-// (import ./apps/update/tests { inherit lib pkgs; })
+(import ./apps/update/tests { inherit lib pkgs; })
 // (import ./apps/build-installer/tests { inherit lib pkgs; })
 // (import ./apps/drv-paths/tests { inherit lib pkgs; })
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (

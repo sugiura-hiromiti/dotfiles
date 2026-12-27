@@ -1,7 +1,5 @@
-{
-  self,
-  treefmt-nix,
-}:
+# Every file of the repository is formatted.
+{ config, source }:
 let
   # The source without `.git`. The check of treefmt-nix commits the source in
   # a new git repository, runs treefmt, and finds its changes with
@@ -10,16 +8,11 @@ let
   # nothing to record and fails.
   projectRoot = builtins.path {
     name = "source";
-    path = self.outPath;
+    path = source;
     filter = path: _type: baseNameOf path != ".git";
   };
 in
 {
-  imports = [ treefmt-nix.flakeModule ];
-  perSystem = {
-    treefmt = {
-      imports = [ ../treefmt.nix ];
-      inherit projectRoot;
-    };
-  };
+  layers.tools.formatting.checks.treefmt =
+    pkgs: (config.layers.tools.formatting.values.treefmt pkgs).check projectRoot;
 }

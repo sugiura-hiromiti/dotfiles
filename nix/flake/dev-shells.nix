@@ -1,11 +1,13 @@
-{ lib }:
+{ config, ... }:
+let
+  inherit (config.layers.tools.formatting.values) editorTools treefmt;
+in
 {
   perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
-      formatters = import ../formatters { inherit lib pkgs; };
       repoMaintenancePackages = with pkgs; [
-        formatters.editorTools
+        (editorTools pkgs)
         deadnix
         nixd
         statix
@@ -23,12 +25,12 @@
     {
       devShells.default = pkgs.mkShell {
         name = "dotfiles-maintenance";
-        inputsFrom = [ config.treefmt.build.devShell ];
+        inputsFrom = [ (treefmt pkgs).devShell ];
         packages = repoMaintenancePackages;
       };
       devShells.nvim = pkgs.mkShell {
         name = "dotfiles-nvim";
-        inputsFrom = [ config.treefmt.build.devShell ];
+        inputsFrom = [ (treefmt pkgs).devShell ];
         packages = repoMaintenancePackages ++ nvimMaintenancePackages;
       };
     };

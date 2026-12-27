@@ -9,6 +9,7 @@
       apps = config.outputs.apps pkgs;
       checks = config.outputs.checks pkgs;
       devShells = config.outputs.devShells pkgs;
+      formatter = config.outputs.formatter pkgs;
     };
   inherit (config.outputs) flake;
 }

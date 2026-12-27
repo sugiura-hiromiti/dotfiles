@@ -18,15 +18,11 @@ in
       inherit inputs;
     })
     ../loader/flake-parts.nix
-    (import ./formatting.nix {
-      inherit self;
-      inherit (inputs) treefmt-nix;
-    })
     (import ./apps.nix {
       inherit lib self;
       inherit (registry) hosts hostNames mkTargetConfigEntries;
     })
-    (import ./dev-shells.nix { inherit lib; })
+    ./dev-shells.nix
     (import ./installer.nix {
       inherit lib self;
       inherit (inputs) nixpkgs;

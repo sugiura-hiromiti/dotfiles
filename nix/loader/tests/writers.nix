@@ -6,6 +6,7 @@
   lib,
   flakeWith,
   expect,
+  active,
 }:
 let
   inherit (lib) mkOption types;
@@ -134,7 +135,8 @@ let
     in
     map (entry: entry.message) (
       lib.filter (entry: !entry.assertion)
-        (evaluate (lib.concatMap (unit: unit.common or [ ]) units ++ modules)).config.assertions
+        (evaluate ([ active ] ++ lib.concatMap (unit: unit.common or [ ]) units ++ modules))
+        .config.assertions
     );
   # file を 1 つずつ持つ、Program と base の単位。
   program = module: {

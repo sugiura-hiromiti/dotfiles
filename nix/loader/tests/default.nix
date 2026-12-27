@@ -57,6 +57,20 @@ let
       actual == expected
     ) "loader: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
   evaluates = value: (builtins.tryEval (builtins.deepSeq value true)).success;
+  # 構成で、仕組みが Feature と Program の entry に宣言する `active`
+  # （`interface.nix`）の代わり。偽の単位は、どれも効いている。
+  active.options.dotfiles =
+    lib.genAttrs
+      [
+        "features"
+        "programs"
+      ]
+      (
+        _:
+        lib.genAttrs [ "f" "p" "q" ] (_: {
+          active = lib.mkOption { default = true; };
+        })
+      );
   # `modules`（class の module）が option `seen` に書く定義。
   # それぞれに file を付け、file の順に並べる。構成がどの順で merge するかは、
   # module system が決める。構成と同じように、`assertions` を宣言する。
@@ -67,6 +81,7 @@ let
       map (definition: { inherit (definition) file value; })
         (lib.evalModules {
           modules = modules ++ [
+            active
             {
               options.seen = lib.mkOption { type = lib.types.listOf lib.types.str; };
               options.assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
@@ -140,6 +155,7 @@ assert import ./layers.nix {
     flakeWith
     expect
     evaluates
+    active
     definitions
     ;
 };
@@ -152,7 +168,14 @@ assert import ./exception.nix {
     definitions
     ;
 };
-assert import ./writers.nix { inherit lib flakeWith expect; };
+assert import ./writers.nix {
+  inherit
+    lib
+    flakeWith
+    expect
+    active
+    ;
+};
 assert import ./hosts.nix {
   inherit
     lib

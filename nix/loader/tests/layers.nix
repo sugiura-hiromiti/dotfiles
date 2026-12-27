@@ -11,6 +11,7 @@
   flakeWith,
   expect,
   evaluates,
+  active,
   definitions,
 }:
 let
@@ -118,6 +119,7 @@ let
     files: path:
     lib.evalModules {
       modules = lib.getAttrFromPath (lib.splitString "." path) (flake (kept // files)).layers ++ [
+        active
         {
           options.assertions = lib.mkOption {
             type = lib.types.listOf lib.types.raw;
@@ -151,6 +153,7 @@ let
         )).layers.${layer}.${name}.common
         ++ [
           inputs.upstream.module
+          active
           {
             options = {
               assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };

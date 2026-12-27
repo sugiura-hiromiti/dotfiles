@@ -12,9 +12,10 @@
 #   単位は既定で有効になる。
 # - `enable`：選択。Host が書く。書かなければ、要求されている間だけ true。
 # - `active`：読み取り専用。`enable` と同じ値で、GUI の session が要る単位
-#   （`interface.gui`）は、それがなければ false。単位の module は、
-#   true の間だけ効く。だから、Host が GUI の単位を選んでも、text console の
-#   構成には、その単位のものが何も生成されない。
+#   （`interface.gui`）は、それがなければ false。単位の module が entry の外に
+#   書くものは、true の間だけ効く。条件は、仕組みが掛ける
+#   （`configuration.nix`）。だから、Host が GUI の単位を選んでも、
+#   text console の構成には、その単位のものが何も生成されない。
 #
 # 要求は、層を書かずに単位を名指す。だから、Feature と Program は、
 # 同じ名前を持てない。Feature は目的で、Program は app で名付ける（3）。

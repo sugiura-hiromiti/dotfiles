@@ -15,6 +15,11 @@
 # module system がこれらを下へ送るのと同じように読む。条件は評価しないので、
 # 条件が偽の書き込みも数える。
 #
+# Feature と Program の module が、自分の entry の外に書くものには、仕組みが
+# 単位の `active`（`interface.nix`）の条件を掛ける。効いていない単位は、
+# 構成を変えない。だから、file には、この条件を書かない。自分の entry に
+# 書くもの（option の値や要求）には、条件が掛からない。
+#
 # merge されない上流の値の書き手は、1 つの file だけ（4.1）。
 # Program と base の file が書くものを、`writers.nix` が比べる。
 #
@@ -66,15 +71,32 @@ let
     else
       lib.concatLists (lib.mapAttrsToList (name: declared (path ++ [ name ])) options);
 
-  # `module`（attribute set）が書く定義。module system が読むのと同じ形にする
-  # （nixpkgs の `lib/modules.nix` の `unifyModuleSyntax`）。
-  written =
+  # `module`（attribute set）を、それが書く定義（`definitions`）と、
+  # ほかのもの（`rest`）に分けたもの。module system が読むのと同じように
+  # 分ける（nixpkgs の `lib/modules.nix` の `unifyModuleSyntax`）。
+  # `config` か `options` の横に書けないものは、`rest` に残し、
+  # module system に知らせてもらう。
+  split =
     module:
-    (
-      if module ? config || module ? options then
-        [ (module.config or { }) ] ++ lib.optional (module ? meta) { inherit (module) meta; }
-      else
-        [
+    let
+      freeform = lib.optional (module ? freeformType) { _module.freeformType = module.freeformType; };
+    in
+    if module ? config || module ? options then
+      {
+        definitions = [
+          (module.config or { })
+        ]
+        ++ lib.optional (module ? meta) { inherit (module) meta; }
+        ++ freeform;
+        rest = removeAttrs module [
+          "config"
+          "meta"
+          "freeformType"
+        ];
+      }
+    else
+      {
+        definitions = [
           (removeAttrs module [
             "_class"
             "_file"
@@ -85,8 +107,16 @@ let
             "freeformType"
           ])
         ]
-    )
-    ++ lib.optional (module ? freeformType) { _module.freeformType = module.freeformType; };
+        ++ freeform;
+        rest =
+          builtins.intersectAttrs {
+            _class = null;
+            disabledModules = null;
+          } module
+          // {
+            imports = module.require or [ ] ++ module.imports or [ ];
+          };
+      };
   # `value`（attribute set の定義）が、`mkIf`・`mkMerge`・`mkOverride` の下に
   # 持つ値。条件は問わない。この 3 つは、module system が attribute set の中へ
   # 送るもの（`pushDownProperties`）。
@@ -101,6 +131,44 @@ let
       open value.content
     else
       [ value ];
+  # `value`（attribute set の定義）の、`mkIf`・`mkMerge`・`mkOverride` の下の
+  # attribute set に、`f` を掛けたもの。この 3 つは、元の場所に残る。
+  through =
+    f: value:
+    let
+      type = value._type or null;
+    in
+    if type == "merge" then
+      value // { contents = map (through f) value.contents; }
+    else if type == "if" || type == "override" then
+      value // { content = through f value.content; }
+    else if lib.isAttrs value then
+      f value
+    else
+      value;
+  # `value` のうち、`path` に書くものだけを残したもの。
+  within =
+    path:
+    if path == [ ] then
+      lib.id
+    else
+      through (
+        set:
+        lib.mapAttrs (_: within (lib.tail path)) (builtins.intersectAttrs { ${lib.head path} = null; } set)
+      );
+  # `value` から、`path` に書くものを除いたもの。
+  without =
+    path:
+    through (
+      set:
+      if lib.tail path == [ ] then
+        removeAttrs set path
+      else
+        set
+        // lib.mapAttrs (_: without (lib.tail path)) (
+          builtins.intersectAttrs { ${lib.head path} = null; } set
+        )
+    );
   # `definitions` が書く名前と、その名前に渡す定義。attribute set のはずの
   # 所にほかのものを書いた定義は、module system が自分で止めるので、
   # ここでは除く。
@@ -315,25 +383,41 @@ let
     ++
       lib.optional (!upstream && modules != [ ])
         "${file} has ${quote modules}, but a Host and a Feature do not reach the upstream options, or the modules that declare them. They write the entries of the layers below, and a Program or base imports an upstream module (nix/loader/default.nix 4.2).";
-  # `module`（attribute set）に、assertion を加えたもの。単位の書ける場所の
-  # 外に書くか、スイッチを書くと、assertion が失敗する。Program と base の
-  # module が書くものは、記録して、書き手が 2 つ以上ある値を見つけるのに使う。
+  # `definitions`（単位の module の定義）のうち、自分の entry の外に書くものに、
+  # 単位の `active` の条件を掛けたもの。`config` は構成。スイッチのない
+  # Host と base では、元のまま。
+  whileActive =
+    config: definitions:
+    if lib.elem layer requested then
+      map (within entry) definitions
+      ++ [
+        (lib.mkIf config.dotfiles.${layer}.${name}.active (lib.mkMerge (map (without entry) definitions)))
+      ]
+    else
+      definitions;
+  # `config` を構成とする `module`（attribute set）に、`active` の条件を掛け、
+  # assertion を加えたもの。単位の書ける場所の外に書くか、スイッチを書くと、
+  # assertion が失敗する。Program と base の module が書くものは、記録して、
+  # 書き手が 2 つ以上ある値を見つけるのに使う。
   keep =
-    module:
+    config: module:
     let
       stopped = stops module;
-      definitions = written module;
-      writes = strays definitions;
-      switched = switches definitions;
+      inherit (split module) rest;
+      given = (split module).definitions;
+      writes = strays given;
+      switched = switches given;
+      definitions = whileActive config given;
     in
     lib.throwIf (stopped != [ ]) (lib.concatStringsSep "\n" stopped) (
       {
         imports = [
           (
-            module
+            rest
             // {
               _file = file;
               key = file;
+              config = lib.mkMerge definitions;
             }
           )
         ]
@@ -358,9 +442,11 @@ let
   restrict =
     module:
     if lib.isFunction module then
-      lib.mirrorFunctionArgs module (arguments: keep (module (give (lib.functionArgs module) arguments)))
+      lib.mirrorFunctionArgs module (
+        arguments: keep arguments.config (module (give (lib.functionArgs module) arguments))
+      )
     else if lib.isAttrs module then
-      keep module
+      { config, ... }: keep config module
     else
       {
         _file = toString module;

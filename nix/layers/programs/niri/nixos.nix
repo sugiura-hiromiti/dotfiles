@@ -1,9 +1,9 @@
-# The niri session, which a greeter starts.
+# greeter が起動する、niri の session。
 {
   layers.programs.niri.nixos =
     { config, lib, ... }:
     {
-      # What a greeter needs to start the session.
+      # greeter が session を起動するのに要るもの。
       options.dotfiles.programs.niri.session = {
         desktopName = lib.mkOption {
           type = lib.types.str;

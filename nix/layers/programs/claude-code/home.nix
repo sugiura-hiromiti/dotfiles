@@ -1,4 +1,4 @@
-# Claude Code, with its settings and the Serena server of the agents.
+# Claude Code と、その設定と、agent が共有する Serena の server。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -34,7 +34,7 @@ in
           description = "Claude Code package";
         };
         settings = lib.mkOption {
-          # The type of the upstream option.
+          # 上流の option の型。
           inherit (pkgs.formats.json { }) type;
           default = { };
           description = "Claude Code settings, merged with the ones that this Program defines.";

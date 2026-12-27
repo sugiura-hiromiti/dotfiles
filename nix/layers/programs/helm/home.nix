@@ -1,4 +1,4 @@
-# Helm, the polyphonic synthesizer.
+# polyphonic synthesizer の Helm。
 {
   layers.programs.helm.home =
     {

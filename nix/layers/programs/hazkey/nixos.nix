@@ -1,5 +1,5 @@
-# Hazkey, the Japanese input method of fcitx5, from the nix-hazkey input,
-# before the other input methods.
+# fcitx5 の日本語の input method の Hazkey。nix-hazkey の input から取り、
+# ほかの input method より前に並べる。
 { nix-hazkey, ... }:
 {
   layers.programs.hazkey.nixos =

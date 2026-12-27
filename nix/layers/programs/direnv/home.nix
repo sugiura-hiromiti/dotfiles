@@ -1,4 +1,4 @@
-# direnv, with nix-direnv and the integration of Nushell.
+# direnv と、nix-direnv と、Nushell との連携。
 {
   layers.programs.direnv.home =
     { config, lib, ... }:

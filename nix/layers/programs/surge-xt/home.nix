@@ -1,4 +1,4 @@
-# Surge XT, the hybrid synthesizer.
+# hybrid synthesizer の Surge XT。
 {
   layers.programs.surge-xt.home =
     {

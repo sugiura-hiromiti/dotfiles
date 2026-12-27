@@ -1,5 +1,5 @@
-# The leader keys of REAPER, which show the bindings that follow them
-# (`which-key/leader.lua`).
+# REAPER の leader key。押すと、続けて押せる key の割り当てを表示する
+# （`which-key/leader.lua`）。
 { config, ... }:
 let
   inherit (config.layers.programs.reaper.values) helper;

@@ -1,4 +1,4 @@
-# BetterDisplay, the display manager of macOS.
+# macOS の display を管理する BetterDisplay。
 {
   layers.programs.betterdisplay.home =
     {

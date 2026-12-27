@@ -1,4 +1,4 @@
-# The GitHub CLI, which is also the credential helper of Git for GitHub.
+# GitHub CLI。Git が GitHub に使う credential helper も兼ねる。
 {
   layers.programs.gh.home =
     { config, lib, ... }:

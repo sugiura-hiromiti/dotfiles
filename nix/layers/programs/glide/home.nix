@@ -1,7 +1,8 @@
-# Glide, the Browser based on Firefox, from the glide input, with what the
-# Browsers based on Firefox share (the values of firefox) and its configuration
-# in the working copy of the repository (`config/`). It is a browser Provider,
-# and a handler of web pages, whether or not it is selected.
+# Firefox を元にした browser の Glide。glide の input から取る。
+# Firefox を元にした browser が共有するもの（firefox の `values`）と、
+# リポジトリの working copy にある設定（`config/`）を使う。
+# 選ばれていなくても、browser の Provider と、web page の handler として
+# 登録する。
 { config, glide, ... }:
 let
   firefox = config.layers.programs.firefox.values;
@@ -16,11 +17,12 @@ in
     }:
     let
       shared = firefox.shared pkgs;
-      # This Program's configuration in the working copy of the repository, and the
-      # same path relative to the home directory, which home.file takes.
+      # リポジトリの working copy にある、この Program の設定。2 つ目は、
+      # 同じ場所を home directory からの path で書いたもので、
+      # home.file に渡す。
       configDirectory = "${config.dotfiles.base.paths.repository}/nix/layers/programs/glide/config";
       homeConfigDirectory = lib.removePrefix "${config.home.homeDirectory}/" configDirectory;
-      # Glide's profiles, which hold its logins.
+      # Glide の profile。login の情報が入っている。
       profilesDirectory = "${config.dotfiles.base.paths.dataHome}/glide";
     in
     {
@@ -78,13 +80,15 @@ in
 
               inherit (shared) policies;
 
-              # Glide keeps its profiles here on every platform: upstream passes it
-              # every path other than its default. The default on Linux is inside
-              # ~/.config/glide, which links to the repository (xdg.configFile below),
-              # and the profiles hold logins: `path:.` copies even the ignored files of
-              # the repository to the Nix store, which every user can read. On NixOS,
-              # the base unit preservation keeps the directory across boots (above).
-              # Upstream takes the path relative to the home directory.
+              # Glide は、どの platform でも、profile をここに置く。
+              # 上流は、既定以外の path なら、どれも Glide に渡す。
+              # Linux の既定は ~/.config/glide の中だが、これはリポジトリへの
+              # link（下の xdg.configFile）で、profile には login の情報が
+              # 入っている。`path:.` は、リポジトリの無視される file まで
+              # Nix store に写し、store はどの利用者でも読める。
+              # NixOS では、base の単位 `preservation` が、この directory を
+              # 起動をまたいで残す（上の定義）。上流は、home directory からの
+              # path を取る。
               configPath = lib.removePrefix "${config.home.homeDirectory}/" profilesDirectory;
 
               profiles = {

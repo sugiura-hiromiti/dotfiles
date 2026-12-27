@@ -1,4 +1,4 @@
-# zoxide, the directory jumper, with its Nushell integration.
+# directory の間を素早く移る zoxide と、Nushell との連携。
 {
   layers.programs.zoxide.home =
     { config, lib, ... }:

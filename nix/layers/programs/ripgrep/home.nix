@@ -1,5 +1,5 @@
-# ripgrep, the recursive search, case-insensitive for lowercase patterns, and
-# through hidden files and symbolic links.
+# directory をたどって検索する ripgrep。pattern が小文字だけなら、
+# 大文字と小文字を区別しない。隠し file と、symbolic link の先も検索する。
 {
   layers.programs.ripgrep.home =
     { config, lib, ... }:

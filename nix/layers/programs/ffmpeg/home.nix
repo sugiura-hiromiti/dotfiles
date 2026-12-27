@@ -1,4 +1,4 @@
-# FFmpeg, the converter and recorder of audio and video.
+# audio と video を変換し、録音・録画する FFmpeg。
 {
   layers.programs.ffmpeg.home =
     {

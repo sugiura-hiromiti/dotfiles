@@ -1,6 +1,6 @@
-# The niri configuration of the repository (`config/`), into which it draws the
-# startup commands, the binds and the window rules of the session table, with
-# the Xwayland of the session.
+# このリポジトリにある niri の設定（`config/`）。session の表にある、
+# 起動時の command と key の割り当てと window rule を、これに描く。
+# session の Xwayland も入れる。
 { config, ... }:
 let
   inherit (config.library) tables;
@@ -18,10 +18,10 @@ in
       paths = config.dotfiles.base.paths;
       kdlString = builtins.toJSON;
       regexFor = value: "^${lib.escapeRegex value}$";
-      # Niri draws only the session table; it does not know who contributed.
+      # Niri は session の表を描くだけで、誰が足したかは知らない。
       session = config.dotfiles.base.session;
       kdlArgs = lib.concatMapStringsSep " " kdlString;
-      # attrValues lists the items in name order.
+      # attrValues は、項目を名前の順に並べる。
       enabled = table: lib.attrValues (tables.enabled table);
       sessionStartup = lib.concatMapStringsSep "\n" (item: "spawn-at-startup ${kdlArgs item.command}") (
         enabled session.startup
@@ -102,8 +102,8 @@ in
           recursive = true;
         };
 
-        # Satellite provides its own Xwayland; it does not require the independent
-        # NixOS programs.xwayland switch.
+        # xwayland-satellite は、自分の Xwayland を持っている。
+        # NixOS の programs.xwayland は別の switch で、ここでは要らない。
         home.packages = [ pkgs.xwayland-satellite ];
       };
     };

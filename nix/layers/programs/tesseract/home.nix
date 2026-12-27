@@ -1,4 +1,4 @@
-# Tesseract, the engine of optical character recognition.
+# 光学文字認識（OCR）の engine の Tesseract。
 {
   layers.programs.tesseract.home =
     {

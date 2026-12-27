@@ -1,4 +1,4 @@
-# The Antigravity CLI, with the Serena server of the agents.
+# Antigravity CLI と、agent が共有する Serena の server。
 {
   layers.programs.antigravity-cli.home =
     {

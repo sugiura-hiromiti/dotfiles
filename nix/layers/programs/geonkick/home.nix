@@ -1,4 +1,4 @@
-# Geonkick, the drum synthesizer, with its settings and its presets folder.
+# drum synthesizer の Geonkick と、その設定と、preset の folder。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;

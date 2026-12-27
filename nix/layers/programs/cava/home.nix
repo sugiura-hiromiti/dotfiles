@@ -1,4 +1,4 @@
-# CAVA, the audio visualizer.
+# audio visualizer の CAVA。
 {
   layers.programs.cava.home =
     { config, lib, ... }:

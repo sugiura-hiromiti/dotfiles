@@ -1,6 +1,6 @@
-# Krita needs a graphical session. Its Home part takes it from nixpkgs, which
-# builds it for Linux only; on Darwin, `darwin.nix` installs the Homebrew
-# cask instead.
+# Krita には、GUI の session が要る。Home の部分は、Krita を nixpkgs から
+# 入れる。nixpkgs が build するのは、Linux 用だけ。Darwin では、
+# 代わりに `darwin.nix` が Homebrew の cask で入れる。
 {
   layers.programs.krita.interface = {
     gui = true;

@@ -1,6 +1,6 @@
-# nix-agent, the MCP server through which the agents manage the system, from
-# the nix-agent input, with the rebuilds of the repository's flake that the
-# primary account runs without a password.
+# agent が system を管理するための MCP server の nix-agent。nix-agent の
+# input から取る。primary account は、このリポジトリの flake の rebuild を、
+# password なしで実行できる。
 { nix-agent, ... }:
 {
   layers.programs.nix-agent.nixos =

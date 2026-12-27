@@ -1,6 +1,6 @@
-# qutebrowser, the keyboard-driven browser, with its key bindings. It is a
-# browser Provider, and on Linux a handler of web pages, whether or not it is
-# selected.
+# keyboard で操作する browser の qutebrowser と、その key の割り当て。
+# 選ばれていなくても、browser の Provider として登録し、Linux では web page の
+# handler としても登録する。
 {
   layers.programs.qutebrowser.home =
     { config, lib, ... }:

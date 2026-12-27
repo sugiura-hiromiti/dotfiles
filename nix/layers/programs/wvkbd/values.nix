@@ -1,6 +1,6 @@
-# The commands that signal the wvkbd service of this unit, from the packages
-# of a configuration. The Feature osk reads them too, so that the input method
-# shows and hides the keyboard.
+# この単位の wvkbd の service に signal を送る command。構成の package から
+# 作る。Feature の osk も、これを読む。input method が、keyboard を出したり
+# 隠したりするため。
 {
   layers.programs.wvkbd.values.signals =
     pkgs:

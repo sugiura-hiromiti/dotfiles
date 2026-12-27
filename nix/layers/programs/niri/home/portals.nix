@@ -1,5 +1,5 @@
-# Registers the Portal Providers that the session prefers, and writes the
-# session's portal policy.
+# session が優先する portal の Provider を登録し、session の portal の方針を
+# 書く。
 {
   layers.programs.niri.home =
     {
@@ -12,8 +12,9 @@
       inherit (config.dotfiles.base.session) portals;
       selected = lib.unique (lib.attrValues portals);
 
-      # Home Manager links missing targets without complaint, so the registration
-      # files are checked here at build time and linked into one tree.
+      # Home Manager は、link の先がなくても何も言わない。そこで、
+      # 登録に使う file を、ここで build のときに確かめて、1 つの tree に
+      # link する。
       registration = pkgs.runCommandLocal "portal-providers" { } ''
         fail() {
           echo "portal provider $1: $2" >&2
@@ -65,16 +66,18 @@
               ) selected
             );
             configFile = {
-              # Unit names come from the package, so the checked directory is linked
-              # as a whole. systemd searches ~/.config/systemd/user before
-              # /etc/systemd/user (NixOS systemd.packages); Home Manager's
-              # systemd.user.packages uses ~/.local/share/systemd/user, searched after it.
+              # unit の名前は package が決めるので、
+              # 確かめた directory をまるごと link する。
+              # systemd は、~/.config/systemd/user を、
+              # NixOS の systemd.packages が使う /etc/systemd/user より先に
+              # 探す。Home Manager の systemd.user.packages が使う
+              # ~/.local/share/systemd/user は、それより後。
               "systemd/user" = {
                 source = "${registration}/share/systemd/user";
                 recursive = true;
               };
-              # Only the selected interfaces: a default line here would outrank the
-              # session's per-interface choices.
+              # 選んだ interface だけを書く。ここに default の行を書くと、
+              # session が interface ごとに選んだものより優先される。
               "xdg-desktop-portal/niri-portals.conf".text = lib.generators.toINI { } { preferred = portals; };
             };
           };

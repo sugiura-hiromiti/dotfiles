@@ -1,6 +1,6 @@
-# The Noctalia greeter, the display manager, which signs the primary account in
-# without a password to sync its appearance, and keeps its state and that of
-# AccountsService.
+# display manager の Noctalia greeter。primary account は、
+# 見た目を greeter に、password なしで同期できる。
+# greeter と AccountsService の state は、起動をまたいで残す。
 {
   layers.programs.noctalia-greeter.nixos =
     { config, lib, ... }:
@@ -28,14 +28,15 @@
         dotfiles.base.preservation.directories = [
           {
             directory = "/var/lib/noctalia-greeter";
-            # Appearance sync rejects a root-owned state directory.
+            # 見た目の同期は、root が所有する state の directory を
+            # 受け付けない。
             inherit user;
             inherit (config.users.users.${user}) group;
             mode = "0750";
           }
         ]
-        # The upstream module turns AccountsService on, which holds the avatar
-        # that Noctalia gives it for the greeter.
+        # 上流の module は、AccountsService を有効にする。greeter に見せる
+        # avatar は、Noctalia がそこに渡す。
         ++ lib.optional config.services.accounts-daemon.enable "/var/lib/AccountsService";
       };
     };

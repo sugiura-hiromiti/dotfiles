@@ -1,6 +1,6 @@
-# Runs `u` of the configuration (`config/config.nu`) with a fake `nix` that
-# fails: `u` starts the update of the repository, which must not write its lock
-# file before the update itself does.
+# 設定（`config/config.nu`）の `u` を、失敗する偽の `nix` で動かす。
+# `u` は、このリポジトリの update を起動する。update が自分で書くより前に、
+# その起動が lock file を書いてはならない。
 {
   layers.programs.nushell.tests.launcher =
     pkgs:
@@ -32,8 +32,8 @@
           exit 64
         fi
       '';
-      # The configuration asks for the name of the system, which Nushell reads
-      # here. The sandbox does not have the file.
+      # 設定は、system の名前を尋ねる。Nushell は、それを /etc/os-release から
+      # 読むが、sandbox には、その file がない。
       osRelease = pkgs.writeText "launcher-test-os-release" ''
         NAME=NixOS
       '';

@@ -1,6 +1,6 @@
-# Firefox, with what the Browsers based on Firefox share (`values.nix`) and the
-# add-ons of its default profile. It is a browser Provider, and a handler of
-# web pages, whether or not it is selected.
+# Firefox と、Firefox を元にした browser が共有するもの（`values.nix`）と、
+# 既定の profile の add-on。選ばれていなくても、browser の Provider と、
+# web page の handler として登録する。
 { config, ... }:
 let
   inherit (config.layers.programs.firefox) values;

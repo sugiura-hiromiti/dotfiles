@@ -1,4 +1,4 @@
-# viu, the image viewer of the terminal.
+# terminal に画像を表示する viu。
 {
   layers.programs.viu.home =
     {

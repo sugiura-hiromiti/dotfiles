@@ -1,5 +1,5 @@
-# The Neovim configuration of the repository (`config/`), with the packages its
-# plugins need.
+# このリポジトリにある Neovim の設定（`config/`）と、その plugin に要る
+# package。
 {
   layers.programs.nvim.home =
     {

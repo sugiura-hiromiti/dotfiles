@@ -1,5 +1,6 @@
-# xdg-terminal-exec, the proposed Default Terminal Execution Specification.
-# GIO starts desktop entries with Terminal=true, such as Yazi's, through it.
+# xdg-terminal-exec。提案中の Default Terminal Execution Specification の
+# 実装。GIO は、Yazi のもののような、Terminal=true の desktop entry を、
+# これを通して起動する。
 {
   layers.programs.terminal-exec.home =
     { config, lib, ... }:

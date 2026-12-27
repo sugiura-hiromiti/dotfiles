@@ -1,12 +1,12 @@
-# Runs the termfilechooser wrapper (`values.nix`) with the pinned upstream
-# Yazi wrapper, a fake Terminal and a fake Yazi, through paths with spaces,
-# quotes and `$`.
+# termfilechooser の wrapper（`values.nix`）を、pin した上流の Yazi の
+# wrapper と、偽の terminal と、偽の Yazi で動かす。path には、空白・引用符・
+# `$` の入ったものを使う。
 { config, lib, ... }:
 {
   layers.programs.termfilechooser.tests.wrapper =
     pkgs:
     let
-      # The pinned upstream wrapper, with a shebang that the sandbox can run.
+      # pin した上流の wrapper。shebang は、sandbox で動くものに替えてある。
       chooserPackage = pkgs.runCommandLocal "termfilechooser-test-package" { } ''
         mkdir -p "$out/share/xdg-desktop-portal-termfilechooser"
         cp ${pkgs.xdg-desktop-portal-termfilechooser.src}/contrib/yazi-wrapper.sh \

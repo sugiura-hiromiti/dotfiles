@@ -1,4 +1,4 @@
-# fzf, the fuzzy finder.
+# fuzzy finder の fzf。
 {
   layers.programs.fzf.home =
     { config, lib, ... }:

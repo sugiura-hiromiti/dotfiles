@@ -1,5 +1,5 @@
-# The libskk configuration of the repository (`config/`), for the SKK input of
-# the input method.
+# このリポジトリにある、libskk の設定（`config/`）。input method の SKK 入力に
+# 使う。
 {
   layers.programs.libskk.home =
     {

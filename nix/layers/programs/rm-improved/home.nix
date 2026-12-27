@@ -1,4 +1,4 @@
-# rm-improved, `rip`, the replacement for rm with a focus on safety.
+# rm の代わりに使う、安全を重んじた rm-improved（command は `rip`）。
 {
   layers.programs.rm-improved.home =
     {

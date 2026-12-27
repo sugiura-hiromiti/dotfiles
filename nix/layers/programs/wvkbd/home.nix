@@ -1,6 +1,6 @@
-# wvkbd, the on-screen keyboard, as a service of the graphical session, with
-# osk-toggle, which shows or hides it. The commands that signal the service
-# are in `values.nix`.
+# 画面に出す keyboard の wvkbd。GUI の session の service として動かす。
+# 表示を切り替える osk-toggle も入れる。service に signal を送る command は、
+# `values.nix` にある。
 { config, ... }:
 let
   inherit (config.layers.programs.wvkbd.values) signals;

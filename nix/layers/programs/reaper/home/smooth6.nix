@@ -1,5 +1,5 @@
-# The Smooth 6 theme of REAPER, from the reaper-flake input, while the entry's
-# `theme` is "smooth6", the default.
+# REAPER の theme の Smooth 6。reaper-flake の input から取る。
+# entry の `theme` が "smooth6"（既定）のときに使う。
 { reaper-flake, ... }:
 {
   layers.programs.reaper.home =

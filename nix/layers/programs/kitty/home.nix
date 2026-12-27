@@ -1,5 +1,5 @@
-# kitty, the terminal emulator, with its quick access terminal. It is a
-# terminal Provider whether or not it is selected.
+# terminal emulator の kitty と、その quick access terminal。
+# 選ばれていなくても、terminal の Provider として登録する。
 {
   layers.programs.kitty.home =
     {
@@ -38,7 +38,8 @@
           };
         }
         (lib.mkIf config.dotfiles.programs.kitty.active {
-          # Set here because Darwin does not enable the integrations automatically.
+          # Darwin では、Catppuccin の連携が自動では有効にならないので、
+          # ここで有効にする。
           catppuccin = {
             kitty = {
               enable = true;
@@ -46,7 +47,7 @@
           };
           programs = {
             kitty = {
-              # The package of the Provider entry, which the session runs.
+              # Provider の項目にある package。session が動かすのも、これ。
               inherit (config.dotfiles.base.providers.terminal.kitty) package;
               enable = true;
               settings = {
@@ -68,7 +69,8 @@
                 margin_right = 100;
                 margin_top = 100;
                 margin_bottom = 100;
-                # Always dark, whatever the theme: a light one is hard to read here.
+                # theme にかかわらず、いつも暗くする。ここでは、
+                # 明るい theme は読みにくい。
                 kitty_conf = "${pkgs.writeText "kitty-quick.conf" ''
                   include ${config.xdg.configHome}/kitty/kitty.conf
                   include ${pkgs.kitty-themes}/share/kitty-themes/themes/Catppuccin-Mocha.conf

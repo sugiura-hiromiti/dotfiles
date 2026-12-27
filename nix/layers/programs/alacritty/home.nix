@@ -1,5 +1,5 @@
-# Alacritty, the terminal emulator, with the configuration of the repository
-# (`config/`). It is a terminal Provider, whether or not it is selected.
+# terminal emulator の Alacritty と、このリポジトリにある設定（`config/`）。
+# 選ばれていなくても、terminal の Provider として登録する。
 {
   layers.programs.alacritty.home =
     {

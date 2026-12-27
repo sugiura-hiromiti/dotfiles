@@ -1,7 +1,7 @@
-# REAPER, configured by the repository, with the upstream module of the
-# reaper-flake input: the entry, and the layout, the extensions and the
-# preferences. The other files of this directory add the Lua types, the
-# actions, the leader keys and the theme.
+# このリポジトリが設定する REAPER。reaper-flake の input にある、
+# 上流の module を使う。この file には、entry と、layout・拡張・
+# preference がある。Lua の型・action・leader key・theme は、
+# この directory のほかの file が足す。
 { reaper-flake, ... }:
 {
   layers.programs.reaper.home =

@@ -1,5 +1,4 @@
-# Ghostty, the terminal emulator, with the configuration of the repository
-# (`config/`).
+# terminal emulator の Ghostty と、このリポジトリにある設定（`config/`）。
 {
   layers.programs.ghostty.home =
     {
@@ -10,7 +9,7 @@
     }:
     {
       config = lib.mkIf config.dotfiles.programs.ghostty.active {
-        # pkgs.ghostty is for Linux only. pkgs.ghostty-bin is the upstream app.
+        # pkgs.ghostty は Linux 専用。pkgs.ghostty-bin は、上流が配る app。
         home.packages = [
           (if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin else pkgs.ghostty)
         ];

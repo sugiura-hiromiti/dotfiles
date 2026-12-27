@@ -1,4 +1,4 @@
-# Noctalia is the shell of a graphical session.
+# Noctalia は、GUI の session の shell。
 {
   layers.programs.noctalia.interface.gui = true;
 }

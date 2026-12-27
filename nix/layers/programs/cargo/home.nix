@@ -1,5 +1,5 @@
-# The configuration of Cargo, without its package: Cargo fetches Git
-# repositories with the `git` command.
+# Cargo の設定。package は入れない。Cargo は、Git のリポジトリを `git` の
+# command で取ってくる。
 {
   layers.programs.cargo.home =
     { config, lib, ... }:

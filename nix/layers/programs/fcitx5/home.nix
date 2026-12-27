@@ -1,4 +1,4 @@
-# The Fcitx 5 packages that a Host adds to the Home.
+# Host が Home に足す、Fcitx 5 の package。
 {
   layers.programs.fcitx5.home =
     { config, lib, ... }:

@@ -1,5 +1,4 @@
-# Jujutsu, the version control system, as the person who uses the account of
-# the Home.
+# version control system の Jujutsu。Home の account を使う本人の名前で使う。
 {
   layers.programs.jujutsu.home =
     { config, lib, ... }:
@@ -11,7 +10,8 @@
       config = lib.mkIf config.dotfiles.programs.jujutsu.active {
         programs.jujutsu = {
           enable = true;
-          # The editor comes from VISUAL, which the emacs Program sets.
+          # editor は VISUAL で決まる。VISUAL は、Program の emacs が
+          # 設定する。
           settings.user = lib.mkIf (person != null) { inherit (person) name email; };
         };
       };

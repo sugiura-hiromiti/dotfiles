@@ -1,4 +1,4 @@
-# ZBar, the reader of bar codes and QR codes.
+# bar code と QR code を読み取る ZBar。
 {
   layers.programs.zbar.home =
     {

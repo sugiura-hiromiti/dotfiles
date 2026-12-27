@@ -1,4 +1,4 @@
-# Raycast, the launcher, with the Homebrew cask.
+# launcher の Raycast。Homebrew の cask で入れる。
 {
   layers.programs.raycast.darwin =
     { config, lib, ... }:

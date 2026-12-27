@@ -1,5 +1,5 @@
-# The OpenSSH client, configured by the repository, with the includes and the
-# hosts that the Host gives for the account of the Home.
+# このリポジトリが設定する OpenSSH の client。include する file と、
+# 接続先の設定は、Host が、Home の account のために渡す。
 {
   layers.programs.ssh.home =
     {

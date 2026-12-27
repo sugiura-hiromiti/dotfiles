@@ -1,4 +1,4 @@
-# Prism Launcher, the Minecraft launcher.
+# Minecraft の launcher の Prism Launcher。
 {
   layers.programs.prismlauncher.home =
     { config, lib, ... }:
@@ -6,7 +6,7 @@
       config = lib.mkIf config.dotfiles.programs.prismlauncher.active {
         programs.prismlauncher.enable = lib.mkDefault true;
 
-        # The data of the launcher: its instances and accounts.
+        # launcher の data。instance と account が入っている。
         dotfiles.base.preservation.directories = [ "${config.dotfiles.base.paths.dataHome}/PrismLauncher" ];
       };
     };

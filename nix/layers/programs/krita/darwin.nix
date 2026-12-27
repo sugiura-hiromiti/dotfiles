@@ -1,4 +1,4 @@
-# Krita, the painting application, with the Homebrew cask.
+# 絵を描く app の Krita。Homebrew の cask で入れる。
 {
   layers.programs.krita.darwin =
     { config, lib, ... }:

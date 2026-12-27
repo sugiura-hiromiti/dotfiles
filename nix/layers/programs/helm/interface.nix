@@ -1,4 +1,5 @@
-# The Home part installs Helm from nixpkgs, which builds it for Linux only.
+# Home の部分は、Helm を nixpkgs から入れる。nixpkgs が build するのは、
+# Linux 用だけ。
 {
   layers.programs.helm.interface.platforms = [ "linux" ];
 }

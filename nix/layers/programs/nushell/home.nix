@@ -1,5 +1,5 @@
-# Nushell, the login shell, with its configuration (`config/`) and the session
-# variables of the shell.
+# login shell の Nushell と、その設定（`config/`）と、
+# shell の session variable。
 {
   layers.programs.nushell.home =
     {
@@ -17,7 +17,8 @@
           shell.enableNushellIntegration = lib.mkDefault true;
           # TODO: nushellの責務だけではないので新たにfeatureが必要か？
           sessionVariables = {
-            # Keep long-lived sessions valid against /etc/shells after NixOS upgrades.
+            # NixOS を更新した後も、長く続いている session の SHELL が、
+            # /etc/shells にあるもののままになるようにする。
             SHELL = lib.mkDefault (
               if lib.elem "nixos" config.dotfiles.base.identity.targets then
                 "/run/current-system/sw/bin/nu"

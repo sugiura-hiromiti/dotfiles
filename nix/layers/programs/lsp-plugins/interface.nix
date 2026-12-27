@@ -1,4 +1,5 @@
-# The Home part installs LSP Plugins from nixpkgs, which builds it for Linux only.
+# Home の部分は、LSP Plugins を nixpkgs から入れる。
+# nixpkgs が build するのは、Linux 用だけ。
 {
   layers.programs.lsp-plugins.interface.platforms = [ "linux" ];
 }

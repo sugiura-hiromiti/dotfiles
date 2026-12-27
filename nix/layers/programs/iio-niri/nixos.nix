@@ -1,5 +1,5 @@
-# iio-niri, which rotates a Niri output with the accelerometer, and the udev
-# rule of the sensors that need polling.
+# 加速度 sensor に合わせて Niri の output を回す iio-niri と、polling の要る
+# sensor のための udev rule。
 {
   layers.programs.iio-niri.nixos =
     { config, lib, ... }:

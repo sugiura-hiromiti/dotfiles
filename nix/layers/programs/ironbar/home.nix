@@ -1,4 +1,4 @@
-# The Ironbar configuration of the repository (`config/`).
+# このリポジトリにある、Ironbar の設定（`config/`）。
 {
   layers.programs.ironbar.home =
     { config, lib, ... }:

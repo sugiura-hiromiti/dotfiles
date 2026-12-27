@@ -1,11 +1,11 @@
-# The command that xdg-desktop-portal-termfilechooser runs to choose files,
-# from the packages of a configuration. It runs the portal's Yazi wrapper in
-# the Terminal; `tests/wrapper.nix` runs it with a fake Terminal and Yazi.
+# xdg-desktop-portal-termfilechooser が、file を選ばせるために動かす command。
+# 構成の package から作る。portal の Yazi の wrapper を、terminal の中で
+# 動かす。`tests/wrapper.nix` は、これを偽の terminal と Yazi で動かす。
 #
-# - `package`: xdg-desktop-portal-termfilechooser, which has the Yazi wrapper.
-# - `fileManager`: the package with `bin/yazi`.
-# - `terminal`: the Terminal's `package` and shell-escaped `command`, which
-#   runs the argv appended to it and exits after it.
+# - `package`：Yazi の wrapper を持つ、xdg-desktop-portal-termfilechooser。
+# - `fileManager`：`bin/yazi` を持つ package。
+# - `terminal`：terminal の `package` と、shell 用に escape した `command`。
+#   `command` は、後ろに足された argv を実行し、それが終わると終了する。
 {
   layers.programs.termfilechooser.values.wrapper =
     pkgs:
@@ -23,7 +23,8 @@
         pkgs.coreutils
       ];
       inheritPath = false;
-      # `terminal.command` is escaped already, so a `$` in its quotes is literal.
+      # `terminal.command` は escape 済みなので、その引用符の中の `$` は、
+      # 文字のまま。
       excludeShellChecks = [ "SC2016" ];
       text = ''
         # The daemon appends its own terminal argv after these six inputs. Replace

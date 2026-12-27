@@ -1,21 +1,22 @@
-# The MIME types that open in mpv, by the category of
-# dotfiles.features.file-associations.handlers.
+# mpv で開く MIME type を、`dotfiles.features.file-associations.handlers` の
+# 種類ごとに並べたもの。
 #
-# video and audio are the video/* and audio/* types that mpv.desktop of mpv
-# 0.42.0 declares. Its application/* types, such as application/ogg, belong to
-# neither category, so mpv does not become their default. Nothing compares the
-# lists with mpv.desktop: when an update of mpv changes the types it declares,
-# update the lists by hand.
+# `video` と `audio` は、mpv 0.42.0 の mpv.desktop が宣言する、
+# video/* と audio/* の type。application/ogg のような application/* の
+# type は、どちらの種類にも入らないので、mpv は、その既定にならない。
+# これらを mpv.desktop と比べる仕組みはない。mpv の更新で、宣言する type が
+# 変わったら、手で直す。
 #
-# Six types are added to those, the names that shared-mime-info gives to files
-# that mpv plays: video/matroska (.mkv), video/matroska-3d (.mk3d),
-# audio/matroska (.mka), audio/x-m4b (.m4b), audio/x-opus+ogg (.opus) and
-# audio/x-speex+ogg (.spx). mpv.desktop does not declare them. GIO still finds
-# mpv, through aliases and parent types, but xdg-open looks up only the exact
-# name.
+# それに、6 つの type を足してある。video/matroska（.mkv）、
+# video/matroska-3d（.mk3d）、audio/matroska（.mka）、audio/x-m4b（.m4b）、
+# audio/x-opus+ogg（.opus）、audio/x-speex+ogg（.spx）で、mpv が再生する
+# file に、shared-mime-info が付ける名前。mpv.desktop は、
+# これらを宣言していない。GIO は、別名と親の type をたどって mpv を
+# 見つけるが、xdg-open は、そのままの名前しか引かない。
 #
-# mpv.desktop declares no image types. image lists the ones that mpv was seen
-# to show; the mpv Program adds mpv.desktop to them in mimeapps.list.
+# mpv.desktop は、画像の type を宣言していない。`image` は、mpv が表示できると
+# 確かめたもの。Program の mpv は、mimeapps.list で、これらに mpv.desktop を
+# 足す。
 {
   layers.programs.mpv.values.mimeTypes = {
     video = [

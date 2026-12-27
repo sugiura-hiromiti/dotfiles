@@ -1,6 +1,7 @@
-# On Darwin, an app that opens files in the running Emacs, started at login by
-# a launchd agent, in place of the Emacs.app of the package. It is the Darwin
-# handler of text files, whether or not the Program is selected.
+# Darwin で、動いている Emacs に file を開かせる app。その Emacs は、
+# login のときに launchd の agent が起動する。package の Emacs.app の代わりに
+# 入れる。Program が選ばれていなくても、Darwin の text file の handler として
+# 登録する。
 {
   layers.programs.emacs.home =
     {
@@ -23,8 +24,8 @@
       emacsClientDocumentTypePlistEntries = lib.concatMapStringsSep "\n        " (
         contentType: "<string>${contentType}</string>"
       ) emacsClientDocumentTypes;
-      # Without `runtimeInputs`, which would stay in the PATH of the Emacs that it
-      # starts.
+      # `runtimeInputs` は使わない。使うと、ここから起動する Emacs の PATH に
+      # 残る。
       emacsClientLauncher = lib.getExe (
         pkgs.writeShellApplication {
           name = "emacs-client-launcher";
@@ -187,8 +188,9 @@
         }
         (lib.mkIf config.dotfiles.programs.emacs.active (
           lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-            # This app opens files in the running Emacs. It takes the place of the
-            # Emacs.app in the package of Emacs, which would start a second Emacs.
+            # この app は、動いている Emacs に file を開かせる。
+            # Emacs の package にある Emacs.app は、2 つ目の Emacs を
+            # 起動するので、代わりにこれを入れる。
             home.packages = [ (lib.hiPrio emacsClientApp) ];
 
             launchd = {

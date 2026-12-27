@@ -1,4 +1,4 @@
-# gifski, the encoder of GIF animations.
+# GIF animation の encoder の gifski。
 {
   layers.programs.gifski.home =
     {

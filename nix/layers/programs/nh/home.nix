@@ -1,4 +1,4 @@
-# nh, the helper for Nix, which also collects the garbage of the Home.
+# Nix の操作を助ける nh。Home の garbage collection もする。
 {
   layers.programs.nh.home =
     { config, lib, ... }:

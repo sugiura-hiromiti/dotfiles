@@ -1,5 +1,5 @@
-# OBS Studio, with the DistroAV plugin for NDI, from Homebrew casks and the tap
-# of the plugin.
+# OBS Studio と、NDI のための plugin の DistroAV。Homebrew の cask と、
+# plugin の tap で入れる。
 {
   layers.programs.obs.darwin =
     { config, lib, ... }:

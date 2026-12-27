@@ -1,5 +1,5 @@
-# OmniWM, the tiling window manager of macOS, with the Homebrew cask and its
-# tap.
+# macOS の tiling window manager の OmniWM。Homebrew の cask と、
+# その tap で入れる。
 {
   layers.programs.omniwm.darwin =
     { config, lib, ... }:

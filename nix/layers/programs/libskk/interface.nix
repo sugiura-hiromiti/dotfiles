@@ -1,4 +1,4 @@
-# libskk is the SKK input of the input method of a graphical session.
+# libskk は、GUI の session の input method の、SKK 入力を受け持つ。
 {
   layers.programs.libskk.interface.gui = true;
 }

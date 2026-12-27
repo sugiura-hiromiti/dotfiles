@@ -1,4 +1,4 @@
-# Calf, the collection of audio plugins.
+# audio plugin 集の Calf。
 {
   layers.programs.calf.home =
     {

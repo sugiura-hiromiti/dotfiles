@@ -1,4 +1,4 @@
-# fd, the finder of files.
+# file を探す fd。
 {
   layers.programs.fd.home =
     { config, lib, ... }:

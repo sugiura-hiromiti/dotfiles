@@ -1,5 +1,5 @@
-# The C compiler of the platform, from the standard environment of nixpkgs:
-# GCC on Linux, Clang on Darwin.
+# platform の C compiler。nixpkgs の標準環境（stdenv）のもので、
+# Linux では GCC、Darwin では Clang。
 {
   layers.programs.cc.home =
     {

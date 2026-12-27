@@ -1,5 +1,5 @@
-# Yazi, the terminal file manager, with its plugins and its configuration
-# (`config/`). On Linux it is the handler for directories.
+# terminal の file manager の Yazi と、その plugin と、設定（`config/`）。
+# Linux では、directory の handler として登録する。
 {
   layers.programs.yazi.home =
     {
@@ -19,8 +19,8 @@
 
       config = lib.mkMerge [
         {
-          # The entry has Terminal=true, so it opens in a Terminal through
-          # xdg-terminal-exec.
+          # desktop entry が Terminal=true なので、xdg-terminal-exec を
+          # 通して、terminal の中で開く。
           dotfiles.base.providers.handler.yazi.linux = {
             desktopId = "yazi.desktop";
             mimeTypes.directory = [

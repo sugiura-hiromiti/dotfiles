@@ -1,4 +1,5 @@
-# The Home part installs Cardinal from nixpkgs, which builds it for Linux only.
+# Home の部分は、Cardinal を nixpkgs から入れる。nixpkgs が build するのは、
+# Linux 用だけ。
 {
   layers.programs.cardinal.interface.platforms = [ "linux" ];
 }

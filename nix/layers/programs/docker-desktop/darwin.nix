@@ -1,4 +1,4 @@
-# Docker Desktop, the cask.
+# Docker Desktop。Homebrew の cask で入れる。
 {
   layers.programs.docker-desktop.darwin =
     { config, lib, ... }:

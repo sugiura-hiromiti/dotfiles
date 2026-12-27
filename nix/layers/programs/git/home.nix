@@ -1,5 +1,5 @@
-# Git, as the person who uses the account of the Home, and the files that every
-# repository ignores.
+# Git。Home の account を使う本人の名前で使う。どのリポジトリでも無視する
+# file も、ここで決める。
 {
   layers.programs.git.home =
     { config, lib, ... }:
@@ -11,7 +11,8 @@
       config = lib.mkIf config.dotfiles.programs.git.active {
         programs.git = {
           enable = true;
-          # The editor comes from VISUAL, which the emacs Program sets.
+          # editor は VISUAL で決まる。VISUAL は、Program の emacs が
+          # 設定する。
           settings = {
             init.defaultBranch = "main";
             pull = {

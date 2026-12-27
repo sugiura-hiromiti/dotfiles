@@ -1,4 +1,5 @@
-# The Home part installs Surge XT from nixpkgs, which builds it for Linux only.
+# Home の部分は、Surge XT を nixpkgs から入れる。nixpkgs が build するのは、
+# Linux 用だけ。
 {
   layers.programs.surge-xt.interface.platforms = [ "linux" ];
 }

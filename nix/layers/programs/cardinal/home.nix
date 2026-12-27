@@ -1,4 +1,4 @@
-# Cardinal, the modular synthesizer, based on VCV Rack.
+# VCV Rack を元にした modular synthesizer の Cardinal。
 {
   layers.programs.cardinal.home =
     {

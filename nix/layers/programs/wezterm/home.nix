@@ -1,5 +1,5 @@
-# WezTerm, the terminal emulator, with its configuration (`config/`). It is a
-# terminal Provider whether or not it is selected.
+# terminal emulator の WezTerm と、その設定（`config/`）。選ばれていなくても、
+# terminal の Provider として登録する。
 {
   layers.programs.wezterm.home =
     {

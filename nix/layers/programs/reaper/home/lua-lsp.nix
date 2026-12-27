@@ -1,5 +1,5 @@
-# The Lua type definitions of the REAPER and ReaImGui APIs, for the language
-# server of the scripts.
+# REAPER と ReaImGui の API の、Lua の型定義。script を書くときに、
+# language server が使う。
 {
   layers.programs.reaper.home =
     {

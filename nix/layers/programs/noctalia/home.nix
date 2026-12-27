@@ -1,6 +1,6 @@
-# Noctalia, the Wayland shell: the bar, with the buttons of the session, the
-# launcher, the notifications and the wallpapers, and the avatar that it gives
-# AccountsService for the greeter.
+# Wayland の shell の Noctalia。session の button も並べる bar と、
+# launcher と、通知と、壁紙を受け持つ。greeter のために、
+# avatar を AccountsService に渡す。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -44,7 +44,7 @@ in
     {
       options.dotfiles.programs.noctalia = {
         settings = lib.mkOption {
-          # The attribute set form of the upstream option.
+          # 上流の option の型のうち、attribute set の形。
           inherit (pkgs.formats.toml { }) type;
           default = { };
           description = "Noctalia settings, merged with the ones that this Program defines.";
@@ -111,14 +111,14 @@ in
             main = {
               position = "top";
 
-              # transparent bar container
+              # bar の入れ物は、透明にする。
               background_opacity = 0.0;
               border_width = 0.0;
               shadow = false;
               layer = "overlay";
               font_weight = 200;
 
-              # opaque backgrounds around individual widgets
+              # widget の 1 つずつに、不透明な背景を付ける。
               capsule = true;
               capsule_thickness = 0.8;
               capsule_radius = 6;
@@ -221,7 +221,7 @@ in
 
           calendar = {
             enabled = true;
-            # minimum amount is 5
+            # 最小は 5。
             refresh_minutes = 5;
             account.my_google = {
               type = "google";
@@ -240,8 +240,9 @@ in
 
         home.packages = lib.optional cfg.ddc.enable pkgs.ddcutil;
 
-        # Noctalia only updates AccountsService when an avatar is picked in its UI;
-        # loading shell.avatar_path from a declarative config does not register it.
+        # Noctalia が AccountsService を更新するのは、自分の UI で avatar を
+        # 選んだときだけ。宣言した設定から shell.avatar_path を読んでも、
+        # 登録しない。
         systemd.user = {
           services.noctalia-avatar-sync = {
             Unit = {

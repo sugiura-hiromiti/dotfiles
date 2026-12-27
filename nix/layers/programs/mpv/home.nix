@@ -1,6 +1,6 @@
-# mpv, the media player: its settings, and the handler of video and audio that
-# it is, whether or not it is selected, with the MIME types of `values.nix` on
-# Linux and the file types of macOS.
+# media player の mpv と、その設定。選ばれていなくても、video と audio の
+# handler として登録する。開くものは、Linux では `values.nix` の
+# MIME type で、macOS では file の種類で挙げる。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -17,7 +17,7 @@ in
     }:
     let
       cfg = config.dotfiles.programs.mpv;
-      # The desktop entry that the package of mpv installs.
+      # mpv の package が入れる desktop entry。
       desktopId = "mpv.desktop";
     in
     {
@@ -33,9 +33,10 @@ in
             linux = {
               inherit desktopId mimeTypes;
             };
-            # Only the formats to open in mpv, because macOS may ask the user to
-            # confirm each of them. A general type such as public.movie is not among
-            # them: its default probably does not reach the types of these formats.
+            # macOS は、種類ごとに利用者に確かめることがあるので、
+            # mpv で開く形式だけを挙げる。public.movie のような広い type は
+            # 入れない。その既定は、おそらく、これらの形式の type には
+            # 及ばない。
             darwin = {
               app = "${config.programs.mpv.finalPackage}/Applications/mpv.app";
               types = {
@@ -54,8 +55,9 @@ in
           };
         }
         (lib.mkIf config.dotfiles.programs.mpv.active {
-          # mpv.desktop does not declare images, so desktops list mpv for them only
-          # through mimeapps.list. A text console has no desktop that reads it.
+          # mpv.desktop は画像を宣言していないので、desktop が画像を開く
+          # app として mpv を挙げるのは、mimeapps.list を通してだけ。
+          # text console には、それを読む desktop がない。
           dotfiles.base.mime-apps.addedAssociations = lib.mkIf (
             pkgs.stdenv.hostPlatform.isLinux && config.dotfiles.base.identity.runtime.session == "gui"
           ) (lib.genAttrs mimeTypes.image (_: desktopId));
@@ -86,11 +88,12 @@ in
             config = cfg.settings;
           };
 
-          # Darwin does not have the checks, because they were only tried on Linux.
+          # Linux でしか試していないので、Darwin には、これらの check を
+          # 入れない。
           home.checks = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-            # mpv ignores an option that it does not know and still starts, so one
-            # run has to read the generated file without an error. The run also
-            # shows that the main program exists.
+            # mpv は、知らない option があっても、無視して起動する。
+            # だから、生成した file を一度読ませて、エラーが出ないことを
+            # 確かめる。main program があることも、これで分かる。
             (pkgs.runCommandLocal "mpv-conf-check" { } ''
               mkdir config
               cp ${config.xdg.configFile."mpv/mpv.conf".source} config/mpv.conf
@@ -103,8 +106,8 @@ in
               touch "$out"
             '')
 
-            # Default and added associations name the desktop entry, which the
-            # installed package has to provide.
+            # 既定の関連付けも、足した関連付けも、desktop entry を名指す。
+            # 入れた package が、それを持っていなければならない。
             (pkgs.runCommandLocal "mpv-desktop-entry-check" { } ''
               entry=${config.programs.mpv.finalPackage}/share/applications/${desktopId}
               if [ ! -f "$entry" ]; then

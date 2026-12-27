@@ -1,4 +1,4 @@
-# Dexed, the FM synthesizer modeled on the Yamaha DX7.
+# Yamaha DX7 を手本にした FM synthesizer の Dexed。
 {
   layers.programs.dexed.home =
     {

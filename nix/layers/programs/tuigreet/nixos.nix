@@ -1,5 +1,5 @@
-# tuigreet, the text greeter, run by greetd. Whoever selects it gives the
-# command that starts the session.
+# text の greeter の tuigreet。greetd が動かす。session を起動する
+# command は、tuigreet を選ぶ側が渡す。
 {
   layers.programs.tuigreet.nixos =
     {

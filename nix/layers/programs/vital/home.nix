@@ -1,4 +1,4 @@
-# Vital, the wavetable synthesizer.
+# wavetable synthesizer の Vital。
 {
   layers.programs.vital.home =
     {

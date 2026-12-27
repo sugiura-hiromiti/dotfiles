@@ -1,5 +1,5 @@
-# Codex, with its settings, its context and the Serena server of the agents,
-# and the skills of its entry, each installed in one of three ways.
+# Codex と、その設定と、context と、agent が共有する Serena の server。
+# entry で挙げた skill も、それぞれ 3 通りのどれかで入れる。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -25,8 +25,8 @@ in
         ];
       };
 
-      # A copy of the skill whose `agents/openai.yaml` lets Codex use it without
-      # being asked.
+      # skill の写し。その `agents/openai.yaml` は、頼まれなくてもこの
+      # skill を使うことを、Codex に許す。
       implicitSkill =
         name: directory:
         let
@@ -46,7 +46,8 @@ in
           ''}
         '';
 
-      # What Codex installs for a skill of the entry, by the way that it names.
+      # entry で挙げた skill のために、Codex が入れるもの。skill が名指す
+      # 入れ方で決まる。
       installedSkill =
         name: skill:
         if skill ? implicit then
@@ -114,7 +115,7 @@ in
         };
 
         settings = lib.mkOption {
-          # The attribute set form of the upstream option.
+          # 上流の option の型のうち、attribute set の形。
           inherit (pkgs.formats.toml { }) type;
           default = { };
           description = "Codex settings, merged with the ones that this Program defines.";
@@ -167,7 +168,7 @@ in
         acp = {
           enable = lib.mkOption {
             type = lib.types.bool;
-            # NOTE: codex-acp is currently archived
+            # NOTE: codex-acp は、今は archive されている。
             default = false;
             description = "Whether to install the Codex ACP package.";
           };

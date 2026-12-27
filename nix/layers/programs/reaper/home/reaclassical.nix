@@ -1,5 +1,5 @@
-# The ReaClassical theme of REAPER, from the reaper-flake input, while the
-# entry's `theme` is "reaclassical".
+# REAPER の theme の ReaClassical。reaper-flake の input から取る。
+# entry の `theme` が "reaclassical" のときに使う。
 { reaper-flake, ... }:
 {
   layers.programs.reaper.home =

@@ -1,5 +1,5 @@
-# wl-clipboard-rs, `wl-copy` and `wl-paste`, the clipboard of Wayland on the
-# command line.
+# Wayland の clipboard を command line から使う wl-clipboard-rs。
+# command は、`wl-copy` と `wl-paste`。
 {
   layers.programs.wl-clipboard-rs.home =
     {

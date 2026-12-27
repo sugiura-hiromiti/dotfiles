@@ -1,6 +1,6 @@
-# The helper of the key bindings of this unit, a function of `reaperActions`,
-# which the upstream module of the reaper-flake input gives every module of a
-# configuration.
+# この単位の key の割り当てを助ける関数の集まり。`reaperActions` を受け取る
+# 関数で、`reaperActions` は、reaper-flake の input にある上流の module が
+# 注入する引数。
 { lib, ... }:
 {
   layers.programs.reaper.values.helper =

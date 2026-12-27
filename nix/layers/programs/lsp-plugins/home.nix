@@ -1,4 +1,4 @@
-# LSP Plugins, the collection of audio plugins.
+# audio plugin 集の LSP Plugins。
 {
   layers.programs.lsp-plugins.home =
     {

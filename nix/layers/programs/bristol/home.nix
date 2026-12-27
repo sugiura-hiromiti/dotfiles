@@ -1,4 +1,4 @@
-# Bristol, the emulator of vintage synthesizers.
+# 往年の synthesizer の emulator の Bristol。
 {
   layers.programs.bristol.home =
     {

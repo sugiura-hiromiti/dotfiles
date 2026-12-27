@@ -1,5 +1,5 @@
-# nix-index with the prebuilt database of the nix-index-database input, and
-# comma, which runs a command of nixpkgs without installing it.
+# nix-index と、nix-index-database の input にある build 済みの database。
+# nixpkgs の command を、入れずに実行する comma も使えるようにする。
 { nix-index-database, ... }:
 {
   layers.programs.nix-index-database.home =

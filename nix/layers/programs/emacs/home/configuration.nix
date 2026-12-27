@@ -1,6 +1,7 @@
-# Emacs, with the configuration of the repository (`config/`) and the paths of
-# the Home, as the editor of the Home, served on Linux by a service that a
-# client reaches. It is a handler of text files, whether or not it is selected.
+# Home の editor としての Emacs。このリポジトリにある設定（`config/`）と、
+# Home の中の場所を渡す。Linux では service として動かし、
+# client がそこにつなぐ。選ばれていなくても、text file の handler として
+# 登録する。
 {
   layers.programs.emacs.home =
     {
@@ -70,7 +71,8 @@
         lib.mkEnableOption "the desktop entry that opens org-protocol URLs with emacsclient";
 
       config = lib.mkMerge [
-        # emacsclient reaches the server, which the service below starts on Linux.
+        # emacsclient は server につなぐ。Linux では、下の service が
+        # server を起動する。
         {
           dotfiles.base.providers.handler.emacs.linux = {
             desktopId = "emacsclient.desktop";
@@ -99,10 +101,11 @@
             client.enable = lib.mkDefault true;
           };
 
-          # The packages are not kept across boots, on purpose, so the first start
-          # after a boot installs all of them, which took about two minutes. At its
-          # default of 90 seconds systemd stops that start, and the URL or the file
-          # that a client waits to hand over is lost.
+          # Emacs の package は、意図して、起動をまたいで残さない。
+          # だから、機器を起動した後、最初に立ち上がる Emacs は、
+          # package をすべて入れ直す。これには 2 分ほどかかった。
+          # systemd は、既定の 90 秒でこれを止めるので、client が渡そうと
+          # 待っている URL や file が失われる。
           systemd.user.services.emacs = lib.mkIf config.services.emacs.enable {
             Service.TimeoutStartSec = "10min";
           };

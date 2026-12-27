@@ -1,4 +1,4 @@
-# The configuration of OmniWM, the tiling window manager of macOS (`config/`).
+# macOS の tiling window manager の OmniWM の設定（`config/`）。
 {
   layers.programs.omniwm.home =
     { config, lib, ... }:

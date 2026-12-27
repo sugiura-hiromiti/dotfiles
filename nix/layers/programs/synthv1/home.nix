@@ -1,4 +1,4 @@
-# synthv1, the polyphonic subtractive synthesizer.
+# 減算方式の polyphonic synthesizer の synthv1。
 {
   layers.programs.synthv1.home =
     {

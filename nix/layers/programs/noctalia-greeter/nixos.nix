@@ -15,7 +15,7 @@
         description = "Name of the session entry that the greeter selects.";
       };
 
-      config = lib.mkIf cfg.active {
+      config = {
         services.displayManager.noctalia-greeter = {
           enable = true;
           passwordlessSyncUsers = [ config.dotfiles.base.identity.account ];

@@ -30,7 +30,7 @@
             lib.mkIf cfg.orgProtocol.enable "dotfiles.features.desktop-integration.orgProtocol.enable opens org-protocol URLs with emacsclient";
         }
 
-        (lib.mkIf (cfg.active && cfg.orgProtocol.enable) {
+        (lib.mkIf cfg.orgProtocol.enable {
           dotfiles.programs.emacs.orgProtocol.enable = lib.mkDefault true;
         })
       ];

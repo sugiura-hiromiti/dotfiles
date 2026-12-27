@@ -2,14 +2,10 @@
 {
   layers.programs.tokei.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.tokei.active {
-        home.packages = [ pkgs.tokei ];
-      };
+      home.packages = [ pkgs.tokei ];
     };
 }

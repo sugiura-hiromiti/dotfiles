@@ -96,7 +96,7 @@ in
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.niri.active {
+      config = {
         xdg.configFile."niri" = {
           source = niriConfig;
           recursive = true;

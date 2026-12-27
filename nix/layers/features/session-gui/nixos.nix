@@ -37,11 +37,11 @@
           };
         }
 
-        (lib.mkIf (cfg.active && greeter "tuigreet") {
+        (lib.mkIf (greeter "tuigreet") {
           dotfiles.programs.tuigreet.sessionCommand = lib.mkDefault session.command;
         })
 
-        (lib.mkIf (cfg.active && greeter "noctalia") {
+        (lib.mkIf (greeter "noctalia") {
           dotfiles.programs.noctalia-greeter.defaultSession = lib.mkDefault session.desktopName;
         })
       ];

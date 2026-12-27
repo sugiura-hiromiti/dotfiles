@@ -59,7 +59,7 @@ in
         ddc.enable = lib.mkEnableOption "brightness control over DDC, with ddcutil";
       };
 
-      config = lib.mkIf config.dotfiles.programs.noctalia.active {
+      config = {
         dotfiles.programs.noctalia.settings = defaults {
           shell = {
             greeter_sync = {

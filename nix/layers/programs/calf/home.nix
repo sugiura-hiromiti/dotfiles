@@ -2,14 +2,10 @@
 {
   layers.programs.calf.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.calf.active {
-        home.packages = [ pkgs.calf ];
-      };
+      home.packages = [ pkgs.calf ];
     };
 }

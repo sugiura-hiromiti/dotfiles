@@ -17,32 +17,29 @@
         description = "The installed Yazi package.";
       };
 
-      config = lib.mkMerge [
-        {
-          # desktop entry が Terminal=true なので、xdg-terminal-exec を
-          # 通して、terminal の中で開く。
-          dotfiles.base.providers.handler.yazi.linux = {
-            desktopId = "yazi.desktop";
-            mimeTypes.directory = [
-              "inode/directory"
-              "text/uri-list"
-            ];
+      config = {
+        # desktop entry が Terminal=true なので、xdg-terminal-exec を
+        # 通して、terminal の中で開く。
+        dotfiles.base.providers.handler.yazi.linux = {
+          desktopId = "yazi.desktop";
+          mimeTypes.directory = [
+            "inode/directory"
+            "text/uri-list"
+          ];
+        };
+
+        programs.yazi = {
+          enable = true;
+          enableNushellIntegration = true;
+          plugins = with pkgs.yaziPlugins; {
+            inherit git;
+            inherit chmod;
+            inherit yatline;
           };
-        }
-        (lib.mkIf config.dotfiles.programs.yazi.active {
-          programs.yazi = {
-            enable = true;
-            enableNushellIntegration = true;
-            plugins = with pkgs.yaziPlugins; {
-              inherit git;
-              inherit chmod;
-              inherit yatline;
-            };
-            settings = builtins.fromTOML (builtins.readFile ./config/yazi.toml);
-            keymap = builtins.fromTOML (builtins.readFile ./config/keymap.toml);
-            initLua = ./config/init.lua;
-          };
-        })
-      ];
+          settings = builtins.fromTOML (builtins.readFile ./config/yazi.toml);
+          keymap = builtins.fromTOML (builtins.readFile ./config/keymap.toml);
+          initLua = ./config/init.lua;
+        };
+      };
     };
 }

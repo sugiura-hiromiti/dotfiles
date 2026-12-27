@@ -7,13 +7,11 @@
       inherit (users.accounts.${identity.account}) person;
     in
     {
-      config = lib.mkIf config.dotfiles.programs.jujutsu.active {
-        programs.jujutsu = {
-          enable = true;
-          # editor は VISUAL で決まる。VISUAL は、Program の emacs が
-          # 設定する。
-          settings.user = lib.mkIf (person != null) { inherit (person) name email; };
-        };
+      programs.jujutsu = {
+        enable = true;
+        # editor は VISUAL で決まる。VISUAL は、Program の emacs が
+        # 設定する。
+        settings.user = lib.mkIf (person != null) { inherit (person) name email; };
       };
     };
 }

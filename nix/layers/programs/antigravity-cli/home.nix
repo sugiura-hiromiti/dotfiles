@@ -42,7 +42,7 @@
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.antigravity-cli.active {
+      config = {
         programs = {
           antigravity-cli = {
             enable = true;

@@ -1,6 +1,5 @@
 # terminal の中の Yazi で file を選ばせる xdg-desktop-portal-termfilechooser。
-# `values.nix` の wrapper を通して動かす。選ばれていなくても、
-# portal の Provider として登録する。
+# `values.nix` の wrapper を通して動かす。portal の Provider として登録する。
 { config, ... }:
 let
   inherit (config.layers.programs.termfilechooser.values) wrapper;
@@ -47,18 +46,16 @@ in
         };
       };
 
-      config = lib.mkMerge [
-        # 選ばれていなくても登録する。package を読むのは、選ばれたときだけ。
-        { dotfiles.base.providers.portal.termfilechooser.package = cfg.package; }
-        (lib.mkIf cfg.active {
-          xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
-            [filechooser]
-            cmd=${lib.getExe termfilechooserWrapper}
-            default_dir=$HOME
-            open_mode=suggested
-            save_mode=suggested
-          '';
-        })
-      ];
+      config = {
+        dotfiles.base.providers.portal.termfilechooser.package = cfg.package;
+
+        xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
+          [filechooser]
+          cmd=${lib.getExe termfilechooserWrapper}
+          default_dir=$HOME
+          open_mode=suggested
+          save_mode=suggested
+        '';
+      };
     };
 }

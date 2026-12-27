@@ -2,14 +2,10 @@
 {
   layers.programs.viu.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.viu.active {
-        home.packages = [ pkgs.viu ];
-      };
+      home.packages = [ pkgs.viu ];
     };
 }

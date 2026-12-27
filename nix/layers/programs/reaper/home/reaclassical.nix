@@ -13,7 +13,7 @@
       cfg = config.dotfiles.programs.reaper;
     in
     {
-      config = lib.mkIf (cfg.active && cfg.theme == "reaclassical") {
+      config = lib.mkIf (cfg.theme == "reaclassical") {
         programs = {
           reaper = {
             theme = {

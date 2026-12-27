@@ -12,7 +12,7 @@
         description = "Additional Fcitx 5 user packages to install.";
       };
 
-      config = lib.mkIf config.dotfiles.programs.fcitx5.active {
+      config = {
         home.packages = cfg.packages;
       };
     };

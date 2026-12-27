@@ -51,7 +51,7 @@ in
 
       # 同じ MIME type が何度も挙がるときは、最後のものの desktop entry を
       # 使う。
-      config = lib.mkIf (cfg.active && pkgs.stdenv.hostPlatform.isLinux) {
+      config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
         dotfiles.base.mime-apps.defaultApplications =
           entriesOf (automatic config) // orgProtocol // entriesOf cfg.handlers // cfg.linux.mime;
       };

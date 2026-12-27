@@ -1,7 +1,6 @@
 # Home の editor としての Emacs。このリポジトリにある設定（`config/`）と、
 # Home の中の場所を渡す。Linux では service として動かし、
-# client がそこにつなぐ。選ばれていなくても、text file の handler として
-# 登録する。
+# client がそこにつなぐ。text file の handler として登録する。
 {
   layers.programs.emacs.home =
     {
@@ -70,64 +69,60 @@
       options.dotfiles.programs.emacs.orgProtocol.enable =
         lib.mkEnableOption "the desktop entry that opens org-protocol URLs with emacsclient";
 
-      config = lib.mkMerge [
+      config = {
         # emacsclient は server につなぐ。Linux では、下の service が
         # server を起動する。
-        {
-          dotfiles.base.providers.handler.emacs.linux = {
-            desktopId = "emacsclient.desktop";
-            mimeTypes.textEditor = [ "text/plain" ];
-          };
+        dotfiles.base.providers.handler.emacs.linux = {
+          desktopId = "emacsclient.desktop";
+          mimeTypes.textEditor = [ "text/plain" ];
+        };
+
+        dotfiles.programs.emacs.requests.cc =
+          "treesit builds the grammars that `config/lisp/init-ts.el` installs with the C compiler";
+
+        home.sessionVariables = {
+          EDITOR = lib.mkDefault emacsEditor;
+          VISUAL = lib.mkDefault emacsEditor;
+        };
+
+        programs.emacs = {
+          enable = lib.mkDefault true;
+          package = lib.mkDefault emacsPackage;
+        };
+
+        services.emacs = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
+          enable = lib.mkDefault true;
+          startWithUserSession = lib.mkDefault false;
+          socketActivation.enable = lib.mkDefault true;
+          client.enable = lib.mkDefault true;
+        };
+
+        # Emacs の package は、意図して、起動をまたいで残さない。
+        # だから、機器を起動した後、最初に立ち上がる Emacs は、
+        # package をすべて入れ直す。これには 2 分ほどかかった。
+        # systemd は、既定の 90 秒でこれを止めるので、client が渡そうと
+        # 待っている URL や file が失われる。
+        systemd.user.services.emacs = lib.mkIf config.services.emacs.enable {
+          Service.TimeoutStartSec = "10min";
+        };
+
+        xdg.desktopEntries.org-protocol = lib.mkIf config.dotfiles.programs.emacs.orgProtocol.enable {
+          name = "org-protocol";
+          comment = "handle org-protocol:// urls with emacsclient";
+          exec = "${config.programs.emacs.finalPackage}/bin/emacsclient -n -r -- %u";
+          terminal = false;
+          type = "Application";
+          categories = [ "Utility" ];
+          mimeType = [ "x-scheme-handler/org-protocol" ];
+        };
+
+        xdg.configFile = {
+          "emacs/init.el".source = ./config/init.el;
+          "emacs/early-init.el".source = ./config/early-init.el;
+          "emacs/lisp/init-paths.el".text = emacsPathsConfig;
         }
-        {
-          dotfiles.programs.emacs.requests.cc =
-            "treesit builds the grammars that `config/lisp/init-ts.el` installs with the C compiler";
-        }
-        (lib.mkIf config.dotfiles.programs.emacs.active {
-          home.sessionVariables = {
-            EDITOR = lib.mkDefault emacsEditor;
-            VISUAL = lib.mkDefault emacsEditor;
-          };
-
-          programs.emacs = {
-            enable = lib.mkDefault true;
-            package = lib.mkDefault emacsPackage;
-          };
-
-          services.emacs = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
-            enable = lib.mkDefault true;
-            startWithUserSession = lib.mkDefault false;
-            socketActivation.enable = lib.mkDefault true;
-            client.enable = lib.mkDefault true;
-          };
-
-          # Emacs の package は、意図して、起動をまたいで残さない。
-          # だから、機器を起動した後、最初に立ち上がる Emacs は、
-          # package をすべて入れ直す。これには 2 分ほどかかった。
-          # systemd は、既定の 90 秒でこれを止めるので、client が渡そうと
-          # 待っている URL や file が失われる。
-          systemd.user.services.emacs = lib.mkIf config.services.emacs.enable {
-            Service.TimeoutStartSec = "10min";
-          };
-
-          xdg.desktopEntries.org-protocol = lib.mkIf config.dotfiles.programs.emacs.orgProtocol.enable {
-            name = "org-protocol";
-            comment = "handle org-protocol:// urls with emacsclient";
-            exec = "${config.programs.emacs.finalPackage}/bin/emacsclient -n -r -- %u";
-            terminal = false;
-            type = "Application";
-            categories = [ "Utility" ];
-            mimeType = [ "x-scheme-handler/org-protocol" ];
-          };
-
-          xdg.configFile = {
-            "emacs/init.el".source = ./config/init.el;
-            "emacs/early-init.el".source = ./config/early-init.el;
-            "emacs/lisp/init-paths.el".text = emacsPathsConfig;
-          }
-          // emacsLispConfigFiles
-          // emacsLispLibFiles;
-        })
-      ];
+        // emacsLispConfigFiles
+        // emacsLispLibFiles;
+      };
     };
 }

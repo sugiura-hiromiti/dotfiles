@@ -23,7 +23,7 @@ in
         description = "Settings written to geonkick/config.json, merged with the ones that this Program defines.";
       };
 
-      config = lib.mkIf config.dotfiles.programs.geonkick.active {
+      config = {
         dotfiles.programs.geonkick.settings = defaults {
           scaleFactor = 1.5;
           midiChannel = -1;

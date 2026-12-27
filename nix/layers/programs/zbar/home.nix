@@ -2,14 +2,10 @@
 {
   layers.programs.zbar.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.zbar.active {
-        home.packages = [ pkgs.zbar ];
-      };
+      home.packages = [ pkgs.zbar ];
     };
 }

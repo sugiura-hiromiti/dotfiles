@@ -10,7 +10,6 @@ in
 {
   layers.features.osk.nixos =
     {
-      config,
       lib,
       pkgs,
       ...
@@ -49,13 +48,11 @@ in
           });
     in
     {
-      config = lib.mkIf config.dotfiles.features.osk.active {
-        dotfiles.base.input-method.addons.virtualkeyboardadapter = {
-          package = focusAdapter;
-          globalSection = {
-            ActivateCmd = ''"${lib.getExe autoShow}"'';
-            DeactivateCmd = ''"${hide}"'';
-          };
+      dotfiles.base.input-method.addons.virtualkeyboardadapter = {
+        package = focusAdapter;
+        globalSection = {
+          ActivateCmd = ''"${lib.getExe autoShow}"'';
+          DeactivateCmd = ''"${hide}"'';
         };
       };
     };

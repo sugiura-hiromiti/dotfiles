@@ -50,7 +50,7 @@ in
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.claude-code.active {
+      config = {
         dotfiles.programs.claude-code.settings = defaults {
           autoCompactWindow = 300000;
           env = {

@@ -17,7 +17,7 @@
         '';
       };
 
-      config = lib.mkIf cfg.active {
+      config = {
         xdg.terminal-exec = {
           enable = true;
           settings = lib.mkIf (cfg.desktopIds != [ ]) { default = cfg.desktopIds; };

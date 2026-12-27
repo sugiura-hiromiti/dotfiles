@@ -53,35 +53,33 @@
       '';
     in
     {
-      config = lib.mkIf config.dotfiles.programs.niri.active (
-        lib.mkIf (selected != [ ]) {
-          dbus.packages = [ registration ];
-          xdg = {
-            dataFile = lib.listToAttrs (
-              map (
-                name:
-                lib.nameValuePair "xdg-desktop-portal/portals/${name}.portal" {
-                  source = "${registration}/share/xdg-desktop-portal/portals/${name}.portal";
-                }
-              ) selected
-            );
-            configFile = {
-              # unit の名前は package が決めるので、
-              # 確かめた directory をまるごと link する。
-              # systemd は、~/.config/systemd/user を、
-              # NixOS の systemd.packages が使う /etc/systemd/user より先に
-              # 探す。Home Manager の systemd.user.packages が使う
-              # ~/.local/share/systemd/user は、それより後。
-              "systemd/user" = {
-                source = "${registration}/share/systemd/user";
-                recursive = true;
-              };
-              # 選んだ interface だけを書く。ここに default の行を書くと、
-              # session が interface ごとに選んだものより優先される。
-              "xdg-desktop-portal/niri-portals.conf".text = lib.generators.toINI { } { preferred = portals; };
+      config = lib.mkIf (selected != [ ]) {
+        dbus.packages = [ registration ];
+        xdg = {
+          dataFile = lib.listToAttrs (
+            map (
+              name:
+              lib.nameValuePair "xdg-desktop-portal/portals/${name}.portal" {
+                source = "${registration}/share/xdg-desktop-portal/portals/${name}.portal";
+              }
+            ) selected
+          );
+          configFile = {
+            # unit の名前は package が決めるので、
+            # 確かめた directory をまるごと link する。
+            # systemd は、~/.config/systemd/user を、
+            # NixOS の systemd.packages が使う /etc/systemd/user より先に
+            # 探す。Home Manager の systemd.user.packages が使う
+            # ~/.local/share/systemd/user は、それより後。
+            "systemd/user" = {
+              source = "${registration}/share/systemd/user";
+              recursive = true;
             };
+            # 選んだ interface だけを書く。ここに default の行を書くと、
+            # session が interface ごとに選んだものより優先される。
+            "xdg-desktop-portal/niri-portals.conf".text = lib.generators.toINI { } { preferred = portals; };
           };
-        }
-      );
+        };
+      };
     };
 }

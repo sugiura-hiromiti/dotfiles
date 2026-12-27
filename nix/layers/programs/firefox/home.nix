@@ -1,6 +1,6 @@
 # Firefox と、Firefox を元にした browser が共有するもの（`values.nix`）と、
-# 既定の profile の add-on。選ばれていなくても、browser の Provider と、
-# web page の handler として登録する。
+# 既定の profile の add-on。browser の Provider と、web page の handler として
+# 登録する。
 { config, ... }:
 let
   inherit (config.layers.programs.firefox) values;
@@ -59,37 +59,34 @@ in
         };
       };
 
-      config = lib.mkMerge [
-        {
-          dotfiles.base.providers = {
-            browser.firefox.command = lib.escapeShellArg (lib.getExe config.programs.firefox.finalPackage);
-            handler.firefox = {
-              linux = {
-                desktopId = "firefox.desktop";
-                mimeTypes.browser = shared.mimeTypes;
-              };
-              darwin = {
-                app = "${config.programs.firefox.finalPackage}/Applications/Firefox.app";
-                schemes.browser = shared.urlSchemes;
+      config = {
+        dotfiles.base.providers = {
+          browser.firefox.command = lib.escapeShellArg (lib.getExe config.programs.firefox.finalPackage);
+          handler.firefox = {
+            linux = {
+              desktopId = "firefox.desktop";
+              mimeTypes.browser = shared.mimeTypes;
+            };
+            darwin = {
+              app = "${config.programs.firefox.finalPackage}/Applications/Firefox.app";
+              schemes.browser = shared.urlSchemes;
+            };
+          };
+        };
+
+        programs.firefox = {
+          enable = true;
+          inherit (shared) policies;
+          profiles = {
+            dflt = {
+              isDefault = true;
+              extensions.force = cfg.addons.force;
+              extensions.packages = cfg.addons.packages;
+              settings = shared.settings // {
               };
             };
           };
-        }
-        (lib.mkIf config.dotfiles.programs.firefox.active {
-          programs.firefox = {
-            enable = true;
-            inherit (shared) policies;
-            profiles = {
-              dflt = {
-                isDefault = true;
-                extensions.force = cfg.addons.force;
-                extensions.packages = cfg.addons.packages;
-                settings = shared.settings // {
-                };
-              };
-            };
-          };
-        })
-      ];
+        };
+      };
     };
 }

@@ -28,7 +28,7 @@
         # session は、選ばれた browser を起動する。
         # Host は、`dotfiles.base.session.startup.browser.enable = false` で、
         # これだけを止められる。
-        (lib.mkIf (cfg.active && provider != null) {
+        (lib.mkIf (provider != null) {
           dotfiles.base.session.startup.browser.command = lib.mkDefault [
             "sh"
             "-lc"

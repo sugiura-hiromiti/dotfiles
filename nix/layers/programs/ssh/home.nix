@@ -26,7 +26,7 @@
         };
       };
 
-      config = lib.mkIf cfg.active {
+      config = {
         programs.ssh = {
           enable = true;
           enableDefaultConfig = false;

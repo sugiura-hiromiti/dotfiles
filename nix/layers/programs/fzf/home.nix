@@ -1,10 +1,6 @@
 # fuzzy finder の fzf。
 {
-  layers.programs.fzf.home =
-    { config, lib, ... }:
-    {
-      config = lib.mkIf config.dotfiles.programs.fzf.active {
-        programs.fzf.enable = true;
-      };
-    };
+  layers.programs.fzf.home = {
+    programs.fzf.enable = true;
+  };
 }

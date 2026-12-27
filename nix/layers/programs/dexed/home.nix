@@ -2,14 +2,10 @@
 {
   layers.programs.dexed.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.dexed.active {
-        home.packages = [ pkgs.dexed ];
-      };
+      home.packages = [ pkgs.dexed ];
     };
 }

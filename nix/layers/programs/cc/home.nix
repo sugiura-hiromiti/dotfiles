@@ -3,14 +3,10 @@
 {
   layers.programs.cc.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.cc.active {
-        home.packages = [ pkgs.stdenv.cc ];
-      };
+      home.packages = [ pkgs.stdenv.cc ];
     };
 }

@@ -191,7 +191,7 @@ in
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.codex.active {
+      config = {
         dotfiles.programs.codex.settings = defaults defaultCodexSettings;
 
         home = {

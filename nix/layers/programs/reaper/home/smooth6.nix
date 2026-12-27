@@ -13,7 +13,7 @@
       cfg = config.dotfiles.programs.reaper;
     in
     {
-      config = lib.mkIf (cfg.active && cfg.theme == "smooth6") {
+      config = lib.mkIf (cfg.theme == "smooth6") {
         programs = {
           reaper = {
             ini = {

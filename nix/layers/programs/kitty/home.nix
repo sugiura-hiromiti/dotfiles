@@ -1,5 +1,5 @@
 # terminal emulator の kitty と、その quick access terminal。
-# 選ばれていなくても、terminal の Provider として登録する。
+# terminal の Provider として登録する。
 {
   layers.programs.kitty.home =
     {
@@ -12,73 +12,68 @@
       kitty = lib.getExe config.dotfiles.base.providers.terminal.kitty.package;
     in
     {
-      config = lib.mkMerge [
-        {
-          dotfiles.base.providers = {
-            # TODO: has_hotkey_window(仮称)optionを追加してiterm2のfloating terminalに相当する機能を実現できるterminalに対してはniri integrationも含めて機能を提供できるようにする
-            terminal = {
-              kitty = {
-                package = pkgs.kitty;
-                appId = "kitty";
-                desktopId = "kitty.desktop";
-                mkCommand =
-                  {
-                    appId ? null,
-                    ...
-                  }:
-                  lib.escapeShellArgs (
-                    [ kitty ]
-                    ++ lib.optionals (appId != null) [
-                      "--app-id"
-                      appId
-                    ]
-                  );
-              };
-            };
+      dotfiles.base.providers = {
+        # TODO: has_hotkey_window(仮称)optionを追加してiterm2のfloating terminalに相当する機能を実現できるterminalに対してはniri integrationも含めて機能を提供できるようにする
+        terminal = {
+          kitty = {
+            package = pkgs.kitty;
+            appId = "kitty";
+            desktopId = "kitty.desktop";
+            mkCommand =
+              {
+                appId ? null,
+                ...
+              }:
+              lib.escapeShellArgs (
+                [ kitty ]
+                ++ lib.optionals (appId != null) [
+                  "--app-id"
+                  appId
+                ]
+              );
           };
-        }
-        (lib.mkIf config.dotfiles.programs.kitty.active {
-          # Darwin では、Catppuccin の連携が自動では有効にならないので、
-          # ここで有効にする。
-          catppuccin = {
-            kitty = {
-              enable = true;
-            };
+        };
+      };
+
+      # Darwin では、Catppuccin の連携が自動では有効にならないので、
+      # ここで有効にする。
+      catppuccin = {
+        kitty = {
+          enable = true;
+        };
+      };
+      programs = {
+        kitty = {
+          # Provider の項目にある package。session が動かすのも、これ。
+          inherit (config.dotfiles.base.providers.terminal.kitty) package;
+          enable = true;
+          settings = {
+            enabled_layouts = "grid";
+            font_size = 12;
+            hide_window_decorations = true;
+            text_composition_strategy = "1 100";
+            background_opacity = 0.83;
+            font_family = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-ExtraLight";
+            bold_font = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-Light";
+            italic_font = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-ExtraLightItalic";
+            bold_italic_font = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-LightItalic";
+            shell_integration = "no-rc";
           };
-          programs = {
-            kitty = {
-              # Provider の項目にある package。session が動かすのも、これ。
-              inherit (config.dotfiles.base.providers.terminal.kitty) package;
-              enable = true;
-              settings = {
-                enabled_layouts = "grid";
-                font_size = 12;
-                hide_window_decorations = true;
-                text_composition_strategy = "1 100";
-                background_opacity = 0.83;
-                font_family = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-ExtraLight";
-                bold_font = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-Light";
-                italic_font = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-ExtraLightItalic";
-                bold_italic_font = "family='PlemolJP Console NF' postscript_name=PlemolJPConsoleNF-LightItalic";
-                shell_integration = "no-rc";
-              };
-              quickAccessTerminalConfig = {
-                background_opacity = 0.6;
-                edge = "center";
-                margin_left = 100;
-                margin_right = 100;
-                margin_top = 100;
-                margin_bottom = 100;
-                # theme にかかわらず、いつも暗くする。ここでは、
-                # 明るい theme は読みにくい。
-                kitty_conf = "${pkgs.writeText "kitty-quick.conf" ''
-                  include ${config.xdg.configHome}/kitty/kitty.conf
-                  include ${pkgs.kitty-themes}/share/kitty-themes/themes/Catppuccin-Mocha.conf
-                ''}";
-              };
-            };
+          quickAccessTerminalConfig = {
+            background_opacity = 0.6;
+            edge = "center";
+            margin_left = 100;
+            margin_right = 100;
+            margin_top = 100;
+            margin_bottom = 100;
+            # theme にかかわらず、いつも暗くする。ここでは、
+            # 明るい theme は読みにくい。
+            kitty_conf = "${pkgs.writeText "kitty-quick.conf" ''
+              include ${config.xdg.configHome}/kitty/kitty.conf
+              include ${pkgs.kitty-themes}/share/kitty-themes/themes/Catppuccin-Mocha.conf
+            ''}";
           };
-        })
-      ];
+        };
+      };
     };
 }

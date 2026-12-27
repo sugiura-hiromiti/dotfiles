@@ -30,7 +30,7 @@
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.reaper.active {
+      config = {
         programs = {
           reaper = {
             inherit (config.dotfiles.programs.reaper) packages;

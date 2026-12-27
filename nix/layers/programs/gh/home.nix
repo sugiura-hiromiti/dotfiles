@@ -23,7 +23,7 @@
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.gh.active {
+      config = {
         programs.gh = {
           enable = true;
           inherit (cfg) gitCredentialHelper;

@@ -39,59 +39,54 @@
         };
       };
 
-      config = lib.mkMerge [
-        {
-          dotfiles.features.terminal = {
-            # この Feature が効いていない間は、未定義ではなく null にする。
-            selected = if cfg.active then cfg.provider else null;
-            requests = {
-              ${cfg.provider} = "dotfiles.features.terminal.provider selects it";
-              # GIO は、Yazi のもののような、Terminal=true の
-              # desktop entry を、選ばれた terminal の中で開く。
-              # text console には、そういう desktop entry がなく、
-              # この Program も効かない。
-              terminal-exec = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "desktop entries with Terminal=true open in dotfiles.features.terminal.provider";
-            };
+      config.dotfiles = {
+        features.terminal = {
+          # この Feature が効いていない間は、未定義ではなく null にする。
+          selected = if cfg.active then cfg.provider else null;
+          role = {
+            tiled.appId = "dotfiles.terminal.tiled";
+            floating = { inherit (provider) appId; };
           };
-        }
+          requests = {
+            ${cfg.provider} = "dotfiles.features.terminal.provider selects it";
+            # GIO は、Yazi のもののような、Terminal=true の
+            # desktop entry を、選ばれた terminal の中で開く。
+            # text console には、そういう desktop entry がなく、
+            # この Program も効かない。
+            terminal-exec = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "desktop entries with Terminal=true open in dotfiles.features.terminal.provider";
+          };
+        };
 
-        (lib.mkIf cfg.active {
-          dotfiles = {
-            programs.terminal-exec.desktopIds = lib.mkIf pkgs.stdenv.hostPlatform.isLinux [
-              provider.desktopId
+        programs.terminal-exec.desktopIds = lib.mkIf pkgs.stdenv.hostPlatform.isLinux [
+          provider.desktopId
+        ];
+
+        # session は、起動時と Mod+T で、tile した terminal を開き、
+        # floating の役割の window を浮かせる。どの欄も既定値なので、
+        # Host は、ほかを残したまま、1 つの欄を置き換えたり、
+        # 1 つの項目を止めたりできる。
+        base.session =
+          let
+            command = lib.mkDefault [
+              "sh"
+              "-lc"
+              (provider.mkCommand { inherit (cfg.role.tiled) appId; })
             ];
-            features.terminal.role = {
-              tiled.appId = "dotfiles.terminal.tiled";
-              floating = { inherit (provider) appId; };
+          in
+          {
+            startup.terminal = { inherit command; };
+            binds.terminal = {
+              key = lib.mkDefault "Mod+T";
+              title = lib.mkDefault "Open a Terminal";
+              inherit command;
             };
-            # session は、起動時と Mod+T で、tile した terminal を開き、
-            # floating の役割の window を浮かせる。どの欄も既定値なので、
-            # Host は、ほかを残したまま、1 つの欄を置き換えたり、
-            # 1 つの項目を止めたりできる。
-            base.session =
-              let
-                command = lib.mkDefault [
-                  "sh"
-                  "-lc"
-                  (provider.mkCommand { inherit (cfg.role.tiled) appId; })
-                ];
-              in
-              {
-                startup.terminal = { inherit command; };
-                binds.terminal = {
-                  key = lib.mkDefault "Mod+T";
-                  title = lib.mkDefault "Open a Terminal";
-                  inherit command;
-                };
-                windowRules.terminal-floating = {
-                  appId = lib.mkDefault cfg.role.floating.appId;
-                  floating = lib.mkDefault true;
-                  width = lib.mkDefault 0.8;
-                  height = lib.mkDefault 0.6;
-                };
-              };
+            windowRules.terminal-floating = {
+              appId = lib.mkDefault cfg.role.floating.appId;
+              floating = lib.mkDefault true;
+              width = lib.mkDefault 0.8;
+              height = lib.mkDefault 0.6;
+            };
           };
-        })
-      ];
+      };
     };
 }

@@ -34,22 +34,15 @@
         description = "Whether to install Geonkick with the repository-managed configuration.";
       };
 
-      config = lib.mkMerge [
-        {
-          dotfiles.features.dtm.requests =
-            lib.mapAttrs (_: requested: lib.mkIf requested "it is one of the plugins of dtm") plugins
-            // {
-              reaper = "REAPER is the DAW of dtm";
-              geonkick = lib.mkIf cfg.geonkick.enable "dotfiles.features.dtm.geonkick.enable selects it";
-            };
-        }
-
-        (lib.mkIf cfg.active {
-          dotfiles = {
-            base.audio.jack.enable = lib.mkDefault (isLinux && cfg.jack.enable);
-            programs.reaper.packages = lib.mkIf (isLinux && cfg.jack.enable) [ pkgs.pipewire.jack ];
+      config.dotfiles = {
+        features.dtm.requests =
+          lib.mapAttrs (_: requested: lib.mkIf requested "it is one of the plugins of dtm") plugins
+          // {
+            reaper = "REAPER is the DAW of dtm";
+            geonkick = lib.mkIf cfg.geonkick.enable "dotfiles.features.dtm.geonkick.enable selects it";
           };
-        })
-      ];
+        base.audio.jack.enable = lib.mkDefault (isLinux && cfg.jack.enable);
+        programs.reaper.packages = lib.mkIf (isLinux && cfg.jack.enable) [ pkgs.pipewire.jack ];
+      };
     };
 }

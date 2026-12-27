@@ -1,7 +1,6 @@
 # Darwin で、動いている Emacs に file を開かせる app。その Emacs は、
 # login のときに launchd の agent が起動する。package の Emacs.app の代わりに
-# 入れる。Program が選ばれていなくても、Darwin の text file の handler として
-# 登録する。
+# 入れる。Darwin の text file の handler として登録する。
 {
   layers.programs.emacs.home =
     {
@@ -186,31 +185,29 @@
             types.textEditor = emacsClientDocumentTypes;
           };
         }
-        (lib.mkIf config.dotfiles.programs.emacs.active (
-          lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-            # この app は、動いている Emacs に file を開かせる。
-            # Emacs の package にある Emacs.app は、2 つ目の Emacs を
-            # 起動するので、代わりにこれを入れる。
-            home.packages = [ (lib.hiPrio emacsClientApp) ];
+        (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+          # この app は、動いている Emacs に file を開かせる。
+          # Emacs の package にある Emacs.app は、2 つ目の Emacs を
+          # 起動するので、代わりにこれを入れる。
+          home.packages = [ (lib.hiPrio emacsClientApp) ];
 
-            launchd = {
-              agents = {
-                emacs-app-daemon = {
-                  enable = true;
-                  config = {
-                    Label = "org.nix-community.home.emacs-app-daemon";
-                    ProgramArguments = [
-                      emacsAppExecutable
-                      "--init-directory=${emacsInitDirectory}"
-                      "--fg-daemon"
-                    ];
-                    RunAtLoad = true;
-                  };
+          launchd = {
+            agents = {
+              emacs-app-daemon = {
+                enable = true;
+                config = {
+                  Label = "org.nix-community.home.emacs-app-daemon";
+                  ProgramArguments = [
+                    emacsAppExecutable
+                    "--init-directory=${emacsInitDirectory}"
+                    "--fg-daemon"
+                  ];
+                  RunAtLoad = true;
                 };
               };
             };
-          }
-        ))
+          };
+        })
       ];
     };
 }

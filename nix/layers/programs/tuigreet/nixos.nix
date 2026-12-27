@@ -30,7 +30,7 @@
         };
       };
 
-      config = lib.mkIf cfg.active {
+      config = {
         assertions = [
           {
             assertion = config.users.users ? ${cfg.user};

@@ -3,13 +3,11 @@
 { nix-hazkey, ... }:
 {
   layers.programs.hazkey.nixos =
-    { config, lib, ... }:
+    { lib, ... }:
     {
       imports = [ nix-hazkey.nixosModules.hazkey ];
 
-      config = lib.mkIf config.dotfiles.programs.hazkey.active {
-        services.hazkey.enable = true;
-        dotfiles.base.input-method.inputMethods = lib.mkBefore [ "hazkey" ];
-      };
+      services.hazkey.enable = true;
+      dotfiles.base.input-method.inputMethods = lib.mkBefore [ "hazkey" ];
     };
 }

@@ -2,14 +2,10 @@
 {
   layers.programs.lsp-plugins.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.lsp-plugins.active {
-        home.packages = [ pkgs.lsp-plugins ];
-      };
+      home.packages = [ pkgs.lsp-plugins ];
     };
 }

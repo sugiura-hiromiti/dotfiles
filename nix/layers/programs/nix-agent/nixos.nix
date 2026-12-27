@@ -6,25 +6,19 @@
   layers.programs.nix-agent.nixos =
     {
       config,
-      lib,
       pkgs,
       ...
     }:
-    let
-      cfg = config.dotfiles.programs.nix-agent;
-    in
     {
       imports = [ nix-agent.nixosModules.default ];
 
-      config = lib.mkIf cfg.active {
-        programs.nix-agent = {
+      programs.nix-agent = {
+        enable = true;
+        flake = config.dotfiles.base.paths.repository;
+        package = nix-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        privilegedAutomation = {
           enable = true;
-          flake = config.dotfiles.base.paths.repository;
-          package = nix-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
-          privilegedAutomation = {
-            enable = true;
-            user = config.dotfiles.base.identity.account;
-          };
+          user = config.dotfiles.base.identity.account;
         };
       };
     };

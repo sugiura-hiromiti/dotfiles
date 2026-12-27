@@ -2,14 +2,10 @@
 {
   layers.programs.rm-improved.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.rm-improved.active {
-        home.packages = [ pkgs.rm-improved ];
-      };
+      home.packages = [ pkgs.rm-improved ];
     };
 }

@@ -31,11 +31,11 @@
           };
         }
 
-        (lib.mkIf (cfg.active && provider != null) {
+        (lib.mkIf (provider != null) {
           dotfiles.base.session.portals."org.freedesktop.impl.portal.FileChooser" = provider;
         })
 
-        (lib.mkIf (cfg.active && provider == "termfilechooser") {
+        (lib.mkIf (provider == "termfilechooser") {
           dotfiles.programs.termfilechooser = {
             fileManager.package = lib.mkDefault config.dotfiles.programs.yazi.package;
             terminal = {

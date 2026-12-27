@@ -21,7 +21,7 @@
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.iio-niri.active {
+      config = {
         services = {
           iio-niri = {
             enable = true;

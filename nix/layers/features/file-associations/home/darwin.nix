@@ -32,7 +32,7 @@ in
     in
     {
       # 同じ type や scheme が何度も挙がるときは、最後のものの app を使う。
-      config = lib.mkIf (cfg.active && pkgs.stdenv.hostPlatform.isDarwin) {
+      config = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         dotfiles.base.launch-services = lib.genAttrs [ "types" "schemes" ] (
           kind: entriesOf kind (automatic config) // entriesOf kind cfg.handlers
         );

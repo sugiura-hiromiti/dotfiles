@@ -2,14 +2,10 @@
 {
   layers.programs.bat.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.bat.active {
-        home.packages = [ pkgs.bat ];
-      };
+      home.packages = [ pkgs.bat ];
     };
 }

@@ -3,8 +3,6 @@
 {
   layers.programs.reaper.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
@@ -17,17 +15,15 @@
         + "/resources";
     in
     {
-      config = lib.mkIf config.dotfiles.programs.reaper.active {
-        xdg.dataFile = {
-          "reaper-lua-types/reaper.lua".source = pkgs.fetchurl {
-            url = "${baseUrl}/Sexan_reaper_defs.lua";
-            hash = "sha256-AohDkfbKra0SP99vAc2EygyFPinPu9pDVfYxF2gyga8=";
-          };
+      xdg.dataFile = {
+        "reaper-lua-types/reaper.lua".source = pkgs.fetchurl {
+          url = "${baseUrl}/Sexan_reaper_defs.lua";
+          hash = "sha256-AohDkfbKra0SP99vAc2EygyFPinPu9pDVfYxF2gyga8=";
+        };
 
-          "reaper-lua-types/imgui.lua".source = pkgs.fetchurl {
-            url = "${baseUrl}/imgui_defs_0.10.lua";
-            hash = "sha256-cMNVPCwFTYaACpXKDWcRi2hHUrb+70uPqnbl73cT1Fg=";
-          };
+        "reaper-lua-types/imgui.lua".source = pkgs.fetchurl {
+          url = "${baseUrl}/imgui_defs_0.10.lua";
+          hash = "sha256-cMNVPCwFTYaACpXKDWcRi2hHUrb+70uPqnbl73cT1Fg=";
         };
       };
     };

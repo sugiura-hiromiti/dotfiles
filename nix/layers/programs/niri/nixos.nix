@@ -20,7 +20,7 @@
         };
       };
 
-      config = lib.mkIf config.dotfiles.programs.niri.active {
+      config = {
         programs.niri = {
           enable = true;
           useNautilus = false;

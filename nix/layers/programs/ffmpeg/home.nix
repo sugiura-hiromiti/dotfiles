@@ -2,14 +2,10 @@
 {
   layers.programs.ffmpeg.home =
     {
-      config,
-      lib,
       pkgs,
       ...
     }:
     {
-      config = lib.mkIf config.dotfiles.programs.ffmpeg.active {
-        home.packages = [ pkgs.ffmpeg ];
-      };
+      home.packages = [ pkgs.ffmpeg ];
     };
 }

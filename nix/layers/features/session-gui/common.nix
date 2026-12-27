@@ -1,6 +1,6 @@
-# The Feature session-gui: the graphical session. NixOS provides the selected
-# session, with a login greeter, and Home configures it for the user. Both
-# request the Program of the session.
+# Feature の session-gui。GUI の session。NixOS の部分は、
+# 選ばれた session と、login の greeter を用意し、Home の部分は、
+# 利用者のために session を設定する。どちらも、session の Program を要求する。
 {
   layers.features.session-gui.common =
     { lib, ... }:

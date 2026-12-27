@@ -1,5 +1,6 @@
-# The Feature darwin-apps: Darwin desktop applications. Its Home requests the
-# applications from Nix, and its nix-darwin the ones that Homebrew installs.
+# Feature の darwin-apps。Darwin の desktop の app。Home の部分は、
+# Nix が入れる app を要求し、nix-darwin の部分は、Homebrew が入れる app を
+# 要求する。
 {
   layers.features.darwin-apps.home =
     { lib, ... }:

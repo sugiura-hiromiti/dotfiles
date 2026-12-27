@@ -1,5 +1,5 @@
-# A handler of file-associations requests its Program, which provides the
-# desktop entry or the app.
+# file-associations の handler は、その Program を要求する。desktop entry や
+# app を用意するのは、その Program。
 {
   layers.features.file-associations.home =
     { config, lib, ... }:

@@ -1,4 +1,4 @@
-# Noctalia Shell is the shell of a graphical session on Linux.
+# Noctalia は、Linux の GUI の session の shell。
 {
   layers.features.noctalia-shell.interface = {
     gui = true;

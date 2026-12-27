@@ -1,5 +1,5 @@
-# The Feature osk: the on-screen keyboard. It requests wvkbd, and the bar of
-# the session gets a button that shows or hides it.
+# Feature の osk。画面に出す keyboard。wvkbd を要求し、その表示を切り替える
+# button を、session の bar に足す。
 {
   layers.features.osk.home =
     { config, lib, ... }:

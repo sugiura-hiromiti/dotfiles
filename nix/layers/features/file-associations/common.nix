@@ -1,8 +1,8 @@
-# The Feature file-associations: default applications for file types and URL
-# schemes. A Host selects a handler for each category in every configuration,
-# and the Programs that it does not name become the automatic defaults
-# (`values.nix`). The files of `home/` request the handlers and hand the
-# defaults to base, one file each for Linux and Darwin.
+# Feature の file-associations。file の種類と URL scheme を開く、既定の app。
+# Host は、分類ごとの handler を、どの構成にも共通に選ぶ。
+# 選んでいない分類には、自動の既定（`values.nix`）を使う。`home/` の file は、
+# handler を要求し、既定を base に渡す。渡す file は、Linux と Darwin に
+# 1 つずつある。
 {
   layers.features.file-associations.common =
     {
@@ -14,9 +14,10 @@
     let
       cfg = config.dotfiles.features.file-associations;
       platform = pkgs.stdenv.hostPlatform.parsed.kernel.name;
-      # `choices` lists the Programs of each platform. Another Program is a type
-      # error, which names only the choices, so the description gives the reason
-      # why a platform has fewer of them (`limits`).
+      # `choices` は、platform ごとに、選べる Program を並べる。
+      # ほかの Program は、型のエラーになる。エラーに出るのは
+      # 選べるものだけなので、ある platform で選べるものが少ない理由は、
+      # description に書く（`limits`）。
       handler =
         {
           opens,

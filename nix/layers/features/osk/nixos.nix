@@ -1,7 +1,8 @@
-# The NixOS part of osk: the virtual keyboard adapter of fcitx5, from the
-# fcitx-virtualkeyboard-adapter input, shows wvkbd when a text input gets the
-# focus, unless a keyboard is attached over USB or Bluetooth, and hides it
-# when the focus leaves. It signals the service with the commands of wvkbd.
+# osk の NixOS の部分。fcitx-virtualkeyboard-adapter の input にある、
+# fcitx5 の virtual keyboard の adapter が、text の入力欄に focus が当たると
+# wvkbd を出し、focus が外れると隠す。USB か Bluetooth で
+# keyboard がつながっている間は、出さない。wvkbd の service には、
+# Program の wvkbd にある command で signal を送る。
 { config, fcitx-virtualkeyboard-adapter, ... }:
 let
   inherit (config.layers.programs.wvkbd.values) signals;
@@ -38,7 +39,8 @@ in
       focusAdapter =
         fcitx-virtualkeyboard-adapter.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
           (old: {
-            # Visibility follows text input focus, independently of the selected input method.
+            # 選ばれている input method に関係なく、text の入力欄の focus に
+            # 合わせて、出したり隠したりする。
             postPatch = (old.postPatch or "") + ''
               substituteInPlace src/VirtualKeyboardAdapter.hpp \
                 --replace-fail 'EventType::InputContextInputMethodActivated' 'EventType::InputContextFocusIn' \

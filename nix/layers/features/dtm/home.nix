@@ -1,5 +1,6 @@
-# The Home part of dtm: REAPER, the DAW, Geonkick and the plugins, each a
-# Program, and, on Linux, PipeWire's JACK for REAPER and the user.
+# dtm の Home の部分。DAW の REAPER と、Geonkick と、plugin を要求する。
+# それぞれが 1 つの Program。Linux では、REAPER と利用者のために、
+# PipeWire の JACK も使えるようにする。
 {
   layers.features.dtm.home =
     {
@@ -11,7 +12,8 @@
     let
       cfg = config.dotfiles.features.dtm;
       inherit (pkgs.stdenv.hostPlatform) isLinux isx86_64;
-      # The plugins, each a Program, and whether dtm requests it on this platform.
+      # plugin と、この platform で dtm がそれを要求するかどうか。
+      # それぞれが 1 つの Program。
       plugins = {
         dexed = true;
         synthv1 = isLinux;

@@ -1,4 +1,4 @@
-# The nix-darwin part of darwin-apps: the applications that Homebrew installs.
+# darwin-apps の nix-darwin の部分。Homebrew が入れる app を要求する。
 {
   layers.features.darwin-apps.darwin =
     { lib, ... }:

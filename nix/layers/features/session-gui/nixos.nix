@@ -1,10 +1,10 @@
-# The NixOS part of session-gui: the session, and the greeter that starts it.
+# session-gui の NixOS の部分。session と、それを起動する greeter。
 {
   layers.features.session-gui.nixos =
     { config, lib, ... }:
     let
       cfg = config.dotfiles.features.session-gui;
-      # The Program of the selected session.
+      # 選ばれた session の Program にあるもの。
       inherit (config.dotfiles.programs.${cfg.session}) session;
       greeter = backend: cfg.greeter.enable && cfg.greeter.backend == backend;
     in
@@ -16,8 +16,8 @@
           description = "Whether this feature requests a login greeter for the selected session.";
         };
 
-        # The greeter that no Host selects is kept on purpose, like the Providers in
-        # nix/layers/base/providers/home.nix.
+        # どの Host も選んでいない greeter を残しているのは、意図どおり。
+        # Provider と同じ（`nix/layers/base/providers/home.nix`）。
         backend = lib.mkOption {
           type = lib.types.enum [
             "tuigreet"

@@ -1,7 +1,8 @@
-# The Feature ai-tools: AI-assisted development tools. Its Home requests the
-# agents, Claude Code, Codex and Antigravity CLI, with gh and mcp, and gives
-# Codex its skills: from the inputs i-have-adhd, interview-me and urd, and
-# from `skills/`, the own skills of the user. Its NixOS requests nix-agent.
+# Feature の ai-tools。AI の支援を受ける開発環境。Home の部分は、
+# agent（Claude Code・Codex・Antigravity CLI）と、gh と、mcp を要求し、
+# Codex に skill を渡す。skill は、i-have-adhd・interview-me・urd の
+# input にあるものと、利用者が自分で書いたもの（`skills/`）。NixOS の部分は、
+# nix-agent を要求する。
 {
   i-have-adhd,
   interview-me,
@@ -50,7 +51,7 @@
           dotfiles.programs.codex = {
             skillsDirectory = ./skills;
             skills = {
-              # Codex may use it without being asked.
+              # 頼まれなくても、Codex が使ってよい。
               i-have-adhd.implicit = "${i-have-adhd}/skills/i-have-adhd";
               interview-me.withInstructions = {
                 directory = "${interview-me}/skills/interview-me";

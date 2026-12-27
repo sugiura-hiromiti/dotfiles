@@ -1,5 +1,5 @@
-# The NixOS part of dtm: base audio tuned for music production, and its JACK
-# while the JACK of dtm is on.
+# dtm の NixOS の部分。base の単位 `audio` を、音楽制作のために調整する。
+# dtm の JACK が有効なら、`audio` の JACK も有効にする。
 {
   layers.features.dtm.nixos =
     { config, lib, ... }:

@@ -1,12 +1,12 @@
-# The Feature noctalia-shell: Noctalia Shell. It requests Noctalia, with DDC
-# brightness while ddc.enable is set; the session starts the Shell and binds
-# its panels and controls.
+# Feature の noctalia-shell。Noctalia を要求する。`ddc.enable` が true なら、
+# DDC での明るさの調整も使えるようにする。session は、この shell を起動し、
+# その panel と操作を key に割り当てる。
 {
   layers.features.noctalia-shell.home =
     { config, lib, ... }:
     let
       cfg = config.dotfiles.features.noctalia-shell;
-      # Commands that reach the running Shell over its IPC.
+      # 動いている shell に、IPC で届く command。
       message =
         arguments:
         [
@@ -14,7 +14,8 @@
           "msg"
         ]
         ++ arguments;
-      # A panel toggles on each press, so holding its key must not repeat.
+      # panel は、押すたびに開いたり閉じたりするので、key を押し続けても
+      # 繰り返さないようにする。
       panel = key: name: {
         inherit key;
         command = message [
@@ -23,7 +24,7 @@
         ];
         repeat = false;
       };
-      # Volume and brightness keys also work on the lock screen.
+      # 音量と明るさの key は、lock 画面でも使える。
       control = key: action: {
         inherit key;
         command = message [ action ];
@@ -41,9 +42,9 @@
           dotfiles = {
             programs.noctalia.ddc.enable = lib.mkDefault cfg.ddc.enable;
 
-            # The session starts the Shell and binds its panels and controls.
-            # Every field is a default, so a Host replaces one field or turns
-            # one item off and keeps the rest.
+            # session は、この shell を起動し、その panel と操作を key に
+            # 割り当てる。どの欄も既定値なので、Host は、ほかを残したまま、
+            # 1 つの欄を置き換えたり、1 つの項目を止めたりできる。
             base.session = {
               startup.noctalia.command = lib.mkDefault [ "noctalia" ];
               binds = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {

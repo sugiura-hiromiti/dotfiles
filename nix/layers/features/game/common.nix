@@ -1,4 +1,5 @@
-# The Feature game: game related tools. Its Home requests Prism Launcher.
+# Feature の game。game のための app。Home の部分は、Prism Launcher を
+# 要求する。
 {
   layers.features.game.common =
     { lib, ... }:

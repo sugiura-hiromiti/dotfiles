@@ -1,5 +1,4 @@
-# The Terminal of the Feature terminal, which a Host selects in every
-# configuration.
+# Feature の terminal が使う terminal。Host が、どの構成にも共通に選ぶ。
 {
   layers.features.terminal.common =
     { lib, ... }:

@@ -1,5 +1,6 @@
-# The Feature media: media playback and media-processing tools. It requests
-# mpv and its command-line tools, and Krita when a Host turns it on.
+# Feature の media。media を再生し、加工するための app。
+# mpv と、command line の app を要求する。Host が有効にすれば、
+# Krita も要求する。
 {
   layers.features.media.home =
     { config, lib, ... }:

@@ -1,6 +1,6 @@
-# The Feature dtm: digital music production tools. A Host selects its JACK in
-# every configuration. The Home part requests REAPER, Geonkick and the
-# plugins; the NixOS part tunes base audio.
+# Feature の dtm。音楽制作の環境。Host は、JACK を使うかどうかを、
+# どの構成にも共通に選ぶ。Home の部分は、REAPER と Geonkick と plugin を
+# 要求し、NixOS の部分は、base の単位 `audio` を調整する。
 {
   layers.features.dtm.common =
     { lib, pkgs, ... }:

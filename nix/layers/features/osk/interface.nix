@@ -1,4 +1,4 @@
-# The on-screen keyboard is the one of a graphical session.
+# 画面に出す keyboard は、GUI の session のもの。
 {
   layers.features.osk.interface.gui = true;
 }

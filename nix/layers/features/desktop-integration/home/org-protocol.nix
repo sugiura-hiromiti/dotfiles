@@ -1,4 +1,5 @@
-# The Org Protocol of desktop-integration: emacsclient opens org-protocol URLs.
+# desktop-integration の Org Protocol。org-protocol の URL を、emacsclient で
+# 開く。
 {
   layers.features.desktop-integration.home =
     {

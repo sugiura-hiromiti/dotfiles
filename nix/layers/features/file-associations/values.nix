@@ -1,8 +1,8 @@
-# `automatic`: the Program that each category of file-associations defaults
-# to without a handler, while the Program is active, a function of the
-# configuration of a Home. The adapters of both platforms read it. A Program
-# that registers nothing in a category for the platform does not become a
-# default there.
+# `automatic` は、file-associations の分類ごとに、handler を選んでいないときに
+# 既定になる Program。その Program が効いている間だけ、既定になる。
+# Home の構成を受け取る関数で、両方の platform の adapter が読む。
+# ある分類に、その platform で開くものを何も登録していない Program は、
+# そこでは既定にならない。
 { lib, ... }:
 {
   layers.features.file-associations.values.automatic =
@@ -16,7 +16,7 @@
         audio = "mpv";
         image = "mpv";
         browser = features.desktop-integration.browser.selected;
-        # Yazi opens in a Terminal through xdg-terminal-exec.
+        # Yazi は、xdg-terminal-exec を通して、terminal の中で開く。
         directory = if programs.terminal-exec.active then "yazi" else null;
         textEditor = "emacs";
       }

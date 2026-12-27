@@ -1,6 +1,6 @@
-# The Feature cli: the command-line Programs. It requests each of them, unless
-# its switch in `programs` is false, as it is by default on a platform that
-# the Program does not run on.
+# Feature の cli。command line の Program の集まり。`programs` にある
+# スイッチが false でない限り、それぞれを要求する。その Program が動かない
+# platform では、スイッチの既定は false。
 {
   layers.features.cli.home =
     {
@@ -11,8 +11,8 @@
     }:
     let
       cfg = config.dotfiles.features.cli;
-      # The Programs that run on some platforms only, each with whether this
-      # is one of them.
+      # 一部の platform でしか動かない Program と、それがこの platform で
+      # 動くかどうか。
       available = {
         wl-clipboard-rs = pkgs.stdenv.hostPlatform.isLinux;
       };

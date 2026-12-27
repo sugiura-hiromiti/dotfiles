@@ -1,7 +1,7 @@
-# The Feature terminal: the terminal emulator. It requests the selected
-# Terminal, which the session opens at startup and on Mod+T, and floats the
-# windows of its floating role. On Linux, desktop entries with Terminal=true
-# open in it through terminal-exec.
+# Feature の terminal。選ばれた terminal emulator を要求する。
+# session は、起動時と Mod+T でそれを開き、floating の役割の window を
+# 浮かせる。Linux では、Terminal=true の desktop entry も、terminal-exec を
+# 通して、その中で開く。
 {
   layers.features.terminal.home =
     {
@@ -12,8 +12,9 @@
     }:
     let
       cfg = config.dotfiles.features.terminal;
-      # The entry of the selected Terminal. The modules read it while the
-      # Feature is active, when selected names the provider.
+      # 選ばれた terminal の、Provider の表にある項目。読まれるのは、
+      # この Feature が効いている間だけで、その間、`selected` は Provider を
+      # 名指す。
       provider = config.dotfiles.base.providers.terminal.${cfg.selected};
       role = lib.mkOption {
         type = lib.types.submodule {
@@ -41,13 +42,14 @@
       config = lib.mkMerge [
         {
           dotfiles.features.terminal = {
-            # It is null, not undefined, while the Feature is not active.
+            # この Feature が効いていない間は、未定義ではなく null にする。
             selected = if cfg.active then cfg.provider else null;
             requests = {
               ${cfg.provider} = "dotfiles.features.terminal.provider selects it";
-              # GIO opens desktop entries with Terminal=true, such as Yazi's, in
-              # the selected Terminal. A text console has no such entries, and
-              # the Program is not active there.
+              # GIO は、Yazi のもののような、Terminal=true の
+              # desktop entry を、選ばれた terminal の中で開く。
+              # text console には、そういう desktop entry がなく、
+              # この Program も効かない。
               terminal-exec = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "desktop entries with Terminal=true open in dotfiles.features.terminal.provider";
             };
           };
@@ -62,10 +64,10 @@
               tiled.appId = "dotfiles.terminal.tiled";
               floating = { inherit (provider) appId; };
             };
-            # The session opens a tiled Terminal at startup and on Mod+T, and
-            # floats the windows of the floating role. Every field is a
-            # default, so a Host replaces one field or turns one item off and
-            # keeps the rest.
+            # session は、起動時と Mod+T で、tile した terminal を開き、
+            # floating の役割の window を浮かせる。どの欄も既定値なので、
+            # Host は、ほかを残したまま、1 つの欄を置き換えたり、
+            # 1 つの項目を止めたりできる。
             base.session =
               let
                 command = lib.mkDefault [

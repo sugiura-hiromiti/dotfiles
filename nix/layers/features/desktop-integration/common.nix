@@ -1,8 +1,7 @@
-# The Feature desktop-integration: desktop integration. A Host selects its
-# Browser and its FileChooser Portal Provider in every configuration; the
-# FileChooser requests session-gui, and termfilechooser also terminal. The
-# files of `home/` hold the Browser, the FileChooser and the Org Protocol of
-# Home.
+# Feature の desktop-integration。desktop との連携。Host は、browser と、
+# FileChooser の portal の Provider を、どの構成にも共通に選ぶ。FileChooser は
+# session-gui を要求し、termfilechooser は terminal も要求する。
+# Home の browser・FileChooser・Org Protocol は、`home/` の file にある。
 {
   layers.features.desktop-integration.common =
     {

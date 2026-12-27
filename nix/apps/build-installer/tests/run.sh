@@ -6,8 +6,8 @@ export HOME="$test_root/home"
 export XDG_CONFIG_HOME="$test_root/config"
 mkdir -p "$HOME" "$XDG_CONFIG_HOME"
 
-# Linux exposes an actual foreign identity at the production path. Darwin runs
-# the portable selection and staging cases without the Linux preload hook.
+# On Linux, the build machine has an identity of its own, at the path where a
+# system has it. Darwin runs the same cases without the Linux preload hook.
 if [ "$INSTALLER_IDENTITY_REDIRECT" = 1 ]; then
   cmp /etc/dotfiles/identity.json "$INSTALLED_IDENTITY"
 fi
@@ -21,42 +21,6 @@ printf '%s\n' baseline > "$repository/tracked.txt"
 printf '%s\n' '#!/bin/sh' 'printf executable\n' > "$repository/bin/tool"
 chmod 0755 "$repository/bin/tool"
 ln -s tracked.txt "$repository/tracked-link"
-cat > "$repository/flake.nix" <<'EOF'
-{
-  outputs = _: {
-    packages = {
-      aarch64-darwin = { };
-      aarch64-linux.installer-selection-arm-host.installerIdentity = {
-        host = "arm-host";
-        deployment = "native";
-        target = "arm-host--deployment-native--theme-dark--session-tty";
-      };
-      x86_64-linux = {
-        installer-test-host--deployment-qemu--theme-dark--session-tty.installerIdentity = {
-          host = "test-host";
-          deployment = "qemu";
-          target = "test-host--deployment-qemu--theme-dark--session-tty";
-        };
-        installer-selection-test-host.installerIdentity = {
-          host = "test-host";
-          deployment = "parallels";
-          target = "test-host--deployment-parallels--theme-dark--session-tty";
-        };
-        installer-selection-test-host--deployment-qemu.installerIdentity = {
-          host = "test-host";
-          deployment = "qemu";
-          target = "test-host--deployment-qemu--theme-dark--session-tty";
-        };
-        installer-selection-host--deployment-qemu--theme-dark--session-tty.installerIdentity = {
-          host = "selection-host";
-          deployment = "qemu";
-          target = "selection-host--deployment-qemu--theme-dark--session-tty";
-        };
-      };
-    };
-  };
-}
-EOF
 
 git -C "$repository" init -q
 git -C "$repository" add .
@@ -75,17 +39,58 @@ run_build() {
     cd "$repository"
     BUILD_INSTALLER_TEST_REPOSITORY="$repository" \
     BUILD_INSTALLER_TEST_STATE="$state" \
-    DOTFILES_HOST=foreign-build-host \
-    DOTFILES_DEPLOYMENT=foreign-build-deployment \
+    DOTFILES_HOST=build-machine \
+    DOTFILES_DEPLOYMENT=native \
     TMPDIR="$repository/tmp" \
       "$BUILD_INSTALLER_APP" "$@"
   )
 }
 
-first_output=$(run_build --host test-host)
-test "$first_output" = /nix/store/fake-installer-1
-test "$(cat "$state/package-1")" = installer-selection-test-host
-test "$(cat "$state/attribute-1")" = packages.x86_64-linux.installer-selection-test-host
+# The number of builds that the app has started.
+builds() {
+  if [ -e "$state/count" ]; then
+    cat "$state/count"
+  else
+    echo 0
+  fi
+}
+
+# The app builds the installer at `expected` once, prints its path, and leaves
+# no staged source.
+expect_build() {
+  expected=$1
+  shift
+  number=$(($(builds) + 1))
+  output=$(run_build "$@")
+  test "$output" = "/nix/store/fake-installer-$number"
+  test "$(builds)" = "$number"
+  test "$(cat "$state/attribute-$number")" = "$expected"
+  test ! -e "$(cat "$state/stage-path-$number")"
+}
+
+# The app stops with `message`, and builds nothing.
+expect_refusal() {
+  message=$1
+  shift
+  number=$(builds)
+  if run_build "$@" > "$test_root/refusal.log" 2>&1; then
+    printf 'accepted: %s\n' "$*" >&2
+    exit 1
+  fi
+  if ! grep -F -e "$message" "$test_root/refusal.log"; then
+    cat "$test_root/refusal.log" >&2
+    exit 1
+  fi
+  test "$(builds)" = "$number"
+}
+
+# A Host alone means its default deployment, and always its default session and
+# theme.
+expect_build \
+  installers.x86_64-linux.test-host--deployment-parallels--session-default--theme-default \
+  --host test-host
+
+# The source has the versioned files as the working copy has them.
 test "$(cat "$state/stage-1/tracked.txt")" = 'modified working-copy bytes'
 test -L "$state/stage-1/tracked-link"
 test "$(readlink "$state/stage-1/tracked-link")" = tracked.txt
@@ -96,119 +101,56 @@ test ! -e "$state/stage-1/.git"
 test ! -e "$state/stage-1/.jj"
 test ! -e "$repository/result"
 
-first_identity=$("$REAL_NIX" hash path "$state/stage-1")
+# The other files do not change the source.
 printf '%s\n' 'ignored two' > "$repository/ignored.txt"
 printf '%s\n' 'unversioned two' > "$repository/unversioned.txt"
-second_output=$(run_build --host test-host)
-test "$second_output" = /nix/store/fake-installer-2
-second_identity=$("$REAL_NIX" hash path "$state/stage-2")
-test "$first_identity" = "$second_identity"
+expect_build \
+  installers.x86_64-linux.test-host--deployment-parallels--session-default--theme-default \
+  --host test-host
+test "$(nix hash path "$state/stage-1")" = "$(nix hash path "$state/stage-2")"
 
-deployment_output=$(run_build --host test-host --deployment qemu)
-test "$deployment_output" = /nix/store/fake-installer-3
-test "$(cat "$state/package-3")" = installer-selection-test-host--deployment-qemu
-test "$(cat "$state/attribute-3")" = packages.x86_64-linux.installer-selection-test-host--deployment-qemu
+expect_build \
+  installers.x86_64-linux.test-host--deployment-qemu--session-default--theme-default \
+  --host test-host --deployment qemu
+expect_build \
+  installers.x86_64-linux.no-default--deployment-b--session-default--theme-default \
+  --host no-default --deployment b
+expect_build \
+  installers.x86_64-linux.test-host--deployment-native--session-last--theme-first \
+  --target test-host--deployment-native--session-last--theme-first
+# The platform is that of the Host, not that of the build machine.
+expect_build \
+  installers.aarch64-linux.arm-host--deployment-native--session-default--theme-default \
+  --host arm-host
 
-target_output=$(run_build --target test-host--deployment-qemu--theme-dark--session-tty)
-test "$target_output" = /nix/store/fake-installer-4
-test "$(cat "$state/package-4")" = installer-test-host--deployment-qemu--theme-dark--session-tty
-test "$(cat "$state/attribute-4")" = packages.x86_64-linux.installer-test-host--deployment-qemu--theme-dark--session-tty
+# The app asks for what it needs. It does not take it from the identity of the
+# build machine, whose Host has installers too.
+expect_refusal '--target or --host is required'
+expect_refusal '--deployment requires --host' --deployment native
+target=test-host--deployment-qemu--session-default--theme-default
+expect_refusal '--target cannot be combined' --target "$target" --host test-host
+expect_refusal '--target cannot be combined' --target "$target" --deployment qemu
+expect_refusal '--host must not be empty' --host ''
+expect_refusal '--target must not be empty' --target ''
+expect_refusal '--deployment must not be empty' --host test-host --deployment ''
 
-for target in selection-test-host selection-test-host--deployment-qemu; do
-  if run_build --target "$target" > "$test_root/alias-target.log" 2>&1; then
-    printf 'selection alias accepted as an exact target: %s\n' "$target" >&2
-    exit 1
-  fi
-  grep -F 'not a declared NixOS target' "$test_root/alias-target.log"
-  test "$(cat "$state/count")" = 4
-  eval_count=$(cat "$state/eval-count")
-  test ! -e "$(cat "$state/eval-stage-path-$eval_count")"
-done
-test "$(cat "$state/eval-count")" = 6
+# It builds nothing that no Host declares. `no-default` has no deployment that
+# a person means who names none.
+expect_refusal 'not a declared NixOS target' --target test-host
+expect_refusal 'not a declared installer selection' --host undeclared
+expect_refusal 'not a declared installer selection' --host test-host --deployment undeclared
+expect_refusal 'not a declared installer selection' --host no-default
 
-expect_selection_failure() {
-  if run_build "$@" > "$test_root/selection.log" 2>&1; then
-    printf 'invalid selection unexpectedly succeeded: %s\n' "$*" >&2
-    exit 1
-  fi
-  test "$(cat "$state/count")" = 4
-  test "$(cat "$state/eval-count")" = 6
-}
-
-expect_selection_failure --deployment qemu
-expect_selection_failure --target test-host--deployment-qemu --host test-host
-expect_selection_failure --target test-host--deployment-qemu --deployment qemu
-expect_selection_failure
-expect_selection_failure --host ''
-expect_selection_failure --target ''
-expect_selection_failure --host test-host --deployment ''
-
-if run_build --target undeclared-target > "$test_root/unknown-target.log" 2>&1; then
-  printf '%s\n' 'undeclared target unexpectedly succeeded' >&2
-  exit 1
-fi
-grep -F 'not a declared installer package' "$test_root/unknown-target.log"
-test "$(cat "$state/count")" = 4
-catalog_reference=$(cat "$state/catalog-reference")
-test ! -e "${catalog_reference#path:}"
-test "$(cat "$state/eval-count")" = 6
-
-if run_build --host test-host--deployment-qemu > "$test_root/alias-host.log" 2>&1; then
-  printf '%s\n' 'deployment alias accepted as an undeclared host' >&2
-  exit 1
-fi
-grep -F 'not a declared installer selection' "$test_root/alias-host.log"
-test "$(cat "$state/count")" = 4
-test ! -e "$(cat "$state/eval-stage-path-7")"
-
-# A real targetHost may begin with selection-; only canonical identity matters.
-selection_host_output=$(run_build --target selection-host--deployment-qemu--theme-dark--session-tty)
-test "$selection_host_output" = /nix/store/fake-installer-5
-test "$(cat "$state/package-5")" = installer-selection-host--deployment-qemu--theme-dark--session-tty
-test "$(cat "$state/eval-count")" = 8
-
-if run_build --host host --deployment qemu--theme-dark--session-tty > "$test_root/alias-deployment.log" 2>&1; then
-  printf '%s\n' 'exact target accepted as an undeclared host/deployment selection' >&2
-  exit 1
-fi
-grep -F 'not a declared installer selection' "$test_root/alias-deployment.log"
-test "$(cat "$state/count")" = 5
-test ! -e "$(cat "$state/eval-stage-path-9")"
-
-# The same app must select each host's system, never hardcode x86_64 or use
-# the build machine's installed identity.
-arm_output=$(run_build --host arm-host)
-test "$arm_output" = /nix/store/fake-installer-6
-test "$(cat "$state/attribute-6")" = packages.aarch64-linux.installer-selection-arm-host
-
-# An ambiguous registry must fail without choosing an arbitrary builder.
-cat > "$repository/flake.nix" <<'EOF'
-{
-  outputs = _: {
-    packages.aarch64-linux.installer-selection-duplicate = { };
-    packages.x86_64-linux.installer-selection-duplicate = { };
-  };
-}
-EOF
-if run_build --host duplicate > "$test_root/ambiguous.log" 2>&1; then
-  printf '%s\n' 'ambiguous installer system unexpectedly succeeded' >&2
-  exit 1
-fi
-grep -F 'installer package is declared for multiple systems' "$test_root/ambiguous.log"
-test "$(cat "$state/count")" = 6
-catalog_reference=$(cat "$state/catalog-reference")
-test ! -e "${catalog_reference#path:}"
-
-# Evaluation failures must retain the Nix diagnostic and remove staged source.
-printf '%s\n' '{ outputs = _: throw "fixture evaluation failed"; }' > "$repository/flake.nix"
-if run_build --host test-host > "$test_root/evaluation.log" 2>&1; then
-  printf '%s\n' 'invalid flake unexpectedly succeeded' >&2
-  exit 1
-fi
-grep -F 'fixture evaluation failed' "$test_root/evaluation.log"
-test "$(cat "$state/count")" = 6
-catalog_reference=$(cat "$state/catalog-reference")
-test ! -e "${catalog_reference#path:}"
+# When the build fails, the app ends with the message and the status of Nix,
+# and leaves no staged source.
+status=0
+(
+  export BUILD_INSTALLER_TEST_FAIL=1
+  run_build --host test-host
+) > "$test_root/failure.log" 2>&1 || status=$?
+test "$status" = 3
+grep -F 'fixture build failed' "$test_root/failure.log"
+test ! -e "$(cat "$state/stage-path-$(builds)")"
 
 unsafe_state="$test_root/unsafe-state"
 if (

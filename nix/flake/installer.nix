@@ -1,81 +1,49 @@
+# The installer of each NixOS configuration that a Host declares, and what it
+# reads of the configuration, from the list of the mechanism
+# (`nix/loader/assembly.nix`).
 {
   lib,
   nixpkgs,
   self,
-  declaredNixosTargetEntries,
-  declaredNixosHostsForSystem,
-  defaultTarget,
 }:
+{ config, ... }:
 let
+  inherit (config.configurations) nixos;
   metadata = import ../installer/metadata.nix { inherit lib; };
 in
 {
-  # What the installer reads of each configuration that it can install. The
-  # check `installer-metadata` evaluates all of it.
-  flake.installerMetadata = lib.listToAttrs (
-    map (entry: {
-      inherit (entry) name;
-      value = metadata {
-        configuration = self.nixosConfigurations.${entry.name};
-        report = self + "/${entry.config.facterRelativePath}";
-      };
-    }) (lib.filter (entry: entry.config.facterReady) declaredNixosTargetEntries)
-  );
-  perSystem =
-    { system, ... }:
-    let
-      entries = lib.filter (entry: entry.config.system == system) declaredNixosTargetEntries;
-      installerPackages = map (entry: {
-        name = "installer-${entry.name}";
-        value =
-          (import ../installer/iso.nix {
-            inherit nixpkgs system;
-            source = self.outPath;
-            inherit (entry.config) host facterRelativePath;
-            target = entry.name;
-            primaryAccount = entry.config.accounts.primary;
-          }).config.system.build.isoImage.overrideAttrs
-            (previous: {
-              passthru = (previous.passthru or { }) // {
-                installerIdentity = {
-                  inherit (entry.config) host;
-                  deployment = entry.config.deploymentName;
-                  target = entry.name;
-                };
-              };
-            });
-      }) entries;
-      installers = lib.listToAttrs installerPackages;
-      selectionAlias = hostConfig: deploymentName: {
-        name = "installer-selection-${hostConfig.host}--deployment-${deploymentName}";
-        value =
-          installers."installer-${
-            defaultTarget {
-              target = "nixos";
-              hostName = hostConfig.host;
-              inherit deploymentName;
-            }
-          }";
-      };
-      aliases = lib.concatMap (
-        hostConfig:
-        map (selectionAlias hostConfig) hostConfig.deploymentNames
-        ++ lib.optional (hostConfig.defaultDeploymentName != null) {
-          name = "installer-selection-${hostConfig.host}";
-          inherit (selectionAlias hostConfig hostConfig.defaultDeploymentName) value;
-        }
-      ) (declaredNixosHostsForSystem system);
-      packageEntries = installerPackages ++ aliases;
-      packageNames = map (entry: entry.name) packageEntries;
-      duplicateNames = lib.filter (name: lib.count (candidate: candidate == name) packageNames > 1) (
-        lib.unique packageNames
-      );
-    in
-    {
-      packages =
-        assert lib.assertMsg (
-          duplicateNames == [ ]
-        ) "Installer package names collide: ${lib.concatStringsSep ", " duplicateNames}";
-        lib.listToAttrs packageEntries;
-    };
+  flake = {
+    # What the installer reads of each configuration that it can install. The
+    # check `installer-metadata` evaluates all of it.
+    installerMetadata = lib.mapAttrs (
+      _: one:
+      metadata {
+        inherit (one) configuration;
+        report = self + "/${one.report}";
+      }
+    ) (lib.filterAttrs (_: one: one.ready) nixos);
+
+    # The ISOs, by platform and by the name of the configuration, also of one
+    # that is not ready: its installer makes the report that it lacks. They are
+    # an output of their own, because `nix develop` and `nix run` read the names
+    # of the `packages`, and an error in a Host would stop them
+    # (docs/flake-modules.md 4.3).
+    installers = lib.mapAttrs (
+      system: ones:
+      lib.listToAttrs (
+        map (
+          one:
+          lib.nameValuePair one.identity.name
+            (import ../installer/iso.nix {
+              inherit nixpkgs system;
+              source = self.outPath;
+              inherit (one.identity) host;
+              target = one.identity.name;
+              primaryAccount = one.identity.account;
+              facterRelativePath = one.report;
+            }).config.system.build.isoImage
+        ) ones
+      )
+    ) (lib.groupBy (one: one.system) (lib.attrValues nixos));
+  };
 }

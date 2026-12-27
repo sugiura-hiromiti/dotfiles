@@ -154,6 +154,7 @@ let
       x86_64-linux.non-vm.entries = { };
     };
     packages.aarch64-linux.tool = null;
+    installers.aarch64-linux.machine = null;
     devShells.aarch64-darwin.default = null;
     apps.aarch64-linux.run = null;
     formatter.aarch64-darwin = null;
@@ -193,6 +194,7 @@ assert
       "checks.aarch64-linux.boot-vm.drvPath"
       "packages.aarch64-linux.tool.drvPath"
       "apps.aarch64-linux.run.program"
+      "installers.aarch64-linux.machine.drvPath"
       machine
     ];
   };

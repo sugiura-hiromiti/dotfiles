@@ -1,6 +1,10 @@
 {
   lib,
   pkgs,
+  # The installers that there are, in a list. Each is a NixOS configuration,
+  # with its `name`, `system`, `host` and `deployment`, and `default`, as the
+  # mechanism has it (`nix/loader/assembly.nix`).
+  installers,
   nixExecutable ? lib.getExe pkgs.nix,
   jjExecutable ? lib.getExe pkgs.jujutsu,
   cpExecutable ? lib.getExe' pkgs.coreutils "cp",
@@ -13,6 +17,7 @@ let
     executable = true;
     text = ''
       #!${lib.getExe pkgs.nushell} --no-config-file
+      const INSTALLERS = "${pkgs.writeText "dotfiles-installers.json" (builtins.toJSON installers)}"
       const NIX = "${nixExecutable}"
       const JJ = "${jjExecutable}"
       const CP = "${cpExecutable}"

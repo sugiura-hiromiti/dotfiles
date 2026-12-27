@@ -62,13 +62,7 @@ let
     }) configurations.${target};
 in
 {
-  inherit hosts mkTargetConfigEntries;
-
-  declaredNixosTargetEntries = mkTargetConfigEntries "nixos";
-
-  declaredNixosHostsForSystem =
-    system:
-    lib.filter (host: host.system == system && host.systemTargetKind == "nixos") (lib.attrValues hosts);
+  inherit hosts;
 
   # The name of the configuration of `target` that a person means who names a
   # Host, and maybe one of its deployments.

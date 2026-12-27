@@ -22,7 +22,6 @@ in
     (import ./installer.nix {
       inherit lib self;
       inherit (inputs) nixpkgs;
-      inherit (registry) declaredNixosHostsForSystem declaredNixosTargetEntries defaultTarget;
     })
     (import ./checks.nix {
       inherit lib self;

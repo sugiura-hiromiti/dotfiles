@@ -1,9 +1,10 @@
 # The jobs that CI runs for `system`: one for each flake attribute that
-# `nix flake check` examines there. CI builds the checks that `non-vm`
-# collects, which need no VM. It evaluates the other checks, which run a VM,
-# and the other outputs. `non-vm` itself gets no job, since the checks it
-# collects have their own. NixOS configurations are not per-system outputs:
-# the jobs of a Linux system evaluate all of them.
+# `nix flake check` examines there, and one for each installer, which it does
+# not know. CI builds the checks that `non-vm` collects, which need no VM. It
+# evaluates the other checks, which run a VM, and the other outputs. `non-vm`
+# itself gets no job, since the checks it collects have their own. NixOS
+# configurations are not per-system outputs: the jobs of a Linux system
+# evaluate all of them.
 {
   lib,
   outputs,
@@ -33,6 +34,7 @@ in
     ++ map (attr "packages" ".drvPath") (namesOf "packages")
     ++ map (attr "devShells" ".drvPath") (namesOf "devShells")
     ++ map (attr "apps" ".program") (namesOf "apps")
+    ++ map (attr "installers" ".drvPath") (namesOf "installers")
     ++ lib.optional (outputs ? formatter.${system}) "formatter.${system}.drvPath"
     ++ map (
       name:

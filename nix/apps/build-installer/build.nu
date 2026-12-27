@@ -22,13 +22,30 @@ def main [--target: string, --host: string, --deployment: string] {
 			error make $"($argument.name) must not be empty"
 		}
 	}
-	let package = if $target != null {
-		$"installer-($target)"
-	} else if $deployment != null {
-		$"installer-selection-($host)--deployment-($deployment)"
-	} else {
-		$"installer-selection-($host)"
+	# The installer of the configuration `target`, or the one that a person means
+	# who names only a Host, and maybe one of its deployments.
+	let found = open $INSTALLERS | where {|installer|
+		if $target != null {
+			$installer.name == $target
+		} else {
+			let deployed = if $deployment == null {
+				$installer.default.deployment
+			} else {
+				$installer.deployment == $deployment
+			}
+			$installer.host == $host and $deployed and $installer.default.session and $installer.default.theme
+		}
 	}
+	if ($found | is-empty) {
+		error make (
+			if $target != null {
+				$"not a declared NixOS target: ($target)"
+			} else {
+				$"not a declared installer selection: host ($host), deployment ($deployment | default "<default>")"
+			}
+		)
+	}
+	let installer = $found | first
 	let root_result = (^$JJ --ignore-working-copy root | complete)
 	if $root_result.exit_code != 0 {
 		print-command-error $root_result
@@ -67,62 +84,8 @@ def main [--target: string, --host: string, --deployment: string] {
 			exit $copy_result.exit_code
 		}
 	}
-	let packages_result = (
-		^$NIX eval --json --no-update-lock-file --no-write-lock-file
-			$"path:($stage)#packages"
-			--apply 'packages: builtins.mapAttrs (_: builtins.attrNames) packages'
-		| complete
-	)
-	if $packages_result.exit_code != 0 {
-		print-command-error $packages_result
-		^$RM --recursive --force -- $stage
-		exit $packages_result.exit_code
-	}
-	let systems = $packages_result.stdout
-	| from json
-	| transpose system packages
-	| where {|entry| $package in $entry.packages }
-	| get system
-	if ($systems | is-empty) {
-		^$RM --recursive --force -- $stage
-		error make $"not a declared installer package: ($package)"
-	}
-	if ($systems | length) != 1 {
-		^$RM --recursive --force -- $stage
-		error make $"installer package is declared for multiple systems: ($package)"
-	}
-	let installable = $"path:($stage)#packages.($systems | first).($package)"
-	let identity_result = (
-		^$NIX eval --json --no-update-lock-file --no-write-lock-file
-			$"($installable).installerIdentity"
-		| complete
-	)
-	if $identity_result.exit_code != 0 {
-		print-command-error $identity_result
-		^$RM --recursive --force -- $stage
-		exit $identity_result.exit_code
-	}
-	let selection_error = try {
-		let identity = $identity_result.stdout | from json
-		if $target != null and $identity.target? != $target {
-			$"not a declared NixOS target: ($target)"
-		} else if $host != null and (
-			$identity.host? != $host
-			or ($deployment != null and $identity.deployment? != $deployment)
-		) {
-			$"not a declared installer selection: host ($host), deployment ($deployment | default '<default>')"
-		} else {
-			null
-		}
-	} catch {
-		$"invalid installer identity for package ($package)"
-	}
-	if $selection_error != null {
-		^$RM --recursive --force -- $stage
-		error make $selection_error
-	}
 	let build_result = (
-		^$NIX build $installable
+		^$NIX build $"path:($stage)#installers.($installer.system).($installer.name)"
 			--no-link
 			--print-out-paths
 			--no-update-lock-file

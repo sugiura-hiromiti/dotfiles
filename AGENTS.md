@@ -53,3 +53,8 @@
 - The layer rules are in the header comments of `nix/loader/layers.nix` (the
   files of `nix/layers/`) and `nix/loader/configuration.nix` (their modules in
   a configuration).
+- Put a temporary measure in an exception, `nix/exception/<name>/` (the header
+  comment of `nix/loader/exception.nix`), not in the body with a TODO comment.
+  The user decides whether to add or extend an exception. When an evaluation
+  stops at one past its `reviewBy`, report it to the user; do not extend it
+  or make it anew on your own.

@@ -1,1 +1,0 @@
-{ marker, ... }: "vm with ${marker}"

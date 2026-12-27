@@ -153,10 +153,19 @@ let
   };
   passing = (flake kept).configurations;
   inherit (flake kept) outputs;
-  # The names of the checks of the platform `system`.
+  # The names of the checks of the platform `system` that build a configuration.
   checks =
-    system: isLinux:
-    lib.attrNames (outputs.checks { stdenv.hostPlatform = { inherit isLinux system; }; });
+    system:
+    lib.filter (lib.hasPrefix "build-") (
+      lib.attrNames (
+        outputs.checks {
+          stdenv.hostPlatform = {
+            inherit system;
+            isLinux = lib.hasSuffix "-linux" system;
+          };
+        }
+      )
+    );
   system = passing.nixos.linux--deployment-ready;
   # What the configuration `configuration` has seen of the modules, in the order
   # of the alphabet.
@@ -336,17 +345,14 @@ assert expect "the outputs of the configurations" (lib.mapAttrs (_: lib.attrName
   nixosConfigurations = [ "linux--deployment-ready" ];
   darwinConfigurations = lib.attrNames passing.darwin;
 };
-assert expect "the checks of the configurations on Linux" (checks "x86_64-linux" true) [
+assert expect "the checks of the configurations on Linux" (checks "x86_64-linux") [
   "build-home-linux--account-a"
   "build-home-linux--account-b"
   "build-nixos-linux--deployment-ready"
-  "loader"
 ];
-assert expect "the checks of the configurations on another platform" (checks "aarch64-linux" true) [
-  "loader"
-];
+assert expect "the checks of the configurations on another platform" (checks "aarch64-linux") [ ];
 assert expect "the number of the checks of the configurations on Darwin" (lib.length (
-  checks "aarch64-darwin" false
+  checks "aarch64-darwin"
 )) 8;
 # 4.3: an error in the `interface` of a Host stops the lists of the
 # configurations, which it is part of, and nothing else. The names of the

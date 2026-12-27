@@ -26,6 +26,9 @@
 #   its name ends in `-vm`.
 # - `loader` tests the mechanism (`tests/`).
 #
+# The check `non-vm` holds every check that needs no VM, for the CI. The name of
+# one that needs a VM ends in `-vm`.
+#
 # `libraryTests` holds the names of the tests of the library, and `items` what
 # the files of the units write (`layers.nix`).
 { lib }:
@@ -87,7 +90,20 @@ in
         _file = ./outputs.nix;
         options.outputs = {
           apps = ofPlatform "apps" lib.types.raw;
-          checks = ofPlatform "checks" lib.types.package;
+          checks = ofPlatform "checks" lib.types.package // {
+            # `non-vm` is added to the merged checks, which it holds, and not
+            # defined beside them: a definition would evaluate them again.
+            apply =
+              checksFor: pkgs:
+              let
+                checks = checksFor pkgs;
+              in
+              lib.attrsets.unionOfDisjoint checks {
+                non-vm = pkgs.linkFarm "non-vm-checks" (
+                  lib.filterAttrs (name: _: !lib.hasSuffix "-vm" name) checks
+                );
+              };
+          };
           devShells = ofPlatform "devShells" lib.types.package;
           formatter = lib.mkOption {
             type = lib.types.functionTo lib.types.package;

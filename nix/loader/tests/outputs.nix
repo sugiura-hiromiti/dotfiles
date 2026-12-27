@@ -27,6 +27,9 @@ let
     "layers/base/b/tests/kept.nix" = {
       layers.base.b.tests.kept = build;
     };
+    "layers/base/b/tests/kept-vm.nix" = {
+      layers.base.b.tests.kept-vm = build;
+    };
     # Two tools.
     "layers/tools/t/apps/app.nix" = {
       layers.tools.t.apps.app = app;
@@ -122,9 +125,11 @@ assert expect "the outputs on Linux" (names passing pkgs) {
   ];
   checks = [
     "base-b-kept"
+    "base-b-kept-vm"
     "check"
     "library-kept"
     "loader"
+    "non-vm"
     "tools-t-test"
   ];
   devShells = [ "shell" ];
@@ -135,12 +140,28 @@ assert expect "the outputs on Linux" (names passing pkgs) {
     "output"
   ];
 };
-assert expect "the checks on Darwin" (names passing darwin).checks [ "check" ];
+assert expect "the checks on Darwin" (names passing darwin).checks [
+  "check"
+  "non-vm"
+];
+assert expect "the checks that need no VM" (lib.attrNames (passing.checks pkgs).non-vm.entries) [
+  "base-b-kept"
+  "check"
+  "library-kept"
+  "loader"
+  "tools-t-test"
+];
 assert evaluates (passing.apps pkgs).app;
 assert evaluates (passing.devShells pkgs).shell.drvPath;
 assert evaluates (passing.formatter pkgs).drvPath;
+# `loader` is this test, and `non-vm` holds it.
 assert evaluates (
-  lib.mapAttrs (_: check: check.drvPath) (removeAttrs (passing.checks pkgs) [ "loader" ])
+  lib.mapAttrs (_: check: check.drvPath) (
+    removeAttrs (passing.checks pkgs) [
+      "loader"
+      "non-vm"
+    ]
+  )
 );
 assert expect "an output of no platform" passing.flake.output "output";
 # 4.3: an error in a file of a tool stops only the outputs that read it. The

@@ -140,7 +140,7 @@
   };
 
   outputs =
-    inputs@{ flake-parts, ... }:
+    inputs@{ flake-parts, nixpkgs, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       # The systems that the flake has outputs for. A fixed list, because one
       # made from the Hosts would let an error in a Host stop the devShell and
@@ -150,6 +150,14 @@
         "aarch64-linux"
         "x86_64-linux"
       ];
-      imports = [ (import ./nix/flake { inherit inputs; }) ];
+      # The mechanism (docs/flake-modules.md 3). It reads `nix/library/`,
+      # `nix/layers/` and `nix/exception/`, and makes the outputs of the flake.
+      imports = [
+        (import ./nix/loader { inherit (nixpkgs) lib; } {
+          root = ./.;
+          inherit inputs;
+        })
+        ./nix/loader/flake-parts.nix
+      ];
     };
 }

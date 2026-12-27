@@ -486,15 +486,15 @@ function clear_keymaps_of(
 	p: (value: glide.Keymap,) => boolean,
 ) {
 	for (
-		const keymap of glide.keymaps.list().filter((k,) => p(k,)).sort((a, b,) =>
-			b.sequence.length - a.sequence.length
+		const keymap of glide.keymaps.list().filter((k,) => p(k,),).sort((a, b,) =>
+			b.sequence.length - a.sequence.length,
 		)
 	) {
 		glide.keymaps.del(keymap.mode, keymap.lhs,);
 	}
 }
 
-clear_keymaps_of((k,) => k.mode === 'normal');
+clear_keymaps_of((k,) => k.mode === 'normal',);
 
 glide.keymaps.set('normal', ':', 'commandline_show',);
 glide.keymaps.set('normal', 'f', 'hint',);
@@ -606,11 +606,11 @@ slash_command_family(
 		for (const win of windows) {
 			if (
 				win.id === undefined || win.id === tab.windowId || win
-						.incognito !== tab.incognito
+					.incognito !== tab.incognito
 			) { continue; }
 
 			const id = win.id;
-			const active = win.tabs?.find((tab,) => tab.active);
+			const active = win.tabs?.find((tab,) => tab.active,);
 			options.push({
 				label: active?.title || `Window ${id} `,
 				description: `Window ${id}: ${win.tabs?.length ?? 0} tabs`,
@@ -626,9 +626,9 @@ slash_command_family(
 				description: `merge current window into window ${id}`,
 				async execute() {
 					const sourceTabs = await browser.tabs.query({ windowId: tab.windowId, },);
-					const unpinned = sourceTabs.filter((t,) => !t.pinned).map((t,) => t.id).filter((
+					const unpinned = sourceTabs.filter((t,) => !t.pinned,).map((t,) => t.id,).filter((
 						id,
-					): id is number => id !== undefined);
+					): id is number => id !== undefined,);
 					if (unpinned.length > 0) {
 						await browser.tabs.move(unpinned, {
 							windowId: id,
@@ -673,14 +673,14 @@ slash_command_family({ name: 'bookmark', label_key: 'b', }, async () => {
 			async execute() {
 				await browser.tabs.create({ url, active: true, },);
 			},
-		})),
+		}),),
 	},);
 }, 'normal',);
 
 async function org_capture(url: string, title: string, body: string,) {
 	const query = Object
 		.entries({ template: 'p', url, title, body, },)
-		.map(([key, value,],) => `${key}=${encodeURIComponent(value,)}`)
+		.map(([key, value,],) => `${key}=${encodeURIComponent(value,)}`,)
 		.join('&',);
 
 	await browser.tabs.update({ url: `org-protocol://capture?${query}`, },);
@@ -841,7 +841,7 @@ register_command_with_keybind({ name: 'actions_for_selection', label_key: 'F', }
 							'ref',
 							'si',
 						];
-						paramsToRemove.forEach((p,) => u.searchParams.delete(p,));
+						paramsToRemove.forEach((p,) => u.searchParams.delete(p,),);
 						return u.toString();
 					} catch {
 						return href;

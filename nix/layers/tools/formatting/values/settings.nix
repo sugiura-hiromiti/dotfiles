@@ -15,7 +15,7 @@
         "binaryExpression.linePerExpression" = true;
         "memberExpression.linePerExpression" = true;
         "enumDeclaration.memberSpacing" = "newLine";
-        semiColons = "always";
+        semicolons = "always";
       };
       markdown = {
         textWrap = "maintain";

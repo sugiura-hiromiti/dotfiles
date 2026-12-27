@@ -69,7 +69,6 @@ let
 in
 (import ./apps/update/tests { inherit lib pkgs; })
 // (import ./apps/build-installer/tests { inherit lib pkgs; })
-// (import ./apps/drv-paths/tests { inherit lib pkgs; })
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
   tests.nonVm
   // tests.vm

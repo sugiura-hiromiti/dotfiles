@@ -1,28 +1,54 @@
-{
-  lib,
-  pkgs,
-}:
+# The script of the app, against a fake nix-eval-jobs: what it asks for, and
+# that it lists either every configuration or none.
+{ lib, config }:
 let
-  fakeNixEvalJobs = pkgs.writeShellApplication {
-    name = "fake-nix-eval-jobs";
-    text = builtins.readFile ./fake-nix-eval-jobs.sh;
-  };
-  app = import ../. {
-    inherit lib pkgs;
-    source = "/fake/source";
-    configurationNames = {
-      home = [ "h" ];
-      nixos = [ "n" ];
-      darwin = [ "d" ];
+  # One configuration of each class, as the mechanism has it, and a NixOS
+  # system that is not ready.
+  configurations = {
+    home.h = {
+      ready = true;
+      attrPath = [
+        "homeConfigurations"
+        "h"
+        "activationPackage"
+      ];
     };
-    nixEvalJobs = lib.getExe fakeNixEvalJobs;
+    nixos = lib.genAttrs [ "n" "pending" ] (name: {
+      ready = name == "n";
+      attrPath = [
+        "nixosConfigurations"
+        name
+        "config"
+        "toplevel"
+      ];
+    });
+    darwin.d = {
+      ready = true;
+      attrPath = [
+        "darwinConfigurations"
+        "d"
+        "system"
+      ];
+    };
   };
 in
 {
-  drv-paths-listing =
+  layers.tools.drv-paths.checks.drv-paths-listing =
+    pkgs:
     pkgs.runCommandLocal "drv-paths-listing-check"
       {
-        DRV_PATHS_APP = app.program;
+        DRV_PATHS_APP = lib.getExe (
+          config.layers.tools.drv-paths.values.script pkgs {
+            inherit configurations;
+            source = "/fake/source";
+            nixEvalJobs = lib.getExe (
+              pkgs.writeShellApplication {
+                name = "fake-nix-eval-jobs";
+                text = builtins.readFile ./fake-nix-eval-jobs.sh;
+              }
+            );
+          }
+        );
       }
       ''
         state=$(mktemp -d)
@@ -55,7 +81,7 @@ in
           '<--force-recurse>' \
           '<--workers><1>' \
           '<--max-memory-size><' \
-          '<--expr><import /fake/source/nix/apps/drv-paths/configurations.nix { source = "/fake/source"; }>'; do
+          '<--expr><let flake = builtins.getFlake "path:/fake/source"; in { darwin.d = flake.darwinConfigurations.d.system; home.h = flake.homeConfigurations.h.activationPackage; nixos.n = flake.nixosConfigurations.n.config.toplevel; }>'; do
           expect_text "$argument" "$state/arguments"
         done
 

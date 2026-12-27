@@ -21,7 +21,6 @@ in
           extraGroups = [
             "networkmanager"
             "wheel"
-            "inputs"
           ];
           authorizedKeys = [
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM8t5TzxjrjRbwyCUZLKrYAK8Yl1g5qmolDF/cHUq0ro android"

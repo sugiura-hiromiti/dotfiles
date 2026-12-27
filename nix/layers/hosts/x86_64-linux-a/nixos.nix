@@ -23,7 +23,6 @@ in
             extraGroups = [
               "networkmanager"
               "wheel"
-              "inputs"
             ];
           };
         };

@@ -12,8 +12,10 @@
     let
       workflows = config.layers.tools.ci.values.workflows {
         inherit (config) configurations;
-        # 構成と installer は、nixpkgs の Nix を使う。
-        nixVersionFor = system: nixpkgs.legacyPackages.${system}.nix.version;
+        # 構成と installer は、nixpkgs の Nix を使う。nixpkgs は、patch を
+        # 当てた Nix の version に、`+` と patch の数を付ける（`2.35.6+1`）。
+        # Nix を入れる script があるのは、その元の release。
+        nixVersionFor = system: lib.head (lib.splitString "+" nixpkgs.legacyPackages.${system}.nix.version);
       };
     in
     {

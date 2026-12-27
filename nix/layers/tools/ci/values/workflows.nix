@@ -1,7 +1,7 @@
 # CI の workflow を、actions.nix が受け取る形で書いたもの。`ci.yml` は push と
 # pull request で、`full-build.yml` は毎日動く。材料は、仕組みが持つ形
 # （`nix/loader/assembly.nix`）の `configurations` と、platform の Nix の
-# version を返す `nixVersionFor`。
+# release の version を返す `nixVersionFor`。
 { lib }:
 {
   layers.tools.ci.values.workflows =

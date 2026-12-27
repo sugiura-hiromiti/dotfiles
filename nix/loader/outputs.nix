@@ -42,6 +42,8 @@
   libraryTests,
 }:
 let
+  inherit (import ./file.nix { inherit lib; }) quote;
+
   onLinux = given: pkgs: lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (given pkgs);
 
   # `layer` の単位 `name` の option `option` が持つ出力の module。
@@ -80,11 +82,28 @@ let
           { ${output} = pkgs: { ${item} = value pkgs; }; };
     };
 
+  # 出力 1 つの型。`type` と同じで、書き手が 2 つあるときのエラーだけが違う
+  # （4.1）。module system のエラーは、それぞれの値を表示する。構成を表示する
+  # には、それを丸ごと評価するので、途中の別のエラーが出てしまう。
+  written =
+    type:
+    type
+    // {
+      merge =
+        location: definitions:
+        if lib.length definitions == 1 then
+          type.merge location definitions
+        else
+          throw "The output `${lib.showOption (lib.remove "<function body>" (lib.tail location))}` is written by ${
+            quote (map (definition: toString definition.file) definitions)
+          }, but an output has one writer. A tool gives its output a name that no other has, and the configurations of the flake come from the Hosts (nix/loader/default.nix 4.1).";
+    };
+
   # platform ごとの出力 `what` の option。中身の型は `type`。
   ofPlatform =
     what: type:
     lib.mkOption {
-      type = lib.types.functionTo (lib.types.lazyAttrsOf type);
+      type = lib.types.functionTo (lib.types.lazyAttrsOf (written type));
       default = _: { };
       description = "The ${what} of the flake for `pkgs`, by name.";
     };
@@ -114,11 +133,11 @@ in
           };
           devShells = ofPlatform "devShells" lib.types.package;
           formatter = lib.mkOption {
-            type = lib.types.functionTo lib.types.package;
+            type = lib.types.functionTo (written lib.types.package);
             description = "The formatter of the flake for `pkgs`.";
           };
           flake = lib.mkOption {
-            type = lib.types.lazyAttrsOf lib.types.raw;
+            type = lib.types.lazyAttrsOf (written lib.types.raw);
             default = { };
             description = "The outputs of the flake that are of no platform, or that hold their platforms themselves, by name.";
           };

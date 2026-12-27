@@ -57,6 +57,15 @@ let
       actual == expected
     ) "loader: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
   evaluates = value: (builtins.tryEval (builtins.deepSeq value true)).success;
+  # `config` で失敗する assertion のメッセージの、規則の説明の前まで。
+  # どの file が、どこに書いたか。
+  failed =
+    config:
+    lib.naturalSort (
+      map (assertion: lib.head (lib.splitString ", but " assertion.message)) (
+        lib.filter (assertion: !assertion.assertion) config.assertions
+      )
+    );
   # 構成で、仕組みが Feature と Program の entry に宣言する `active`
   # （`interface.nix`）の代わり。偽の単位は、どれも効いている。
   active.options.dotfiles =
@@ -170,6 +179,7 @@ assert import ./layers.nix {
     flakeWith
     expect
     evaluates
+    failed
     active
     nesting
     definitions
@@ -189,6 +199,7 @@ assert import ./writers.nix {
     lib
     flakeWith
     expect
+    failed
     active
     nesting
     ;
@@ -200,6 +211,7 @@ assert import ./hosts.nix {
     entriesOf
     expect
     evaluates
+    failed
     nesting
     ;
 };

@@ -11,6 +11,7 @@
   flakeWith,
   expect,
   evaluates,
+  failed,
   active,
   nesting,
   definitions,
@@ -187,12 +188,8 @@ let
           }
         ];
     }).config.dotfiles.base.b.read;
-  # `configuration` で失敗する assertion の、メッセージ。
-  failed =
-    configuration:
-    map (assertion: assertion.message) (
-      lib.filter (assertion: !assertion.assertion) configuration.config.assertions
-    );
+  # `kept` に `files` を加えると断られる、`path` の class の module の書き込み。
+  refused = files: path: failed (configure files path).config;
   # base の単位 `c` が、上流の module を import し、入れ子の構成に `module` を
   # 渡したときの、その構成。
   nested =
@@ -406,116 +403,105 @@ assert stopsConfiguration "hosts" "h" { imports = [ { } ]; };
 # 層でない部分、module system 自身の `_module`。Host と Feature では、
 # 上流の option も（`config` の横に書く `meta` も）。書き込みを囲む条件は、
 # 評価しない。
-assert expect "what a module of a Program writes" (failed (configure { } "programs.p.common")) [ ];
+assert expect "what a module of a Program writes" (refused { } "programs.p.common") [ ];
 assert expect "what a module of a Program writes of the module system"
-  (failed (
-    configure {
-      "layers/programs/p/common.nix" = {
-        layers.programs.p.common._module.args.given = 1;
-      };
-    } "programs.p.common"
-  ))
+  (refused {
+    "layers/programs/p/common.nix" = {
+      layers.programs.p.common._module.args.given = 1;
+    };
+  } "programs.p.common")
   [
-    "nix/layers/programs/p/common.nix writes `_module`, but a module of a unit writes only its own entry, `dotfiles.programs.p`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
+    "nix/layers/programs/p/common.nix writes `_module`"
   ];
 assert expect "what a module of a Host writes"
-  (failed (
-    configure {
-      "layers/hosts/h/common.nix" = {
-        layers.hosts.h.common.dotfiles = {
-          hosts.h.given = 1;
-          features.f.given = 1;
-          programs.p.given = 1;
-          base.b.given = 1;
-        };
+  (refused {
+    "layers/hosts/h/common.nix" = {
+      layers.hosts.h.common.dotfiles = {
+        hosts.h.given = 1;
+        features.f.given = 1;
+        programs.p.given = 1;
+        base.b.given = 1;
       };
-    } "hosts.h.common"
-  ))
+    };
+  } "hosts.h.common")
   [
-    "nix/layers/hosts/h/common.nix writes `dotfiles.hosts.h`, but a module of a unit writes only the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
+    "nix/layers/hosts/h/common.nix writes `dotfiles.hosts.h`"
   ];
 assert expect "what a module of a Feature writes"
-  (failed (
-    configure {
-      "layers/features/f/common.nix" = {
-        layers.features.f.common = {
-          meta.given = 1;
-          config = lib.mkIf false (
-            lib.mkMerge [
-              {
-                dotfiles.features.f.given = 1;
-                dotfiles.programs.p.given = 1;
-              }
-              {
-                dotfiles = lib.mkForce {
-                  features.g.given = 1;
-                  hosts.h.given = 1;
-                  other = 1;
-                };
-                upstream = 1;
-              }
-            ]
-          );
-        };
+  (refused {
+    "layers/features/f/common.nix" = {
+      layers.features.f.common = {
+        meta.given = 1;
+        config = lib.mkIf false (
+          lib.mkMerge [
+            {
+              dotfiles.features.f.given = 1;
+              dotfiles.programs.p.given = 1;
+            }
+            {
+              dotfiles = lib.mkForce {
+                features.g.given = 1;
+                hosts.h.given = 1;
+                other = 1;
+              };
+              upstream = 1;
+            }
+          ]
+        );
       };
-    } "features.f.common"
-  ))
+    };
+  } "features.f.common")
   [
-    "nix/layers/features/f/common.nix writes `dotfiles.features.g`, `dotfiles.hosts.h`, `dotfiles.other`, `meta`, `upstream`, but a module of a unit writes only its own entry, `dotfiles.features.f`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
+    "nix/layers/features/f/common.nix writes `dotfiles.features.g.given`"
+    "nix/layers/features/f/common.nix writes `dotfiles.hosts.h`"
+    "nix/layers/features/f/common.nix writes `dotfiles.other`"
+    "nix/layers/features/f/common.nix writes `meta`, `upstream`"
   ];
 assert expect "what a module of base writes in another unit of its layer"
-  (failed (
-    configure {
-      "layers/base/c/common.nix" = {
-        layers.base.c.common.dotfiles.base.b.given = 1;
-      };
-    } "base.c.common"
-  ))
+  (refused {
+    "layers/base/c/common.nix" = {
+      layers.base.c.common.dotfiles.base.b.given = 1;
+    };
+  } "base.c.common")
   [
-    "nix/layers/base/c/common.nix writes `dotfiles.base.b`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
+    "nix/layers/base/c/common.nix writes `dotfiles.base.b.given`"
   ];
 # 4.2：system の中の Home には、どの単位も書けない。Home には、単位の
 # Home の module が届く。
 assert expect "what a module of base writes of the Homes in a system"
-  (failed (
-    configure {
-      "layers/base/c/common.nix" = {
-        layers.base.c.common.home-manager.sharedModules = [ { } ];
-      };
-    } "base.c.common"
-  ))
+  (refused {
+    "layers/base/c/common.nix" = {
+      layers.base.c.common.home-manager.sharedModules = [ { } ];
+    };
+  } "base.c.common")
   [
-    "nix/layers/base/c/common.nix writes `home-manager`, but the mechanism gives the Homes in a system their modules: what a unit sets in a Home stands in the `home.nix` of that unit (nix/loader/default.nix 4.2)."
+    "nix/layers/base/c/common.nix writes `home-manager`"
   ];
 # 4.2・4.3：`nixpkgs` は、どの単位の `pkgs` も決める。Program は書けず、
 # base も、package を取り替えることはできない。
 assert expect "what a module of a Program writes of the packages"
-  (failed (
-    configure {
-      "layers/programs/p/common.nix" = {
-        layers.programs.p.common.nixpkgs.config.allowUnfree = true;
-      };
-    } "programs.p.common"
-  ))
+  (refused {
+    "layers/programs/p/common.nix" = {
+      layers.programs.p.common.nixpkgs.config.allowUnfree = true;
+    };
+  } "programs.p.common")
   [
-    "nix/layers/programs/p/common.nix writes `nixpkgs`, but that decides the packages of every unit, before the mechanism knows which Programs are active, so only base writes it (nix/loader/default.nix 4.2)."
+    "nix/layers/programs/p/common.nix writes `nixpkgs`"
   ];
 assert expect "what a module of base writes of the packages"
-  (failed (
-    configure {
-      "layers/base/c/common.nix" = {
-        layers.base.c.common.nixpkgs = {
-          config = {
-            allowUnfree = true;
-            packageOverrides = _: { };
-          };
-          overlays = [ ];
+  (refused {
+    "layers/base/c/common.nix" = {
+      layers.base.c.common.nixpkgs = {
+        config = {
+          allowUnfree = true;
+          packageOverrides = _: { };
         };
+        overlays = [ ];
       };
-    } "base.c.common"
-  ))
+    };
+  } "base.c.common")
   [
-    "nix/layers/base/c/common.nix writes `nixpkgs.config.packageOverrides`, `nixpkgs.overlays`, but that changes packages for every unit, and no argument of a file shows it (nix/loader/default.nix 4.3). A file that needs a changed package changes it where it uses it, with `override` or `overrideAttrs`. A repair that upstream will make unnecessary is an exception (4.4)."
+    "nix/layers/base/c/common.nix writes `nixpkgs.config.packageOverrides`, `nixpkgs.overlays`"
   ];
 # 4.1・4.2：断られた書き込みは、構成に届かない。届くと、assertion より先に、
 # module system のエラー（値の衝突や、評価の循環）が出る。
@@ -539,13 +525,13 @@ assert expect "a write that is refused has no effect"
 assert expect "a module of a nested configuration" (nested { upstream = "nested"; }).upstream
   "nested";
 assert expect "what a module of a nested configuration writes"
-  (failed {
-    config = nested (_: {
+  (failed (
+    nested (_: {
       dotfiles.programs.q.given = 1;
-    });
-  })
+    })
+  ))
   [
-    "nix/layers/base/c/common.nix writes `dotfiles.programs.q`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
+    "nix/layers/base/c/common.nix writes `dotfiles.programs.q`"
   ];
 assert
   !evaluates (nested ({ config, ... }: { upstream = config.dotfiles.programs.q.active; })).upstream;

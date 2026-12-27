@@ -48,6 +48,7 @@ let
     lib.optional (unit ? interface && (layer == "features" || modules != [ ])) (switches {
       inherit layer name class;
       inherit (unit) interface;
+      units = layers;
     })
     ++ modules;
 

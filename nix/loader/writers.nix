@@ -219,19 +219,19 @@ let
     in
     if !inEntry && lib.length single > 1 then
       [
-        "${written writers}, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1)."
+        "${written writers}, but an upstream value that does not merge, or whose type the mechanism does not know, has one writer. It stays in the file of its owner. If several units need it, a unit of base sets it, from an option of its entry that they write (nix/loader/default.nix 4.1)."
       ]
     else if inEntry && lib.length replacing > 1 then
       [
-        "${written replacing}, but its type keeps only the last definition, without a word, so it has one writer (nix/loader/default.nix 4.1)."
+        "${written replacing}, but its type keeps only the last definition, without a word, so it has one writer. With a type that merges, such as `lib.types.attrsOf`, every file can write it (nix/loader/default.nix 4.1)."
       ]
     else
       lib.optional (dropped != [ ])
         "${written kept} with the priority ${toString strongest}, which drops what ${files dropped} writes, but ${
           if inEntry then
-            "in an entry, only a layer above replaces what a file writes (nix/loader/default.nix 4.2)"
+            "in an entry, only a layer above replaces what a file writes. The layer below writes such a value with `lib.mkDefault`. Between units of one layer, a layer above decides (nix/loader/default.nix 4.2)"
           else
-            "in an upstream option that merges, the definitions of every file stay (nix/loader/default.nix 4.1)"
+            "in an upstream option that merges, the definitions of every file stay. Write it without `lib.mkForce` and `lib.mkDefault`. What another file writes changes by an option in the entry of its unit (nix/loader/default.nix 4.1)"
         }.";
 in
 {

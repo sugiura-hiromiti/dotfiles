@@ -35,12 +35,16 @@
 # 自分が決めるものを読むことがある。そのときは、要求が循環したときと
 # 同じように、評価が止まる（4.5）。だから、要求は、`active` の条件の下にも
 # 書かない。書かなくても、仕組みは、効いている単位の要求だけを数える。
+#
+# `units` は、すべての単位（flake 側の `layers`）。この構成にない単位を
+# 要求したときに、どこで要求するかを言うのに使う。
 { lib }:
 {
   layer,
   name,
   interface,
   class,
+  units,
 }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
@@ -61,6 +65,24 @@ let
   above = lib.take (position + 1) requested;
   # 単位が要求できるもの。"Features and Programs" か "Programs"。
   targets = lib.concatMapStringsSep " and " (other: "${kinds.${other}}s") below;
+  # この構成のどの単位も受けない要求 `unit` の、受けない理由。
+  absent =
+    unit:
+    let
+      # 相手が module を持つ class。Feature のスイッチは、どの構成にもある
+      # （`modules.nix`）ので、相手は Program。
+      classes = lib.filter (other: units.programs.${unit}.${other} or [ ] != [ ]) [
+        "home"
+        "nixos"
+        "darwin"
+      ];
+    in
+    if units.features ? ${unit} then
+      "but that is a Feature, and a unit requests only its own layer and the layers below. What a layer above decides, it writes in an option of `${path}`"
+    else if classes == [ ] then
+      "but no Feature has that name, and no Program with a module"
+    else
+      "but the Program has modules only of ${quote classes}, and `common` reaches every class. Write the request in a file of a class that the Program has";
   # `platforms`（nixpkgs の kernel の名前）を、メッセージに出すときの名前。
   platformLabels = {
     linux = "Linux";
@@ -124,9 +146,14 @@ in
                 other:
                 lib.concatMapAttrs (
                   requester: entry:
-                  lib.optionalAttrs ((entry.requests or { }) ? ${name} && entry.active) {
-                    ${requester} = entry.requests.${name};
-                  }
+                  lib.optionalAttrs
+                    (builtins.addErrorContext
+                      "while finding out whether `dotfiles.${other}.${requester}` requests `${name}`. If that goes in a circle, a request of it stands under a condition on a switch: write the request without the condition, because the mechanism counts only the requests of active units (nix/loader/interface.nix)"
+                      ((entry.requests or { }) ? ${name} && entry.active)
+                    )
+                    {
+                      ${requester} = entry.requests.${name};
+                    }
                 ) (config.dotfiles.${other} or { })
               ) above
             );
@@ -142,16 +169,16 @@ in
               }";
             }
             {
-              assertion = unknown == [ ];
-              message = "${path} requests ${quote unknown}, but a request reaches only the ${targets} whose switches the mechanism declares, and this configuration has none by that name: the unit is not in it or is in a layer above (nix/loader/default.nix 4.2).";
-            }
-            {
               assertion = shared == [ ];
               message = "${path} has the name of ${
                 quote (map (other: "dotfiles.${other}.${name}") shared)
               }, but a request names a unit without its layer, and would reach both: a Feature is named for its purpose, and a Program for its app. Rename one (nix/loader/default.nix 3).";
             }
           ]
+          ++ map (unit: {
+            assertion = false;
+            message = "${path} requests `${unit}`, ${absent unit} (nix/loader/default.nix 4.2).";
+          }) unknown
           ++ lib.optional (class == "home" && interface.platforms != null) {
             assertion = !cfg.enable || lib.elem pkgs.stdenv.hostPlatform.parsed.kernel.name interface.platforms;
             message = "${path} is ${

@@ -7,6 +7,7 @@
   lib,
   flakeWith,
   expect,
+  failed,
   active,
   nesting,
 }:
@@ -149,9 +150,6 @@ let
       ];
     in
     (evaluate ([ active ] ++ lib.concatMap (unit: unit.common or [ ]) units ++ modules)).config;
-  # 構成 `config` で、失敗する assertion のメッセージ。
-  failed =
-    config: map (entry: entry.message) (lib.filter (entry: !entry.assertion) config.assertions);
   reports = files: modules: failed (configure files modules);
   # file を 1 つずつ持つ、Feature と Program と base の単位。
   feature = module: {
@@ -171,11 +169,11 @@ let
   };
   writtenTwice =
     option:
-    "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1).";
+    "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`";
   # `by` の優先度 `priority` の定義が、`other` の定義を消す。
   dropped =
     option: priority: by: other:
-    "`${option}` is written by `nix/layers/${by}/common.nix` with the priority ${toString priority}, which drops what `nix/layers/${other}/common.nix` writes, but in an upstream option that merges, the definitions of every file stay (nix/loader/default.nix 4.1).";
+    "`${option}` is written by `nix/layers/${by}/common.nix` with the priority ${toString priority}, which drops what `nix/layers/${other}/common.nix` writes";
 in
 # merge されない値は、その部分までたどる。
 assert expect "a value that does not merge" (written { shell = "a"; }) [ "shell" ];
@@ -332,8 +330,8 @@ assert expect "values of an entry, which a layer above and a layer below replace
     }
   ) [ ])
   [
-    "`dotfiles.base.b.names` is written by `nix/layers/base/b/common.nix` with the priority 50, which drops what `nix/layers/features/f/common.nix` writes, but in an entry, only a layer above replaces what a file writes (nix/loader/default.nix 4.2)."
-    "`dotfiles.base.b.settings.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`, but its type keeps only the last definition, without a word, so it has one writer (nix/loader/default.nix 4.1)."
+    (dropped "dotfiles.base.b.names" 50 "base/b" "features/f")
+    "`dotfiles.base.b.settings.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`"
   ];
 # 入れ子の構成（上流の `specialisation` など）では、外の構成の module と、
 # 入れ子の module の両方を数える。1 つの file が両方で書くのは、1 人の書き手。

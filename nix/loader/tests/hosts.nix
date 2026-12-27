@@ -11,6 +11,7 @@
   entriesOf,
   expect,
   evaluates,
+  failed,
   nesting,
 }:
 let
@@ -374,21 +375,16 @@ assert !evaluates (seen brokenClass.configurations.nixos.linux--deployment-ready
 assert evaluates (seen brokenClass.configurations.home.linux--account-a.configuration);
 # 4.1・4.2：Home Manager は、入れ子の構成の assertion を調べない。だから、
 # 仕組みが、Home の assertion に並べる。
-assert expect "the assertions of a nested configuration of a Home"
-  (map (assertion: assertion.message) (
-    lib.filter (assertion: !assertion.assertion)
-      (flake (
-        kept
-        // {
-          "layers/base/b/home.nix" = {
-            layers.base.b.home.specialisation.n.configuration.dotfiles.hosts.linux = { };
-          };
-        }
-      )).configurations.home.linux--account-a.configuration.assertions
-  ))
-  [
-    "specialisation.n: nix/layers/base/b/home.nix writes `dotfiles.hosts.linux`, but a module of a unit writes only its own entry, `dotfiles.base.b`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
-  ];
+assert expect "the assertions of a nested configuration of a Home" (failed
+  (flake (
+    kept
+    // {
+      "layers/base/b/home.nix" = {
+        layers.base.b.home.specialisation.n.configuration.dotfiles.hosts.linux = { };
+      };
+    }
+  )).configurations.home.linux--account-a.configuration
+) [ "specialisation.n: nix/layers/base/b/home.nix writes `dotfiles.hosts.linux`" ];
 # 4.1・4.3：Host の file のうち、どの構成も読まないものは、黙って捨てられずに、
 # その Host の構成だけを止める。`targets` のどれも読まない class の file と、
 # 単位の option をどれも指さない file がある。

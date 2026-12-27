@@ -79,18 +79,31 @@ in
         _file = ./exception.nix;
         options.exception = lib.mkOption {
           type = lib.types.lazyAttrsOf (
-            lib.types.submodule {
-              options = {
-                reason = lib.mkOption {
-                  type = lib.types.nonEmptyStr;
-                  description = "Why the exception exists.";
+            lib.types.submodule (
+              { name, ... }:
+              let
+                # 書かれていない `option` の、エラー。
+                missing =
+                  option: what:
+                  throw "`nix/exception/${name}/exception.nix` writes no `${option}`: ${what}. The user decides by it whether the exception stays (nix/loader/default.nix 4.4).";
+              in
+              {
+                options = {
+                  reason = lib.mkOption {
+                    type = lib.types.nonEmptyStr;
+                    default = missing "reason" "why the exception exists";
+                    description = "Why the exception exists.";
+                  };
+                  reviewBy = lib.mkOption {
+                    type = lib.types.strMatching "[0-9]{8}" // {
+                      description = "date, as YYYYMMDD";
+                    };
+                    default = missing "reviewBy" "the date, YYYYMMDD, by which to review the exception";
+                    description = "The date, YYYYMMDD, by which to review the exception.";
+                  };
                 };
-                reviewBy = lib.mkOption {
-                  type = lib.types.strMatching "[0-9]{8}";
-                  description = "The date, YYYYMMDD, by which to review the exception.";
-                };
-              };
-            }
+              }
+            )
           );
           default = { };
           description = "The exceptions, by name (nix/loader/default.nix 4.4). The body does not read them.";

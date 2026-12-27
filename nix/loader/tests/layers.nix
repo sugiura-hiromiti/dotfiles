@@ -1,11 +1,11 @@
-# The layers on the flake side (`nix/loader/layers.nix`) with fake files: what
-# a unit file writes, what it gets and reads, what a module of a unit gets,
-# declares, writes and reads in a configuration
-# (`nix/loader/configuration.nix`), and what stops an evaluation
-# (nix/loader/default.nix 3, 4.1, 4.2 and 4.3). It gives `true`.
+# flake 側の層（`nix/loader/layers.nix`）を、偽の file で試す。単位の file が
+# 何を書き、何を受け取り、何を読むか。単位の module が、構成の中で、
+# 何を受け取り、宣言し、書き、読むか（`nix/loader/configuration.nix`）。
+# 何が評価を止めるか（`nix/loader/default.nix` の 3・4.1・4.2・4.3）。
+# 通れば、`true` を返す。
 #
-# As in `default.nix`, `kept` holds fake files that keep the rules, and each
-# case that breaks a rule replaces or adds files.
+# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
+# どれも、file を置き換えるか加える。
 {
   lib,
   flakeWith,
@@ -14,8 +14,8 @@
   definitions,
 }:
 let
-  # Fake inputs: `self`, and one that a file names. It has an upstream module,
-  # which declares an option and gives an argument.
+  # 偽の input。`self` と、file が名前で挙げるもの 1 つ。後のほうは、
+  # 上流の module を持つ。その module は、option を宣言し、引数を渡す。
   inputs = {
     self = {
       outPath = "/source";
@@ -37,11 +37,12 @@ let
     "library/shared.nix" = {
       library.shared.value = "library";
     };
-    # A unit of the bottom layer, which the units above it read.
+    # 一番下の層の単位。上の層の単位が、これを読む。
     "layers/base/b/values.nix" = {
       layers.base.b.values.value = "base";
     };
-    # An option in one file, and one in the files of its directory.
+    # 1 つの file に書く option と、option の名前の directory の file に分けて
+    # 書く option。
     "layers/programs/p/home.nix" = {
       layers.programs.p.home.seen = [ "home" ];
     };
@@ -51,10 +52,10 @@ let
     "layers/programs/p/nixos/second.nix" = {
       layers.programs.p.nixos.seen = [ "second" ];
     };
-    # A module in a configuration: it declares an option in the entry of its
-    # unit, and imports an upstream module, which declares its own. It writes
-    # its own entry, an entry of a layer below, and, as a Program, an upstream
-    # option. It takes the argument that the upstream module gives.
+    # 構成の中の module。単位の entry に option を宣言し、上流の module を
+    # import する。上流の module は、自分の option を宣言する。
+    # 書くのは、自分の entry と、下の層の entry と、Program なので、
+    # 上流の option。上流の module が渡す引数を受け取る。
     "layers/programs/p/common.nix" =
       { upstream, ... }:
       {
@@ -70,7 +71,7 @@ let
             };
           };
       };
-    # What a file gets, and what it reads of the flake side.
+    # file が受け取るものと、flake 側から読むもの。
     "layers/programs/p/values.nix" =
       {
         lib,
@@ -86,7 +87,7 @@ let
           inherit (upstream) value;
         };
       };
-    # A unit beside `p`, and one in the layer above it, that read it.
+    # `p` を読む、同じ層の単位と、上の層の単位。
     "layers/programs/q/values.nix" =
       { config, ... }:
       {
@@ -99,9 +100,9 @@ let
       };
   };
   passing = flake kept;
-  # Whether `kept`, with `files` added or in place of its own, stops reading
-  # `layers` at `path`, such as `"programs.p.home"`. The path is one that
-  # `kept` has, so that a misspelt one does not pass.
+  # `kept` に `files` を加えるか置き換えたとき、`layers` の `path`
+  # （`"programs.p.home"` など）を読むと止まるか。
+  # `path` は `kept` にあるものに限り、綴りを間違えた path を通さない。
   stops =
     files: path:
     let
@@ -109,10 +110,10 @@ let
     in
     lib.hasAttrByPath at passing.layers
     && !evaluates (lib.getAttrFromPath at (flake (kept // files)).layers);
-  # The configuration that the class at `path`, such as `"programs.p.common"`,
-  # makes of `kept` with `files` added or in place of its own. It declares
-  # `assertions`, as a configuration does, and ignores what the modules write
-  # to options that nothing declares.
+  # `kept` に `files` を加えるか置き換えて、`path` の class
+  # （`"programs.p.common"` など）から作った構成。構成と同じように、
+  # `assertions` を宣言する。宣言のない option に module が書くものは、
+  # 無視する。
   configure =
     files: path:
     lib.evalModules {
@@ -126,13 +127,13 @@ let
         }
       ];
     };
-  # What `read` gives for the arguments of the module of the class `common` of
-  # the unit `name` of `layer`, in a configuration with the upstream module and
-  # with an option in an entry of a layer above, of its own layer and of a
-  # layer below, and in a part of `dotfiles` that is no layer. The value of
-  # each is its place. The configuration gives `osConfig`, as a system gives it
-  # to a Home that it embeds. The module writes what it reads in an entry of
-  # base, which a unit of every layer writes.
+  # `layer` の単位 `name` の、class `common` の module の引数から、
+  # `read` が取り出すもの。構成には、上流の module と、
+  # 読む相手の option がある。option は、上の層と、同じ層と、
+  # 下の層の entry と、`dotfiles` の、層でない部分に 1 つずつあり、値は、
+  # その場所の名前。構成は、system が、埋め込む Home に渡すのと同じように、
+  # `osConfig` を渡す。module は、読んだものを、base の entry に書く。
+  # base には、どの層の単位も書ける。
   reads =
     layer: name: read:
     (lib.evalModules {
@@ -167,14 +168,14 @@ let
           }
         ];
     }).config.dotfiles.base.b.read;
-  # The messages of the assertions that fail in `configuration`.
+  # `configuration` で失敗する assertion の、メッセージ。
   failed =
     configuration:
     map (assertion: assertion.message) (
       lib.filter (assertion: !assertion.assertion) configuration.config.assertions
     );
-  # Whether `module`, as the module of the class `common` of the unit `name` of
-  # `layer`, stops the configuration.
+  # `module` を、`layer` の単位 `name` の、class `common` の module にすると、
+  # 構成が止まるか。
   stopsConfiguration =
     layer: name: module:
     !evaluates (
@@ -185,8 +186,9 @@ let
           };
         } "${layer}.${name}.common").options
     );
-  # `kept` with a `.nix` file in `p` that names no option, which the mechanism
-  # does not read, and a unit `s` of only such a file.
+  # `kept` に、単位の option をどれも指さない `.nix` を加えたもの。
+  # 仕組みは、こういう file を読まない。`p` に 1 つ加え、こういう file だけの
+  # 単位 `s` も加える。
   strayed = flake (
     kept
     // {
@@ -194,8 +196,8 @@ let
       "layers/programs/s/hom.nix" = { };
     }
   );
-  # The tool `t` of `kept` with its files `files`, by their paths below it, and
-  # with `values` where they have none.
+  # `kept` に道具 `t` を加えたときの、その道具。`files` は、道具の file で、
+  # 名前は、道具より下の path。`values` がなければ、補う。
   tool =
     files:
     (flake (
@@ -209,10 +211,10 @@ let
         // files
       )
     )).layers.tools.t;
-  # `kept` with an input that has the name of an argument.
+  # `kept` に、引数と同じ名前の input を加えたもの。
   hiding = flakeWith (inputs // { lib = { }; }) kept;
-  # `kept` with a class file that does not parse, and a `values` file that does
-  # not evaluate beside a class file.
+  # `kept` に、構文エラーのある class の file と、評価できない `values` の
+  # file を加えたもの。`values` の横には、class の file もある。
   broken = flake (
     kept
     // {
@@ -224,8 +226,8 @@ let
     }
   );
 in
-# 4.1: a file writes the option that its path names. A class holds one module
-# for each file, located at it.
+# 4.1：file は、自分の path が指す option を書く。class は、file ごとに 1 つの
+# module を持ち、module の場所は、その file。
 assert expect "a class in one file" (definitions passing.layers.programs.p.home) [
   {
     file = "nix/layers/programs/p/home.nix";
@@ -244,7 +246,7 @@ assert expect "a class in the files of its directory" (definitions passing.layer
     }
   ];
 assert expect "a class without files" passing.layers.programs.p.darwin [ ];
-# 4.1: a file writes nothing else.
+# 4.1：file は、ほかに何も書けない。
 assert stops {
   "layers/programs/p/home.nix" = {
     layers.programs.p.home = { };
@@ -261,9 +263,9 @@ assert stops {
     layers.programs.q.values = { };
   };
 } "programs.p.values";
-# 4.1: a `.nix` file of a unit that names none of its options stops the unit,
-# which is still listed, and what reads it. A file that the mechanism does not
-# read would be dropped without a word.
+# 4.1：単位の `.nix` のうち、単位の option をどれも指さないものは、
+# その単位と、それを読むものを止める。単位の名前は、それでも並ぶ。
+# 止めないと、仕組みが読まない file が、黙って捨てられてしまう。
 assert !evaluates strayed.layers.programs.p.home;
 assert !evaluates strayed.layers.programs.s;
 assert expect "a unit of a stray file is listed" (lib.attrNames strayed.layers.programs) [
@@ -274,8 +276,7 @@ assert expect "a unit of a stray file is listed" (lib.attrNames strayed.layers.p
 assert !evaluates strayed.layers.programs.q.values;
 assert evaluates strayed.layers.base.b.values;
 assert stops { "layers/programs/p/data/a.nix" = { }; } "programs.p.values";
-# 4.1: a tool gives a configuration no module: it makes outputs of the
-# configurations.
+# 4.1：道具は、構成に module を渡さない。構成から出力を作るものだから。
 assert evaluates (tool { }).values;
 assert
   !evaluates
@@ -284,8 +285,8 @@ assert
         layers.tools.t.common = { };
       };
     }).values;
-# 4.1: a file of the outputs of a tool, or of the tests of a unit, writes the
-# item that it is named after.
+# 4.1：道具の出力の file と、単位のテストの file は、自分と同じ名前の項目を
+# 書く。
 assert evaluates
   (tool {
     "apps/a.nix" = {
@@ -299,8 +300,8 @@ assert
         layers.tools.t.apps.b = _: { };
       };
     }).apps.a;
-# 4.1: a `.nix` file outside every unit stops every layer, but neither the
-# library, which no unit is, nor the tools, which repair the others (4.3).
+# 4.1：どの単位にも入らない `.nix` は、すべての層を止める。止めないのは、
+# 単位ではない library と、ほかを直すのに使う道具だけ（4.3）。
 assert expect "the files outside every unit that stop something else" (lib.filter
   (
     path:
@@ -318,11 +319,11 @@ assert expect "the files outside every unit that stop something else" (lib.filte
     "layers/unknown/u/home.nix"
   ]
 ) [ ];
-# 4.1: in a configuration, a module of a unit declares options only in the
-# entry of its unit, `dotfiles.<layer>.<name>`: not upstream, not in another
-# entry, not above its own, in each form of a module (an attribute set, a
-# function, a path). A module that it imports, such as an upstream module,
-# declares its own.
+# 4.1：構成の中で、単位の module が option を宣言できるのは、
+# 単位の entry（`dotfiles.<層>.<名前>`）の中だけ。上流にも、
+# ほかの entry にも、自分の entry より上にも、宣言できない。
+# module が、attribute set でも、関数でも、path でも、同じ。import する module
+# （上流の module など）は、自分の option を宣言する。
 assert expect "what a module of a unit declares"
   (
     let
@@ -344,10 +345,11 @@ assert stopsConfiguration "programs" "p" (_: {
 assert stopsConfiguration "programs" "p" (
   builtins.toFile "above.nix" ''{ options.dotfiles.programs = { _type = "option"; }; }''
 );
-# 4.1: a Host declares no option: it has no entry.
+# 4.1：Host は、option を宣言できない。entry がないから。
 assert stopsConfiguration "hosts" "h" { options.dotfiles.hosts.h.given = lib.mkOption { }; };
-# 4.2: a Host and a Feature neither import a module nor disable one, which
-# would lead around the entries of the Programs and base.
+# 4.2：Host と Feature は、module を import することも、
+# 無効にすることもできない。できると、Program と base の entry を通らない
+# 近道になる。
 assert !stopsConfiguration "features" "f" { dotfiles.programs.p.given = 1; };
 assert expect "the modules that a Host or a Feature reaches" (lib.filter
   (key: !stopsConfiguration "features" "f" { ${key} = [ { } ]; })
@@ -358,13 +360,13 @@ assert expect "the modules that a Host or a Feature reaches" (lib.filter
   ]
 ) [ ];
 assert stopsConfiguration "hosts" "h" { imports = [ { } ]; };
-# 4.1 and 4.2: in a configuration, a module of a unit writes its own entry,
-# the entries of the layers below its own, and, in a Program or base, the
-# upstream options. A write elsewhere is a failed assertion that names the
-# file and what it writes: an entry of its own layer or of a layer above, a
-# part of `dotfiles` that is no layer, `_module`, the module system's own, and,
-# in a Host or a Feature, an upstream option, `meta` beside `config` too. The
-# conditions around a write are not evaluated.
+# 4.1・4.2：構成の中で、単位の module が書けるのは、自分の entry と、
+# 下の層の entry。Program と base は、上流の option も書ける。
+# ほかの場所に書くと、file と、書いた場所の名前を挙げた assertion が失敗する。
+# ほかの場所は、同じ層のほかの単位の entry、上の層の entry、`dotfiles` の、
+# 層でない部分、module system 自身の `_module`。Host と Feature では、
+# 上流の option も（`config` の横に書く `meta` も）。書き込みを囲む条件は、
+# 評価しない。
 assert expect "what a module of a Program writes" (failed (configure { } "programs.p.common")) [ ];
 assert expect "what a module of a Program writes of the module system"
   (failed (
@@ -433,11 +435,10 @@ assert expect "what a module of base writes in another unit of its layer"
   [
     "nix/layers/base/c/common.nix writes `dotfiles.base.b`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
   ];
-# 4.2: in a configuration, a module of a unit reads the entries of its own
-# layer and the layers below, and, in a Program or base, the upstream options.
-# Reading an entry of a layer above, a part of `dotfiles` that is no layer,
-# `_module`, or, in a Host or a Feature, an upstream option stops the
-# configuration.
+# 4.2：構成の中で、単位の module が読めるのは、同じ層と下の層の entry。
+# Program と base は、上流の option も読める。上の層の entry と、
+# `dotfiles` の、層でない部分と、`_module` を読むと、構成が止まる。
+# Host と Feature では、上流の option も。
 assert expect "what a module of a Feature reads"
   (reads "features" "f" (
     { config, ... }:
@@ -457,18 +458,18 @@ assert !evaluates (reads "features" "f" ({ config, ... }: config.dotfiles.hosts.
 assert !evaluates (reads "features" "f" ({ config, ... }: config.upstream));
 assert !evaluates (reads "programs" "p" ({ config, ... }: config.dotfiles.other.given));
 assert !evaluates (reads "programs" "p" ({ config, ... }: config._module.args.given));
-# 4.3: `options` shows the types of the options in the same places, and not
-# their values, which would lead around the rule on `config`.
+# 4.3：`options` は、同じ場所の option の、型だけを見せる。値を見せると、
+# `config` の規則を迂回できる。
 assert expect "what a module reads of an option" (reads "programs" "p" (
   { options, ... }: options.dotfiles.programs.q.given.type.name
 )) "str";
 assert
   !evaluates (reads "programs" "p" ({ options, ... }: options.dotfiles.programs.q.given.value));
 assert !evaluates (reads "features" "f" ({ options, ... }: options.upstream.type.name));
-# 4.3: a module of a unit gets only the arguments that it names: `config`,
-# `lib`, `options` and `pkgs`, and, in a unit that takes an input, what the
-# modules of the input give. The system around a Home, `osConfig`, is none of
-# them, even with a default.
+# 4.3：単位の module が受け取るのは、名前で挙げた引数だけ。
+# `config`・`lib`・`options`・`pkgs` と、input を受け取った単位では、
+# その input の module が渡すもの。Home を包む system（`osConfig`）は、
+# 既定値があっても受け取れない。
 assert expect "the arguments of a module" (reads "programs" "p" (
   { lib, ... }@arguments: lib.attrNames arguments
 )) [ "lib" ];
@@ -486,8 +487,8 @@ assert
       osConfig
     )
   );
-# 4.2 and 4.3: a file gets `lib`, `config` and the inputs that it names. It
-# reads the library and the units of its own layer and the layers below.
+# 4.2・4.3：file が受け取るのは、名前で挙げた `lib` と `config` と input。
+# 読めるのは、library と、同じ層と下の層の単位。
 assert expect "what a file gets and reads" passing.layers.programs.p.values {
   config = [
     "layers"
@@ -506,8 +507,8 @@ assert expect "what a file gets and reads" passing.layers.programs.p.values {
 };
 assert expect "a unit beside" passing.layers.programs.q.values.beside "base";
 assert expect "a unit above" passing.layers.hosts.h.values.below "base";
-# 4.2: a unit reads all of its own on the flake side, but of another unit only
-# the values and the modules.
+# 4.2：flake 側で、単位は、自分のものをすべて読める。ほかの単位から
+# 読めるのは、`values` と module だけ。
 assert
   !stops {
     "layers/programs/q/values.nix" =
@@ -535,7 +536,7 @@ assert expect "what a unit reads of another" (lib.filter
     "tests"
   ]
 ) [ ];
-# 4.2: a unit does not read the layers above its own, even one without units.
+# 4.2：単位は、上の層を読めない。単位のない層でも、同じ。
 assert stops {
   "layers/programs/p/values.nix" =
     { config, ... }:
@@ -543,8 +544,8 @@ assert stops {
       layers.programs.p.values.above = config.layers.features;
     };
 } "programs.p.values";
-# 4.3: a file gets only the arguments that it names, out of `lib`, `config`
-# and the inputs but `self`, even with a default.
+# 4.3：file が受け取るのは、`lib` と、`config` と、`self` を除く
+# input のうち、名前で挙げたものだけ。ほかの引数は、既定値があっても止まる。
 assert stops {
   "layers/programs/p/values.nix" = { self, ... }: { layers.programs.p.values = self; };
 } "programs.p.values";
@@ -560,9 +561,9 @@ assert stops {
       layers.programs.p.values = pkgs;
     };
 } "programs.p.values";
-# 4.3: a tool also gets the source of the repository and the outputs of the
-# flake, and reads the configurations, which it makes outputs of. No unit of
-# another layer does (`config` above).
+# 4.3：道具は、リポジトリの source と、flake の出力も受け取り、構成も読む。
+# 構成から出力を作るため。ほかの層の単位は、どれも受け取れない（構成を
+# 読めないことは、上の `config` が示す）。
 assert expect "what a file of a tool gets"
   (tool {
     "values.nix" =
@@ -593,12 +594,12 @@ assert stops {
 assert stops {
   "layers/hosts/h/values.nix" = { outputs, ... }: { layers.hosts.h.values = outputs; };
 } "hosts.h.values";
-# 4.3: an input with the name of an argument would hide it. It stops the
-# units, but not the library.
+# 4.3：引数と同じ名前の input は、その引数に隠れてしまう。だから、
+# 単位を止める。library は止めない。
 assert !evaluates hiding.layers.programs.p.values;
 assert evaluates hiding.library.shared;
-# 4.3: a file that does not evaluate stops only what reads it. The modules of
-# a class are counted without reading their files.
+# 4.3：評価できない file は、それを読む評価だけを止める。class の module の
+# 数は、file を読まなくても分かる。
 assert expect "a class file that does not parse is counted"
   (lib.length broken.layers.programs.p.home)
   1;

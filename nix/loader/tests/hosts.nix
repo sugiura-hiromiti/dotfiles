@@ -1,11 +1,10 @@
-# The configurations that the mechanism makes of the Hosts
-# (`nix/loader/assembly.nix`) with fake files: their names, the values that
-# tell them apart, the modules that each one gets, the outputs of the flake
-# that hold them, and what an error in a Host stops (nix/loader/default.nix 3
-# and 4.3). It gives `true`.
+# 仕組みが Host から作る構成（`nix/loader/assembly.nix`）を、
+# 偽の file で試す。構成の名前と、構成を見分ける値と、それぞれの構成が受け取る
+# module と、構成を入れる flake の出力と、Host の誤りが止めるもの
+# （`nix/loader/default.nix` の 3・4.3）。通れば、`true` を返す。
 #
-# As in `default.nix`, `kept` holds fake files that keep the rules, and each
-# case that breaks a rule replaces or adds files.
+# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
+# どれも、file を置き換えるか加える。
 {
   lib,
   load,
@@ -14,16 +13,16 @@
   evaluates,
 }:
 let
-  # What every configuration declares.
+  # どの構成も宣言するもの。
   declarations.options.assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
-  # A fake of what an input makes of the modules of a configuration. It keeps
-  # which function got them, and for which platform.
+  # input が構成の module から作るものの、偽物。どの関数が、
+  # どの platform のために、module を受け取ったかを残す。
   evaluate =
     made: modules:
     (lib.evalModules { modules = [ declarations ] ++ modules; }).config // { inherit made; };
   inputs = {
     nixpkgs = {
-      # The packages of a Home are the name of their platform.
+      # Home の package は、platform の名前にする。
       outPath = builtins.toFile "nixpkgs.nix" "{ system }: system";
       lib.nixosSystem = { system, modules }: evaluate "NixOS on ${system}" modules;
     };
@@ -36,8 +35,8 @@ let
     nix-darwin.lib.darwinSystem = { system, modules }: evaluate "nix-darwin on ${system}" modules;
   };
 
-  # The flake side of `files`, on two platforms, where the deployment `ready`
-  # of `linux` has a report.
+  # `files` の flake 側。platform は 2 つで、報告があるのは、
+  # `linux` の deployment `ready` だけ。
   flake =
     files:
     (lib.evalModules {
@@ -57,8 +56,8 @@ let
       ];
     }).config;
 
-  # The module of a Host or a base unit that says in the entry of the base unit
-  # `b` that a configuration has it.
+  # Host か base の単位の module。構成がこの module を持つことを、
+  # base の単位 `b` の entry に書く。
   says = place: { dotfiles.base.b.seen = [ place ]; };
 
   kept = {
@@ -95,8 +94,8 @@ let
     "layers/base/b/nixos.nix" = {
       layers.base.b.nixos = says "base nixos";
     };
-    # A Host with several accounts and deployments, which leaves the theme and
-    # the session to the defaults.
+    # account と deployment が 2 つずつあり、theme と session は既定に任せる
+    # Host。
     "layers/hosts/linux/interface.nix" = {
       layers.hosts.linux.interface = {
         system = "x86_64-linux";
@@ -124,8 +123,8 @@ let
     "layers/hosts/linux/nixos.nix" = {
       layers.hosts.linux.nixos = says "linux nixos";
     };
-    # A Host with one account and one deployment, and several themes and
-    # sessions.
+    # account と deployment が 1 つずつで、theme と session が 2 つずつある
+    # Host。
     "layers/hosts/mac/interface.nix" = {
       layers.hosts.mac.interface = {
         system = "aarch64-darwin";
@@ -153,7 +152,7 @@ let
   };
   passing = (flake kept).configurations;
   inherit (flake kept) outputs;
-  # The names of the checks of the platform `system` that build a configuration.
+  # platform `system` の checks のうち、構成を build するものの名前。
   checks =
     system:
     lib.filter (lib.hasPrefix "build-") (
@@ -167,11 +166,10 @@ let
       )
     );
   system = passing.nixos.linux--deployment-ready;
-  # What the configuration `configuration` has seen of the modules, in the order
-  # of the alphabet.
+  # 構成 `configuration` に届いた module。名前の順に並べる。
   seen = configuration: lib.naturalSort configuration.dotfiles.base.b.seen;
 
-  # `kept` with a Host that does not have the default session.
+  # `kept` の Host の 1 つを、既定の session を持たないものにしたもの。
   withoutDefault = flake (
     kept
     // {
@@ -180,16 +178,15 @@ let
       };
     }
   );
-  # The names of the configurations of each class of `configurations` that a
-  # person means who names a Host and nothing else.
+  # `configurations` の class ごとの、Host の名前だけを挙げた人が指す構成の
+  # 名前。
   defaults = lib.mapAttrs (
     _: configurations:
     lib.attrNames (lib.filterAttrs (_: one: lib.all lib.id (lib.attrValues one.default)) configurations)
   );
 
-  # `kept` with a Host whose `interface` does not evaluate, one with a class
-  # file that does not evaluate, and one with a class file that none of its
-  # `targets` reads.
+  # `kept` の Host に、誤りを入れたもの。順に、評価できない `interface`、
+  # 評価できない class の file、`targets` のどれも読まない class の file。
   brokenInterface = flake (
     kept // { "layers/hosts/mac/interface.nix" = throw "a file that does not evaluate"; }
   );
@@ -205,10 +202,9 @@ let
     }
   );
 in
-# 3: the mechanism makes the configurations of the Hosts: a Home for each
-# account, theme and session, and a system for each deployment, theme and
-# session. A theme and a session are in the names only where the Host has
-# several.
+# 3：仕組みは、Host から構成を作る。Home は account・theme・session の
+# 組ごとに、system は deployment・theme・session の組ごとに 1 つ。
+# theme と session が名前に入るのは、Host がそれを 2 つ以上持つときだけ。
 assert expect "the names of the configurations" (lib.mapAttrs (_: lib.attrNames) passing) {
   home = [
     "linux--account-a"
@@ -229,10 +225,10 @@ assert expect "the names of the configurations" (lib.mapAttrs (_: lib.attrNames)
     "mac--deployment-native--theme-light--session-tty"
   ];
 };
-# 3: the mechanism marks the configurations of the default account or
-# deployment, theme and session of their Host. A Host with several deployments
-# that names no default has none, and one without the default session of every
-# Host takes its first.
+# 3：仕組みは、Host の既定の account（か deployment）と theme と session の
+# 構成に、印を付ける。deployment が 2 つ以上あるのに、既定を決めていない
+# Host には、既定の deployment がない。どの Host にも共通の既定の session を
+# 持たない Host では、最初の session が既定になる。
 assert expect "the default configurations" (defaults passing) {
   home = [
     "linux--account-b"
@@ -249,9 +245,8 @@ assert expect "the marks of a system" passing.nixos.linux--deployment-ready.defa
 assert expect "the default configurations without the default session"
   (defaults withoutDefault.configurations).darwin
   [ "mac--deployment-native--theme-light" ];
-# 3: the mechanism writes the values that tell a configuration apart in the
-# entry of `identity`. A Home that a system embeds has those of the Home of its
-# account.
+# 3：仕組みは、構成を見分ける値を、`identity` の entry に書く。
+# system に埋め込まれた Home は、その account の Home と同じ値を持つ。
 assert expect "the identity of a system" system.configuration.dotfiles.base.identity {
   name = "linux--deployment-ready";
   host = "linux";
@@ -288,9 +283,9 @@ assert expect "the Homes in a system"
     a = passing.home.linux--account-a.identity;
     b = passing.home.linux--account-b.identity;
   };
-# 3 and 4.5: a configuration has the modules of its class and those of
-# `common`, of its own Host and of the units of the layers below, and is made
-# by the input of its class, for the platform of its Host.
+# 3・4.5：構成は、自分の Host と、下の層の単位の、class の module と
+# `common` の module を持つ。構成を作るのは class の input で、
+# platform は Host のもの。
 assert expect "the modules of a NixOS system" (seen system.configuration) [
   "base common"
   "base nixos"
@@ -325,8 +320,8 @@ assert expect "what makes the configurations"
     nixos = [ "NixOS on x86_64-linux" ];
     darwin = [ "nix-darwin on aarch64-darwin" ];
   };
-# A NixOS system is ready when its deployment has a report. The other
-# configurations need none.
+# NixOS の system は、deployment の報告があれば、評価できる。ほかの構成には、
+# 報告が要らない。
 assert expect "the configurations that are not ready"
   (lib.mapAttrs (
     _: configurations: lib.attrNames (lib.filterAttrs (_: one: !one.ready) configurations)
@@ -338,8 +333,8 @@ assert expect "the configurations that are not ready"
   };
 assert expect "where the report of a deployment goes" passing.nixos.linux--deployment-pending.report
   "nix/layers/hosts/linux/deployments/pending/facter.json";
-# 3 and 4.1: the outputs of the flake hold the configurations that are ready,
-# and a check for each one, on its platform, that builds it.
+# 3・4.1：flake の出力には、評価できる構成と、それを build する check が入る。
+# check は、構成の platform に入る。
 assert expect "the outputs of the configurations" (lib.mapAttrs (_: lib.attrNames) outputs.flake) {
   homeConfigurations = lib.attrNames passing.home;
   nixosConfigurations = [ "linux--deployment-ready" ];
@@ -354,9 +349,8 @@ assert expect "the checks of the configurations on another platform" (checks "aa
 assert expect "the number of the checks of the configurations on Darwin" (lib.length (
   checks "aarch64-darwin"
 )) 8;
-# 4.3: an error in the `interface` of a Host stops the lists of the
-# configurations, which it is part of, and nothing else. The names of the
-# outputs do not come from the Hosts, so that the others still evaluate.
+# 4.3：Host の `interface` の誤りは、それをもとに作る、構成の一覧だけを
+# 止める。出力の名前は Host から作らないので、ほかの出力は評価できる。
 assert !evaluates (lib.attrNames brokenInterface.configurations.home);
 assert expect "the outputs of the flake with an error in a Host"
   (lib.attrNames brokenInterface.outputs.flake)
@@ -364,8 +358,7 @@ assert expect "the outputs of the flake with an error in a Host"
 assert evaluates brokenInterface.layers.hosts.linux.interface;
 assert evaluates (lib.length brokenInterface.layers.base.b.common);
 assert evaluates brokenInterface.library.shared;
-# 4.3: an error in a class file of a Host stops only the configurations that
-# read the file.
+# 4.3：Host の class の file の誤りは、その file を読む構成だけを止める。
 assert expect "the systems of a Host with an error" (lib.attrNames brokenClass.configurations.nixos)
   [
     "linux--deployment-pending"
@@ -373,8 +366,8 @@ assert expect "the systems of a Host with an error" (lib.attrNames brokenClass.c
   ];
 assert !evaluates (seen brokenClass.configurations.nixos.linux--deployment-ready.configuration);
 assert evaluates (seen brokenClass.configurations.home.linux--account-a.configuration);
-# 4.1: a class file of a Host that none of its `targets` reads stops the
-# configurations of the Host, and is not dropped without a word.
+# 4.1：Host の class の file のうち、`targets` のどれも読まないものは、
+# 黙って捨てられずに、その Host の構成を止める。
 assert !evaluates (seen unusedClass.configurations.home.linux--account-a.configuration);
 assert evaluates (
   seen unusedClass.configurations.home.mac--account-a--theme-dark--session-gui.configuration

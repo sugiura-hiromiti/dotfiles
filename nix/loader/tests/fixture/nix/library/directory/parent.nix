@@ -1,6 +1,6 @@
-# A file of a directory entry that names the directory above the entry. The
-# copy of the entry holds only its directory, so the directory above it is
-# the store.
+# entry の上の directory を指す、directory の entry の file。
+# entry のコピーにあるのは、entry の directory だけなので、
+# その上の directory は store になる。
 {
   library.directory.parent = toString ../.;
 }

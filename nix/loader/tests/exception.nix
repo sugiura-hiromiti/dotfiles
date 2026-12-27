@@ -1,14 +1,15 @@
-# The exceptions (`nix/loader/exception.nix`) with fake files: what an
-# exception writes, what its files get, and what stops what it writes
-# (nix/loader/default.nix 4.1, 4.3 and 4.4). It gives `true`.
+# exception（`nix/loader/exception.nix`）を、偽の file で試す。
+# exception が何を書き、その file が何を受け取り、何が、exception の書くものを
+# 止めるか（`nix/loader/default.nix` の 4.1・4.3・4.4）。通れば、
+# `true` を返す。
 #
-# As in `default.nix`, `kept` holds fake files that keep the rules, and each
-# case that breaks a rule replaces, adds or removes files.
+# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
+# どれも、file を置き換えるか、加えるか、除く。
 #
-# The body does not read the exceptions: a unit gets no `exception` in its
-# `config`, as `layers.nix` shows ("what a file gets and reads"). Reading one
-# stops with a missing attribute, which `builtins.tryEval` does not catch, so
-# no case here reads it.
+# 本体は、exception を読まない。単位の `config` に `exception` がないことは、
+# `layers.nix`（"what a file gets and reads"）が示す。
+# 読むと、attribute がないというエラーで止まる。`builtins.tryEval` は、
+# それを捕まえないので、ここには、読む例を置かない。
 {
   lib,
   flakeWith,
@@ -17,8 +18,8 @@
   definitions,
 }:
 let
-  # Fake inputs: `self`, which changed on 2026-06-02, and one that a file
-  # names.
+  # 偽の input。2026-06-02 に変わった `self` と、file が名前で挙げるもの
+  # 1 つ。
   inputs = {
     self = {
       lastModifiedDate = "20260602093000";
@@ -32,7 +33,7 @@ let
     "library/shared.nix" = {
       library.shared.value = "library";
     };
-    # A unit of the body.
+    # 本体の単位。
     "layers/programs/p/home.nix" = {
       layers.programs.p.home.seen = [ "body" ];
     };
@@ -45,12 +46,11 @@ let
         overridden = "body";
       };
     };
-    # A unit in the layer above it.
+    # その上の層の単位。
     "layers/features/f/values.nix" = {
       layers.features.f.values.value = "above";
     };
-    # An exception, to be reviewed on the day that the flake changed: it still
-    # holds.
+    # 見直しの期限が、flake の変わった日と同じ exception。まだ効く。
     "exception/e/exception.nix" = {
       exception.e = {
         reason = "a fake reason";
@@ -60,12 +60,11 @@ let
     "exception/e/layers/programs/p/home.nix" = {
       layers.programs.p.home.seen = [ "exception" ];
     };
-    # A module of an exception that declares an option outside the entry of
-    # its unit.
+    # 単位の entry の外に option を宣言する、exception の module。
     "exception/e/layers/programs/p/common.nix" = {
       layers.programs.p.common.options.other = lib.mkOption { default = "exception"; };
     };
-    # What a file of an exception gets, and what it reads of the flake side.
+    # exception の file が受け取るものと、flake 側から読むもの。
     "exception/e/layers/programs/p/values.nix" =
       {
         lib,
@@ -81,13 +80,13 @@ let
           inherit (upstream) value;
         };
       };
-    # A unit that only an exception has, such as a trial.
+    # exception だけにある単位。試みなど。
     "exception/e/layers/programs/t/values.nix" =
       { upstream }:
       {
         layers.programs.t.values = { inherit (upstream) value; };
       };
-    # Another exception, to be reviewed later.
+    # 見直しの期限が、もっと後の、もう 1 つの exception。
     "exception/g/exception.nix" = {
       exception.g = {
         reason = "another fake reason";
@@ -99,16 +98,16 @@ let
     };
   };
   passing = flake kept;
-  # Whether the files `files` stop reading `layers` at `path`, such as
-  # `"programs.p.home"`. The path is one that `kept` has, so that a misspelt
-  # one does not pass.
+  # file が `files` のとき、`layers` の `path`（`"programs.p.home"` など）を
+  # 読むと止まるか。`path` は `kept` にあるものに限り、綴りを間違えた path を
+  # 通さない。
   stops =
     files: path:
     let
       at = lib.splitString "." path;
     in
     lib.hasAttrByPath at passing.layers && !evaluates (lib.getAttrFromPath at (flake files).layers);
-  # `kept` with `entry` as the entry of the exception.
+  # `kept` の、exception の entry を `entry` にしたもの。
   entered =
     entry:
     kept
@@ -117,13 +116,13 @@ let
         exception.e = entry;
       };
     };
-  # `kept` with the exception `e` to be reviewed the day before the flake
-  # changed.
+  # `kept` の、exception `e` の見直しの期限を、flake の変わった日の前の
+  # 日にしたもの。
   expired = flake (entered {
     reason = "a fake reason";
     reviewBy = "20260601";
   });
-  # `kept` with a class file of the exception that does not parse.
+  # `kept` の、exception の class の file を、構文エラーのあるものにしたもの。
   broken = flake (
     kept
     // {
@@ -131,9 +130,9 @@ let
     }
   );
 in
-# 4.4: a file of an exception writes the option of the layers that the same
-# path below `nix/` names. A class holds one module for each file, located at
-# it.
+# 4.4：exception の file は、`nix/` の下の同じ path が指す、層の option を
+# 書く。class は、file ごとに 1 つの module を持ち、module の場所は、
+# その file。
 assert expect "a class with a file of an exception" (definitions passing.layers.programs.p.home) [
   {
     file = "nix/exception/e/layers/programs/p/home.nix";
@@ -144,10 +143,10 @@ assert expect "a class with a file of an exception" (definitions passing.layers.
     value = [ "body" ];
   }
 ];
-# 4.1: a `.nix` file of `nix/exception/` that is neither the entry of an
-# exception nor in a unit stops every layer but the tools, and not the library.
-# A file of an exception in a unit that names none of its options stops the
-# unit.
+# 4.1：`nix/exception/` の `.nix` のうち、exception の entry でもなく、
+# 単位にも入らないものは、道具を除くすべての層を止め、library は止めない。
+# 単位に入っていても、単位の option をどれも指さない exception の file は、
+# その単位を止める。
 assert expect "the files of exceptions in no unit that stop something else" (lib.filter
   (
     path:
@@ -169,10 +168,10 @@ assert expect "the files of exceptions in no unit that stop something else" (lib
   ]
 ) [ ];
 assert stops (kept // { "exception/e/layers/programs/p/hom.nix" = { }; }) "programs.p.nixos";
-# 4.4: but for the option that it writes, the rules of the body do not reach
-# what a file of an exception holds. It gets `lib`, `config`, each input by
-# its name, and `self`; it reads the layers above; it writes, with a
-# priority, a value that the body writes.
+# 4.4：書く option のほかは、exception の file の中身に、
+# 本体の規則が掛からない。`lib` と、`config` と、1 つずつ名前で渡される
+# input と、`self` を受け取る。上の層も読める。本体が書く値にも、
+# 優先度を付けて書ける。
 assert expect "what a file of an exception gets and reads" passing.layers.programs.p.values {
   body = "body";
   overridden = "exception";
@@ -183,13 +182,12 @@ assert expect "what a file of an exception gets and reads" passing.layers.progra
 assert expect "a unit that only an exception has" passing.layers.programs.t.values {
   value = "upstream";
 };
-# 4.4: in a configuration, a module of an exception declares options outside
-# the entry of its unit.
+# 4.4：構成の中で、exception の module は、単位の entry の外にも option を
+# 宣言できる。
 assert expect "what a module of an exception declares"
   (lib.evalModules { modules = passing.layers.programs.p.common; }).config.other
   "exception";
-# 4.4 and 4.1: a file of an exception writes only the option that its path
-# names.
+# 4.1・4.4：exception の file も、自分の path が指す option だけを書く。
 assert stops (
   kept
   // {
@@ -198,12 +196,12 @@ assert stops (
     };
   }
 ) "programs.p.values";
-# 4.3: an input with the name of an argument would hide it in a file of an
-# exception too.
+# 4.3：引数と同じ名前の input は、exception の file でも、
+# その引数に隠れてしまう。
 assert !evaluates (flakeWith (inputs // { lib = { }; }) kept).layers.programs.t.values;
-# 4.4: an exception has one entry, `exception.nix`, which writes its `reason`
-# and `reviewBy`, YYYYMMDD, and nothing else, such as a Host. Without it, or
-# with a wrong one, what the exception writes stops.
+# 4.4：exception の entry は、`exception.nix` 1 つだけ。`reason` と `reviewBy`
+# （YYYYMMDD）を書き、ほかのもの（Host など）は書けない。entry がないか、
+# 誤っていれば、exception の書くものが止まる。
 assert stops (removeAttrs kept [ "exception/e/exception.nix" ]) "programs.p.home";
 assert stops (entered { reviewBy = "20260602"; }) "programs.p.home";
 assert stops (entered {
@@ -231,10 +229,10 @@ assert stops (
     };
   }
 ) "programs.p.home";
-# 4.4: after its `reviewBy`, what an exception writes stops, as an error does,
-# and nothing else: not the other options of a unit that it writes, nor other
-# units, the library or other exceptions. A class is still counted. On the day
-# itself, it holds (`kept`).
+# 4.4：`reviewBy` を過ぎると、exception の書くものが、誤りと同じように止まる。
+# ほかは止まらない。exception が書く単位の、ほかの option も、ほかの単位も、
+# library も、ほかの exception も。class の module の数は、止まっていても
+# 分かる。期限の日には、まだ効く（`kept`）。
 assert !evaluates expired.layers.programs.p.home;
 assert !evaluates expired.layers.programs.p.values;
 assert !evaluates expired.layers.programs.t.values;
@@ -245,8 +243,8 @@ assert evaluates expired.layers.programs.p.nixos;
 assert evaluates expired.layers.programs.p.darwin;
 assert evaluates expired.layers.features.f.values;
 assert evaluates expired.library.shared;
-# 4.4: an error in an exception, as in a unit, stops only what reads the
-# option that its file writes. A class is still counted.
+# 4.4：exception の誤りは、単位の誤りと同じように、その file が書く option を
+# 読む評価だけを止める。class の module の数は、それでも分かる。
 assert expect "a class file of an exception that does not parse is counted"
   (lib.length broken.layers.programs.p.home)
   2;

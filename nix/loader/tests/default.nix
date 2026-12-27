@@ -1,27 +1,27 @@
-# The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
-# a file, and what stops an evaluation (nix/loader/default.nix 3, 4.1 and 4.3).
-# The layers are in `layers.nix`, the exceptions in `exception.nix`, the
-# writers of the upstream options in `writers.nix`, the configurations of the
-# Hosts in `hosts.nix`, and the outputs of the flake in `outputs.nix`.
+# 仕組み（`nix/loader/`）を、偽の file で試す。何を読み込み、file に何を渡し、
+# 何が評価を止めるか（`nix/loader/default.nix` の 3・4.1・4.3）。
+# 層は `layers.nix`、exception は `exception.nix`、上流の option の書き手は
+# `writers.nix`、Host の構成は `hosts.nix`、flake の出力は `outputs.nix` で
+# 試す。
 #
-# `kept` holds fake files that keep the rules, and evaluates. Each case that
-# breaks a rule replaces or adds files, so that the rule is the only thing
-# that changes. A rule stops with `throw`, which `builtins.tryEval` catches
-# without its message. The copy of an entry needs files on disk, in
-# `fixture/`.
+# `kept` は、規則を守る偽の file で、評価が通る。規則を破る例は、どれも、
+# file を置き換えるか加えるかして、その規則だけを変える。規則は `throw` で
+# 止める。`builtins.tryEval` は、それを捕まえるが、メッセージは渡さない。
+# entry のコピーを試すには、disk の上の file が要る。
+# それは `fixture/` にある。
 { lib, pkgs }:
 let
   load = import ../load.nix { inherit lib; };
 
-  # The fake files `files`, by their paths below `nix/`, as `load` takes them.
+  # 偽の file `files` を、`load` が受け取る形にしたもの。名前は、
+  # `nix/` より下の path。
   entriesOf = lib.mapAttrs (
     path: value: {
       file = "nix/${path}";
       inherit value;
     }
   );
-  # The flake side of the fake files `files` and of the fake inputs of the
-  # flake `inputs`.
+  # 偽の file `files` と、flake の偽の input `inputs` から作った、flake 側。
   flakeWith =
     inputs: files:
     (lib.evalModules {
@@ -57,10 +57,10 @@ let
       actual == expected
     ) "loader: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
   evaluates = value: (builtins.tryEval (builtins.deepSeq value true)).success;
-  # The definitions that `modules`, those of a class, make of the option
-  # `seen`, each with its file, in the order of the files. The order in which a
-  # configuration merges them is the module system's. As a configuration, it
-  # declares `assertions`, which the mechanism writes in each module of a unit.
+  # `modules`（class の module）が option `seen` に書く定義。
+  # それぞれに file を付け、file の順に並べる。構成がどの順で merge するかは、
+  # module system が決める。構成と同じように、`assertions` を宣言する。
+  # 仕組みが、単位のどの module にも、それを書くから。
   definitions =
     modules:
     lib.sort (a: b: a.file < b.file) (
@@ -74,12 +74,11 @@ let
           ];
         }).options.seen.definitionsWithLocations
     );
-  # Whether `kept`, with `files` added or in place of its own, stops
-  # `library.<name>`.
+  # `kept` に `files` を加えるか置き換えると、`library.<name>` が止まるか。
   stops = files: name: !evaluates (flake (kept // files)).library.${name};
 
   passing = flake kept;
-  # `kept` with a file that does not parse and one that does not evaluate.
+  # `kept` に、構文エラーのある file と、評価できない file を加えたもの。
   broken = flake (
     kept
     // {
@@ -99,7 +98,7 @@ assert expect "the files of a directory write one entry" passing.library.split {
   first = 1;
   second = 2;
 };
-# 4.1: a file writes the option that its path names, and nothing else.
+# 4.1：file が書けるのは、自分の path が指す option だけ。
 assert stops {
   "library/names.nix" = {
     library.other.seen = [ ];
@@ -111,8 +110,8 @@ assert stops {
     other = { };
   };
 } "names";
-# 4.3: a file gets only the arguments that it names, out of `lib` and
-# `config`, even with a default.
+# 4.3：file が受け取るのは、`lib` と `config` のうち、名前で挙げた引数だけ。
+# ほかの引数は、既定値があっても止まる。
 assert stops {
   "library/names.nix" = { self, ... }: { library.names.seen = self; };
 } "names";
@@ -125,12 +124,12 @@ assert stops {
       library.names.seen = pkgs;
     };
 } "names";
-# 4.3: a file that does not evaluate stops only what uses it.
+# 4.3：評価できない file は、それを使う評価だけを止める。
 assert evaluates broken.library.names;
 assert evaluates broken.library.split;
 assert !evaluates broken.library.thrown;
-# 4.3: an entry of the library, a unit and an exception are each read from a
-# copy of their own, so that a path in them reaches nothing outside.
+# 4.3：library の entry と、単位と、exception は、1 つずつ別のコピーから読む。
+# だから、file に書いた path は、その外に届かない。
 assert expect "the directory of a file entry" copied.library.file.here builtins.storeDir;
 assert expect "the parent of a directory entry" copied.library.directory.parent builtins.storeDir;
 assert expect "the parent of a unit" copied.layers.programs.p.values.parent builtins.storeDir;

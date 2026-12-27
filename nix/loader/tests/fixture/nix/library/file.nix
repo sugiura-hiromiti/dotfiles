@@ -1,5 +1,5 @@
-# A file entry that names its own directory. The copy of the entry holds only
-# the file, so its directory is the store.
+# 自分のいる directory を指す、file の entry。entry のコピーにあるのは、
+# この file だけなので、その directory は store になる。
 {
   library.file.here = toString ./.;
 }

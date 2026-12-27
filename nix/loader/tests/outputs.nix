@@ -1,11 +1,10 @@
-# The outputs of the flake that the mechanism collects
-# (`nix/loader/outputs.nix`) with fake files: those that the tools write, the
-# checks of the tests of the library and of the units, and what an error in a
-# file stops (nix/loader/default.nix 4.1, 4.3 and 4.5). It gives `true`.
+# 仕組みが集める flake の出力（`nix/loader/outputs.nix`）を、
+# 偽の file で試す。道具が書く出力と、library と単位のテストの check と、
+# file の誤りが止めるもの（`nix/loader/default.nix` の 4.1・4.3・4.5）。
+# 通れば、`true` を返す。
 #
-# As in `default.nix`, `kept` holds fake files that keep the rules, and each
-# case that breaks a rule replaces or adds files. The outputs that hold the
-# configurations are in `hosts.nix`.
+# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
+# どれも、file を置き換えるか加える。構成を入れる出力は、`hosts.nix` で試す。
 {
   lib,
   pkgs,
@@ -30,7 +29,7 @@ let
     "layers/base/b/tests/kept-vm.nix" = {
       layers.base.b.tests.kept-vm = build;
     };
-    # Two tools.
+    # 2 つの道具。
     "layers/tools/t/apps/app.nix" = {
       layers.tools.t.apps.app = app;
     };
@@ -53,10 +52,10 @@ let
       layers.tools.u.apps.other = app;
     };
   };
-  # The outputs of `kept` with `files` added or in place of its own.
+  # `kept` に `files` を加えるか置き換えたものの、出力。
   outputsWith = files: (flakeWith { } (kept // files)).outputs;
   passing = outputsWith { };
-  # The names of `outputs`, those of a platform for `pkgs`.
+  # `outputs` の名前。platform ごとの出力は、`pkgs` のもの。
   names =
     outputs: pkgs:
     lib.mapAttrs (_: lib.attrNames) {
@@ -70,26 +69,26 @@ let
     system = "aarch64-darwin";
   };
 
-  # `kept` with a file of a tool that does not parse, one that does not
-  # evaluate, and one that names no option of its unit.
+  # `kept` の道具の file に、誤りを入れたもの。順に、構文エラーのある file、
+  # 評価できない file、単位の option をどれも指さない file。
   unparsed = outputsWith {
     "layers/tools/t/apps/app.nix" = import (builtins.toFile "unparsed.nix" "{ layers = ");
   };
   thrown = outputsWith { "layers/tools/t/apps/app.nix" = throw "a file that does not evaluate"; };
   strayed = outputsWith { "layers/tools/t/stray.nix" = { }; };
-  # `kept` with a file outside every unit.
+  # `kept` に、どの単位にも入らない file を加えたもの。
   outside = outputsWith { "layers/programs/stray.nix" = { }; };
-  # `kept` with a second tool that writes the app `app`.
+  # `kept` の 2 つ目の道具も、app `app` を書くようにしたもの。
   clashing = outputsWith {
     "layers/tools/u/apps/app.nix" = {
       layers.tools.u.apps.app = app;
     };
   };
 
-  # The checks of `kept` with tests that fail: one of the library that gives
-  # something other than `true`, one whose assertion fails, one of a unit that
-  # is no function, one whose function gives no derivation, and one in each of
-  # two units whose names make the same name of a check.
+  # `kept` に、失敗するテストを加えたものの checks。library のテストは、
+  # `true` でないものを返すものと、assertion が失敗するもの。単位のテストは、
+  # 関数でないものと、関数が derivation を返さないもの。それに、単位とテストの
+  # 名前をつなぐと、同じ check の名前になる、2 つの単位のテスト。
   failing =
     (outputsWith {
       "library/tests/wrong.nix" = {
@@ -115,9 +114,8 @@ let
     }).checks
       pkgs;
 in
-# 4.1: the outputs hold what each tool writes, and the checks also hold the
-# tests of the library and of the units, on Linux only (4.5), and the tests of
-# the mechanism.
+# 4.1：出力は、それぞれの道具が書くものを持つ。checks は、library と単位の
+# テスト（4.5）と、仕組みのテストも持つ。テストがあるのは、Linux だけ。
 assert expect "the outputs on Linux" (names passing pkgs) {
   apps = [
     "app"
@@ -154,7 +152,7 @@ assert expect "the checks that need no VM" (lib.attrNames (passing.checks pkgs).
 assert evaluates (passing.apps pkgs).app;
 assert evaluates (passing.devShells pkgs).shell.drvPath;
 assert evaluates (passing.formatter pkgs).drvPath;
-# `loader` is this test, and `non-vm` holds it.
+# `loader` は、このテスト自身。`non-vm` は、それを持つ。
 assert evaluates (
   lib.mapAttrs (_: check: check.drvPath) (
     removeAttrs (passing.checks pkgs) [
@@ -164,9 +162,9 @@ assert evaluates (
   )
 );
 assert expect "an output of no platform" passing.flake.output "output";
-# 4.3: an error in a file of a tool stops only the outputs that read it. The
-# names of the outputs are known without reading the files, so that another
-# output, such as the devShell or the formatter, still evaluates.
+# 4.3：道具の file の誤りは、それを読む出力だけを止める。出力の名前は、
+# file を読まなくても分かるので、ほかの出力（devShell や formatter など）は、
+# 評価できる。
 assert expect "the outputs with a file that does not parse" (names unparsed pkgs) (
   names passing pkgs
 );
@@ -179,14 +177,14 @@ assert expect "the outputs with a file that names no option" (names strayed pkgs
 );
 assert !evaluates (strayed.apps pkgs).app;
 assert evaluates (strayed.apps pkgs).other;
-# 4.3: nor does a file outside every unit stop the tools.
+# 4.3：どの単位にも入らない file も、道具を止めない。
 assert evaluates (outside.devShells pkgs).shell.drvPath;
 assert evaluates (outside.formatter pkgs).drvPath;
-# 4.1: two tools that write the same output stop only it.
+# 4.1：2 つの道具が同じ出力を書くと、その出力だけが止まる。
 assert !evaluates (clashing.apps pkgs).app;
 assert evaluates (clashing.apps pkgs).other;
-# 4.5: a test that fails stops only its own check, and so do tests whose
-# checks have the same name.
+# 4.5：失敗するテストは、自分の check だけを止める。check の名前が同じになる
+# テストも、その check だけを止める。
 assert expect "the failing tests that build"
   (lib.filter (name: evaluates failing.${name}.drvPath) [
     "base-b-kept"

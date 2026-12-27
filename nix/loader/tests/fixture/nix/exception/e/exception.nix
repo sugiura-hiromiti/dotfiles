@@ -1,4 +1,4 @@
-# The reason holds the parent of the copy that the exception is read from.
+# `reason` に、exception を読んだコピーの、上の directory を入れる。
 {
   exception.e = {
     reason = toString ../.;

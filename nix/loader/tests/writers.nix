@@ -1,8 +1,7 @@
-# The writers of the upstream options (`nix/loader/writers.nix`): fake
-# definitions are followed through fake upstream options, and a configuration
-# with the modules of fake files fails an assertion when two of the files
-# write one value that does not merge (nix/loader/default.nix 4.1). It gives
-# `true`.
+# 上流の option の書き手（`nix/loader/writers.nix`）を試す。偽の定義を、
+# 偽の上流の option に沿ってたどる。偽の file の module から作った構成では、
+# merge されない 1 つの値を 2 つの file が書くと、assertion が失敗する
+# （`nix/loader/default.nix` の 4.1）。通れば、`true` を返す。
 {
   lib,
   flakeWith,
@@ -15,13 +14,13 @@ let
   declarations = {
     options = {
       assertions = mkOption { type = types.listOf types.raw; };
-      # A value that does not merge, and the condition of a write.
+      # merge されない値と、書き込みの条件。
       shell = mkOption {
         type = types.str;
         default = "upstream";
       };
       condition = lib.mkEnableOption "a write under a condition";
-      # Values that merge.
+      # merge される値。
       packages = mkOption {
         type = types.listOf types.str;
         default = [ ];
@@ -34,7 +33,7 @@ let
         type = types.deferredModule;
         default = { };
       };
-      # Values with parts of their own.
+      # 部分ごとに、別の値になるもの。
       variables = mkOption {
         type = types.attrsOf types.str;
         default = { };
@@ -87,12 +86,12 @@ let
   };
   evaluate = modules: lib.evalModules { modules = [ declarations ] ++ modules; };
 
-  # The values that `definition`, of one module, writes.
+  # `definition`（1 つの module の定義）が書く値。
   written = definition: map lib.showOption (writes (evaluate [ ]).options [ definition ]);
 
-  # The messages of the assertions that fail in a configuration with `modules`
-  # and with the modules of the fake files `files`: a Program `p`, a base unit
-  # `b`, and what an exception gives them.
+  # `modules` と、偽の file `files` の module から作った構成で、
+  # 失敗する assertion のメッセージ。`files` の単位は、Program の `p` と、
+  # base の `b`。exception が、この 2 つに渡すものも入る。
   reports =
     files: modules:
     let
@@ -106,7 +105,7 @@ let
       lib.filter (entry: !entry.assertion)
         (evaluate (lib.concatMap (unit: unit.common or [ ]) units ++ modules)).config.assertions
     );
-  # A Program and a base unit, each of one file.
+  # file を 1 つずつ持つ、Program と base の単位。
   program = module: {
     "layers/programs/p/common.nix" = {
       layers.programs.p.common = module;
@@ -121,7 +120,7 @@ let
     option:
     "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1).";
 in
-# A value that does not merge is followed down to its parts.
+# merge されない値は、その部分までたどる。
 assert expect "a value that does not merge" (written { shell = "a"; }) [ "shell" ];
 assert expect "values that merge, and the dotfiles options" (written {
   packages = [ "a" ];
@@ -188,7 +187,7 @@ assert expect "the content of mkMerge, mkOrder and mkOverride, and of mkIf if it
     "variables.C"
   ];
 
-# Two files that write one value fail an assertion, whatever the priorities.
+# 2 つの file が 1 つの値を書くと、優先度がどうでも、assertion が失敗する。
 assert expect "a value with two writers" (reports (
   base { shell = lib.mkDefault "a"; } // program { shell = "b"; }
 ) [ ]) [ (writtenTwice "shell") ];
@@ -212,8 +211,8 @@ assert expect "values that merge, and different parts of a value" (reports (
     services.web.port = 80;
   }
 ) [ ]) [ ];
-# A module that a unit imports, one of the configuration, and one of an
-# exception (4.4) are no writers.
+# 単位が import する module と、構成の module と、exception の module
+# （4.4）は、書き手に数えない。
 assert expect "modules that are no writers" (reports (
   base {
     imports = [ { shell = lib.mkDefault "a"; } ];

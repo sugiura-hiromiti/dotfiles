@@ -1,7 +1,6 @@
-# The people whose accounts the Hosts have. Each holds what a Host passes for
-# an account of the person, the same on every Host: the name and the e-mail
-# address (`person` of the account in the base unit `users`), and what the
-# Program ssh takes (`ssh`).
+# Host に account を持つ人。Host がその人の account に渡すもののうち、
+# どの Host でも同じものを書く。名前とメールアドレス（base の単位 `users` の、
+# account の `person`）と、Program の ssh が受け取るもの（`ssh`）がある。
 {
   library.people.sugiura-hiromiti = {
     name = "sugiura-hiromiti";

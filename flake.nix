@@ -134,7 +134,8 @@
       };
     };
     nix-agent = {
-      # Later revisions remove the CI workflow still required by the package tests.
+      # これより後の revision には、package のテストがまだ使う CI の
+      # workflow がない。
       url = "github:JEFF7712/nix-agent/4302bd65a87b9831f0d0dbc01e773ff61cc2995a";
     };
   };
@@ -142,16 +143,16 @@
   outputs =
     inputs@{ flake-parts, nixpkgs, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
-      # The systems that the flake has outputs for. A fixed list, because one
-      # made from the Hosts would let an error in a Host stop the devShell and
-      # the formatter (nix/loader/default.nix 4.3).
+      # flake が出力を持つ system。Host からは作らず、決まった list にする。
+      # Host から作ると、Host の誤りで、devShell と formatter まで止まる
+      # （`nix/loader/default.nix` の 4.3）。
       systems = [
         "aarch64-darwin"
         "aarch64-linux"
         "x86_64-linux"
       ];
-      # The mechanism (nix/loader/default.nix 3). It reads `nix/library/`,
-      # `nix/layers/` and `nix/exception/`, and makes the outputs of the flake.
+      # 仕組み（`nix/loader/default.nix` の 3）。`nix/library/`・
+      # `nix/layers/`・`nix/exception/` を読み、flake の出力を作る。
       imports = [
         (import ./nix/loader { inherit (nixpkgs) lib; } {
           root = ./.;

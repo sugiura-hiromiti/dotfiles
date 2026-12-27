@@ -1,11 +1,11 @@
-# Contribution tables: options to which several modules add named items, and
-# which one reader uses. The base layer declares them.
+# 項目を持ち寄る表。複数の module が名前付きの項目を足し、1 つの読み手が使う
+# option で、base の層が宣言する。
 { lib, ... }:
 {
   library.tables = rec {
-    # The type of a table whose items have `options`. Each item stands alone,
-    # so a Host turns off one contribution with `enable = false` and keeps the
-    # rest.
+    # 項目が `options` の欄を持つ表の、型。項目はそれぞれ独立しているので、
+    # Host は、ほかを残したまま、1 つの項目だけを `enable = false` で
+    # 止められる。
     tableOf =
       options:
       lib.types.attrsOf (
@@ -21,11 +21,11 @@
         }
       );
 
-    # The items that the reader uses.
+    # 読み手が使う項目。
     enabled = lib.filterAttrs (_: item: item.enable);
 
-    # The report for a table whose reader accepts each value of `field` only
-    # once. `path` is the option of the table.
+    # 読み手が、`field` の同じ値を 1 度しか受け取らない表の、重なりの報告。
+    # `path` は、その表の option。
     uniqueField =
       {
         path,

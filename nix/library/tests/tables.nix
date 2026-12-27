@@ -1,5 +1,5 @@
-# The test of the contribution tables (`library.tables`): a fake table that
-# two modules contribute to.
+# 項目を持ち寄る表（`library.tables`）のテスト。偽の表に、2 つの module が
+# 項目を足す。
 { lib, config, ... }:
 let
   inherit (config.library) tables;

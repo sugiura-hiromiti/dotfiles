@@ -1,12 +1,12 @@
-# Settings of a Program that a Host can change one by one. The Program declares
-# `settings` with the attribute set form of the upstream type, writes its own
-# values through `defaults`, and passes `settings` to the upstream option. A
-# Host that writes the same key replaces that value, and a list as a whole.
+# Host が 1 つずつ変えられる、Program の設定。Program は、
+# 上流の型の attribute set の形で `settings` を宣言し、
+# 自分の値を `defaults` に通して書き、`settings` を上流の option に渡す。
+# Host が同じ key を書くと、その値が置き換わる。list は、全体が置き換わる。
 { lib, ... }:
 {
   library.settings = {
-    # Gives each value that is not an attribute set the priority of mkDefault.
-    # A derivation counts as a value.
+    # attribute set でない値のそれぞれに、mkDefault の優先度を付ける。
+    # derivation は、値として扱う。
     defaults = lib.mapAttrsRecursiveCond (value: !lib.isDerivation value) (_: lib.mkDefault);
   };
 }

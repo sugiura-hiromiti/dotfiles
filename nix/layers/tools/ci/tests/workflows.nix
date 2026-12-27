@@ -1,28 +1,72 @@
-{ lib, pkgs }:
+# What the workflows run, for fake configurations.
+{ lib, config }:
 let
-  # The workflows that the CI generates from fake Hosts. The fake
-  # `defaultTarget` names the Host and the target it is asked for, so that an
-  # attribute shows which Host the CI chose. The fake `nixVersionFor` names
-  # the platform it is asked for, so that an install step shows whose Nix it
+  # The workflows of `configurations`. The fake `nixVersionFor` names the
+  # platform that it is asked for, so that an install step shows whose Nix it
   # installs.
   workflowsFor =
-    hosts:
-    (import ../../ci {
-      inherit lib hosts;
-      defaultTarget = { target, hostName }: "${hostName}-${target}";
+    configurations:
+    (config.layers.tools.ci.values.workflows {
+      inherit configurations;
       nixVersionFor = system: "fake-${system}";
     }).workflows;
-  linuxHost.system = "aarch64-linux";
-  # The first Host by name is not Darwin. Of the two Darwin Hosts, the one
-  # with the earlier name is the representative, and its system is used.
+
+  # The configurations of `class` of a fake Host on `system`, by name, as the
+  # mechanism gives them to the tools, with what the workflows read of one.
+  # `defaults` says of each name what is the default of the Host.
+  ofHost =
+    class: host: system:
+    lib.mapAttrs (
+      name: default: {
+        identity = { inherit host; };
+        inherit system default;
+        check = "build-${class}-${name}";
+      }
+    );
+  chosen = {
+    deployment = true;
+    theme = true;
+    session = true;
+  };
+  chosenHome = {
+    account = true;
+    theme = true;
+    session = true;
+  };
+  linuxHomes = ofHost "home" "linux-box" "aarch64-linux" { linux-box-a = chosenHome; };
+  # Two Hosts have a system of nix-darwin. The first configuration by name that
+  # has only defaults is the representative, and its platform is used. The
+  # Homes of the other Hosts are not built.
   workflows = workflowsFor {
-    linux-box = linuxHost;
-    mac-a.system = "x86_64-darwin";
-    mac-b.system = "aarch64-darwin";
+    nixos = ofHost "nixos" "linux-box" "aarch64-linux" { linux-box-vm = chosen; };
+    darwin =
+      ofHost "darwin" "mac-a" "x86_64-darwin" {
+        mac-a-dark = chosen // {
+          theme = false;
+        };
+        mac-a-light = chosen;
+        mac-a-lab = chosen // {
+          deployment = false;
+        };
+      }
+      // ofHost "darwin" "mac-b" "aarch64-darwin" { mac-b-light = chosen; };
+    home =
+      linuxHomes
+      // ofHost "home" "mac-a" "x86_64-darwin" {
+        mac-a-guest = chosenHome // {
+          account = false;
+        };
+        mac-a-me = chosenHome;
+        mac-a-me-tty = chosenHome // {
+          session = false;
+        };
+      }
+      // ofHost "home" "mac-b" "aarch64-darwin" { mac-b-me = chosenHome; };
   };
   ci = workflows.".github/workflows/ci.yml".jobs;
   fullBuild = workflows.".github/workflows/full-build.yml".jobs;
   fails = value: !(builtins.tryEval (builtins.deepSeq value true)).success;
+
   # The installer URL of each step of a job that installs Nix.
   installs =
     job:
@@ -100,8 +144,8 @@ let
       needs = [ ];
       outputs = { };
       strategy = matrix [
-        "checks.x86_64-darwin.build-darwin-mac-a-darwin"
-        "checks.x86_64-darwin.build-home-mac-a-home"
+        "checks.x86_64-darwin.build-darwin-mac-a-light"
+        "checks.x86_64-darwin.build-home-mac-a-me"
       ];
       nix = release "x86_64-darwin";
       steps = [ build ];
@@ -130,91 +174,42 @@ let
     in
     lib.hasInfix "extra-substituters = https://catppuccin.cachix.org" nixConfig
     && lib.hasInfix "extra-trusted-public-keys = catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU=" nixConfig;
-  # The jobs of a system that a fake flake gives. Its values are never read.
-  jobsFor =
-    system: outputs:
-    import ../../ci/jobs.nix {
-      inherit lib outputs system;
-    };
-  flake = {
-    checks = {
-      aarch64-linux = {
-        non-vm.entries = {
-          lint = null;
-          "a.b" = null;
-        };
-        lint = null;
-        "a.b" = null;
-        boot-vm = null;
-      };
-      aarch64-darwin = {
-        non-vm.entries.lint = null;
-        lint = null;
-      };
-      x86_64-linux.non-vm.entries = { };
-    };
-    packages.aarch64-linux.tool = null;
-    installers.aarch64-linux.machine = null;
-    devShells.aarch64-darwin.default = null;
-    apps.aarch64-linux.run = null;
-    formatter.aarch64-darwin = null;
-    nixosConfigurations.machine = null;
-  };
-  machine = "nixosConfigurations.machine.config.system.build.toplevel.drvPath";
 in
-# On a push or a pull request, CI runs the Linux jobs of `aarch64-linux`,
-# builds the default darwin and home targets of the representative Darwin
-# Host, and checks the generated workflows.
-assert lib.mapAttrs (_: shape) ci == linuxJobs // ciOnlyJobs;
-# The full build adds the Darwin jobs of the representative Host's system.
-assert
-  lib.mapAttrs (_: shape) fullBuild
-  == linuxJobs // platformJobs "darwin" "macos-latest" "x86_64-darwin";
-assert lib.all hasThemeCache (
-  lib.filter (job: job.runs-on == "ubuntu-24.04-arm") (lib.attrValues ci ++ lib.attrValues fullBuild)
-);
-# Without a Darwin Host, the Darwin jobs stop.
-assert lib.all fails (
-  map (workflow: workflow.jobs.darwin-build) (
-    lib.attrValues (workflowsFor {
-      linux-box = linuxHost;
-    })
-  )
-);
-# CI builds the checks that `non-vm` collects, and evaluates the other checks
-# and outputs. The jobs of a Linux system evaluate the NixOS configurations.
-# A name that an attribute path cannot hold as it is gets quotes.
-assert
-  jobsFor "aarch64-linux" flake == {
-    build = [
-      ''checks.aarch64-linux."a.b"''
-      "checks.aarch64-linux.lint"
-    ];
-    evaluate = [
-      "checks.aarch64-linux.boot-vm.drvPath"
-      "packages.aarch64-linux.tool.drvPath"
-      "apps.aarch64-linux.run.program"
-      "installers.aarch64-linux.machine.drvPath"
-      machine
-    ];
-  };
-assert
-  jobsFor "aarch64-darwin" flake == {
-    build = [ "checks.aarch64-darwin.lint" ];
-    evaluate = [
-      "devShells.aarch64-darwin.default.drvPath"
-      "formatter.aarch64-darwin.drvPath"
-    ];
-  };
-assert
-  jobsFor "x86_64-linux" flake == {
-    build = [ ];
-    evaluate = [ machine ];
-  };
-# Checks without `non-vm` stop the jobs, which would build none of them.
-assert fails (
-  jobsFor "aarch64-linux" {
-    checks.aarch64-linux.lint = null;
-  }
-);
-pkgs.runCommandLocal "ci-contract-test" { } ''touch "$out"''
+{
+  layers.tools.ci.tests.workflows =
+    # On a push or a pull request, the CI runs the Linux jobs of
+    # `aarch64-linux`, builds the representative and the default Home of its
+    # Host, and checks the generated workflows.
+    assert lib.mapAttrs (_: shape) ci == linuxJobs // ciOnlyJobs;
+    # The full build adds the Darwin jobs of the platform of the representative.
+    assert
+      lib.mapAttrs (_: shape) fullBuild
+      == linuxJobs // platformJobs "darwin" "macos-latest" "x86_64-darwin";
+    assert lib.all hasThemeCache (
+      lib.filter (job: job.runs-on == "ubuntu-24.04-arm") (lib.attrValues ci ++ lib.attrValues fullBuild)
+    );
+    # Without a configuration of nix-darwin that has only defaults, the Darwin
+    # jobs stop.
+    assert lib.all fails (
+      lib.concatMap
+        (
+          darwin:
+          map (workflow: workflow.jobs.darwin-build) (
+            lib.attrValues (workflowsFor {
+              inherit darwin;
+              home = linuxHomes;
+              nixos = { };
+            })
+          )
+        )
+        [
+          { }
+          (ofHost "darwin" "mac" "aarch64-darwin" {
+            mac-lab = chosen // {
+              deployment = false;
+            };
+          })
+        ]
+    );
+    pkgs: pkgs.runCommandLocal "ci-workflows-test" { } ''touch "$out"'';
+}

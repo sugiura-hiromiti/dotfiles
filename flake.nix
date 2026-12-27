@@ -140,7 +140,7 @@
   };
 
   outputs =
-    inputs@{ self, flake-parts, ... }:
+    inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       # The systems that the flake has outputs for. A fixed list, because one
       # made from the Hosts would let an error in a Host stop the devShell and
@@ -150,6 +150,6 @@
         "aarch64-linux"
         "x86_64-linux"
       ];
-      imports = [ (import ./nix/flake { inherit inputs self; }) ];
+      imports = [ (import ./nix/flake { inherit inputs; }) ];
     };
 }

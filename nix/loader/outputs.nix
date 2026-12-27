@@ -35,6 +35,8 @@
 # `libraryTests` は、library のテストの名前。`items` は、単位の file が
 # 書くもので、`unread` は、単位の file のうち、仕組みが読まないものに
 # ついての文（`layers.nix`）。
+#
+# 届かない所。`flake.nix` に直接書いた出力は、ここを通らない。
 { lib }:
 {
   items,

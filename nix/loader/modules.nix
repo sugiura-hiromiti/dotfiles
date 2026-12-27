@@ -17,6 +17,11 @@
 #
 # Host の class の file のうち、`targets` のどれも読まないものがあると、
 # その Host の構成が止まる。黙って捨てられる file を作らないため（4.1）。
+#
+# 届かない所。構成は、その class に module を渡すすべての単位の file を読む。
+# どの単位が効くかは、読んだ後に決まる。だから、1 つの単位の構文エラーは、
+# それを使わない構成も止める。Linux 専用の Program の誤りで、Darwin の Home も
+# 止まる。devShell と formatter は、止まらない（4.3）。
 { lib }:
 layers:
 { class, host }:

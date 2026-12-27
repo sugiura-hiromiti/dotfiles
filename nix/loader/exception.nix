@@ -16,6 +16,9 @@
 # 過ぎてから flake が変わったとき。変わった日は、`self.lastModifiedDate` の
 # 日。pure な評価には現在時刻がないからで、flake の読み方で、
 # 日がずれることがある。
+#
+# 届かない所。本体の module が、exception の宣言した option を、構成の中で
+# 読んでも、止まらない。exception を外すと、評価が止まる。
 { lib }:
 { entries, inputs }:
 let

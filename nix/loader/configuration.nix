@@ -63,14 +63,24 @@
 #
 # 規則は、file が渡す module を、どの形でも読む。関数と、attribute set と、
 # path。path は、module system が付けるのと同じ key と場所で import する。
-# `imports` の中の module には、規則が届かず、引数がそのまま渡る。
-# 単位が import する上流の module は、上流の option を宣言し、書き、読む。
-# file がそこに直接書いた module とは、見分けられない。だから、
 # 上流の option に触れない Host と Feature は、module を import することも、
 # 無効にすることもできない（4.2）。
 #
 # file が渡す module の場所は、その file。module system が file から読む
 # module と同じように、`_file` と `key` を、その file にする。
+#
+# 届かない所。次のものは、規則に反していても止まらない。
+#
+# - Program と base の `imports` の中の module。規則も、`active` の条件も
+#   掛からず、引数がそのまま渡る。上流の module は、上流の option を宣言し、
+#   書き、読むので、それでよい。file がそこに直接書いた module とは、
+#   見分けられない。だから、`imports` には、上流の module だけを書く。
+# - ほかの Program の app を、上流の option で有効にすること。上流の option
+#   には、持ち主の印がない。要求が残らず、持ち主の設定もないまま、app が
+#   入る。app は、持ち主の Program を要求して有効にする（4.2）。持ち主が同じ
+#   option を書いていれば、両方が効く構成では、書き手が 2 つになって止まる
+#   （`writers.nix`）。
+# - 下の `nested` にない option を通る、入れ子の構成。
 {
   lib,
   layers,

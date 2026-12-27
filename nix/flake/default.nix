@@ -18,19 +18,7 @@ in
       inherit inputs;
     })
     ../loader/flake-parts.nix
-    (import ./apps.nix { inherit lib; })
-    (import ./installer.nix {
-      inherit lib self;
-      inherit (inputs) nixpkgs;
-    })
-    (import ./checks.nix {
-      inherit lib self;
-      inherit (inputs)
-        disko
-        preservation
-        nixpkgs
-        ;
-    })
+    (import ./checks.nix { inherit lib; })
     (import ./ci.nix {
       inherit lib self;
       inherit (registry) hosts defaultTarget;

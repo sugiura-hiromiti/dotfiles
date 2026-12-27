@@ -6,8 +6,6 @@
   targetConfigNames,
   disko,
   nixpkgs,
-  formattingCheck,
-  library,
   layers,
 }:
 let
@@ -101,42 +99,26 @@ let
       inherit (layers.base.storage.values) layout;
     };
   };
-  linuxTests = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux tests;
-  # The checks that the mechanism makes of the tests of the library, in
-  # nix/library/tests, and of the units, in their `tests/`
-  # (docs/flake-modules.md 4.5). Like `tests`, they run on Linux only.
-  layerTests = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
-    import ./loader/checks.nix { inherit lib; } { inherit pkgs library layers; }
-  );
-  nonVm = {
-    treefmt = formattingCheck;
-    deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";
-    statix = mkLintCheck "statix" pkgs.statix "statix check .";
-  }
-  // mkBuildChecks "home" homeConfigNames
-  // mkBuildChecks "nixos" nixosConfigNames
-  // mkBuildChecks "darwin" darwinConfigNames
-  // (import ./apps/update/tests { inherit lib pkgs; })
-  // (import ./apps/build-installer/tests { inherit lib pkgs; })
-  // (import ./apps/drv-paths/tests { inherit lib pkgs; })
-  // linuxTests.nonVm or { }
-  # These only evaluate, so they run on Linux only, like `tests`.
-  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    # The tests of the mechanism are beside it.
-    loader = import ./loader/tests { inherit lib pkgs; };
+in
+{
+  deadnix = mkLintCheck "deadnix" pkgs.deadnix "deadnix --fail .";
+  statix = mkLintCheck "statix" pkgs.statix "statix check .";
+}
+// mkBuildChecks "home" homeConfigNames
+// mkBuildChecks "nixos" nixosConfigNames
+// mkBuildChecks "darwin" darwinConfigNames
+// (import ./apps/update/tests { inherit lib pkgs; })
+// (import ./apps/build-installer/tests { inherit lib pkgs; })
+// (import ./apps/drv-paths/tests { inherit lib pkgs; })
+// lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+  tests.nonVm
+  // tests.vm
+  // {
     # The installer can install every NixOS configuration, of each system. No
-    # other output evaluates this, and the installer does it on the machine.
+    # other output evaluates this, and the installer does it on the machine. It
+    # only evaluates, so it runs on Linux only, like `tests`.
     installer-metadata = pkgs.writeText "installer-metadata.json" (
       builtins.toJSON self.installerMetadata
     );
   }
-  // layerTests.nonVm or { };
-  vm = linuxTests.vm or { } // layerTests.vm or { };
-in
-(lib.removeAttrs nonVm [ "treefmt" ])
-// vm
-// {
-  non-vm = pkgs.linkFarm "non-vm-checks" (
-    lib.mapAttrsToList (name: path: { inherit name path; }) nonVm
-  );
-}
+)

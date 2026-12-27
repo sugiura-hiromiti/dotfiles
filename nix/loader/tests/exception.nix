@@ -145,26 +145,28 @@ assert expect "a class with a file of an exception" (definitions passing.layers.
   }
 ];
 # 4.1: a `.nix` file of `nix/exception/` that is neither the entry of an
-# exception nor in a unit stops every layer, but not the library. A file of an
-# exception in a unit that names none of its options stops the unit.
-assert expect "the files of exceptions in no unit that leave a layer, or stop the library" (
-  lib.filter
-    (
-      path:
-      let
-        strayed = flake (kept // { ${path} = { }; });
-      in
-      lib.any (layer: evaluates strayed.layers.${layer}) (lib.attrNames strayed.layers)
-      || !evaluates strayed.library.shared
+# exception nor in a unit stops every layer but the tools, and not the library.
+# A file of an exception in a unit that names none of its options stops the
+# unit.
+assert expect "the files of exceptions in no unit that stop something else" (lib.filter
+  (
+    path:
+    let
+      strayed = flake (kept // { ${path} = { }; });
+    in
+    lib.any (layer: evaluates strayed.layers.${layer} != (layer == "tools")) (
+      lib.attrNames strayed.layers
     )
-    [
-      "exception/stray.nix"
-      "exception/e/notes.nix"
-      "exception/e/exception/reason.nix"
-      "exception/e/library/shared.nix"
-      "exception/e/layers/stray.nix"
-      "exception/e/layers/programs/stray.nix"
-    ]
+    || !evaluates strayed.library.shared
+  )
+  [
+    "exception/stray.nix"
+    "exception/e/notes.nix"
+    "exception/e/exception/reason.nix"
+    "exception/e/library/shared.nix"
+    "exception/e/layers/stray.nix"
+    "exception/e/layers/programs/stray.nix"
+  ]
 ) [ ];
 assert stops (kept // { "exception/e/layers/programs/p/hom.nix" = { }; }) "programs.p.nixos";
 # 4.4: but for the option that it writes, the rules of the body do not reach

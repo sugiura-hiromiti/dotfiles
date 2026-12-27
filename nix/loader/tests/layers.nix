@@ -17,7 +17,10 @@ let
   # Fake inputs: `self`, and one that a file names. It has an upstream module,
   # which declares an option and gives an argument.
   inputs = {
-    self.outputs = { };
+    self = {
+      outPath = "/source";
+      outputs.output = "output";
+    };
     upstream = {
       outPath = "/upstream";
       value = "upstream";
@@ -191,22 +194,21 @@ let
       "layers/programs/s/hom.nix" = { };
     }
   );
-  # `kept` with a tool that has a file for the option `option`.
+  # The tool `t` of `kept` with its files `files`, by their paths below it, and
+  # with `values` where they have none.
   tool =
-    option:
-    flake (
+    files:
+    (flake (
       kept
-      // {
-        "layers/tools/t/values.nix" = {
-          layers.tools.t.values = { };
-        };
-      }
-      // {
-        "layers/tools/t/${option}.nix" = {
-          layers.tools.t.${option} = { };
-        };
-      }
-    );
+      // lib.mapAttrs' (path: lib.nameValuePair "layers/tools/t/${path}") (
+        {
+          "values.nix" = {
+            layers.tools.t.values = { };
+          };
+        }
+        // files
+      )
+    )).layers.tools.t;
   # `kept` with an input that has the name of an argument.
   hiding = flakeWith (inputs // { lib = { }; }) kept;
   # `kept` with a class file that does not parse, and a `values` file that does
@@ -274,17 +276,40 @@ assert evaluates strayed.layers.base.b.values;
 assert stops { "layers/programs/p/data/a.nix" = { }; } "programs.p.values";
 # 4.1: a tool gives a configuration no module: it makes outputs of the
 # configurations.
-assert evaluates (tool "values").layers.tools.t.values;
-assert !evaluates (tool "common").layers.tools.t.values;
-# 4.1: a `.nix` file outside every unit stops every layer, but not the
-# library, which no unit is.
-assert expect "the files outside every unit that leave a layer, or stop the library" (lib.filter
+assert evaluates (tool { }).values;
+assert
+  !evaluates
+    (tool {
+      "common.nix" = {
+        layers.tools.t.common = { };
+      };
+    }).values;
+# 4.1: a file of the outputs of a tool, or of the tests of a unit, writes the
+# item that it is named after.
+assert evaluates
+  (tool {
+    "apps/a.nix" = {
+      layers.tools.t.apps.a = _: { };
+    };
+  }).apps.a;
+assert
+  !evaluates
+    (tool {
+      "apps/a.nix" = {
+        layers.tools.t.apps.b = _: { };
+      };
+    }).apps.a;
+# 4.1: a `.nix` file outside every unit stops every layer, but neither the
+# library, which no unit is, nor the tools, which repair the others (4.3).
+assert expect "the files outside every unit that stop something else" (lib.filter
   (
     path:
     let
       outside = flake (kept // { ${path} = { }; });
     in
-    lib.any (layer: evaluates outside.layers.${layer}) (lib.attrNames outside.layers)
+    lib.any (layer: evaluates outside.layers.${layer} != (layer == "tools")) (
+      lib.attrNames outside.layers
+    )
     || !evaluates outside.library.shared
   )
   [
@@ -535,6 +560,39 @@ assert stops {
       layers.programs.p.values = pkgs;
     };
 } "programs.p.values";
+# 4.3: a tool also gets the source of the repository and the outputs of the
+# flake, and reads the configurations, which it makes outputs of. No unit of
+# another layer does (`config` above).
+assert expect "what a file of a tool gets"
+  (tool {
+    "values.nix" =
+      {
+        config,
+        outputs,
+        source,
+      }:
+      {
+        layers.tools.t.values = {
+          config = lib.attrNames config;
+          inherit outputs source;
+        };
+      };
+  }).values
+  {
+    config = [
+      "configurations"
+      "layers"
+      "library"
+    ];
+    outputs.output = "output";
+    source = "/source";
+  };
+assert stops {
+  "layers/hosts/h/values.nix" = { source, ... }: { layers.hosts.h.values = { inherit source; }; };
+} "hosts.h.values";
+assert stops {
+  "layers/hosts/h/values.nix" = { outputs, ... }: { layers.hosts.h.values = outputs; };
+} "hosts.h.values";
 # 4.3: an input with the name of an argument would hide it. It stops the
 # units, but not the library.
 assert !evaluates hiding.layers.programs.p.values;

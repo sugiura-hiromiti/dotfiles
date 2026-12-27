@@ -17,6 +17,7 @@ in
       root = ../..;
       inherit inputs;
     })
+    ../loader/flake-parts.nix
     ./configurations.nix
     (import ./formatting.nix {
       inherit self;

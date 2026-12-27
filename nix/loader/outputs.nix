@@ -26,14 +26,21 @@
 #   返す関数を書く。check `<層>-<単位>-<名前>` になる。名前が `-vm` で
 #   終わるものは、VM のテスト。
 # - `loader` は、仕組みのテスト（`tests/`）。
+# - `loader-files` は、単位の `.nix` のうちに、単位の option をどれも
+#   指さず、仕組みが読まないものがあると止まる（4.1）。
 #
 # check `non-vm` は、CI のために、VM の要らない check をすべて持つ。
 # VM の要る check の名前は、`-vm` で終わる。
 #
 # `libraryTests` は、library のテストの名前。`items` は、単位の file が
-# 書くもの（`layers.nix`）。
+# 書くもので、`unread` は、単位の file のうち、仕組みが読まないものに
+# ついての文（`layers.nix`）。
 { lib }:
-{ items, libraryTests }:
+{
+  items,
+  unread,
+  libraryTests,
+}:
 let
   onLinux = given: pkgs: lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (given pkgs);
 
@@ -120,6 +127,9 @@ in
           pkgs:
           {
             loader = import ./tests { inherit lib pkgs; };
+            loader-files = lib.throwIf (unread != [ ]) (lib.concatStringsSep "\n" unread) (
+              pkgs.runCommandLocal "loader-files" { } ''touch "$out"''
+            );
           }
           // lib.listToAttrs (
             map (

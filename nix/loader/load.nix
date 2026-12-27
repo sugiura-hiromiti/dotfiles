@@ -14,7 +14,8 @@
 # 受け取るのは `lib` と、`library` だけを持つ `config`。`library/tests/` の
 # file は、自分と同じ名前のテスト `library.tests.<テスト>` を書く。
 # 単位のテスト（`layers.nix`）と同じく、file を読まなくても、テストの名前が
-# 分かる。
+# 分かる。ほかの所にある file は、どこにも属さない。`layers.nix` が、単位の
+# どれにも入らない file として止める（4.1）。
 #
 # file の読み方は、`file.nix` にある。file が受け取る引数（4.3）と、
 # path が指す、file が書く option（4.1）。file は、その option が
@@ -39,7 +40,10 @@ let
 
   layers = import ./layers.nix { inherit lib; } {
     entries =
-      lib.mapAttrsToList (path: entry: entry // { inherit path; }) (below "layers") ++ exception.layers;
+      lib.mapAttrsToList (path: entry: entry // { inherit path; }) (
+        removeAttrs entries (lib.attrNames (below "library" // below "exception"))
+      )
+      ++ exception.layers;
     inherit inputs;
   };
 
@@ -78,7 +82,7 @@ in
     exception.module
     (import ./assembly.nix { inherit lib; } { inherit inputs reports; })
     (import ./outputs.nix { inherit lib; } {
-      inherit (layers) items;
+      inherit (layers) items unread;
       libraryTests = map lib.last (
         lib.filter isTest (map libraryOption (lib.attrNames (below "library")))
       );

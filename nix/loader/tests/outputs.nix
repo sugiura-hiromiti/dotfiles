@@ -127,6 +127,7 @@ assert expect "the outputs on Linux" (names passing pkgs) {
     "check"
     "library-kept"
     "loader"
+    "loader-files"
     "non-vm"
     "tools-t-test"
   ];
@@ -147,6 +148,7 @@ assert expect "the checks that need no VM" (lib.attrNames (passing.checks pkgs).
   "check"
   "library-kept"
   "loader"
+  "loader-files"
   "tools-t-test"
 ];
 assert evaluates (passing.apps pkgs).app;
@@ -177,6 +179,10 @@ assert expect "the outputs with a file that names no option" (names strayed pkgs
 );
 assert !evaluates (strayed.apps pkgs).app;
 assert evaluates (strayed.apps pkgs).other;
+# 4.1：単位の option をどれも指さない file は、check `loader-files` も止める。
+# 道具の file は、その道具の出力をだれも使わなければ、ほかの所では
+# 気付かれない。
+assert !evaluates (strayed.checks pkgs).loader-files.drvPath;
 # 4.3：どの単位にも入らない file も、道具を止めない。
 assert evaluates (outside.devShells pkgs).shell.drvPath;
 assert evaluates (outside.formatter pkgs).drvPath;

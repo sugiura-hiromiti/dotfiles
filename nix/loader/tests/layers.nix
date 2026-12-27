@@ -299,7 +299,10 @@ assert stops {
 # 4.1：単位の `.nix` のうち、単位の option をどれも指さないものは、
 # その単位と、それを読むものを止める。単位の名前は、それでも並ぶ。
 # 止めないと、仕組みが読まない file が、黙って捨てられてしまう。
+# `interface` は止めない。Host のものは、すべての構成の一覧を作るのに使うので、
+# 止めると、ほかの Host の構成まで止まる（4.3）。
 assert !evaluates strayed.layers.programs.p.home;
+assert evaluates strayed.layers.programs.p.interface;
 assert !evaluates strayed.layers.programs.s;
 assert expect "a unit of a stray file is listed" (lib.attrNames strayed.layers.programs) [
   "p"
@@ -333,8 +336,9 @@ assert
         layers.tools.t.apps.b = _: { };
       };
     }).apps.a;
-# 4.1：どの単位にも入らない `.nix` は、すべての層を止める。止めないのは、
-# 単位ではない library と、ほかを直すのに使う道具だけ（4.3）。
+# 4.1：どの単位にも入らない `.nix` は、`nix/` の下のどこにあっても、
+# すべての層を止める。止めないのは、単位ではない library と、ほかを直すのに
+# 使う道具だけ（4.3）。
 assert expect "the files outside every unit that stop something else" (lib.filter
   (
     path:
@@ -347,6 +351,8 @@ assert expect "the files outside every unit that stop something else" (lib.filte
     || !evaluates outside.library.shared
   )
   [
+    "stray.nix"
+    "exceptions/e/exception.nix"
     "layers/stray.nix"
     "layers/programs/stray.nix"
     "layers/unknown/u/home.nix"

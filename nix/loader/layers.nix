@@ -1,8 +1,9 @@
 # flake 側の層（`default.nix` の 3・4.1・4.2・4.3）。flake の input と、
 # `.nix` の file の項目の list（`entries`）を受け取る。項目は、`load.nix` の
-# 形に `path` を加えたもの。`layers/` の下の file（`path` は `nix/` より下の
-# path）と、exception の file（`exception.nix`）がある。返すのは、
-# 層の module と、file が書く flake の出力を path から読み取った `items`。
+# 形に `path` を加えたもの。library と exception を除く file（`path` は `nix/`
+# より下の path）と、exception の file（`exception.nix`）がある。返すのは、
+# 層の module と、file が書く flake の出力を path から読み取った `items` と、
+# 単位の option をどれも指さない file についての文 `unread`。
 #
 # 単位は、`layers/<層>/<名前>/` という directory。その `<option>.nix` と、
 # `<option>/` の下のすべての `.nix` は、`layers.<層>.<名前>.<option>` を書く。
@@ -24,10 +25,17 @@
 # flake の出力を作る。file を読まなくても名前が分かるので、file の誤りは、
 # その file が書く出力だけを止める（4.3）。
 #
-# 黙って捨てられる file を作らないように（4.1）、単位の `.nix` のうち、
-# 単位の option をどれも指さないものは、その単位を止める。どの単位にも入らない
-# `.nix` は、道具を除くすべての層を止める。道具を除くのは、
-# devShell と formatter が道具にあるから（4.3）。
+# 黙って捨てられる file を作らないように（4.1）、仕組みが読まない `.nix` は、
+# 次のものを止める。
+#
+# - 単位の `.nix` のうち、単位の option をどれも指さないものは、その単位を
+#   止める。ただし、`interface` は止めない。仕組みは、すべての Host の
+#   `interface` から、構成の一覧を作る。だから、止めると、ほかの Host の
+#   構成まで止まる（4.3）。check `loader-files`（`outputs.nix`）も止める。
+#   道具の file は、その道具の出力をだれも使わなければ、ほかの所では
+#   気付かれないから。
+# - どの単位にも入らない `.nix` は、道具を除くすべての層を止める。
+#   道具を除くのは、devShell と formatter が道具にあるから（4.3）。
 #
 # 単位の file が受け取るのは、`lib` と `config` と、`self` を除く input。
 # input は、1 つずつ名前で受け取る（4.3）。`config` は、library と層を持つ。
@@ -125,9 +133,35 @@ let
       }
     else
       null;
-  # どの単位にも入らない file。どの単位のものか分からないので、
-  # 道具を除くすべての層を止める（4.1・4.3）。
-  outside = map (entry: entry.file) (lib.filter (entry: place entry.path == null) entries);
+  # 単位に入る file と、どの単位にも入らない file。
+  placed = lib.filter (entry: place entry.path != null) entries;
+  outside = lib.filter (entry: place entry.path == null) entries;
+  # 単位に入る file のうち、単位の option を指すものと、どれも指さないもの。
+  readable = lib.filter (entry: (place entry.path).option != null) placed;
+  strays = lib.filter (entry: (place entry.path).option == null) placed;
+
+  # 仕組みが読まない file（`files`）についての文。`instead` は、どこに
+  # 置けば読まれるか。
+  notRead =
+    files: instead:
+    "${quote (map (entry: entry.file) files)} ${
+      if lib.length files == 1 then "is" else "are"
+    } not read. ${instead} A file that the mechanism is not to read, such as one that an app reads, does not end in `.nix` (nix/loader/default.nix 4.1).";
+  # `strays` についての文。層と単位の名前ごとに持つ。
+  strayTexts = lib.mapAttrs (
+    layer: files:
+    lib.mapAttrs (
+      _: files:
+      notRead files "A `.nix` file of a unit writes the option that its path names, as `<option>.nix` or below `<option>/`, and a unit of `${layer}` has ${quote (unitOptions layer)}. ${
+        if layer == "tools" then
+          "Move a value or a function below `values/`; an output of the flake by another name, such as `packages`, is `outputs/packages.nix`."
+        else
+          "Move a module below its class, such as `home/`, and a value or a function below `values/`."
+      }"
+    ) (lib.groupBy (entry: (place entry.path).name) files)
+  ) (lib.groupBy (entry: (place entry.path).layer) strays);
+  # `outside` についての文。
+  outsideText = notRead outside "A `.nix` file below `nix/` belongs to a unit, `nix/layers/<layer>/<name>/`, where <layer> is one of ${quote layers}; to the library, `nix/library/`; or to an exception, `nix/exception/<name>/`, as its `exception.nix`, or below its `layers/`, at the path that the unit has below `nix/` (nix/loader/default.nix 3 and 4.4).";
 
   # 単位の file が、1 つずつ名前で受け取る input。`self` を除くすべて（4.3）。
   # ほかの引数と同じ名前の input は、その引数に隠れてしまう。
@@ -264,24 +298,10 @@ let
       );
     };
 
-  # 単位の `.nix` のうち、単位の option をどれも指さない file の module
-  # （4.1）。拡張子まで含めた自分の名前の option に書く。
-  # そういう option はどの単位も宣言しないので、file を読まずに、
-  # 単位が止まる。
-  strayModule =
-    entry:
-    let
-      inherit (place entry.path) layer name;
-    in
-    {
-      _file = "${entry.file}, which names no option of its unit (nix/loader/default.nix 4.1)";
-      layers.${layer}.${name}.${baseNameOf entry.path} = throw "${entry.file} is not read.";
-    };
-
-  # `layer`（`interface` を持つ層）の単位の option `interface`。
+  # `layer`（`interface` を持つ層）の単位 `name` の option `interface`。
   # `config` は flake 側。
   interface =
-    config: layer:
+    config: layer: name:
     if layer == "hosts" then
       lib.mkOption {
         type = lib.types.submodule (
@@ -290,7 +310,9 @@ let
             inherit (config.layers.base.identity.values) runtime;
           }
         );
-        default = { };
+        default = throw "The Host `${name}` has no `interface`. The mechanism makes the list of all configurations from the `interface` of every Host, so without it no configuration evaluates. Write it in `nix/layers/hosts/${name}/interface.nix` (nix/loader/hosts.nix).${
+          lib.optionalString (strayTexts ? hosts.${name}) " ${strayTexts.hosts.${name}}"
+        }";
         description = "What the mechanism needs to make the configurations of the Host (`hosts.nix` of the mechanism).";
       }
     else
@@ -320,99 +342,106 @@ let
         description = "What the mechanism needs to declare the switches of the unit in its entry: `enable`, `requestedBy`, `active` and `requests` (`interface.nix` of the mechanism).";
       };
 
-  # flake 側（`config`）での、`layer` の単位。
+  # `layer` の単位の、`interface` を除く option。
+  options =
+    layer:
+    lib.genAttrs (classesOf layer) (
+      class:
+      lib.mkOption {
+        type = lib.types.listOf lib.types.raw;
+        default = [ ];
+        description = "The ${class} modules of the unit, one for each file, located at it.";
+      }
+    )
+    // {
+      values = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.raw;
+        default = { };
+        description = "The values and functions of the unit that do not change with the configuration (nix/loader/default.nix 4.1). The files of the option merge key by key.";
+      };
+      tests = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.package);
+        default = { };
+        description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs`, of a Linux platform. It becomes a check (`outputs.nix` of the mechanism).";
+      };
+    }
+    // lib.optionalAttrs (layer == "tools") {
+      apps = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.raw);
+        default = { };
+        description = "The apps of the flake that the tool writes, by name: each a function that gives the app for `pkgs`, of every platform of the flake.";
+      };
+      checks = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.package);
+        default = { };
+        description = "The checks of the flake that the tool writes, by name: each a function that gives the derivation of the check for `pkgs`, of every platform of the flake. A test of the tool that is to run on every platform is one too.";
+      };
+      devShells = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.package);
+        default = { };
+        description = "The devShells of the flake that the tool writes, by name: each a function that gives the devShell for `pkgs`, of every platform of the flake.";
+      };
+      formatter = lib.mkOption {
+        type = lib.types.functionTo lib.types.package;
+        description = "The formatter of the flake, a function that gives it for `pkgs`, of every platform of the flake. One tool writes it.";
+      };
+      outputs = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.raw;
+        default = { };
+        description = "The other outputs of the flake that the tool writes, by name.";
+      };
+    };
+
+  # flake 側（`config`）での、`layer` の単位。単位の option をどれも指さない
+  # file があると、`interface` を除く option が止まる（4.1・4.3）。
   unit =
     config: layer:
-    lib.types.submodule {
-      options =
-        lib.genAttrs (classesOf layer) (
-          class:
-          lib.mkOption {
-            type = lib.types.listOf lib.types.raw;
-            default = [ ];
-            description = "The ${class} modules of the unit, one for each file, located at it.";
-          }
-        )
-        // {
-          values = lib.mkOption {
-            type = lib.types.lazyAttrsOf lib.types.raw;
-            default = { };
-            description = "The values and functions of the unit that do not change with the configuration (nix/loader/default.nix 4.1). The files of the option merge key by key.";
+    lib.types.submodule (
+      { name, ... }:
+      {
+        options =
+          lib.mapAttrs (
+            _: option:
+            option
+            // {
+              apply = lib.throwIf (strayTexts ? ${layer}.${name}) strayTexts.${layer}.${name};
+            }
+          ) (options layer)
+          // lib.optionalAttrs (lib.elem "interface" (unitOptions layer)) {
+            interface = interface config layer name;
           };
-          tests = lib.mkOption {
-            type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.package);
-            default = { };
-            description = "The tests of the unit, by name: each a function that gives the derivation of the test for `pkgs`, of a Linux platform. It becomes a check (`outputs.nix` of the mechanism).";
-          };
-        }
-        // lib.optionalAttrs (lib.elem "interface" (unitOptions layer)) {
-          interface = interface config layer;
-        }
-        // lib.optionalAttrs (layer == "tools") {
-          apps = lib.mkOption {
-            type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.raw);
-            default = { };
-            description = "The apps of the flake that the tool writes, by name: each a function that gives the app for `pkgs`, of every platform of the flake.";
-          };
-          checks = lib.mkOption {
-            type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.package);
-            default = { };
-            description = "The checks of the flake that the tool writes, by name: each a function that gives the derivation of the check for `pkgs`, of every platform of the flake. A test of the tool that is to run on every platform is one too.";
-          };
-          devShells = lib.mkOption {
-            type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.package);
-            default = { };
-            description = "The devShells of the flake that the tool writes, by name: each a function that gives the devShell for `pkgs`, of every platform of the flake.";
-          };
-          formatter = lib.mkOption {
-            type = lib.types.functionTo lib.types.package;
-            description = "The formatter of the flake, a function that gives it for `pkgs`, of every platform of the flake. One tool writes it.";
-          };
-          outputs = lib.mkOption {
-            type = lib.types.lazyAttrsOf lib.types.raw;
-            default = { };
-            description = "The other outputs of the flake that the tool writes, by name.";
-          };
-        };
-    };
-  placed = lib.filter (entry: place entry.path != null) entries;
+      }
+    );
 in
 {
   # file が書く flake の出力（`outputs.nix`）。項目と formatter を、
   # `place` が返す形で並べる。exception の file は、本体の file と同じものを
   # 書いてもよいので、重なりを除く。
   items = lib.unique (
-    lib.filter (
-      { option, ... }: option != null && lib.elem (lib.head option) (itemized ++ [ "formatter" ])
-    ) (map (entry: place entry.path) placed)
+    lib.filter ({ option, ... }: lib.elem (lib.head option) (itemized ++ [ "formatter" ])) (
+      map (entry: place entry.path) readable
+    )
   );
 
-  module.imports =
-    map (
-      entry: if (place entry.path).option != null then unitModule entry else strayModule entry
-    ) placed
-    ++ [
-      (
-        { config, ... }:
-        {
-          _file = ./layers.nix;
-          options.layers = lib.genAttrs layers (
-            layer:
-            lib.mkOption {
-              type = lib.types.lazyAttrsOf (unit config layer);
-              default = { };
-              apply =
-                units:
-                if outside == [ ] || layer == "tools" then
-                  units
-                else
-                  throw "${quote outside} ${
-                    if lib.length outside == 1 then "is" else "are"
-                  } in no unit. A `.nix` file of `nix/layers/` belongs to a unit, `nix/layers/<layer>/<name>/`, where <layer> is one of ${quote layers}. One of an exception, `nix/exception/<name>/`, is its `exception.nix`, or belongs to a unit below its `layers/`, at the path that the unit has below `nix/`. A file that belongs to none does not end in `.nix` (nix/loader/default.nix 3, 4.1 and 4.4).";
-              description = "The units of the ${layer} layer, by name (nix/loader/default.nix 3).";
-            }
-          );
-        }
-      )
-    ];
+  unread = lib.concatMap lib.attrValues (lib.attrValues strayTexts);
+
+  module.imports = map unitModule readable ++ [
+    (
+      { config, ... }:
+      {
+        _file = ./layers.nix;
+        options.layers = lib.genAttrs layers (
+          layer:
+          lib.mkOption {
+            type = lib.types.lazyAttrsOf (unit config layer);
+            default = { };
+            apply = lib.throwIf (outside != [ ] && layer != "tools") outsideText;
+            description = "The units of the ${layer} layer, by name (nix/loader/default.nix 3).";
+          }
+        );
+        # `strays` の単位を並べる。そういう file だけの単位も、読まれて止まる。
+        config.layers = lib.mapAttrs (_: lib.mapAttrs (_: _: { })) strayTexts;
+      }
+    )
+  ];
 }

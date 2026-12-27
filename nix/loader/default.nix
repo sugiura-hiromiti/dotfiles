@@ -151,9 +151,11 @@
 #   exception に置くこと、期限の来た exception で止まったら、
 #   延命せずに利用者に報告すること、など。
 
-# `root`（リポジトリ）の下の `nix/library/`・`nix/layers/`・`nix/exception/`
-# から `.nix` の file を読み込み、それと flake の input（`inputs`）から
-# `load.nix` が作る、flake 側の module を返す。
+# `root`（リポジトリ）の `nix/` の下の `.nix` の file を、仕組み自身
+# （`nix/loader/`）を除いて、すべて集め、それと flake の input（`inputs`）から
+# `load.nix` が作る、flake 側の module を返す。どこに属するかは、`load.nix` が
+# path から決める。どこにも属さない file も渡すので、黙って捨てられる file は
+# ない（4.1）。
 #
 # library の entry（file か directory）と、単位（`nix/layers/<層>/<名前>/`
 # という directory）は、1 つずつ別に store へコピーし、file はそのコピーから
@@ -173,55 +175,44 @@
 let
   load = import ./load.nix { inherit lib; };
 
-  # `nix/<directory>/` の下の file を、その directory からの相対 path で
-  # 並べたもの。directory がなければ、空。
-  files =
+  # `directory` の下の file を、その directory からの相対 path で並べたもの。
+  below =
     directory:
-    let
-      path = root + "/nix/${directory}";
-    in
-    lib.optionals (builtins.pathExists path) (
-      lib.concatLists (
-        lib.mapAttrsToList (
-          name: type:
-          if type == "directory" then
-            map (file: "${name}/${file}") (files "${directory}/${name}")
-          else
-            [ name ]
-        ) (builtins.readDir path)
-      )
+    lib.concatLists (
+      lib.mapAttrsToList (
+        name: type:
+        if type == "directory" then
+          map (file: "${name}/${file}") (below (directory + "/${name}"))
+        else
+          [ name ]
+      ) (builtins.readDir directory)
     );
+  # `nix/` の下の、仕組み自身を除く file。path は、どれも `nix/` より下のもの。
+  files = lib.filter (path: !lib.hasPrefix "loader/" path) (below (root + "/nix"));
 
-  # `nix/<part>/` の `.nix` の file の項目（`load.nix` の `entries`）。
-  # 名前は、`nix/` より下の path。どの file も、それを含むもの（path の先頭の
-  # `depth` 個ぶんの、file か directory）のコピーから読む。
-  read =
-    part: depth:
-    let
-      paths = lib.filter (lib.hasSuffix ".nix") (files part);
-      holder = path: lib.concatStringsSep "/" (lib.take depth (lib.splitString "/" path));
-      copies = lib.genAttrs (lib.unique (map holder paths)) (
-        held:
-        builtins.path {
-          path = root + "/nix/${part}/${held}";
-          name = lib.concatStringsSep "-" ([ part ] ++ lib.splitString "/" (lib.removeSuffix ".nix" held));
-        }
-      );
-    in
-    lib.listToAttrs (
-      map (
-        path:
-        lib.nameValuePair "${part}/${path}" {
-          file = "nix/${part}/${path}";
-          value = import "${copies.${holder path}}${lib.removePrefix (holder path) path}";
-        }
-      ) paths
+  paths = lib.filter (lib.hasSuffix ".nix") files;
+  # `path` の file を含む、1 つずつコピーするもの（単位、library の entry、
+  # exception）。
+  holder =
+    path:
+    lib.concatStringsSep "/" (
+      lib.take (if lib.hasPrefix "layers/" path then 3 else 2) (lib.splitString "/" path)
     );
+  copies = lib.genAttrs (lib.unique (map holder paths)) (
+    held:
+    builtins.path {
+      path = root + "/nix/${held}";
+      name = lib.replaceStrings [ "/" ] [ "-" ] (lib.removeSuffix ".nix" held);
+    }
+  );
 in
 load {
   inherit inputs;
-  entries = read "library" 1 // read "layers" 2 // read "exception" 1;
-  reports = map (path: "nix/layers/hosts/${path}") (
-    lib.filter (path: baseNameOf path == "facter.json") (files "layers/hosts")
+  entries = lib.genAttrs paths (path: {
+    file = "nix/${path}";
+    value = import "${copies.${holder path}}${lib.removePrefix (holder path) path}";
+  });
+  reports = map (path: "nix/${path}") (
+    lib.filter (path: lib.hasPrefix "layers/hosts/" path && baseNameOf path == "facter.json") files
   );
 }

@@ -190,21 +190,23 @@ let
   );
 
   # `kept` の Host に、誤りを入れたもの。順に、評価できない `interface`、
-  # 評価できない class の file、`targets` のどれも読まない class の file。
+  # 評価できない class の file。
   brokenInterface = flake (
     kept // { "layers/hosts/mac/interface.nix" = throw "a file that does not evaluate"; }
   );
   brokenClass = flake (
     kept // { "layers/hosts/linux/nixos.nix" = throw "a file that does not evaluate"; }
   );
-  unusedClass = flake (
-    kept
-    // {
-      "layers/hosts/linux/darwin.nix" = {
-        layers.hosts.linux.darwin = { };
-      };
-    }
-  );
+  # `kept` に `files` を加えると、Home の構成が止まる Host。
+  stoppedBy =
+    files:
+    lib.unique (
+      map (one: one.identity.host) (
+        lib.filter (one: !evaluates (seen one.configuration)) (
+          lib.attrValues (flake (kept // files)).configurations.home
+        )
+      )
+    );
 in
 # 3：仕組みは、Host から構成を作る。Home は account・theme・session の
 # 組ごとに、system は deployment・theme・session の組ごとに 1 つ。
@@ -387,10 +389,15 @@ assert expect "the assertions of a nested configuration of a Home"
   [
     "specialisation.n: nix/layers/base/b/home.nix writes `dotfiles.hosts.linux`, but a module of a unit writes only its own entry, `dotfiles.base.b`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
   ];
-# 4.1：Host の class の file のうち、`targets` のどれも読まないものは、
-# 黙って捨てられずに、その Host の構成を止める。
-assert !evaluates (seen unusedClass.configurations.home.linux--account-a.configuration);
-assert evaluates (
-  seen unusedClass.configurations.home.mac--account-a--theme-dark--session-gui.configuration
-);
+# 4.1・4.3：Host の file のうち、どの構成も読まないものは、黙って捨てられずに、
+# その Host の構成だけを止める。`targets` のどれも読まない class の file と、
+# 単位の option をどれも指さない file がある。
+assert expect "the Host that stops on a class that none of its targets reads" (stoppedBy {
+  "layers/hosts/linux/darwin.nix" = {
+    layers.hosts.linux.darwin = { };
+  };
+}) [ "linux" ];
+assert expect "the Host that stops on a file that names no option" (stoppedBy {
+  "layers/hosts/linux/hardware-configuration.nix" = { };
+}) [ "linux" ];
 true

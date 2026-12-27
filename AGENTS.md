@@ -1,6 +1,6 @@
 # このリポジトリでの作業の手順
 
-- リポジトリの検証には `nix flake check --no-update-lock-file path:.` を使う。登録した check が動くように、`--no-build` は付けない。
+- リポジトリの検証には `nix flake check --no-update-lock-file` を使う。登録した check が動くように、`--no-build` は付けない。新しい file を足したら、先に `jj status` を動かす。jj が取り込むまで、その file は Nix から見えない。
 - Linux の CI の範囲は、今のまま（評価と、VM を使わない build）に保つ。
 - コマンドの実行に失敗し、リポジトリの root に `flake.nix` があるときは、Nix の devShell か `direnv exec .` でやり直す。
 - リポジトリが Jujutsu で管理されているときは、Git より Jujutsu（`jj`）を優先する。
@@ -8,10 +8,10 @@
 - 手書きのテストは、meta（構成を組み立て、一貫性を保つ側）だけ：構成の組み立て、層の制限、要求の表、項目を持ち寄る表、Provider の表、CI の生成、`apps`、installer。偽の入力を使い、違反する場合も含める。
 - meta 以外（Feature・Program・Host・base の設定）には、option の値を確かめるテストや assertion を手で書かない。meta が強制する構造、実際の全構成への検査、実際に動かすテスト（VM、偽のコマンドでの script の実行）で保証する。保証するのは、実際の構成が使う組み合わせだけ。
 - 構造で強制できない性質は、それを守らせる仕組みを提案し、テストを足す前に利用者に確かめる。
-- 構造だけの変更は、全構成の drvPath を前後で比べ、違いをすべて説明する。`nix run --no-update-lock-file path:.#drv-paths` が、1 構成を 1 行（`<kind>/<name> <drvPath>`）で一覧に出す。変更の前と後の一覧をリポジトリの外に保存し、`diff` で比べる。違う構成は、2 つの drvPath に `nix-diff` を掛けて説明する。同じ原因で複数の構成が違うときは、kind（home・nixos・darwin）と system の組ごとに 1 つ調べれば足りる。
+- 構造だけの変更は、全構成の drvPath を前後で比べ、違いをすべて説明する。`nix run --no-update-lock-file .#drv-paths` が、1 構成を 1 行（`<kind>/<name> <drvPath>`）で一覧に出す。変更の前と後の一覧をリポジトリの外に保存し、`diff` で比べる。違う構成は、2 つの drvPath に `nix-diff` を掛けて説明する。同じ原因で複数の構成が違うときは、kind（home・nixos・darwin）と system の組ごとに 1 つ調べれば足りる。
 
   ```sh
-  nix shell --inputs-from path:. nixpkgs#nix-diff -c nix-diff <old drvPath> <new drvPath>
+  nix shell --inputs-from . nixpkgs#nix-diff -c nix-diff <old drvPath> <new drvPath>
   ```
 
   古い `.drv` が GC で消えていたら、古い revision の `drv-paths` をもう一度動かして作り直す。

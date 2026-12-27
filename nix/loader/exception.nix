@@ -1,38 +1,38 @@
-# The exceptions (nix/loader/default.nix 4.4): what is not a rule, such as a
-# temporary measure or a trial, kept apart from the body, which does not read
-# them. It takes the entries of the `.nix` files below `exception/`, as
-# `load.nix` does, and the inputs of the flake.
+# exception（`default.nix` の 4.4）。規則ではないもの（一時的な措置、
+# 試みなど）を、本体と分けて持つ。本体は、exception を読まない。
+# `exception/` の下の `.nix` の file の項目を、`load.nix` と同じ形で受け取り、
+# flake の input も受け取る。
 #
-# An exception is the directory `exception/<name>/`. Its `exception.nix`
-# writes `exception.<name>`: `reason`, and `reviewBy`, the date by which to
-# review the exception, YYYYMMDD. It gets `lib`. Each other `.nix` file of the
-# exception is a file of the layers at the path that it has below the
-# exception (`layers.nix`): below its `layers/`, it writes the option of a
-# unit, as the file at the same path below `nix/` does, and the rules of the
-# body do not reach what it holds.
+# exception は、`exception/<名前>/` という directory。
+# その `exception.nix` は、`exception.<名前>` に、`reason`（理由）と
+# `reviewBy`（見直しの期限、YYYYMMDD）を書く。受け取るのは `lib`。
+# exception のほかの `.nix` は、exception より下の path にある、
+# 層の file として扱う（`layers.nix`）。`layers/` の下の file は、
+# `nix/` の下の同じ path の file と同じように、単位の option を書く。
+# 中身には、本体の規則が掛からない。
 #
-# What an exception writes stops, as an error does, only the evaluations that
-# use it: when the exception has no `exception.nix`, when that is wrong, or
-# when the flake changed after `reviewBy`. The day of the change is that of
-# `self.lastModifiedDate`, since a pure evaluation has no clock, so how the
-# flake is read may shift it.
+# exception が書くものは、誤りと同じように、それを使う評価だけを止める。
+# 止まるのは、`exception.nix` がないとき、それが誤っているとき、`reviewBy` を
+# 過ぎてから flake が変わったとき。変わった日は、`self.lastModifiedDate` の
+# 日。pure な評価には現在時刻がないからで、flake の読み方で、
+# 日がずれることがある。
 { lib }:
 { entries, inputs }:
 let
   inherit (import ./file.nix { inherit lib; }) call returns;
 
   parts = lib.splitString "/";
-  # Whether the file at `path` is the entry of its exception.
+  # `path` の file が、exception の entry かどうか。
   isEntry = path: lib.length (parts path) == 3 && lib.last (parts path) == "exception.nix";
-  # The exceptions that have an entry.
+  # entry のある exception。
   entered = map (path: lib.elemAt (parts path) 1) (lib.filter isEntry (lib.attrNames entries));
-  # The day that the flake changed, YYYYMMDD: a pure evaluation has no clock.
+  # flake が変わった日（YYYYMMDD）。pure な評価には、現在時刻がない。
   today = builtins.substring 0 8 inputs.self.lastModifiedDate;
 
-  # `value`, which the file `file` of the exception `name` gives an option,
-  # unless the exception stops it. Its error names what stopped, why, and what
-  # to do next, since it may stop on a machine that the exception does not
-  # concern.
+  # exception `name` の file `file` が option に渡す `value`。
+  # exception が止めるときは、エラー。exception と関係のない機器で
+  # 止まることもあるので、エラーには、何が止まったかと、その理由と、
+  # 次にすることを出す。
   guard =
     name: file: config: value:
     if !(lib.elem name entered) then
@@ -48,7 +48,7 @@ let
           value
       );
 
-  # The module of the entry of an exception, at `path`.
+  # `path` にある、exception の entry の module。
   entryModule =
     path: entry:
     let
@@ -62,8 +62,8 @@ let
     };
 in
 {
-  # The other files, as entries of `layers.nix`: each at its path below the
-  # exception, with the guard of the exception.
+  # ほかの file の項目。`layers.nix` が受け取る形で、`path` は、exception より
+  # 下の path。exception の `guard` を付ける。
   layers = lib.mapAttrsToList (
     path: entry:
     entry

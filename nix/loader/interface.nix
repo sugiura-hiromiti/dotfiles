@@ -1,40 +1,39 @@
-# The switches and the requests of a unit that others request, a Feature or a
-# Program, in a configuration of `class`. The mechanism declares them in the
-# entry of the unit, `dotfiles.<layer>.<name>`, from the name of its
-# directory and its `interface`, so that no file of the unit writes its name
-# as a value (nix/loader/default.nix 4.1 and 4.2):
+# ほかの単位から要求される単位（Feature か Program）の、`class` の構成での
+# スイッチと要求。仕組みが、単位の directory の名前と `interface` から、
+# 単位の entry（`dotfiles.<層>.<名前>`）に宣言する。だから、
+# 単位のどの file も、自分の名前を値として書かない（`default.nix` の
+# 4.1・4.2）。
 #
-# - `requests.<name>`: the units of its own layer and the layers below that
-#   the unit needs, by name, each with the reason. A unit writes its requests
-#   here, and the reasons that it gives one unit merge.
-# - `requestedBy`: what needs the unit, each with the reason. The mechanism
-#   writes there the requests of the units that are active, by their names.
-#   It enables the unit by default.
-# - `enable`: the selection, which a Host writes. Without one, it is true
-#   while something requests the unit.
-# - `active`: read-only. It is `enable`, and false without a graphical
-#   session when the unit needs one (`interface.gui`). A module of the unit
-#   takes effect only while it is true, so a text-console configuration of a
-#   Host that selects a graphical unit generates nothing for it.
+# - `requests.<名前>`：単位が必要とする、同じ層と下の層の単位。
+#   名前ごとに、理由を書く。単位は、要求をここに書く。同じ相手に書いた理由は、
+#   merge される。
+# - `requestedBy`：この単位を必要とするものと、その理由。効いている単位の
+#   要求を、仕組みが、その単位の名前で書く。これがあると、
+#   単位は既定で有効になる。
+# - `enable`：選択。Host が書く。書かなければ、要求されている間だけ true。
+# - `active`：読み取り専用。`enable` と同じ値で、GUI の session が要る単位
+#   （`interface.gui`）は、それがなければ false。単位の module は、
+#   true の間だけ効く。だから、Host が GUI の単位を選んでも、text console の
+#   構成には、その単位のものが何も生成されない。
 #
-# A request names a unit without its layer, so a Feature and a Program do not
-# share a name: a Feature is named for its purpose, and a Program for its app
-# (nix/loader/default.nix 3).
+# 要求は、層を書かずに単位を名指す。だから、Feature と Program は、
+# 同じ名前を持てない。Feature は目的で、Program は app で名付ける（3）。
 #
-# Four contradictions fail an assertion: a Host's `false` for a unit that is
-# requested; in a Home configuration, a selection on a platform that
-# `interface.platforms` does not list (a NixOS or nix-darwin configuration
-# runs on the platform of its class); a request for a name that no unit of
-# its own layer or the layers below has in the configuration, because the
-# unit is not there or is in a layer above; and a Program with the name of a
-# Feature, which a request would reach together with it.
+# 次の 4 つは矛盾で、assertion が失敗する。
 #
-# To find what requests a unit, the mechanism evaluates the conditions of all
-# the requests of the units that may request it. A condition that reads a
-# switch of a Feature or a Program can read what it decides: the evaluation
-# then stops, as a cycle of requests does (nix/loader/default.nix 4.5). So a
-# request is not under `active` either: the mechanism counts only the requests
-# of the units that are active.
+# - 要求されている単位を、Host が `false` にする。
+# - Home の構成で、`interface.platforms` にない platform なのに、
+#   単位を有効にする（NixOS と nix-darwin の構成の platform は、
+#   class で決まる）。
+# - この構成の、同じ層と下の層のどの単位にもない名前を要求する。
+#   その単位がないか、上の層にある。
+# - Program が、Feature と同じ名前を持つ。要求が、両方に届いてしまう。
+#
+# 単位を要求するものを見つけるために、仕組みは、それを要求できるすべての
+# 単位の、要求の条件を評価する。Feature や Program のスイッチを読む条件は、
+# 自分が決めるものを読むことがある。そのときは、要求が循環したときと
+# 同じように、評価が止まる（4.5）。だから、要求は、`active` の条件の下にも
+# 書かない。書かなくても、仕組みは、効いている単位の要求だけを数える。
 { lib }:
 {
   layer,
@@ -50,9 +49,8 @@ let
     programs = "Program";
   };
   kind = kinds.${layer};
-  # The layers whose units others request, from top to bottom
-  # (nix/loader/default.nix 3): a unit requests units of its own layer and the
-  # ones below, and units of its own layer and the ones above request it (4.2).
+  # ほかの単位から要求される単位の層。上から下の順（3）。単位が要求するのは、
+  # 同じ層と下の層の単位。単位を要求するのは、同じ層と上の層の単位（4.2）。
   requested = [
     "features"
     "programs"
@@ -60,9 +58,9 @@ let
   position = lib.lists.findFirstIndex (other: other == layer) null requested;
   below = lib.drop position requested;
   above = lib.take (position + 1) requested;
-  # What the unit may request: "Features and Programs", or "Programs".
+  # 単位が要求できるもの。"Features and Programs" か "Programs"。
   targets = lib.concatMapStringsSep " and " (other: "${kinds.${other}}s") below;
-  # The names for `platforms`, which are the kernel names of nixpkgs.
+  # `platforms`（nixpkgs の kernel の名前）を、メッセージに出すときの名前。
   platformLabels = {
     linux = "Linux";
     darwin = "Darwin";
@@ -75,17 +73,17 @@ in
       { config, pkgs, ... }:
       let
         cfg = config.dotfiles.${layer}.${name};
-        # The units of `layers` that take requests in this configuration: those
-        # whose switches the mechanism declares.
+        # `layers` の単位のうち、この構成で要求を受けるもの。
+        # 仕組みがスイッチを宣言した単位。
         takers =
           layers:
           lib.concatMap (
             other:
             lib.attrNames (lib.filterAttrs (_: entry: entry ? requests) (config.dotfiles.${other} or { }))
           ) layers;
-        # The requests for names that no unit of the layers below takes.
+        # 同じ層と下の層（`below`）の、どの単位も受けない名前への要求。
         unknown = lib.subtractLists (takers below) (lib.attrNames cfg.requests);
-        # The units of the layers above that have the name of this one.
+        # この単位と同じ名前の単位がある、上の層。
         shared = lib.filter (other: lib.elem name (takers [ other ])) (lib.remove layer above);
       in
       {
@@ -119,8 +117,7 @@ in
         config = {
           dotfiles.${layer}.${name} = {
             active = cfg.enable && (!interface.gui || config.dotfiles.base.identity.runtime.session == "gui");
-            # The requests of the units of this layer and the layers above,
-            # which a configuration may not have.
+            # 同じ層と上の層の単位の要求。構成に、その層がないこともある。
             requestedBy = lib.mkMerge (
               map (
                 other:

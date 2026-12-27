@@ -1,19 +1,17 @@
-# The modules that the units give a configuration of `class` (`home`, `nixos`
-# or `darwin`) of the Host `host`, out of `layers`, the units on the flake side
-# (nix/loader/default.nix 3 and 4.5): those of the class `common` and of
-# `class`, of the Host and of each unit of the Feature, Program and base
-# layers, and the switches that the mechanism declares in the entry of each
-# Feature, and of each Program that gives the configuration a module
-# (`interface.nix`). A Host selects the Features of a machine in every
-# configuration of it, and a Feature does not tell in which of them it takes
-# effect, so each one has its switches in every configuration.
+# 単位が、Host `host` の、`class`（`home`・`nixos`・`darwin`）の構成に渡す
+# module（`default.nix` の 3・4.5）。flake 側の単位（`layers`）から集める。
+# Host と、Feature・Program・base の各単位の、`common` と `class` の
+# module と、仕組みが entry に宣言するスイッチ（`interface.nix`）。
+# スイッチは、すべての Feature と、この構成に module を渡す Program の分。
+# Host は、機器で使う Feature を、その機器のすべての構成で選ぶ。
+# Feature は、そのうちのどれで効くかを告げない。だから、どの Feature の
+# スイッチも、すべての構成にある。
 #
-# The layers give their modules from top to bottom, and the units of a layer in
-# the order of their names. The order of the modules decides the order of
-# lists such as `home.packages`.
+# module の順番は、層は上から下へ、同じ層の単位は名前の順。
+# この順番が、`home.packages` のような list の順番を決める。
 #
-# A class file of the Host that none of its `targets` reads stops the
-# configurations of the Host, so that no file is dropped without a word (4.1).
+# Host の class の file のうち、`targets` のどれも読まないものがあると、
+# その Host の構成が止まる。黙って捨てられる file を作らないため（4.1）。
 { lib }:
 layers:
 { class, host }:
@@ -36,7 +34,7 @@ let
       "The Host `${host}` has modules of ${quote unread}, but its `interface` names no such target, so no configuration reads them (nix/loader/default.nix 4.1)."
       (unit.common ++ unit.${class});
 
-  # The modules of the unit `name` of `layer`, a layer below the Hosts.
+  # `layer`（Host より下の層）の単位 `name` の module。
   ofUnit =
     layer: name: unit:
     let

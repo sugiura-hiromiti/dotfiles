@@ -1,23 +1,21 @@
-# The writers of the upstream options in a configuration: a value that does
-# not merge, such as a boolean or a string, has one, a file of the Programs and
-# base (nix/loader/default.nix 4.1).
+# 構成の中の、上流の option の書き手。merge されない値（真偽値・文字列など）の
+# 書き手は、Program と base の file のうち、1 つだけ（`default.nix` の 4.1）。
 #
-# `configuration.nix` records the definitions of each module that a file of a
-# Program or a base unit gives in `dotfiles.loader.writes`, and puts `module`
-# beside it. `writes` follows the definitions through the declared options and
-# their types, down to the values that do not merge: a list, lines or a module
-# combines the definitions, and each key of an attribute set is a value of its
-# own. A definition under a `mkIf` whose condition is false is not counted, so
-# a Provider that is not selected writes nothing. Every priority counts: a
-# `mkDefault` that another file overrides is still a second writer. A type that
-# is not known here is one value, and a definition that is not an attribute
-# set, such as a function in a submodule, is not followed.
+# `configuration.nix` が、Program と base の file が渡す module の定義を
+# `dotfiles.loader.writes` に記録し、下の `module` を、その module と並べて
+# import する。`writes` は、宣言された option とその型に沿って、定義を、
+# merge されない値までたどる。list と、行を連ねる文字列と、module は、
+# 定義を合わせるので、書き手を数えない。attribute set は、key ごとに 1 つの
+# 値とみなす。条件が偽の `mkIf` の下の定義は、数えない。だから、選ばれていない
+# Provider は、何も書かない。定義は、どの優先度でも数える。ほかの file が
+# 上書きする `mkDefault` も、2 つ目の書き手になる。ここで知らない型は、
+# 1 つの値とみなす。attribute set でない定義（submodule の中の関数など）は、
+# たどらない。
 { lib }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;
 
-  # The values inside `mkMerge`, `mkOrder`, `mkOverride` and the `mkIf` whose
-  # condition holds.
+  # `mkMerge`・`mkOrder`・`mkOverride` と、条件が真の `mkIf` の、中の値。
   open =
     value:
     let
@@ -35,8 +33,7 @@ let
   isSet = value: lib.isAttrs value && !lib.isDerivation value;
   sets = value: lib.filter isSet (open value);
 
-  # The paths below `path` that `value` writes, where `tree` holds the
-  # declared options.
+  # `value` が、`path` の下に書く path。`tree` は、宣言された option を持つ。
   inTree =
     tree: path: value:
     let
@@ -53,8 +50,8 @@ let
         if name == "_module" then
           [ ]
         else if node == null then
-          # An undeclared name belongs to the freeform type, if any; the
-          # module system reports the others.
+          # 宣言されていない名前は、freeform の型があれば、その型に入る。
+          # なければ、module system が知らせる。
           lib.optionals (freeform != null) (inType freeform path { ${name} = set.${name}; })
         else if lib.isOption node then
           inType node.type child set.${name}
@@ -63,7 +60,7 @@ let
       ) (lib.attrNames set)
     ) (sets value);
 
-  # The paths below `path` that `value` writes, where `type` is its type.
+  # `value` が、`path` の下に書く path。`type` は、`value` の型。
   inType =
     type: path: value:
     let
@@ -81,7 +78,7 @@ let
         "deferredModule"
       ]
     then
-      # Every definition is kept.
+      # どの定義も残る。
       [ ]
     else if name == "attrsOf" || name == "lazyAttrsOf" then
       each (set: if isSet set then keys nested.elemType set else [ path ])
@@ -96,12 +93,12 @@ let
     else if name == "anything" then
       each (set: if isSet set then keys type set else [ path ])
     else if name == "attrs" then
-      # A later definition replaces each key.
+      # 後の定義が、key ごとに置き換える。
       each (set: if isSet set then map (key: path ++ [ key ]) (lib.attrNames set) else [ path ])
     else
       each (_: [ path ]);
 
-  # The paths outside `dotfiles` that `definitions`, those of one module, write.
+  # `definitions`（1 つの module の定義）が、`dotfiles` の外に書く path。
   writes =
     options: definitions:
     lib.unique (
@@ -113,12 +110,12 @@ in
 {
   inherit writes;
 
-  # Declares the record, and fails an assertion for each value that more than
-  # one file writes. The module system loads it once, by its key.
+  # 記録を宣言し、2 つ以上の file が書く値ごとに、assertion を失敗させる。
+  # key があるので、module system は、これを 1 回だけ読み込む。
   module =
     { options, config, ... }:
     let
-      # The files that write each path.
+      # path ごとの、それを書く file。
       writers = lib.zipAttrs (
         map (
           { file, definitions }:

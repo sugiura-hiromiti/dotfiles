@@ -1,43 +1,43 @@
-# The outputs of the flake (nix/loader/default.nix 3 and 4.1), in the option
-# `outputs`, which `flake-parts.nix` gives to flake-parts:
+# flake の出力（`default.nix` の 3・4.1）。option `outputs` に集め、
+# `flake-parts.nix` が flake-parts に渡す。
 #
-# - `apps`, `checks` and `devShells`, by name, and `formatter`: each a function
-#   that gives them for `pkgs`, the packages of a platform.
-# - `flake`, the outputs of no platform, by name.
+# - `apps`・`checks`・`devShells`（名前ごと）と `formatter`：どれも、
+#   `pkgs`（platform の package）を受け取って、中身を返す関数。
+# - `flake`：platform を持たない出力。名前ごとに持つ。
 #
-# Each option of a tool that holds an output, and each test, is a module here,
-# since the names come from the paths of the files (`layers.nix`): an error in
-# a file stops only its own output, and so do two files that write the same
-# output (4.3). The files of a tool give:
+# 道具の option のうち出力を持つものと、テストは、ここで 1 つずつ
+# module になる。名前は、file の path から分かる（`layers.nix`）。
+# だから、file の誤りは、その file の出力だけを止める。2 つの file が同じ
+# 出力を書いたときも、その出力だけが止まる（4.3）。道具の file は、
+# 次のものを渡す。
 #
-# - `apps/<name>.nix`, `checks/<name>.nix`, `devShells/<name>.nix` and
-#   `formatter.nix`, what the output of the flake holds, for each platform.
-# - `outputs/<name>.nix`, the output `<name>`.
+# - `apps/<名前>.nix`・`checks/<名前>.nix`・`devShells/<名前>.nix`・
+#   `formatter.nix`：flake の出力の中身。platform ごとに作る。
+# - `outputs/<名前>.nix`：出力 `<名前>`。
 #
-# The checks also hold the tests (4.5), on Linux only: a test that only
-# evaluates gives the same result on every platform, and the others run Linux
-# programs and VMs. A test of a tool that is to run on every platform is one of
-# its `checks`.
+# checks は、テストも持つ（4.5）。テストがあるのは、Linux の checks だけ。
+# 評価するだけのテストは、どの platform でも結果が同じで、ほかのテストは、
+# Linux の program や VM を動かすから。すべての platform で動かす道具の
+# テストは、道具の `checks` に置く。
 #
-# - `library/tests/<name>.nix` writes `library.tests.<name>`, a value that is
-#   `true` when the test passes. It is the check `library-<name>`.
-# - `tests/<name>.nix` of a unit writes a function that gives the derivation of
-#   the test for `pkgs`. It is the check `<layer>-<unit>-<name>`, a VM test when
-#   its name ends in `-vm`.
-# - `loader` tests the mechanism (`tests/`).
+# - `library/tests/<名前>.nix` は、`library.tests.<名前>` に、テストが通れば
+#   `true` になる値を書く。check `library-<名前>` になる。
+# - 単位の `tests/<名前>.nix` は、`pkgs` を受け取って、テストの derivation を
+#   返す関数を書く。check `<層>-<単位>-<名前>` になる。名前が `-vm` で
+#   終わるものは、VM のテスト。
+# - `loader` は、仕組みのテスト（`tests/`）。
 #
-# The check `non-vm` holds every check that needs no VM, for the CI. The name of
-# one that needs a VM ends in `-vm`.
+# check `non-vm` は、CI のために、VM の要らない check をすべて持つ。
+# VM の要る check の名前は、`-vm` で終わる。
 #
-# `libraryTests` holds the names of the tests of the library, and `items` what
-# the files of the units write (`layers.nix`).
+# `libraryTests` は、library のテストの名前。`items` は、単位の file が
+# 書くもの（`layers.nix`）。
 { lib }:
 { items, libraryTests }:
 let
   onLinux = given: pkgs: lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (given pkgs);
 
-  # The module of the output that the option `option` of the unit `name` of
-  # `layer` holds.
+  # `layer` の単位 `name` の option `option` が持つ出力の module。
   itemModule =
     {
       layer,
@@ -73,7 +73,7 @@ let
           { ${output} = pkgs: { ${item} = value pkgs; }; };
     };
 
-  # The option of the outputs `what` of a platform, each of the type `type`.
+  # platform ごとの出力 `what` の option。中身の型は `type`。
   ofPlatform =
     what: type:
     lib.mkOption {
@@ -91,8 +91,9 @@ in
         options.outputs = {
           apps = ofPlatform "apps" lib.types.raw;
           checks = ofPlatform "checks" lib.types.package // {
-            # `non-vm` is added to the merged checks, which it holds, and not
-            # defined beside them: a definition would evaluate them again.
+            # `non-vm` は、merge が済んだ checks を持つので、
+            # その後から加える。横に並べて定義すると、checks をもう
+            # 一度評価することになる。
             apply =
               checksFor: pkgs:
               let

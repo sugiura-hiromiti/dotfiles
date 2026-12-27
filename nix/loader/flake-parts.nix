@@ -1,6 +1,6 @@
-# The module of flake-parts that makes the outputs of the flake of those that
-# the mechanism collects (`outputs.nix`). It is beside the rest of the
-# mechanism, which evaluates without flake-parts too, such as in its tests.
+# 仕組みが集めた出力（`outputs.nix`）を flake の出力にする、flake-parts の
+# module。仕組みのほかの部分は、テストの中のように、flake-parts がなくても
+# 評価できる。だから、これだけを別の file に分けてある。
 { config, ... }:
 {
   perSystem =

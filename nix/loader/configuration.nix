@@ -1,57 +1,54 @@
-# The rules that a module of a unit keeps in a configuration
-# (nix/loader/default.nix 4.1, 4.2 and 4.3). `layers.nix` puts them on each
-# module that a file of a unit gives a class; a module of an exception keeps
-# none (4.4).
+# 単位の module が、構成の中で守る規則（`default.nix` の 4.1・4.2・4.3）。
+# `layers.nix` が、単位の file が class に渡す module の 1 つ 1 つに掛ける。
+# exception の module には掛からない（4.4）。
 #
-# A module of a unit declares options only in the entry of its unit,
-# `dotfiles.<layer>.<name>`; a declaration elsewhere, or in a Host, which has
-# no entry, stops the configuration (4.1). It writes its own entry, the
-# entries of the layers below its own, and, in a Program or base, the upstream
-# options, which are the options outside `dotfiles` but `_module`, the module
-# system's own (4.1 and 4.2). A write elsewhere is a failed assertion that
-# names the file, not an error when the module is read: what a module writes
-# below `dotfiles` may depend on the configuration, which is not there before
-# every module is read. The rule reads the names below `mkIf`, `mkMerge` and
-# `mkOverride`, as the module system pushes them down, without evaluating the
-# conditions, so that a write that a condition turns off counts too.
+# 単位の module が option を宣言できるのは、単位の entry
+# （`dotfiles.<層>.<名前>`）の中だけ。ほかの場所に宣言すると、構成が止まる。
+# entry のない Host は、どこに宣言しても止まる（4.1）。書けるのは、
+# 自分の entry と、下の層の entry。Program と base は、上流の option も
+# 書ける。上流の option は、`dotfiles` の外の option から、module system
+# 自身の `_module` を除いたもの（4.1・4.2）。ほかの場所に書くと、file の名前を
+# 挙げた assertion が失敗する。module を読むときのエラーにはしない。
+# module が `dotfiles` の下に書くものは、構成によって変わることがあり、
+# 構成は、すべての module を読むまでできないから。
+# 規則は、`mkIf`・`mkMerge`・`mkOverride` の下の名前を、
+# module system がこれらを下へ送るのと同じように読む。条件は評価しないので、
+# 条件が偽の書き込みも数える。
 #
-# Of an upstream value that does not merge, only one file is the writer (4.1):
-# `writers.nix` compares what the files of the Programs and base write.
+# merge されない上流の値の書き手は、1 つの file だけ（4.1）。
+# Program と base の file が書くものを、`writers.nix` が比べる。
 #
-# In the entries of the layers whose units others request, the mechanism
-# writes the switches (`interface.nix`): what enables a unit is the selection
-# of a Host, or the request of an active unit, which a unit writes in its own
-# `requests` (4.2). So a module of a unit writes no `requestedBy` or `active`
-# of an entry and no `requests` of another unit, and a module of a Feature or
-# a Program writes no `enable` either, with a failed assertion of its own.
+# ほかの単位から要求される単位の層では、entry のスイッチを仕組みが書く
+# （`interface.nix`）。単位を有効にするのは、Host の選択か、効いている単位の
+# 要求。要求は、要求する単位が、自分の `requests` に書く（4.2）。
+# だから、単位の module は、entry の `requestedBy` と `active` を書けず、
+# ほかの単位の `requests` も書けない。Feature と Program の module は、
+# `enable` も書けない。書くと、専用の assertion が失敗する。
 #
-# A module of a unit gets only the arguments that it names (4.3):
+# 単位の module が受け取るのは、名前で挙げた引数だけ（4.3）。
 #
-# - `lib` and `pkgs`.
-# - `config`, where it reads the entries of its own layer and the layers
-#   below, and, in a Program or base, the upstream options (4.2).
-# - `options`, with the types of the options in the same places. Their values
-#   would lead around the rule on `config`.
-# - What a module of an input gives with `_module.args`, in a unit that takes
-#   the input.
+# - `lib` と `pkgs`。
+# - `config`：読めるのは、同じ層と下の層の entry。Program と base は、
+#   上流の option も読める（4.2）。
+# - `options`：同じ場所の option の、型だけを見せる。値を見せると、
+#   `config` の規則を迂回できる。
+# - input の module が `_module.args` で渡すもの：その input を受け取った
+#   単位だけ。
 #
-# The other places of `config` and `options` keep their names, and so does an
-# argument that the module does not get, such as `osConfig`, the system around
-# a Home. Reading one stops the configuration, with an error that names the
-# file.
+# `config` と `options` のほかの場所は、名前だけが残る。`osConfig`（Home を
+# 包む system）のような、受け取れない引数も同じ。読むと、file の名前を挙げた
+# エラーで、構成が止まる。
 #
-# The rules read the module that the file gives, in each form of a module: a
-# function, an attribute set, or a path, which they import at the key and the
-# location that the module system would give it. They do not reach the
-# modules in `imports`, which get the arguments as they are: an upstream
-# module, which a unit imports, declares, writes and reads the upstream
-# options, and is not told apart from a module that the file writes there. So
-# a Host and a Feature, which do not touch the upstream options, neither
-# import a module nor disable one (4.2).
+# 規則は、file が渡す module を、どの形でも読む。関数と、attribute set と、
+# path。path は、module system が付けるのと同じ key と場所で import する。
+# `imports` の中の module には、規則が届かず、引数がそのまま渡る。
+# 単位が import する上流の module は、上流の option を宣言し、書き、読む。
+# file がそこに直接書いた module とは、見分けられない。だから、
+# 上流の option に触れない Host と Feature は、module を import することも、
+# 無効にすることもできない（4.2）。
 #
-# The module that the file gives is located at the file: its `_file` and its
-# `key` are the file, as the module system locates a module that it reads
-# from a file.
+# file が渡す module の場所は、その file。module system が file から読む
+# module と同じように、`_file` と `key` を、その file にする。
 {
   lib,
   layers,
@@ -61,8 +58,7 @@ let
   inherit (import ./file.nix { inherit lib; }) quote;
   writers = import ./writers.nix { inherit lib; };
 
-  # The paths of the options that `options`, the declarations of a module,
-  # declares, below `path`.
+  # `options`（module の宣言）が、`path` の下に宣言する option の path。
   declared =
     path: options:
     if lib.isOption options then
@@ -70,8 +66,8 @@ let
     else
       lib.concatLists (lib.mapAttrsToList (name: declared (path ++ [ name ])) options);
 
-  # The definitions that `module`, an attribute set, makes, as the module
-  # system reads them (`unifyModuleSyntax` in `lib/modules.nix` of nixpkgs).
+  # `module`（attribute set）が書く定義。module system が読むのと同じ形にする
+  # （nixpkgs の `lib/modules.nix` の `unifyModuleSyntax`）。
   written =
     module:
     (
@@ -91,10 +87,9 @@ let
         ]
     )
     ++ lib.optional (module ? freeformType) { _module.freeformType = module.freeformType; };
-  # The values that `value`, a definition of attribute sets, holds below
-  # `mkIf`, `mkMerge` and `mkOverride`, whatever the conditions: the
-  # properties that the module system pushes down into an attribute set
-  # (`pushDownProperties`).
+  # `value`（attribute set の定義）が、`mkIf`・`mkMerge`・`mkOverride` の下に
+  # 持つ値。条件は問わない。この 3 つは、module system が attribute set の中へ
+  # 送るもの（`pushDownProperties`）。
   open =
     value:
     let
@@ -106,14 +101,13 @@ let
       open value.content
     else
       [ value ];
-  # The names that `definitions` write, each with the definitions that they
-  # give it. A definition that is no attribute set, where the module system
-  # expects one, stops the module system on its own.
+  # `definitions` が書く名前と、その名前に渡す定義。attribute set のはずの
+  # 所にほかのものを書いた定義は、module system が自分で止めるので、
+  # ここでは除く。
   names = definitions: lib.zipAttrs (lib.filter lib.isAttrs (lib.concatMap open definitions));
 
-  # `options`, a tree of options at `path`, with only the types of the options:
-  # reading another attribute of one stops, with an error that names the file
-  # `file`.
+  # `path` にある option の木 `options` に、option の型だけを残したもの。
+  # 型のほかの属性を読むと、`file` の名前を挙げたエラーで止まる。
   types =
     file: path: options:
     if lib.isOption options then
@@ -134,9 +128,8 @@ let
     else
       lib.mapAttrs (name: types file (path ++ [ name ])) options;
 in
-# The module `module`, which the file `file` gives a class of the unit `name`
-# of `layer`, with the rules. `sources` holds the source of each input that the
-# files of the unit take.
+# `layer` の単位 `name` の file `file` が class に渡す module `module` に、
+# 規則を掛けたもの。`sources` は、単位の file が受け取る input の source。
 {
   file,
   layer,
@@ -144,8 +137,7 @@ in
   sources,
 }:
 let
-  # The entry of the unit. A Host has none: it writes the entries of the layers
-  # below.
+  # 単位の entry。Host にはない。Host が書くのは、下の層の entry。
   entry =
     if layer == "hosts" then
       null
@@ -155,21 +147,21 @@ let
         layer
         name
       ];
-  # The layers below the layer of the unit.
+  # 単位の層より下の層。
   below = lib.drop (lib.lists.findFirstIndex (other: other == layer) null layers + 1) layers;
-  # Whether the unit reaches the upstream options: a module of it writes and
-  # reads them, and imports the modules that declare them (4.1 and 4.2).
+  # 単位が上流の option に触れてよいか。よければ、単位の module は、
+  # 上流の option を読み書きし、それを宣言する module を import できる
+  # （4.1・4.2）。
   upstream = lib.elem layer [
     "programs"
     "base"
   ];
-  # Whether a module of the unit writes and reads `option`, an option outside
-  # `dotfiles`.
+  # 単位の module が、`option`（`dotfiles` の外の option）を
+  # 読み書きしてよいか。
   reaches = option: upstream && option != "_module";
-  # `values`, the argument `argument`, `config` or `options`, as a module of the
-  # unit reads it: the entries of its own layer and the layers below, and, in a
-  # Program or base, the upstream options. The other places keep their names,
-  # but reading one stops.
+  # 単位の module から見た、引数 `argument`（`config` か `options`）の値。
+  # 同じ層と下の層の entry が読める。Program と base では、上流の option も。
+  # ほかの場所は、名前だけが残り、読むと止まる。
   view =
     argument:
     lib.mapAttrs (
@@ -194,14 +186,12 @@ let
           option
         ]
     );
-  # What reading `path`, a place that the unit does not read, gives: an error
-  # that names the file.
+  # 単位が読めない場所 `path` を、読んだときの値。file の名前を挙げたエラー。
   refuse =
     path:
     throw "${file} reads `${lib.showOption path}`, but a module of a unit reads only the entries of its own layer and the layers below, and, in a Program or base, the upstream options (nix/loader/default.nix 4.2).";
-  # The arguments that a module of the unit gets, out of `arguments`, those that
-  # the module system has for it. `asked` holds the names of the ones that it
-  # names.
+  # 単位の module が受け取る引数。module system が用意した引数
+  # （`arguments`）から選ぶ。`asked` は、module が名前で挙げた引数。
   give =
     asked: arguments:
     lib.mapAttrs (
@@ -217,19 +207,19 @@ let
       else
         throw "${file} asks for `${argument}`, which it does not get. A module of a unit gets `config`, `lib`, `options` and `pkgs`, and, in a unit that takes an input, what the modules of the input give with `_module.args` (nix/loader/default.nix 4.3)."
     ) asked;
-  # Whether `definition`, one of `_module.args`, is of a module of an input that
-  # the unit takes, and gives `argument`. The module is located in the source of
-  # the input, or, without a location of its own, at the file of the unit that
-  # imports it.
+  # `definition`（`_module.args` の定義の 1 つ）が、単位が受け取った input の
+  # module のもので、`argument` を渡しているか。module の場所は、
+  # input の source の中。自分の場所を持たない module なら、それを import した
+  # 単位の file。
   gives =
     argument: definition:
     definition.value ? ${argument}
     && lib.any (directory: lib.hasPrefix "${directory}/" (toString definition.file)) (
       sources ++ [ "nix/layers/${layer}/${name}" ]
     );
-  # The paths that `definitions`, of `dotfiles.<other>`, write outside the
-  # places of the unit: in its own layer and the layers above, the entries but
-  # its own; in a part of `dotfiles` that is no layer, all of it.
+  # `definitions`（`dotfiles.<other>` の定義）が、単位の書ける場所の外に書く
+  # path。同じ層と上の層では、自分のものを除く entry。`dotfiles` の、
+  # 層でない部分では、そのすべて。
   inDotfiles =
     other: definitions:
     if lib.elem other below then
@@ -249,8 +239,7 @@ let
           other
         ]
       ];
-  # The paths that `definitions`, of a module of the unit, write outside the
-  # places of the unit.
+  # `definitions`（単位の module の定義）が、単位の書ける場所の外に書く path。
   strays =
     definitions:
     lib.concatLists (
@@ -262,11 +251,10 @@ let
           lib.optional (!reaches option) [ option ]
       ) (names definitions)
     );
-  # The switches in the entry of the unit `unit` of `other`, a layer whose
-  # units others request, that the mechanism writes and the module of the
-  # unit does not (`interface.nix`): `requestedBy` and `active`, the
-  # `requests` of another unit, and, in a Feature or a Program, which
-  # requests, `enable`, which a Host writes.
+  # `other`（ほかの単位から要求される単位の層）の単位 `unit` の entry の
+  # スイッチのうち、この単位の module が書けないもの（`interface.nix`）。
+  # 仕組みが書く `requestedBy` と `active`、ほかの単位の `requests`。
+  # 相手を要求で有効にする Feature と Program では、Host が書く `enable` も。
   mechanisms =
     other: unit:
     [
@@ -275,9 +263,9 @@ let
     ]
     ++ lib.optional (lib.elem layer requested) "enable"
     ++ lib.optional (other != layer || unit != name) "requests";
-  # The switches that `definitions`, of a module of the unit, write in its own
-  # entry and the entries of the layers below. The entries of its own layer
-  # but its own are no places of the unit already.
+  # `definitions`（単位の module の定義）が、自分の entry と下の層の entry に
+  # 書く、書けないスイッチ。同じ層のほかの単位の entry は、もともと単位の
+  # 書ける場所ではない。
   switches =
     definitions:
     lib.concatLists (
@@ -302,9 +290,9 @@ let
           )
         )
     );
-  # What stops `module`, an attribute set, one message for each: a declaration
-  # of an option outside the entry, and, in a Host or a Feature, a module that
-  # it imports or disables.
+  # `module`（attribute set）を止めるもの。1 つにつき、メッセージ 1 つ。
+  # entry の外の option の宣言と、Host と Feature では、
+  # import する module と、無効にする module。
   stops =
     module:
     let
@@ -327,9 +315,9 @@ let
     ++
       lib.optional (!upstream && modules != [ ])
         "${file} has ${quote modules}, but a Host and a Feature do not reach the upstream options, or the modules that declare them. They write the entries of the layers below, and a Program or base imports an upstream module (nix/loader/default.nix 4.2).";
-  # `module`, an attribute set, which fails an assertion when it writes outside
-  # the places of the unit, or writes a switch. What a module of a Program or
-  # base writes is recorded, to find the values with more than one writer.
+  # `module`（attribute set）に、assertion を加えたもの。単位の書ける場所の
+  # 外に書くか、スイッチを書くと、assertion が失敗する。Program と base の
+  # module が書くものは、記録して、書き手が 2 つ以上ある値を見つけるのに使う。
   keep =
     module:
     let

@@ -151,20 +151,20 @@
 #   exception に置くこと、期限の来た exception で止まったら、
 #   延命せずに利用者に報告すること、など。
 
-# Reads the `.nix` files of `nix/library/`, `nix/layers/` and `nix/exception/`
-# below `root`, the repository, and returns the module of the flake side that
-# `load.nix` makes of them and of `inputs`, the inputs of the flake.
+# `root`（リポジトリ）の下の `nix/library/`・`nix/layers/`・`nix/exception/`
+# から `.nix` の file を読み込み、それと flake の input（`inputs`）から
+# `load.nix` が作る、flake 側の module を返す。
 #
-# Each entry of the library, a file or a directory, and each unit, the
-# directory `nix/layers/<layer>/<name>/`, is copied to the store on its own,
-# and its files are read from the copy, so that a path in them reaches
-# nothing outside it (4.3). So is each exception,
-# `nix/exception/<name>/`: it reads the body through `config`.
+# library の entry（file か directory）と、単位（`nix/layers/<層>/<名前>/`
+# という directory）は、1 つずつ別に store へコピーし、file はそのコピーから
+# 読む。だから、file に書いた path は、その外に届かない（4.3）。
+# exception（`nix/exception/<名前>/`）も、1 つずつ別にコピーする。exception の
+# file が本体を読むときも、path ではなく、`config` を通す。
 #
-# Of the other files, it only finds the reports of the deployments of the
-# Hosts, `nix/layers/hosts/<host>/deployments/<deployment>/facter.json`: a
-# NixOS system has no configuration before its report is there
-# (`assembly.nix`).
+# ほかの file については、Host の deployment の報告
+# （`nix/layers/hosts/<Host>/deployments/<deployment>/facter.json`）を
+# 探すだけ。NixOS の system は、報告が置かれるまで構成を持たない
+# （`assembly.nix`）。
 { lib }:
 {
   root,
@@ -173,8 +173,8 @@
 let
   load = import ./load.nix { inherit lib; };
 
-  # The files below `nix/<directory>/`, if it is there, by their paths relative
-  # to it.
+  # `nix/<directory>/` の下の file を、その directory からの相対 path で
+  # 並べたもの。directory がなければ、空。
   files =
     directory:
     let
@@ -192,9 +192,9 @@ let
       )
     );
 
-  # The entries of the `.nix` files of `nix/<part>/`, by their paths below
-  # `nix/`. Each file is read from a copy of what holds it: the first `depth`
-  # parts of its path, a file or a directory.
+  # `nix/<part>/` の `.nix` の file の項目（`load.nix` の `entries`）。
+  # 名前は、`nix/` より下の path。どの file も、それを含むもの（path の先頭の
+  # `depth` 個ぶんの、file か directory）のコピーから読む。
   read =
     part: depth:
     let

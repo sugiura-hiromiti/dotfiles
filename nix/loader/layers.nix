@@ -1,46 +1,44 @@
-# The layers on the flake side (nix/loader/default.nix 3, 4.1, 4.2 and 4.3). It
-# takes the inputs of the flake, and a list of entries of `.nix` files, as
-# `load.nix` has them, each with `path`: the files below `layers/`, at their
-# path below `nix/`, and those of the exceptions (`exception.nix`). It gives
-# the module of the layers, and `items`, what the files write of the outputs
-# of the flake, as their paths name it.
+# flake 側の層（`default.nix` の 3・4.1・4.2・4.3）。flake の input と、
+# `.nix` の file の項目の list（`entries`）を受け取る。項目は、`load.nix` の
+# 形に `path` を加えたもの。`layers/` の下の file（`path` は `nix/` より下の
+# path）と、exception の file（`exception.nix`）がある。返すのは、
+# 層の module と、file が書く flake の出力を path から読み取った `items`。
 #
-# A unit is the directory `layers/<layer>/<name>/`. Its `<option>.nix`, and
-# every `.nix` file below its `<option>/`, writes
-# `layers.<layer>.<name>.<option>`:
+# 単位は、`layers/<層>/<名前>/` という directory。その `<option>.nix` と、
+# `<option>/` の下のすべての `.nix` は、`layers.<層>.<名前>.<option>` を書く。
 #
-# - `values`, in a unit of every layer. It merges key by key.
-# - A class, `home`, `nixos`, `darwin` or `common`, in a unit of every layer
-#   but the tools. It holds one module for each file, located at it, in a list
-#   whose length is known without reading the files. A module keeps the rules
-#   of its unit in a configuration (`configuration.nix`).
-# - `interface`, in a Host, a Feature and a Program. From it, the mechanism
-#   declares the switches of a Feature or a Program in its entry
-#   (`interface.nix`), and makes the configurations of a Host (`hosts.nix`).
-# - `formatter`, in a tool: the formatter of the flake.
+# - `values`：どの層の単位にもある。key ごとに merge される。
+# - class（`home`・`nixos`・`darwin`・`common`）：道具を除く、
+#   どの層の単位にもある。file ごとに 1 つの module を、list で持つ。
+#   module の場所は、その file。list の長さは、file を読まなくても分かる。
+#   module は、構成の中で、単位の規則を守る（`configuration.nix`）。
+# - `interface`：Host・Feature・Program にある。仕組みは、ここから、
+#   Feature と Program のスイッチを entry に宣言し（`interface.nix`）、
+#   Host の構成を作る（`hosts.nix`）。
+# - `formatter`：道具にある。flake の formatter。
 #
-# Of some options, a file writes the one item that it is named after:
-# `<option>/<item>.nix` writes `layers.<layer>.<name>.<option>.<item>`. They are
-# `tests`, in a unit of every layer, and `apps`, `checks`, `devShells` and
-# `outputs`, in a tool. `outputs.nix` makes the outputs of the flake of them
-# and of `formatter`. It knows their names without reading the files, so an
-# error in a file stops only the output that the file writes (4.3).
+# file が、自分と同じ名前の項目を 1 つだけ書く option もある。
+# `<option>/<項目>.nix` は、`layers.<層>.<名前>.<option>.<項目>` を書く。
+# どの層の単位にもある `tests` と、道具にある `apps`・`checks`・`devShells`・
+# `outputs` が、これに当たる。`outputs.nix` は、これと `formatter` から、
+# flake の出力を作る。file を読まなくても名前が分かるので、file の誤りは、
+# その file が書く出力だけを止める（4.3）。
 #
-# A `.nix` file of a unit that names none of its options stops the unit, and
-# one outside every unit stops every layer but the tools, so that no file is
-# dropped without a word (4.1). It leaves the tools because the devShell and
-# the formatter are among them (4.3).
+# 黙って捨てられる file を作らないように（4.1）、単位の `.nix` のうち、
+# 単位の option をどれも指さないものは、その単位を止める。どの単位にも入らない
+# `.nix` は、道具を除くすべての層を止める。道具を除くのは、
+# devShell と formatter が道具にあるから（4.3）。
 #
-# A unit file gets `lib`, `config` and each input but `self`, by its name
-# (4.3). `config` holds the library and the layers. A unit reads all of its
-# own, and the values and the classes of the other units of its layer and the
-# layers below (4.2). A tool, which makes outputs of the repository and of the
-# configurations, also gets `source`, the source of the flake, and `outputs`,
-# all the outputs of the flake, and its `config` holds the configurations
-# (`assembly.nix`). A file of an exception has `guard`, which stops what it
-# gives when its exception stops it. It writes the option that its path names,
-# as a unit file does, but the other rules of the body do not reach what it
-# holds, so it gets `self` too, and all of the flake side as `config` (4.4).
+# 単位の file が受け取るのは、`lib` と `config` と、`self` を除く input。
+# input は、1 つずつ名前で受け取る（4.3）。`config` は、library と層を持つ。
+# 単位が読めるのは、自分の単位のすべてと、同じ層のほかの単位と下の層の、
+# `values` と class（4.2）。道具は、リポジトリと構成から出力を作るので、
+# flake の source（`source`）と、flake のすべての出力（`outputs`）も受け取り、
+# `config` は構成（`assembly.nix`）も持つ。exception の file は `guard` を
+# 持つ。exception が止まるときに、file が書くものを止める関数。exception の
+# file が書く option は、単位の file と同じく path で決まる。
+# 中身には、本体のほかの規則が掛からないので、`self` も受け取り、
+# `config` は flake 側のすべてを持つ（4.4）。
 { lib }:
 { entries, inputs }:
 let
@@ -53,7 +51,7 @@ let
   restrict = import ./configuration.nix { inherit lib layers requested; };
   hosts = import ./hosts.nix { inherit lib; };
 
-  # From top to bottom (nix/loader/default.nix 3).
+  # 上から下の順（3）。
   layers = [
     "tools"
     "hosts"
@@ -67,17 +65,16 @@ let
     "darwin"
     "common"
   ];
-  # The layers whose units others request. The mechanism declares the
-  # switches of each of their units in its entry, from its `interface`
-  # (`interface.nix`).
+  # ほかの単位から要求される単位の層。仕組みは、その単位のスイッチを、
+  # `interface` をもとに、entry に宣言する（`interface.nix`）。
   requested = [
     "features"
     "programs"
   ];
-  # The classes of a unit of `layer`. A tool has none: it makes outputs of the
-  # Hosts and the configurations, and gives a configuration nothing.
+  # `layer` の単位の class。道具にはない。道具は、Host と構成から出力を作り、
+  # 構成には何も渡さない。
   classesOf = layer: lib.optionals (layer != "tools") classes;
-  # The options of which a file writes the item that it is named after.
+  # file が、自分と同じ名前の項目を書く option。
   itemized = [
     "apps"
     "checks"
@@ -85,7 +82,7 @@ let
     "outputs"
     "tests"
   ];
-  # The options of a unit of `layer`.
+  # `layer` の単位の option。
   unitOptions =
     layer:
     classesOf layer
@@ -101,18 +98,18 @@ let
       "formatter"
       "outputs"
     ];
-  # The position of `layer`, counted from the top.
+  # 上から数えた、`layer` の位置。
   depth = layer: lib.lists.findFirstIndex (candidate: candidate == layer) null layers;
 
-  # What the file at `path` writes: its `layer`, its unit, `name`, and
-  # `option`, the path of the option below the unit, which is null for a file
-  # that names none of its options. Null for a file outside every unit.
+  # `path` の file が書くもの。`layer` は層、`name` は単位、
+  # `option` は単位より下の option の path。単位の option をどれも指さない
+  # file では、`option` が null。どの単位にも入らない file では、全体が null。
   place =
     path:
     let
       parts = lib.splitString "/" path;
       layer = lib.elemAt parts 1;
-      # The path below the unit, without the suffix of the file.
+      # 単位より下の path。file の拡張子は除く。
       below = lib.splitString "/" (lib.removeSuffix ".nix" (lib.concatStringsSep "/" (lib.drop 3 parts)));
       option = lib.head below;
     in
@@ -128,12 +125,12 @@ let
       }
     else
       null;
-  # The files outside every unit, which stop every layer but the tools (4.1 and
-  # 4.3): none of them can be told to belong to a unit.
+  # どの単位にも入らない file。どの単位のものか分からないので、
+  # 道具を除くすべての層を止める（4.1・4.3）。
   outside = map (entry: entry.file) (lib.filter (entry: place entry.path == null) entries);
 
-  # The inputs that a unit file gets, each by its name: all but `self` (4.3).
-  # One with the name of another argument would hide it.
+  # 単位の file が、1 つずつ名前で受け取る input。`self` を除くすべて（4.3）。
+  # ほかの引数と同じ名前の input は、その引数に隠れてしまう。
   named = removeAttrs inputs [ "self" ];
   clashes = lib.intersectLists [
     "config"
@@ -142,9 +139,9 @@ let
     "source"
   ] (lib.attrNames named);
 
-  # The sources of the inputs that the files of the unit `name` of `layer`
-  # take. A module of the unit gets what the modules of these inputs give
-  # (`configuration.nix`).
+  # `layer` の単位 `name` の file が受け取る input の source。
+  # これらの input の module が渡す引数を、単位の module も受け取れる
+  # （`configuration.nix`）。
   sources =
     layer: name:
     let
@@ -157,11 +154,10 @@ let
       lib.attrValues taken
     );
 
-  # The flake side as the file `file` of the unit `name` of `layer` reads it:
-  # the library, all of its own unit, the values and the classes of the other
-  # units of its layer and the layers below (4.2), and, in a tool, the
-  # configurations. What it does not read of the layers keeps its name, but
-  # reading it stops.
+  # `layer` の単位 `name` の file `file` から見た、flake 側。
+  # library と、自分の単位のすべてと、同じ層のほかの単位と下の層の `values` と
+  # class（4.2）。道具では、構成も。層のうち、読めないものは、名前だけが残り、
+  # 読むと止まる。
   view =
     file: layer: name: config:
     let
@@ -201,8 +197,8 @@ let
     }
     // lib.optionalAttrs (layer == "tools") { inherit (config) configurations; };
 
-  # The arguments of a file of `layer`: `lib`, `config`, the inputs `available`,
-  # each by its name, and, in a tool, the source of the flake and its outputs.
+  # `layer` の file の引数。`lib` と `config` と、1 つずつ名前で渡す input
+  # （`available`）。道具では、flake の source と出力も。
   arguments =
     layer: available: config:
     if clashes != [ ] then
@@ -222,10 +218,10 @@ let
         inherit (inputs.self) outputs;
       };
 
-  # The module of a unit file. A class is a list of one module, so that its
-  # length is known without reading the file. In a configuration, a module of
-  # the body keeps the rules of `configuration.nix`; one of an exception keeps
-  # none (4.4).
+  # 単位の file の module。class は、module が 1 つの list にするので、
+  # file を読まなくても長さが分かる。構成の中で、本体の module は
+  # `configuration.nix` の規則を守る。exception の module には、
+  # 規則が掛からない（4.4）。
   unitModule =
     entry:
     let
@@ -268,9 +264,10 @@ let
       );
     };
 
-  # The module of a `.nix` file of a unit that names none of its options
-  # (4.1). It defines an option of its own name, with the suffix, which no unit
-  # declares, so that the unit stops without reading the file.
+  # 単位の `.nix` のうち、単位の option をどれも指さない file の module
+  # （4.1）。拡張子まで含めた自分の名前の option に書く。
+  # そういう option はどの単位も宣言しないので、file を読まずに、
+  # 単位が止まる。
   strayModule =
     entry:
     let
@@ -281,8 +278,8 @@ let
       layers.${layer}.${name}.${baseNameOf entry.path} = throw "${entry.file} is not read.";
     };
 
-  # The option `interface` of a unit of `layer`, a layer that has one. `config`
-  # is the flake side.
+  # `layer`（`interface` を持つ層）の単位の option `interface`。
+  # `config` は flake 側。
   interface =
     config: layer:
     if layer == "hosts" then
@@ -323,7 +320,7 @@ let
         description = "What the mechanism needs to declare the switches of the unit in its entry: `enable`, `requestedBy`, `active` and `requests` (`interface.nix` of the mechanism).";
       };
 
-  # A unit of `layer` on the flake side, `config`.
+  # flake 側（`config`）での、`layer` の単位。
   unit =
     config: layer:
     lib.types.submodule {
@@ -381,9 +378,9 @@ let
   placed = lib.filter (entry: place entry.path != null) entries;
 in
 {
-  # What the files write of the outputs of the flake (`outputs.nix`), each as
-  # `place` has it: the items, and the formatter. A file of an exception may
-  # write what one of the body writes.
+  # file が書く flake の出力（`outputs.nix`）。項目と formatter を、
+  # `place` が返す形で並べる。exception の file は、本体の file と同じものを
+  # 書いてもよいので、重なりを除く。
   items = lib.unique (
     lib.filter (
       { option, ... }: option != null && lib.elem (lib.head option) (itemized ++ [ "formatter" ])

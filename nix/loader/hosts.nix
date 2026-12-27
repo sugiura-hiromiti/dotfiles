@@ -1,22 +1,21 @@
-# What a Host declares about its configurations (nix/loader/default.nix 3). Its
-# `interface` names its platform, its kinds of configuration, and the values
-# that tell its configurations apart, and `declared` lists the configurations
-# that they make:
+# Host が、自分の構成について宣言すること（`default.nix` の 3）。
+# `interface` には、platform と、構成の種類と、構成を見分ける値を書く。
+# `declared` は、そこから決まる構成を並べる。
 #
-# - A Home for each account, theme and session:
-#   `<host>--account-<account>`.
-# - A system, NixOS or nix-darwin, for each deployment, theme and session:
-#   `<host>--deployment-<deployment>`.
+# - Home：account・theme・session の組ごとに 1 つ。
+#   名前は `<Host>--account-<account>`。
+# - system（NixOS か nix-darwin）：deployment・theme・session の組ごとに
+#   1 つ。名前は `<Host>--deployment-<deployment>`。
 #
-# Where the Host has several themes, `--theme-<theme>` follows in the name, and
-# where it has several sessions, `--session-<session>`. The outputs of the
-# flake have these names, so a person who switches, `update` and the installer
-# know a configuration by its name. `assembly.nix` makes the configurations.
+# Host に theme が 2 つ以上あれば、名前の後ろに `--theme-<theme>` が続き、
+# session が 2 つ以上あれば、`--session-<session>` が続く。flake の出力もこの
+# 名前なので、切り替える人も、`update` も、installer も、
+# 名前で構成を見分ける。構成を作るのは `assembly.nix`。
 { lib }:
 {
-  # The options of the `interface` of a Host. `systems` holds the platforms of
-  # the flake, and `runtime` the themes and the sessions that a configuration
-  # may have, as the base unit `identity` holds them in its `values`.
+  # Host の `interface` の option。`systems` は、flake の platform。
+  # `runtime` は、構成が取れる theme と session で、base の単位 `identity` が
+  # `values` に持つ形のまま受け取る。
   interface =
     { systems, runtime }:
     { config, ... }:
@@ -83,19 +82,18 @@
       );
     };
 
-  # The configurations that the Host `host` declares in `interface`, in a list
-  # for each of its `targets`. `defaults` holds the default theme and session
-  # of every Host. Each configuration has:
+  # Host `host` が `interface` で宣言する構成。`targets` ごとの list で返す。
+  # `defaults` は、どの Host にも共通の、既定の theme と session。
+  # どの構成も、次のものを持つ。
   #
-  # - `identity`, the values that tell it apart, as the entry of the base unit
-  #   `identity` has them.
-  # - `default`, whether its `account` (in a Home) or its `deployment` (in a
-  #   system), its `theme` and its `session` are the ones that a person means
-  #   who names only the Host. They are the `primaryAccount` and the
-  #   `defaultDeployment` of the Host, and the theme and the session of
-  #   `defaults`, or the first one of the Host if it does not have that one.
-  # - `homes`, in a system: the identities of the Homes of its theme and
-  #   session, by account.
+  # - `identity`：構成を見分ける値。base の単位 `identity` の entry と同じ形。
+  # - `default`：`account`（Home だけ）か `deployment`（system だけ）と、
+  #   `theme` と、`session` のそれぞれが、Host の名前だけを挙げた人が
+  #   指すものかどうか。それは、Host の `primaryAccount` と
+  #   `defaultDeployment`、`defaults` の theme と session（Host がそれを
+  #   持たなければ、Host の最初のもの）。
+  # - `homes`（system だけ）：同じ theme と session の Home の `identity`。
+  #   account ごとに持つ。
   declared =
     defaults: host: interface:
     let
@@ -109,8 +107,8 @@
         theme = context.theme == preferred defaults.theme runtime.themes;
         session = context.session == preferred defaults.session runtime.sessions;
       };
-      # The identity of the configuration of `context`, a theme and a session,
-      # for the account or the deployment that `part` names.
+      # `context`（theme と session）の、`part` が指す account か
+      # deployment の構成の `identity`。
       identity =
         part: context:
         {

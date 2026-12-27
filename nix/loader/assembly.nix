@@ -1,31 +1,27 @@
-# The assembly of the configurations (nix/loader/default.nix 3). The mechanism
-# makes every configuration that a Host declares (`hosts.nix`), out of the
-# modules that the units give it (`modules.nix`), with the input of its class:
-# Home Manager, nixpkgs or nix-darwin. It writes the values that tell the
-# configuration apart in the entry of the base unit `identity`. A NixOS system
-# embeds the Homes of its accounts, each the same as the Home that is a
-# configuration of its own. On Darwin, a Home is only that.
+# 構成の組み立て（`default.nix` の 3）。Host が宣言する構成
+# （`hosts.nix`）のすべてを、単位が渡す module（`modules.nix`）から、
+# class の input（Home Manager・nixpkgs・nix-darwin）で作る。構成を見分ける
+# 値は、base の単位 `identity` の entry に書く。NixOS の system には、
+# その account の Home を埋め込む。中身は、単独の構成になる Home と同じ。
+# Darwin では、Home は単独の構成だけ。
 #
-# `configurations.<class>.<name>` holds them, for the tools, each as:
+# `configurations.<class>.<名前>` は、道具のために、構成を次の形で持つ。
 #
-# - `identity`: the values that tell it apart, as `dotfiles.base.identity` of
-#   the configuration has them.
-# - `default`: which of these values are the default ones of its Host
-#   (`hosts.nix`).
-# - `system`: its platform.
-# - `ready`: whether it can be evaluated. A NixOS system needs `report`, the
-#   report that nixos-facter makes of the machine of its deployment, which the
-#   installer writes to this path of the repository. The Host passes the
-#   report to its system.
-# - `configuration`: what the input makes of the modules.
-# - `attrPath`: where the flake has the derivation that builds it.
-# - `check`: the name of the check that builds it.
+# - `identity`：構成を見分ける値。構成の `dotfiles.base.identity` と同じ形。
+# - `default`：そのうちのどれが、Host の既定の値か（`hosts.nix`）。
+# - `system`：構成の platform。
+# - `ready`：評価できるかどうか。NixOS の system には、`report` が要る。
+#   deployment の機器について nixos-facter が作る報告で、installer が、
+#   リポジトリのこの path に書く。報告を system に渡すのは Host。
+# - `configuration`：input が module から作ったもの。
+# - `attrPath`：構成を build する derivation が、flake のどこにあるか。
+# - `check`：構成を build する check の名前。
 #
-# The outputs of the flake (`outputs.nix`) hold those that are ready:
-# `homeConfigurations`, `nixosConfigurations` and `darwinConfigurations`, and
-# their checks, each on its platform.
+# flake の出力（`outputs.nix`）には、評価できるものだけを入れる。
+# `homeConfigurations`・`nixosConfigurations`・`darwinConfigurations` と、
+# それぞれの platform の check。
 #
-# `reports` holds the paths of the reports that there are.
+# `reports` は、今ある報告の path。
 { lib }:
 { inputs, reports }:
 { config, ... }:
@@ -34,7 +30,7 @@ let
   inherit (import ./hosts.nix { inherit lib; }) declared;
   modulesOf = import ./modules.nix { inherit lib; } layers;
 
-  # The modules of the configuration of `class` that `identity` tells apart.
+  # `identity` が見分ける、`class` の構成の module。
   modules =
     class: identity:
     [
@@ -48,9 +44,9 @@ let
       inherit (identity) host;
     };
 
-  # Each class of a configuration: the output of the flake that holds its
-  # configurations, where one has the derivation that builds it, and what makes
-  # one of an item of `declared` on a platform.
+  # 構成の class ごとの、構成を入れる flake の出力（`output`）と、
+  # 構成を build する derivation が構成のどこにあるか（`derivation`）と、
+  # platform と `declared` の項目から構成を作る関数（`make`）。
   classes = {
     home = {
       output = "homeConfigurations";
@@ -96,8 +92,8 @@ let
     };
   };
 
-  # The configuration of `class` that `one`, an item of `declared`, declares for
-  # a Host on `system`.
+  # platform が `system` の Host について、`one`（`declared` の項目）が
+  # 宣言する、`class` の構成。
   entry =
     class: system: one:
     let
@@ -124,7 +120,7 @@ let
       }
     );
 
-  # The configurations of `class` that are ready.
+  # `class` の構成のうち、評価できるもの。
   ready = class: lib.filterAttrs (_: one: one.ready) config.configurations.${class};
 in
 {

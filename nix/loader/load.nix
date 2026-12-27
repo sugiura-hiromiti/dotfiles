@@ -1,25 +1,25 @@
-# The core of the mechanism (nix/loader/default.nix 3). It takes the `.nix`
-# files that the mechanism reads as values, so that its tests can give it
-# fake ones, the inputs of the flake, and `reports`, the paths of the reports
-# of the deployments that there are, and returns a module of the flake side.
-# `assembly.nix` makes the configurations of the units, and `outputs.nix`
-# collects the outputs of the flake.
+# 仕組み（`default.nix` の 3）の中心。仕組みが読み込む `.nix` の file を
+# 値として受け取るので、テストは偽の file を渡せる。ほかに、
+# flake の input と、今ある deployment の報告の path（`reports`）を受け取り、
+# flake 側の module を返す。単位から構成を作るのは `assembly.nix`、
+# flake の出力を集めるのは `outputs.nix`。
 #
-# `entries` holds one entry for each `.nix` file, by its path below `nix/`:
-# { file, value }, where `file` names it in messages and `value` is what it
-# evaluates to. The files below `layers/` are the units (`layers.nix`), and
-# those below `exception/` the exceptions (`exception.nix`), whose files join
-# the units'. `library/<name>.nix`, and every `.nix` file below
-# `library/<name>/`, writes `library.<name>`: functions and values that are no
-# unit's knowledge. It gets `lib`, and `config` with only `library`, since the
-# library depends on no unit (4.2). A file of `library/tests/` writes the test
-# that it is named after, `library.tests.<test>`, so that the names of the
-# tests are known without reading them, as those of the units (`layers.nix`).
+# `entries` は、`.nix` の file ごとに 1 つの項目 { file, value } を、
+# `nix/` より下の path を名前にして持つ。`file` はメッセージに出す名前、
+# `value` は file を評価した値。`layers/` の下の file は単位（`layers.nix`）、
+# `exception/` の下の file は exception（`exception.nix`）で、exception の
+# file は単位の file に加わる。`library/<名前>.nix` と、`library/<名前>/` の
+# 下のすべての `.nix` は、どの単位の知識でもない関数と値を、
+# `library.<名前>` に書く。library はどの単位にも依存しないので（4.2）、
+# 受け取るのは `lib` と、`library` だけを持つ `config`。`library/tests/` の
+# file は、自分と同じ名前のテスト `library.tests.<テスト>` を書く。
+# 単位のテスト（`layers.nix`）と同じく、file を読まなくても、テストの名前が
+# 分かる。
 #
-# How a file is read is in `file.nix`: the arguments that it gets (4.3), and
-# the option that it writes, which its path names (4.1). A file is read when
-# its option is used, so a file that does not evaluate, or that breaks a
-# rule, stops only the evaluations that use it (4.3).
+# file の読み方は、`file.nix` にある。file が受け取る引数（4.3）と、
+# path が指す、file が書く option（4.1）。file は、その option が
+# 使われるときに読む。だから、評価できない file や規則を破る file は、
+# それを使う評価だけを止める（4.3）。
 { lib }:
 {
   entries,
@@ -29,7 +29,7 @@
 let
   inherit (import ./file.nix { inherit lib; }) call returns;
 
-  # The entries of the files below `directory/`.
+  # `directory/` の下の file の項目。
   below = directory: lib.filterAttrs (path: _: lib.hasPrefix "${directory}/" path) entries;
 
   exception = import ./exception.nix { inherit lib; } {
@@ -43,7 +43,7 @@ let
     inherit inputs;
   };
 
-  # The path of the option that the library file at `path` writes.
+  # `path` にある library の file が書く option の path。
   libraryOption =
     path:
     let
@@ -53,7 +53,7 @@ let
     entry ++ lib.optional (isTest entry) (lib.last parts);
   isTest = option: lib.elemAt option 1 == "tests";
 
-  # The module of the library file at `path`.
+  # `path` にある library の file の module。
   libraryModule =
     path: entry:
     let

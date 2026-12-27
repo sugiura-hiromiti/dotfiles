@@ -144,13 +144,13 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       # The systems that the flake has outputs for. A fixed list, because one
       # made from the Hosts would let an error in a Host stop the devShell and
-      # the formatter (docs/flake-modules.md 4.3).
+      # the formatter (nix/loader/default.nix 4.3).
       systems = [
         "aarch64-darwin"
         "aarch64-linux"
         "x86_64-linux"
       ];
-      # The mechanism (docs/flake-modules.md 3). It reads `nix/library/`,
+      # The mechanism (nix/loader/default.nix 3). It reads `nix/library/`,
       # `nix/layers/` and `nix/exception/`, and makes the outputs of the flake.
       imports = [
         (import ./nix/loader { inherit (nixpkgs) lib; } {

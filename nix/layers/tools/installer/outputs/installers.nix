@@ -2,7 +2,7 @@
 # of the configuration, also of one that is not ready: its installer makes the
 # report that it lacks. They are an output of their own, because `nix develop`
 # and `nix run` read the names of the `packages`, and an error in a Host would
-# stop them (docs/flake-modules.md 4.3).
+# stop them (nix/loader/default.nix 4.3).
 {
   lib,
   config,

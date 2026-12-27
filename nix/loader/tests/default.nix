@@ -1,5 +1,5 @@
 # The mechanism (`nix/loader/`) with fake files: what it reads, what it gives
-# a file, and what stops an evaluation (docs/flake-modules.md 3, 4.1 and 4.3).
+# a file, and what stops an evaluation (nix/loader/default.nix 3, 4.1 and 4.3).
 # The layers are in `layers.nix`, the exceptions in `exception.nix`, the
 # writers of the upstream options in `writers.nix`, the configurations of the
 # Hosts in `hosts.nix`, and the outputs of the flake in `outputs.nix`.

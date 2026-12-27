@@ -1,4 +1,4 @@
-# How the mechanism reads a file (docs/flake-modules.md 4.1 and 4.3): which
+# How the mechanism reads a file (nix/loader/default.nix 4.1 and 4.3): which
 # arguments the file gets, and what it may return.
 { lib }:
 let
@@ -21,7 +21,7 @@ in
         refused = lib.attrNames (removeAttrs (asked value) (lib.attrNames available));
       in
       if refused != [ ] then
-        throw "${file} asks for ${quote refused}, which it does not get. It gets ${quote (lib.attrNames available)} (docs/flake-modules.md 4.3)."
+        throw "${file} asks for ${quote refused}, which it does not get. It gets ${quote (lib.attrNames available)} (nix/loader/default.nix 4.3)."
       else
         value (builtins.intersectAttrs (asked value) available)
     else
@@ -44,7 +44,7 @@ in
               "nothing"
             else
               quote (map (name: lib.showOption (state.done ++ [ name ])) other)
-          }, but a file writes only the option that its path names: `${lib.showOption path}` (docs/flake-modules.md 4.1)."
+          }, but a file writes only the option that its path names: `${lib.showOption path}` (nix/loader/default.nix 4.1)."
         else
           {
             done = state.done ++ [ key ];

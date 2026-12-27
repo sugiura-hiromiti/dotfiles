@@ -1,4 +1,4 @@
-# The exceptions (docs/flake-modules.md 4.4): what is not a rule, such as a
+# The exceptions (nix/loader/default.nix 4.4): what is not a rule, such as a
 # temporary measure or a trial, kept apart from the body, which does not read
 # them. It takes the entries of the `.nix` files below `exception/`, as
 # `load.nix` does, and the inputs of the flake.
@@ -36,14 +36,14 @@ let
   guard =
     name: file: config: value:
     if !(lib.elem name entered) then
-      throw "${file} is not read: the exception `nix/exception/${name}` has no `exception.nix`, which writes `exception.${name}` with `reason` and `reviewBy` (docs/flake-modules.md 4.4)."
+      throw "${file} is not read: the exception `nix/exception/${name}` has no `exception.nix`, which writes `exception.${name}` with `reason` and `reviewBy` (nix/loader/default.nix 4.4)."
     else
       let
         exception = config.exception.${name};
       in
       builtins.seq exception.reason (
         if today > exception.reviewBy then
-          throw "${file} is not read: the exception `nix/exception/${name}` was to be reviewed by ${exception.reviewBy}, and the flake changed on ${today}. Its reason: ${exception.reason}\nNext: report it to the user, who decides whether to remove the exception, to move what it does into the rules, or to extend its `reviewBy`. Do not extend it, or make it anew, on your own (docs/flake-modules.md 4.4)."
+          throw "${file} is not read: the exception `nix/exception/${name}` was to be reviewed by ${exception.reviewBy}, and the flake changed on ${today}. Its reason: ${exception.reason}\nNext: report it to the user, who decides whether to remove the exception, to move what it does into the rules, or to extend its `reviewBy`. Do not extend it, or make it anew, on your own (nix/loader/default.nix 4.4)."
         else
           value
       );
@@ -93,7 +93,7 @@ in
             }
           );
           default = { };
-          description = "The exceptions, by name (docs/flake-modules.md 4.4). The body does not read them.";
+          description = "The exceptions, by name (nix/loader/default.nix 4.4). The body does not read them.";
         };
       }
     ];

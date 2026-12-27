@@ -1,7 +1,7 @@
 # The writers of the upstream options (`nix/loader/writers.nix`): fake
 # definitions are followed through fake upstream options, and a configuration
 # with the modules of fake files fails an assertion when two of the files
-# write one value that does not merge (docs/flake-modules.md 4.1). It gives
+# write one value that does not merge (nix/loader/default.nix 4.1). It gives
 # `true`.
 {
   lib,
@@ -119,7 +119,7 @@ let
   };
   writtenTwice =
     option:
-    "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (docs/flake-modules.md 4.1).";
+    "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1).";
 in
 # A value that does not merge is followed down to its parts.
 assert expect "a value that does not merge" (written { shell = "a"; }) [ "shell" ];

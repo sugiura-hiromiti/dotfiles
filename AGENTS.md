@@ -45,14 +45,31 @@
 - Avoid shell scripts. Express configuration and logic with Nix options,
   upstream modules, and packages. Write a script only where a program takes
   a command, and build it with `writeShellApplication`.
-- The repository is moving to the structure in `docs/flake-modules.md`. For
-  structure, that document takes precedence over the existing code and tests;
-  read it before changing structure. Until `nix/layers/` exists, add new units
-  in the current structure; after that, follow the document. Remove this item
-  together with that document.
-- The layer rules are in the header comments of `nix/loader/layers.nix` (the
-  files of `nix/layers/`) and `nix/loader/configuration.nix` (their modules in
-  a configuration).
+- The purposes, the roles and the rules of the structure are in the header
+  comment of `nix/loader/default.nix`; read it before changing structure. How
+  the mechanism enforces the rules is in the header comments of the other
+  files of `nix/loader/`.
+- For structure, the rules take precedence over the existing code and tests,
+  which are the basis for behavior, not for structure. Where they contradict a
+  rule, fix the code and the tests.
+- What an investigation, a prototype or a review shows is for correcting the
+  rules:
+  - When something could be written as the rules say, they are confirmed. Add
+    nothing.
+  - When something does not fit the rules, make no exception: correct the
+    wording of the rule. Exceptions invite ad hoc implementations by future AI
+    agents. What still does not fit after that goes in `nix/exception/`.
+  - When two rules, or a rule and a purpose, contradict each other, show it to
+    the user, who decides. Until then, do not decide it in the implementation.
+  - Fix a fact that has nothing to do with the rules on the spot, and do not
+    write it there.
+  - Add no rule that is not tied to a purpose.
+- Where the path of a file or an option is held as a string (glide, the
+  installer), a stale one still evaluates, and no drvPath changes. Whenever a
+  unit moves, search for its old path, and run the VM test of the installer.
+- Do not change behavior in a structure change: when it turns out to be
+  needed, make it a change of its own. Before removing code, check in its
+  comments and in the history why it is there.
 - Put a temporary measure in an exception, `nix/exception/<name>/` (the header
   comment of `nix/loader/exception.nix`), not in the body with a TODO comment.
   The user decides whether to add or extend an exception. When an evaluation

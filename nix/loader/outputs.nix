@@ -1,4 +1,4 @@
-# The outputs of the flake (docs/flake-modules.md 3 and 4.1), in the option
+# The outputs of the flake (nix/loader/default.nix 3 and 4.1), in the option
 # `outputs`, which `flake-parts.nix` gives to flake-parts:
 #
 # - `apps`, `checks` and `devShells`, by name, and `formatter`: each a function

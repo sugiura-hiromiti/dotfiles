@@ -2,7 +2,7 @@
 # a unit file writes, what it gets and reads, what a module of a unit gets,
 # declares, writes and reads in a configuration
 # (`nix/loader/configuration.nix`), and what stops an evaluation
-# (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It gives `true`.
+# (nix/loader/default.nix 3, 4.1, 4.2 and 4.3). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
 # case that breaks a rule replaces or adds files.
@@ -375,7 +375,7 @@ assert expect "what a module of a Program writes of the module system"
     } "programs.p.common"
   ))
   [
-    "nix/layers/programs/p/common.nix writes `_module`, but a module of a unit writes only its own entry, `dotfiles.programs.p`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+    "nix/layers/programs/p/common.nix writes `_module`, but a module of a unit writes only its own entry, `dotfiles.programs.p`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
   ];
 assert expect "what a module of a Host writes"
   (failed (
@@ -391,7 +391,7 @@ assert expect "what a module of a Host writes"
     } "hosts.h.common"
   ))
   [
-    "nix/layers/hosts/h/common.nix writes `dotfiles.hosts.h`, but a module of a unit writes only the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+    "nix/layers/hosts/h/common.nix writes `dotfiles.hosts.h`, but a module of a unit writes only the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
   ];
 assert expect "what a module of a Feature writes"
   (failed (
@@ -420,7 +420,7 @@ assert expect "what a module of a Feature writes"
     } "features.f.common"
   ))
   [
-    "nix/layers/features/f/common.nix writes `dotfiles.features.g`, `dotfiles.hosts.h`, `dotfiles.other`, `meta`, `upstream`, but a module of a unit writes only its own entry, `dotfiles.features.f`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+    "nix/layers/features/f/common.nix writes `dotfiles.features.g`, `dotfiles.hosts.h`, `dotfiles.other`, `meta`, `upstream`, but a module of a unit writes only its own entry, `dotfiles.features.f`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
   ];
 assert expect "what a module of base writes in another unit of its layer"
   (failed (
@@ -431,7 +431,7 @@ assert expect "what a module of base writes in another unit of its layer"
     } "base.c.common"
   ))
   [
-    "nix/layers/base/c/common.nix writes `dotfiles.base.b`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2)."
+    "nix/layers/base/c/common.nix writes `dotfiles.base.b`, but a module of a unit writes only its own entry, `dotfiles.base.c`, the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2)."
   ];
 # 4.2: in a configuration, a module of a unit reads the entries of its own
 # layer and the layers below, and, in a Program or base, the upstream options.

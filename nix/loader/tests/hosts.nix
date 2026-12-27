@@ -1,7 +1,7 @@
 # The configurations that the mechanism makes of the Hosts
 # (`nix/loader/assembly.nix`) with fake files: their names, the values that
 # tell them apart, the modules that each one gets, the outputs of the flake
-# that hold them, and what an error in a Host stops (docs/flake-modules.md 3
+# that hold them, and what an error in a Host stops (nix/loader/default.nix 3
 # and 4.3). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each

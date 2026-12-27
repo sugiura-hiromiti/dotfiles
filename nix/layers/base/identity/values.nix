@@ -1,4 +1,4 @@
-# The values that tell the configurations apart (docs/flake-modules.md 3).
+# The values that tell the configurations apart (nix/loader/default.nix 3).
 # `runtime` holds the themes and the sessions that a configuration may have,
 # and the ones that a Host has when it names none.
 {

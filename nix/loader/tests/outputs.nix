@@ -1,7 +1,7 @@
 # The outputs of the flake that the mechanism collects
 # (`nix/loader/outputs.nix`) with fake files: those that the tools write, the
 # checks of the tests of the library and of the units, and what an error in a
-# file stops (docs/flake-modules.md 4.1, 4.3 and 4.5). It gives `true`.
+# file stops (nix/loader/default.nix 4.1, 4.3 and 4.5). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
 # case that breaks a rule replaces or adds files. The outputs that hold the

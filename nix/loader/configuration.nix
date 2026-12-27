@@ -1,5 +1,5 @@
 # The rules that a module of a unit keeps in a configuration
-# (docs/flake-modules.md 4.1, 4.2 and 4.3). `layers.nix` puts them on each
+# (nix/loader/default.nix 4.1, 4.2 and 4.3). `layers.nix` puts them on each
 # module that a file of a unit gives a class; a module of an exception keeps
 # none (4.4).
 #
@@ -129,7 +129,7 @@ let
         else
           throw "${file} reads `${
             lib.showOption (path ++ [ attribute ])
-          }`, but `options` shows a module of a unit only the types of the options. It reads their values in `config` (docs/flake-modules.md 4.3)."
+          }`, but `options` shows a module of a unit only the types of the options. It reads their values in `config` (nix/loader/default.nix 4.3)."
       ) options
     else
       lib.mapAttrs (name: types file (path ++ [ name ])) options;
@@ -198,7 +198,7 @@ let
   # that names the file.
   refuse =
     path:
-    throw "${file} reads `${lib.showOption path}`, but a module of a unit reads only the entries of its own layer and the layers below, and, in a Program or base, the upstream options (docs/flake-modules.md 4.2).";
+    throw "${file} reads `${lib.showOption path}`, but a module of a unit reads only the entries of its own layer and the layers below, and, in a Program or base, the upstream options (nix/loader/default.nix 4.2).";
   # The arguments that a module of the unit gets, out of `arguments`, those that
   # the module system has for it. `asked` holds the names of the ones that it
   # names.
@@ -215,7 +215,7 @@ let
       else if lib.any (gives argument) arguments.options._module.args.definitionsWithLocations then
         arguments.config._module.args.${argument}
       else
-        throw "${file} asks for `${argument}`, which it does not get. A module of a unit gets `config`, `lib`, `options` and `pkgs`, and, in a unit that takes an input, what the modules of the input give with `_module.args` (docs/flake-modules.md 4.3)."
+        throw "${file} asks for `${argument}`, which it does not get. A module of a unit gets `config`, `lib`, `options` and `pkgs`, and, in a unit that takes an input, what the modules of the input give with `_module.args` (nix/loader/default.nix 4.3)."
     ) asked;
   # Whether `definition`, one of `_module.args`, is of a module of an input that
   # the unit takes, and gives `argument`. The module is located in the source of
@@ -323,10 +323,10 @@ let
           "a Host declares no option: it chooses what the machine uses, and passes its facts, in the entries of the layers below"
         else
           "a module of a unit declares options only in the entry of its unit, `${lib.showOption entry}`. An upstream module, which declares its own, goes in the `imports` of a Program or base"
-      } (docs/flake-modules.md 4.1)."
+      } (nix/loader/default.nix 4.1)."
     ++
       lib.optional (!upstream && modules != [ ])
-        "${file} has ${quote modules}, but a Host and a Feature do not reach the upstream options, or the modules that declare them. They write the entries of the layers below, and a Program or base imports an upstream module (docs/flake-modules.md 4.2).";
+        "${file} has ${quote modules}, but a Host and a Feature do not reach the upstream options, or the modules that declare them. They write the entries of the layers below, and a Program or base imports an upstream module (nix/loader/default.nix 4.2).";
   # `module`, an attribute set, which fails an assertion when it writes outside
   # the places of the unit, or writes a switch. What a module of a Program or
   # base writes is recorded, to find the values with more than one writer.
@@ -355,11 +355,11 @@ let
             assertion = writes == [ ];
             message = "${file} writes ${quote (map lib.showOption writes)}, but a module of a unit writes only ${
               lib.optionalString (entry != null) "its own entry, `${lib.showOption entry}`, "
-            }the entries of the layers below its own, and, in a Program or base, the upstream options (docs/flake-modules.md 4.1 and 4.2).";
+            }the entries of the layers below its own, and, in a Program or base, the upstream options (nix/loader/default.nix 4.1 and 4.2).";
           }
           {
             assertion = switched == [ ];
-            message = "${file} writes ${quote (map lib.showOption switched)}, which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (docs/flake-modules.md 4.2).";
+            message = "${file} writes ${quote (map lib.showOption switched)}, which the mechanism writes: a Host selects a unit, and a unit requests another in its own `requests` (nix/loader/default.nix 4.2).";
           }
         ];
       }

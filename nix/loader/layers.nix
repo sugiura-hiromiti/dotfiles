@@ -1,4 +1,4 @@
-# The layers on the flake side (docs/flake-modules.md 3, 4.1, 4.2 and 4.3). It
+# The layers on the flake side (nix/loader/default.nix 3, 4.1, 4.2 and 4.3). It
 # takes the inputs of the flake, and a list of entries of `.nix` files, as
 # `load.nix` has them, each with `path`: the files below `layers/`, at their
 # path below `nix/`, and those of the exceptions (`exception.nix`). It gives
@@ -53,7 +53,7 @@ let
   restrict = import ./configuration.nix { inherit lib layers requested; };
   hosts = import ./hosts.nix { inherit lib; };
 
-  # From top to bottom (docs/flake-modules.md 3).
+  # From top to bottom (nix/loader/default.nix 3).
   layers = [
     "tools"
     "hosts"
@@ -167,7 +167,7 @@ let
     let
       refuse =
         path:
-        throw "${file} reads `config.${lib.showOption path}`, but a unit reads only its own options, and the values and the modules of the units of its own layer and the layers below (docs/flake-modules.md 4.2).";
+        throw "${file} reads `config.${lib.showOption path}`, but a unit reads only its own options, and the values and the modules of the units of its own layer and the layers below (nix/loader/default.nix 4.2).";
       ofUnit =
         other: unit: options:
         if other == layer && unit == name then
@@ -211,7 +211,7 @@ let
       in
       throw "The ${if one then "input" else "inputs"} ${quote clashes} ${
         if one then "has the name of an argument" else "have the names of arguments"
-      } that a file of the layers gets. Rename ${if one then "it" else "them"} in flake.nix (docs/flake-modules.md 4.3)."
+      } that a file of the layers gets. Rename ${if one then "it" else "them"} in flake.nix (nix/loader/default.nix 4.3)."
     else
       available
       // {
@@ -277,7 +277,7 @@ let
       inherit (place entry.path) layer name;
     in
     {
-      _file = "${entry.file}, which names no option of its unit (docs/flake-modules.md 4.1)";
+      _file = "${entry.file}, which names no option of its unit (nix/loader/default.nix 4.1)";
       layers.${layer}.${name}.${baseNameOf entry.path} = throw "${entry.file} is not read.";
     };
 
@@ -340,7 +340,7 @@ let
           values = lib.mkOption {
             type = lib.types.lazyAttrsOf lib.types.raw;
             default = { };
-            description = "The values and functions of the unit that do not change with the configuration (docs/flake-modules.md 4.1). The files of the option merge key by key.";
+            description = "The values and functions of the unit that do not change with the configuration (nix/loader/default.nix 4.1). The files of the option merge key by key.";
           };
           tests = lib.mkOption {
             type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.package);
@@ -411,8 +411,8 @@ in
                 else
                   throw "${quote outside} ${
                     if lib.length outside == 1 then "is" else "are"
-                  } in no unit. A `.nix` file of `nix/layers/` belongs to a unit, `nix/layers/<layer>/<name>/`, where <layer> is one of ${quote layers}. One of an exception, `nix/exception/<name>/`, is its `exception.nix`, or belongs to a unit below its `layers/`, at the path that the unit has below `nix/`. A file that belongs to none does not end in `.nix` (docs/flake-modules.md 3, 4.1 and 4.4).";
-              description = "The units of the ${layer} layer, by name (docs/flake-modules.md 3).";
+                  } in no unit. A `.nix` file of `nix/layers/` belongs to a unit, `nix/layers/<layer>/<name>/`, where <layer> is one of ${quote layers}. One of an exception, `nix/exception/<name>/`, is its `exception.nix`, or belongs to a unit below its `layers/`, at the path that the unit has below `nix/`. A file that belongs to none does not end in `.nix` (nix/loader/default.nix 3, 4.1 and 4.4).";
+              description = "The units of the ${layer} layer, by name (nix/loader/default.nix 3).";
             }
           );
         }

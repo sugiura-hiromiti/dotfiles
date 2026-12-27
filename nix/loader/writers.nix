@@ -1,6 +1,6 @@
 # The writers of the upstream options in a configuration: a value that does
 # not merge, such as a boolean or a string, has one, a file of the Programs and
-# base (docs/flake-modules.md 4.1).
+# base (nix/loader/default.nix 4.1).
 #
 # `configuration.nix` records the definitions of each module that a file of a
 # Program or a base unit gives in `dotfiles.loader.writes`, and puts `module`
@@ -139,7 +139,7 @@ in
       };
       config.assertions = lib.mapAttrsToList (path: files: {
         assertion = lib.length files == 1;
-        message = "`${path}` is written by ${quote (lib.naturalSort files)}, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (docs/flake-modules.md 4.1).";
+        message = "`${path}` is written by ${quote (lib.naturalSort files)}, but a value of an upstream option that does not merge has one writer: one file of the Programs and base (nix/loader/default.nix 4.1).";
       }) writers;
     };
 }

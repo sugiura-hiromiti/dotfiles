@@ -1,6 +1,6 @@
 # The exceptions (`nix/loader/exception.nix`) with fake files: what an
 # exception writes, what its files get, and what stops what it writes
-# (docs/flake-modules.md 4.1, 4.3 and 4.4). It gives `true`.
+# (nix/loader/default.nix 4.1, 4.3 and 4.4). It gives `true`.
 #
 # As in `default.nix`, `kept` holds fake files that keep the rules, and each
 # case that breaks a rule replaces, adds or removes files.

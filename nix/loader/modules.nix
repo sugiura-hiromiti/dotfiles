@@ -1,6 +1,6 @@
 # The modules that the units give a configuration of `class` (`home`, `nixos`
 # or `darwin`) of the Host `host`, out of `layers`, the units on the flake side
-# (docs/flake-modules.md 3 and 4.5): those of the class `common` and of
+# (nix/loader/default.nix 3 and 4.5): those of the class `common` and of
 # `class`, of the Host and of each unit of the Feature, Program and base
 # layers, and the switches that the mechanism declares in the entry of each
 # Feature, and of each Program that gives the configuration a module
@@ -33,7 +33,7 @@ let
       );
     in
     lib.throwIf (unread != [ ])
-      "The Host `${host}` has modules of ${quote unread}, but its `interface` names no such target, so no configuration reads them (docs/flake-modules.md 4.1)."
+      "The Host `${host}` has modules of ${quote unread}, but its `interface` names no such target, so no configuration reads them (nix/loader/default.nix 4.1)."
       (unit.common ++ unit.${class});
 
   # The modules of the unit `name` of `layer`, a layer below the Hosts.

@@ -1,4 +1,4 @@
-# What a Host declares about its configurations (docs/flake-modules.md 3). Its
+# What a Host declares about its configurations (nix/loader/default.nix 3). Its
 # `interface` names its platform, its kinds of configuration, and the values
 # that tell its configurations apart, and `declared` lists the configurations
 # that they make:

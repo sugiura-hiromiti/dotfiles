@@ -2,7 +2,7 @@
 # Program, in a configuration of `class`. The mechanism declares them in the
 # entry of the unit, `dotfiles.<layer>.<name>`, from the name of its
 # directory and its `interface`, so that no file of the unit writes its name
-# as a value (docs/flake-modules.md 4.1 and 4.2):
+# as a value (nix/loader/default.nix 4.1 and 4.2):
 #
 # - `requests.<name>`: the units of its own layer and the layers below that
 #   the unit needs, by name, each with the reason. A unit writes its requests
@@ -19,7 +19,7 @@
 #
 # A request names a unit without its layer, so a Feature and a Program do not
 # share a name: a Feature is named for its purpose, and a Program for its app
-# (docs/flake-modules.md 3).
+# (nix/loader/default.nix 3).
 #
 # Four contradictions fail an assertion: a Host's `false` for a unit that is
 # requested; in a Home configuration, a selection on a platform that
@@ -32,7 +32,7 @@
 # To find what requests a unit, the mechanism evaluates the conditions of all
 # the requests of the units that may request it. A condition that reads a
 # switch of a Feature or a Program can read what it decides: the evaluation
-# then stops, as a cycle of requests does (docs/flake-modules.md 4.5). So a
+# then stops, as a cycle of requests does (nix/loader/default.nix 4.5). So a
 # request is not under `active` either: the mechanism counts only the requests
 # of the units that are active.
 { lib }:
@@ -51,7 +51,7 @@ let
   };
   kind = kinds.${layer};
   # The layers whose units others request, from top to bottom
-  # (docs/flake-modules.md 3): a unit requests units of its own layer and the
+  # (nix/loader/default.nix 3): a unit requests units of its own layer and the
   # ones below, and units of its own layer and the ones above request it (4.2).
   requested = [
     "features"
@@ -145,13 +145,13 @@ in
             }
             {
               assertion = unknown == [ ];
-              message = "${path} requests ${quote unknown}, but a request reaches only the ${targets} whose switches the mechanism declares, and this configuration has none by that name: the unit is not in it or is in a layer above (docs/flake-modules.md 4.2).";
+              message = "${path} requests ${quote unknown}, but a request reaches only the ${targets} whose switches the mechanism declares, and this configuration has none by that name: the unit is not in it or is in a layer above (nix/loader/default.nix 4.2).";
             }
             {
               assertion = shared == [ ];
               message = "${path} has the name of ${
                 quote (map (other: "dotfiles.${other}.${name}") shared)
-              }, but a request names a unit without its layer, and would reach both: a Feature is named for its purpose, and a Program for its app. Rename one (docs/flake-modules.md 3).";
+              }, but a request names a unit without its layer, and would reach both: a Feature is named for its purpose, and a Program for its app. Rename one (nix/loader/default.nix 3).";
             }
           ]
           ++ lib.optional (class == "home" && interface.platforms != null) {

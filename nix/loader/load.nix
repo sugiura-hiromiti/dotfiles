@@ -1,4 +1,4 @@
-# The core of the mechanism (docs/flake-modules.md 3). It takes the `.nix`
+# The core of the mechanism (nix/loader/default.nix 3). It takes the `.nix`
 # files that the mechanism reads as values, so that its tests can give it
 # fake ones, the inputs of the flake, and `reports`, the paths of the reports
 # of the deployments that there are, and returns a module of the flake side.
@@ -88,7 +88,7 @@ in
       options.library = lib.mkOption {
         type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.raw);
         default = { };
-        description = "Functions and values that are no unit's knowledge and do not change with the configuration, by entry (docs/flake-modules.md 3). The files of an entry merge key by key.";
+        description = "Functions and values that are no unit's knowledge and do not change with the configuration, by entry (nix/loader/default.nix 3). The files of an entry merge key by key.";
       };
     }
   ];

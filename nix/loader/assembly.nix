@@ -1,4 +1,4 @@
-# The assembly of the configurations (docs/flake-modules.md 3). The mechanism
+# The assembly of the configurations (nix/loader/default.nix 3). The mechanism
 # makes every configuration that a Host declares (`hosts.nix`), out of the
 # modules that the units give it (`modules.nix`), with the input of its class:
 # Home Manager, nixpkgs or nix-darwin. It writes the values that tell the
@@ -132,7 +132,7 @@ in
   options.configurations = lib.mkOption {
     type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.raw);
     readOnly = true;
-    description = "The configurations that the Hosts declare, by class and name (docs/flake-modules.md 3).";
+    description = "The configurations that the Hosts declare, by class and name (nix/loader/default.nix 3).";
   };
   config = {
     configurations = lib.genAttrs (lib.attrNames classes) (

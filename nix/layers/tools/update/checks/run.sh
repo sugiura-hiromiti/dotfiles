@@ -234,6 +234,25 @@ test "$(cat "$multi_failure_state/preflight-targets")" = \
     'homeConfigurations.home-test.activationPackage.drvPath' \
     'homeConfigurations.home-test-second.activationPackage.drvPath')"
 
+build_failure_repo="$root/build-failure-repo"
+build_failure_state="$root/build-failure-state"
+new_repository "$build_failure_repo"
+if run_operation "$build_failure_repo" \
+  TEST_STATE="$build_failure_state" \
+  TEST_REPOSITORY="$build_failure_repo" \
+  TEST_CANDIDATE=LA \
+  TEST_FAIL_BUILD=1
+then
+  printf '%s\n' 'build failure unexpectedly succeeded' >&2
+  exit 1
+fi
+test "$(cat "$build_failure_repo/flake.lock")" = L0
+test ! -e "$build_failure_state/activation"
+test "$(cat "$build_failure_state/build")" = \
+  "$(printf '%s\n%s' \
+    '/nix/store/homeConfigurations.home-test.activationPackage.drvPath.drv^*' \
+    '/nix/store/homeConfigurations.home-test-second.activationPackage.drvPath.drv^*')"
+
 activation_failure_repo="$root/activation-failure-repo"
 activation_failure_state="$root/activation-failure-state"
 new_repository "$activation_failure_repo"

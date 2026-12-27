@@ -47,7 +47,20 @@ if [ "$1" = eval ]; then
     : > "$state/preflight-waiting"
     while [ ! -e "$state/release-preflight" ]; do sleep 0.05; done
   fi
-  printf '%s\n' /nix/store/test.drv
+  printf '%s\n' "/nix/store/$target.drv"
+  exit 0
+fi
+
+if [ "$1" = build ]; then
+  for argument in "$@"; do
+    case $argument in
+      /nix/store/*) printf '%s\n' "$argument" >> "$state/build" ;;
+    esac
+  done
+  if [ "${TEST_FAIL_BUILD:-0}" = 1 ]; then
+    printf '%s\n' 'forced build failure' >&2
+    exit 25
+  fi
   exit 0
 fi
 

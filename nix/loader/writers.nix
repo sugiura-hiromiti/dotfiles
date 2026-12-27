@@ -33,32 +33,44 @@ let
   isSet = value: lib.isAttrs value && !lib.isDerivation value;
   sets = value: lib.filter isSet (open value);
 
+  # どの定義も残る型。
+  adding = [
+    "listOf"
+    "separatedString"
+    "deferredModule"
+  ];
+
   # `value` が、`path` の下に書く path。`tree` は、宣言された option を持つ。
   inTree =
-    tree: path: value:
+    tree: path:
     let
       freeform = tree._module.freeformType.value or null;
+      # `node` は、`tree` の中の、`below` にある部分。
+      walk =
+        node: below: value:
+        lib.concatMap (
+          set:
+          lib.concatMap (
+            name:
+            let
+              child = node.${name} or null;
+              here = below ++ [ name ];
+            in
+            if name == "_module" then
+              [ ]
+            else if child == null then
+              # 宣言されていない名前は、`tree` に freeform の型があれば、
+              # `tree` から見た path で、その型に入る。なければ、
+              # module system が知らせる。
+              lib.optionals (freeform != null) (inType freeform path (lib.setAttrByPath here set.${name}))
+            else if lib.isOption child then
+              inType child.type (path ++ here) set.${name}
+            else
+              walk child here set.${name}
+          ) (lib.attrNames set)
+        ) (sets value);
     in
-    lib.concatMap (
-      set:
-      lib.concatMap (
-        name:
-        let
-          node = tree.${name} or null;
-          child = path ++ [ name ];
-        in
-        if name == "_module" then
-          [ ]
-        else if node == null then
-          # 宣言されていない名前は、freeform の型があれば、その型に入る。
-          # なければ、module system が知らせる。
-          lib.optionals (freeform != null) (inType freeform path { ${name} = set.${name}; })
-        else if lib.isOption node then
-          inType node.type child set.${name}
-        else
-          inTree node child set.${name}
-      ) (lib.attrNames set)
-    ) (sets value);
+    walk tree [ ];
 
   # `value` が、`path` の下に書く path。`type` は、`value` の型。
   inType =
@@ -71,14 +83,7 @@ let
         elemType: set:
         lib.concatMap (key: inType elemType (path ++ [ key ]) set.${key}) (lib.attrNames set);
     in
-    if
-      lib.elem name [
-        "listOf"
-        "separatedString"
-        "deferredModule"
-      ]
-    then
-      # どの定義も残る。
+    if lib.elem name adding then
       [ ]
     else if name == "attrsOf" || name == "lazyAttrsOf" then
       each (set: if isSet set then keys nested.elemType set else [ path ])
@@ -89,11 +94,35 @@ let
     else if name == "either" then
       each (set: inType (if nested.left.check set then nested.left else nested.right) path set)
     else if name == "coercedTo" then
-      each (set: if nested.finalType.check set then inType nested.finalType path set else [ path ])
+      each (
+        set:
+        if nested.finalType.check set then
+          inType nested.finalType path set
+        else
+          # 変換した後の値は、ここでは分からない。attribute set に変わるなら、
+          # 同じ key の衝突は、module system が知らせる。
+          lib.optional (
+            !lib.elem nested.finalType.name (
+              adding
+              ++ [
+                "attrsOf"
+                "lazyAttrsOf"
+              ]
+            )
+          ) path
+      )
     else if name == "anything" then
       each (set: if isSet set then keys type set else [ path ])
-    else if name == "attrs" then
-      # 後の定義が、key ごとに置き換える。
+    else if
+      lib.elem name [
+        # 後の定義が、key ごとに置き換える。
+        "attrs"
+        # Home Manager の、順番を持つ項目（`home.activation` など）。
+        "dagOf"
+        # `nixpkgs.config`。
+        "nixpkgs-config"
+      ]
+    then
       each (set: if isSet set then map (key: path ++ [ key ]) (lib.attrNames set) else [ path ])
     else
       each (_: [ path ]);

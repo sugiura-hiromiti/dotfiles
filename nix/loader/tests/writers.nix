@@ -33,6 +33,12 @@ let
         type = types.deferredModule;
         default = { };
       };
+      filesystems = mkOption {
+        type = types.coercedTo (types.listOf types.str) (names: lib.genAttrs names (_: true)) (
+          types.attrsOf types.bool
+        );
+        default = { };
+      };
       # 部分ごとに、別の値になるもの。
       variables = mkOption {
         type = types.attrsOf types.str;
@@ -58,6 +64,18 @@ let
         };
         default = { };
       };
+      units = mkOption {
+        type = types.attrsOf (
+          types.submodule {
+            freeformType = types.attrsOf (types.attrsOf types.str);
+            options.Service.Type = mkOption {
+              type = types.str;
+              default = "simple";
+            };
+          }
+        );
+        default = { };
+      };
       font = mkOption {
         type = types.nullOr (
           types.coercedTo types.str (name: { inherit name; }) (
@@ -80,6 +98,19 @@ let
       };
       meta = mkOption {
         type = types.attrs;
+        default = { };
+      };
+      # Home Manager の `home.activation` と、`nixpkgs.config` の型。
+      activation = mkOption {
+        type = types.attrsOf types.str // {
+          name = "dagOf";
+        };
+        default = { };
+      };
+      nixpkgs = mkOption {
+        type = types.attrs // {
+          name = "nixpkgs-config";
+        };
         default = { };
       };
     };
@@ -126,6 +157,7 @@ assert expect "values that merge, and the dotfiles options" (written {
   packages = [ "a" ];
   profile = "a";
   module.shell = "a";
+  filesystems = [ "btrfs" ];
   services.web.flags = [ "a" ];
   dotfiles.programs.player.volume = 2;
 }) [ ];
@@ -157,6 +189,17 @@ assert expect "a freeform value, on each side of either"
     "settings.name"
     "settings.ui.theme"
   ];
+assert expect "a freeform value beside an option that is declared below the same name"
+  (written {
+    units.web.Service = {
+      Restart = "always";
+      Type = "exec";
+    };
+  })
+  [
+    "units.web.Service.Restart"
+    "units.web.Service.Type"
+  ];
 assert expect "null" (written { font = null; }) [ "font" ];
 assert expect "a value before its coercion" (written { font = "Monospace"; }) [ "font" ];
 assert expect "a value after its coercion" (written { font.size = 12; }) [ "font.size" ];
@@ -172,6 +215,15 @@ assert expect "each key of anything"
     "extra.c"
   ];
 assert expect "each key of attrs" (written { meta.a.b = 1; }) [ "meta.a" ];
+assert expect "each key of dagOf and of the configuration of nixpkgs"
+  (written {
+    activation.a = "a";
+    nixpkgs.allowUnfree = true;
+  })
+  [
+    "activation.a"
+    "nixpkgs.allowUnfree"
+  ];
 assert expect "the content of mkMerge, mkOrder and mkOverride, and of mkIf if its condition holds"
   (written {
     variables = lib.mkMerge [

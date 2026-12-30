@@ -93,6 +93,9 @@
             services = {
               bootvine = {
                 enable = true;
+                # 既定では、login の console に合わせて、起動画面も kmscon に
+                # なる。initrd が 22 MB 増え、512 MB の `/boot` を圧迫する。
+                kmscon.enable = false;
               };
             };
           }
@@ -109,7 +112,7 @@
               # greetd は autovt@tty1 を mask し、既定の tty1 の want を消す。
               # 復旧用の prompt のために、本来の template の instance を
               # 要求する。
-              systemd.targets.getty.wants = [ "getty@tty1.service" ];
+              systemd.targets.getty.wants = [ "${config.dotfiles.base.console.loginTemplate}@tty1.service" ];
             };
           })
 

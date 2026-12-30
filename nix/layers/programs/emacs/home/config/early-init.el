@@ -1,4 +1,4 @@
-;;; early-init.el --- keep early-init.el small -*- lexical-binding: t; -*-
+;;; early-init.el --- frameを作る前に読む設定。小さく保つ -*- lexical-binding: t; -*-
 
 
 ;;; Commentary:
@@ -6,16 +6,15 @@
 
 ;;; Code:
 
-;; Some VC packages declare a dependency on the built-in `treesit' library.
-;; `treesit' is not listed as a built-in-package, so package activation
-;; otherwise reports "Required package `treesit-0' is unavailable".
+;; 内蔵の`treesit'は組み込みpackageの一覧にないので、依存に挙げたpackageを有効にすると
+;; "Required package `treesit-0' is unavailable"と出る。
 ;; (with-eval-after-load 'package
 ;; 	(require 'finder-inf nil t)
 ;; 	(unless (assq 'treesit package--builtins)
 ;; 		(push `(treesit . ,(package-make-builtin nil "Tree-sitter support"))
 ;; 			package--builtins)))
 
-;; Keep Emacs from resizing its outer frame while OmniWM controls it.
+;; frameの大きさはOmniWMが決めるので、Emacsには変えさせない。
 (setq frame-inhibit-implied-resize t
    frame-resize-pixelwise t)
 

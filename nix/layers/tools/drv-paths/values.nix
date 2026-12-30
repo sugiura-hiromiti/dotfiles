@@ -42,15 +42,14 @@
         results=$(mktemp)
         trap 'rm -f "$results"' EXIT
 
-        # One worker under a 6 GiB budget. When a job pushes the worker past
-        # it, nix-eval-jobs kills the worker and evaluates the job again in a
-        # new one; a configuration that needs more on its own fails. The
-        # heaviest needs about 4.5 GiB.
+        # worker は 1 つで、memory は 6 GiB まで。超えると、nix-eval-jobs は、
+        # 新しい worker で、その構成を評価し直す。1 つだけで超える構成は
+        # 失敗する。最も重い構成で、約 4.5 GiB。
         status=0
         ${nixEvalJobs} --impure --force-recurse --workers 1 --max-memory-size 6144 \
           --expr ${lib.escapeShellArg expression} >"$results" || status=$?
         if [ "$status" -ne 0 ]; then
-          echo "drv-paths: nix-eval-jobs failed with exit status $status" >&2
+          echo "drv-paths: nix-eval-jobs が、終了 status $status で失敗した" >&2
           exit 1
         fi
 
@@ -61,9 +60,9 @@
             '
               ($results | map(.attrPath | join("/"))) as $evaluated
               | ($results[] | select(has("error"))
-                  | "drv-paths: \(.attrPath | join("/")): evaluation failed:\n\(.error)"),
-                ($declared - $evaluated | .[] | "drv-paths: \(.): missing from the evaluation"),
-                ($evaluated - $declared | .[] | "drv-paths: \(.): not a configuration of the flake")
+                  | "drv-paths: \(.attrPath | join("/")): 評価が失敗した：\n\(.error)"),
+                ($declared - $evaluated | .[] | "drv-paths: \(.): 評価の結果にない"),
+                ($evaluated - $declared | .[] | "drv-paths: \(.): flake の構成ではない")
             '
         )
         if [ -n "$problems" ]; then

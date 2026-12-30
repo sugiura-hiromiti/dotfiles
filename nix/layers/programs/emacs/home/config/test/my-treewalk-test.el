@@ -1,4 +1,4 @@
-;;; my-treewalk-test.el --- Tests for structural Tree-sitter navigation -*- lexical-binding: t; -*-
+;;; my-treewalk-test.el --- my-treewalkのテスト -*- lexical-binding: t; -*-
 
 (require 'cl-lib)
 (require 'ert)

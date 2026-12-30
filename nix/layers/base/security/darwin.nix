@@ -12,7 +12,7 @@
       options.dotfiles.base.security.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to configure baseline sudo authentication.";
+        description = "sudo の認証に、Touch ID と Apple Watch も使うかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

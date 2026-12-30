@@ -1,5 +1,4 @@
-# このリポジトリが設定する OpenSSH の client。include する file と、
-# 接続先の設定は、Host が、Home の account のために渡す。
+# OpenSSH の client。
 {
   layers.programs.ssh.home =
     {
@@ -16,13 +15,13 @@
         includes = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
-          description = "The files that the configuration of the client includes.";
+          description = "設定に include する file。";
         };
 
         settings = lib.mkOption {
           inherit (options.programs.ssh.settings) type;
           default = { };
-          description = "The settings of the client, by the hosts that they are for.";
+          description = "接続先ごとの設定。";
         };
       };
 

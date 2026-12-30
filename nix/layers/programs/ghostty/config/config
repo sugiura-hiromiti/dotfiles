@@ -1,4 +1,4 @@
-# NOTE: appearance
+# NOTE: 見た目
 font-family = Maple Mono NF CN
 # font-family-bold = PlemolJP Console NF
 # font-family-italic = PlemolJP Console NF Italic Light
@@ -19,17 +19,17 @@ cursor-color = cell-foreground
 cursor-text = cell-background
 
 mouse-hide-while-typing = true
-# Relative to the directory of this file, which holds the shaders.
+# この file の directory から見た path。
 custom-shader = shaders/cursor.glsl
 
-# https://ghostty.org/docs/config/keybind/sequence sequence on global keybind is not allowed currently
-#  NOTE: keybind
+# NOTE: keybind
+# global の keybind に sequence は使えない：https://ghostty.org/docs/config/keybind/sequence
 keybind = clear
 # keybind = global:f13=toggle_visibility
 keybind = global:f3=toggle_quick_terminal
 # https://www.leonerd.org.uk/hacks/fixterms/
 keybind = ctrl+tab=csi:9;5u
-# some terminals represeent shift - tab as csi z, in such case, keybind = ctrl+shift+tab=csi1;5z
+# shift+tab を CSI Z で表す terminal に合わせるなら、csi:1;5Z にする。
 keybind = ctrl+shift+tab=csi:9;6u
 # keybind = super+ctrl+f=toggle_fullscreen
 keybind = super+n=new_window
@@ -51,7 +51,7 @@ keybind = super+p=toggle_command_palette
 # keybind = super+5=goto_tab:5
 # keybind = super+6=goto_tab:6
 
-#  NOTE: window
+# NOTE: window
 window-padding-x = 0
 window-padding-y = 0
 window-height = 80
@@ -59,7 +59,7 @@ window-width = 300
 window-colorspace = display-p3
 focus-follows-mouse = true
 
-#  NOTE: quick-terminal (equivalent to iterm's hotkey window)
+# NOTE: quick-terminal（iTerm の hotkey window にあたる）
 quick-terminal-position = center
 quick-terminal-size = 80%,80%
 quick-terminal-screen = mouse
@@ -67,16 +67,16 @@ quick-terminal-animation-duration = 0
 quick-terminal-autohide = false
 quick-terminal-space-behavior = move
 
-# NOTE: gtk only
+# NOTE: GTK 版だけ
 gtk-quick-terminal-layer = overlay
 gtk-quick-terminal-namespace = my_ghostty_quick_terminal
 
-#  NOTE: shell
+# NOTE: shell
 shell-integration-features = true
 window-inherit-working-directory = true
 confirm-close-surface = false
 
-#  NOTE: macos
+# NOTE: macOS
 macos-titlebar-style = hidden
 macos-option-as-alt = left
 macos-icon = xray

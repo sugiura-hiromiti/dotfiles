@@ -17,7 +17,7 @@ vim.g.rustaceanvim = {
 				},
 
 				cargo = {
-					-- The parent of Neovim's cache directory is XDG_CACHE_HOME, or its default.
+					-- Neovimのcache directoryの親は、XDG_CACHE_HOMEかその既定値
 					targetDir = vim.fs.dirname(vim.fn.stdpath 'cache') .. '/rust-analyzer/target/',
 					buildScripts = {
 						enable = true,
@@ -157,9 +157,7 @@ return {
 			})
 			vim.lsp.config('html', { init_options = { embeddedLanguages = { markdown = true } } })
 			vim.lsp.config('scheme_langserver', {
-				-- Neovim starts the server without a shell, so nothing expands `~`. The path
-				-- of its log is absolute instead: below XDG_CACHE_HOME, the parent of
-				-- Neovim's cache directory.
+				-- shellを通さずに起動するので、`~`は展開されない。logは絶対pathで渡す
 				cmd = { 'scheme-langserver', vim.fs.dirname(vim.fn.stdpath 'cache') .. '/scheme-langserver.log' },
 				root_markers = { 'flake.nix', '.gitignore' },
 			})
@@ -301,7 +299,7 @@ return {
 	},
 	{
 		'mrcjkb/haskell-tools.nvim',
-		lazy = false, -- This plugin is already lazy
+		lazy = false, -- plugin自身が遅延読み込みをする
 		config = function() require('telescope').load_extension 'ht' end,
 	},
 	'b0o/schemastore.nvim',

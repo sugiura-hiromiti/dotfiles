@@ -1,6 +1,4 @@
-# display manager の Noctalia greeter。primary account は、
-# 見た目を greeter に、password なしで同期できる。
-# greeter と AccountsService の state は、起動をまたいで残す。
+# display manager の Noctalia greeter。
 {
   layers.programs.noctalia-greeter.nixos =
     { config, lib, ... }:
@@ -12,7 +10,7 @@
       options.dotfiles.programs.noctalia-greeter.defaultSession = lib.mkOption {
         type = lib.types.str;
         example = "niri";
-        description = "Name of the session entry that the greeter selects.";
+        description = "greeter が選んでおく session の名前。";
       };
 
       config = {
@@ -35,8 +33,7 @@
             mode = "0750";
           }
         ]
-        # 上流の module は、AccountsService を有効にする。greeter に見せる
-        # avatar は、Noctalia がそこに渡す。
+        # greeter に見せる avatar は、Noctalia が AccountsService に渡す。
         ++ lib.optional config.services.accounts-daemon.enable "/var/lib/AccountsService";
       };
     };

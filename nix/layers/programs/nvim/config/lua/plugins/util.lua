@@ -1,14 +1,14 @@
 local symbols = require 'my_lua_api.symbols'
 
 return {
-	-- NOTE: Library
+	-- NOTE: ライブラリ
 	'kkharji/sqlite.lua',
 	{ 'echasnovski/mini.nvim', version = false },
 	'nvim-lua/plenary.nvim',
 	'MunifTanjim/nui.nvim',
 	'nvim-tree/nvim-web-devicons',
 
-	-- NOTE: appearance
+	-- NOTE: 見た目
 	{ 'nvim-zh/colorful-winsep.nvim', config = true, event = { 'WinLeave' } },
 	{ 'OXY2DEV/helpview.nvim', lazy = false },
 	'chrisgrieser/nvim-spider',
@@ -26,7 +26,7 @@ return {
 					properties = { 'italic', 'bold' },
 				},
 			}
-			-- Force transparency everywhere
+			-- どこでも背景を透明にする
 			-- local groups = {
 			-- 	'Normal',
 			-- 	'NormalNC',
@@ -54,11 +54,7 @@ return {
 	},
 	-- {
 	-- 	'f-person/auto-dark-mode.nvim',
-	-- 	opts = {
-	-- 		-- your configuration comes here
-	-- 		-- or leave it empty to use the default settings
-	-- 		-- refer to the configuration section below
-	-- 	},
+	-- 	opts = {},
 	-- },
 	-- NOTE: LSP
 	{
@@ -99,10 +95,10 @@ return {
 		end,
 	},
 
-	-- NOTE: utility
+	-- NOTE: 便利な機能
 	-- {
 	-- 	'3rd/image.nvim',
-	-- 	build = false, -- so that it doesn't build the rock https://github.com/3rd/image.nvim/issues/91#issuecomment-2453430239
+	-- 	build = false, -- rockをbuildさせない https://github.com/3rd/image.nvim/issues/91#issuecomment-2453430239
 	-- 	opts = {
 	-- 		processor = 'magick_cli',
 	-- 	},
@@ -152,7 +148,7 @@ return {
 		'amitds1997/remote-nvim.nvim',
 		config = true,
 	},
-	-- NOTE: edit
+	-- NOTE: 編集
 	{
 		'LunarVim/bigfile.nvim',
 		lazy = false,

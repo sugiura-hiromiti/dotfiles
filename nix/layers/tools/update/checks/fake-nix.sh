@@ -1,6 +1,6 @@
 set -eu
 
-state=${TEST_STATE:?TEST_STATE is required}
+state=${TEST_STATE:?TEST_STATE が要る}
 mkdir -p "$state"
 
 last=
@@ -19,7 +19,7 @@ if [ "$1" = flake ] && [ "$2" = update ]; then
   done
   flake=${flake#path:}
   if [ -z "$output" ]; then output="$flake/flake.lock"; fi
-  printf '%s\n' "${TEST_CANDIDATE:?TEST_CANDIDATE is required}" > "$output"
+  printf '%s\n' "${TEST_CANDIDATE:?TEST_CANDIDATE が要る}" > "$output"
   printf '%s\n' "$TEST_CANDIDATE" >> "$state/generated"
   exit 0
 fi
@@ -75,7 +75,7 @@ if [ "$1" = run ] && [ "$2" = nixpkgs#home-manager ]; then
   exit 0
 fi
 
-printf 'unexpected fake nix invocation:' >&2
+printf 'nix の引数が違う：' >&2
 printf ' %s' "$@" >&2
 printf '\n' >&2
 exit 64

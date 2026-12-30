@@ -1,6 +1,5 @@
-# xdg-terminal-exec。提案中の Default Terminal Execution Specification の
-# 実装。GIO は、Yazi のもののような、Terminal=true の desktop entry を、
-# これを通して起動する。
+# xdg-terminal-exec。GIO は、Yazi のもののような、Terminal=true の
+# desktop entry を、これを通して起動する。
 {
   layers.programs.terminal-exec.home =
     { config, lib, ... }:
@@ -11,10 +10,7 @@
       options.dotfiles.programs.terminal-exec.desktopIds = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        description = ''
-          Desktop file IDs of the Terminals that xdg-terminal-exec tries, in order
-          of decreasing priority. Without one, it falls back to its own search.
-        '';
+        description = "使う terminal の desktop file ID（優先する順）。空なら、xdg-terminal-exec が自分で探す。";
       };
 
       config = {

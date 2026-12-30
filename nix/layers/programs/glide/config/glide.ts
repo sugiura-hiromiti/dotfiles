@@ -97,7 +97,7 @@ const palette = catppuccin[theme];
 
 void browser.theme.update({
 	colors: {
-		// Tabs
+		// タブの帯
 		frame: palette.mantle,
 		frame_inactive: palette.crust,
 		tab_selected: palette.base,
@@ -105,13 +105,12 @@ void browser.theme.update({
 		tab_background_text: palette.blue,
 		tab_loading: palette.yellow,
 
-		// Toolbar
 		toolbar: palette.mantle,
 		toolbar_text: palette.mauve,
 		icons: palette.blue,
 		icons_attention: palette.peach,
 
-		// Address bar
+		// アドレスバー
 		toolbar_field: palette.base,
 		toolbar_field_text: palette.mauve,
 		toolbar_field_focus: palette.base,
@@ -119,11 +118,9 @@ void browser.theme.update({
 		toolbar_field_highlight: palette.surface0,
 		toolbar_field_highlight_text: palette.text,
 
-		// Interaction
 		button_background_hover: palette.surface0,
 		button_background_active: palette.surface1,
 
-		// Popups
 		popup: palette.base,
 		popup_text: palette.text,
 		popup_highlight: palette.surface0,
@@ -138,31 +135,25 @@ glide.prefs.set('browser.uidensity', 1,);
 glide.styles.add(
 	`
   :root {
-    /* Link hints */
     --glide-hint-background: ${palette.blue};
     --glide-hint-color: ${palette.surface0};
     --glide-hint-border: 1px solid ${palette.text};
 
-    /* CommandLine */
     --glide-cmdl-bg: ${palette.base};
     --glide-cmdl-fg: ${palette.mauve};
 
-    /* Completions */
     --glide-cmplt-bg: ${palette.base};
     --glide-cmplt-fg: ${palette.text};
 
-    /* Focused option */
+    /* 選択中の候補 */
     --glide-of-bg: ${palette.surface0};
     --glide-of-fg: ${palette.blue};
 
-    /* Section header */
     --glide-header-first-bg: ${palette.base};
 
-/* Flat design */
 --glide-cmplt-border-top: none;
 --glide-header-border-bottom: none;
 
-/* Modes */
 --glide-mode-normal: ${palette.blue};
 --glide-mode-insert: ${palette.green};
 --glide-mode-visual: ${palette.mauve};
@@ -170,7 +161,6 @@ glide.styles.add(
 --glide-mode-command: ${palette.red};
   }
 
-  /* Remove shadows and separators */
   .glide-commandline-container {
 	box-shadow: none!important;
 }
@@ -179,13 +169,12 @@ glide.styles.add(
 	border-top: none!important;
 }
 
-/* Hover */
 [anonid = "glide-commandline-completions"]
 	.gcl-option:not(.focused):hover {
 	background: ${palette.surface0} !important;
 }
 
-/* Typed hint characters */
+/* 入力済みのhintの文字 */
 div.glide-internal-hint-marker
 	> .glide-matching-character {
 	color: ${palette.peach};
@@ -200,7 +189,6 @@ div.glide-internal-hint-marker span {
 
 glide.styles.add(
 	`
-/* CommandLine */
 [anonid="glide-commandline-completions"] .section-header {
   color: ${palette.sapphire};
 }
@@ -237,7 +225,6 @@ glide.styles.add(
   color: ${palette.sky};
 }
 
-/* Which-key */
 #which-key {
   background: ${palette.base} !important;
   border: none !important;
@@ -281,7 +268,6 @@ glide.styles.add(
 #which-key tbody td:last-child {
   color: ${palette.text} !important;
 }
-  /* Hint colors */
   :root {
 	--glide-hint-background: ${palette.green};
 	--glide-hint-color: ${palette.base};
@@ -289,7 +275,6 @@ glide.styles.add(
 	--glide-search-highlight-color: ${palette.yellow};
 }
 
-  /* Findbar */
   findbar {
 	background: ${palette.base} !important;
 	color: ${palette.text} !important;
@@ -343,7 +328,7 @@ glide.styles.add(
 
 glide.styles.add(
 	`
-  /* Glide notifications only */
+  /* Glide自身の通知だけ */
   notification-message[value^="glide-"] {
     --info-bar-background-color: ${palette.base};
     --info-bar-text-color: ${palette.text};
@@ -352,28 +337,24 @@ glide.styles.add(
     --message-bar-icon-background-color: transparent;
   }
 
-  /* Information */
   notification-message[value^="glide-"][type="info"] {
     --info-bar-text-color: ${palette.mauve};
     --message-bar-icon-color: ${palette.blue};
     --icon-color-information: ${palette.blue};
   }
 
-  /* Warning */
   notification-message[value^="glide-"][type="warning"] {
     --info-bar-text-color: ${palette.text};
     --message-bar-icon-color: ${palette.yellow};
     --icon-color-warning: ${palette.yellow};
   }
 
-  /* Error */
   notification-message[value^="glide-"][type="critical"] {
     --info-bar-text-color: ${palette.red};
     --message-bar-icon-color: ${palette.red};
     --icon-color-critical: ${palette.red};
   }
 
-  /* Action buttons */
   notification-message[value^="glide-"] .notification-button {
     background: ${palette.surface0} !important;
     color: ${palette.teal} !important;
@@ -398,7 +379,6 @@ glide.styles.add(
     --urlbarview-text-color-hover: ${palette.text};
   }
 
-  /* Popup background */
   #urlbar .urlbarView-background {
     background-color: ${palette.base} !important;
     border: none !important;
@@ -409,12 +389,10 @@ glide.styles.add(
     border-top: none !important;
   }
 
-  /* Default titles */
   #urlbar .urlbarView-row .urlbarView-title {
     color: ${palette.pink} !important;
   }
 
-  /* Search suggestions */
   #urlbar .urlbarView-row:is(
     [type="search"],
     [type="rich-search"]
@@ -422,13 +400,11 @@ glide.styles.add(
     color: ${palette.blue} !important;
   }
 
-  /* Bookmarks */
   #urlbar .urlbarView-row[type="bookmark"]
     .urlbarView-title {
     color: ${palette.green} !important;
   }
 
-  /* History */
   #urlbar .urlbarView-row:is(
     [type="history"],
     [type="adaptive-history"],
@@ -437,7 +413,6 @@ glide.styles.add(
     color: ${palette.lavender} !important;
   }
 
-  /* Open tabs */
   #urlbar .urlbarView-row:is(
     [type="switchtab"],
     [type="remotetab"]
@@ -445,24 +420,20 @@ glide.styles.add(
     color: ${palette.peach} !important;
   }
 
-  /* URLs */
   #urlbar .urlbarView-url {
     color: ${palette.teal} !important;
   }
 
-  /* Actions */
   #urlbar .urlbarView-action {
     color: ${palette.yellow} !important;
   }
 
-  /* Tags */
   #urlbar .urlbarView-tag {
     color: ${palette.mauve} !important;
     background: transparent !important;
     border: none !important;
   }
 
-  /* Selected title */
   #urlbar .urlbarView-row[selected]
     .urlbarView-title {
     color: ${palette.blue} !important;
@@ -507,13 +478,13 @@ glide.keymaps.set('normal', 'l', 'caret_move right',);
 glide.keymaps.set('normal', 'H', 'back',);
 glide.keymaps.set('normal', 'L', 'forward',);
 
-glide.keymaps.set('normal', 'q', 'tab_prev', { description: 'tab prev', },);
-glide.keymaps.set('normal', 'w', 'tab_next', { description: 'tab next', },);
+glide.keymaps.set('normal', 'q', 'tab_prev', { description: '前のタブ', },);
+glide.keymaps.set('normal', 'w', 'tab_next', { description: '次のタブ', },);
 
-glide.keymaps.set('normal', 'd', 'tab_duplicate', { description: 'tab duplicate', },);
-glide.keymaps.set('normal', 'z', 'tab_close', { description: 'tab close', },);
-glide.keymaps.set('normal', 'r', 'reload', { description: 'tab reload', },);
-glide.keymaps.set('normal', 't', 'tab_new', { description: 'tab new', },);
+glide.keymaps.set('normal', 'd', 'tab_duplicate', { description: 'タブを複製', },);
+glide.keymaps.set('normal', 'z', 'tab_close', { description: 'タブを閉じる', },);
+glide.keymaps.set('normal', 'r', 'reload', { description: 'タブを再読み込み', },);
+glide.keymaps.set('normal', 't', 'tab_new', { description: '新規タブ', },);
 
 glide.keymaps.set('normal', 'g', 'scroll_top',);
 glide.keymaps.set('normal', 'G', 'scroll_bottom',);
@@ -592,8 +563,8 @@ slash_command_family(
 
 		const options: glide.CommandLineCustomOption[] = [
 			{
-				label: 'New window',
-				description: 'Move tab to a new window',
+				label: '新規ウィンドウ',
+				description: 'タブを新規ウィンドウへ移動',
 				async execute() {
 					await browser.windows.create({
 						tabId: tab_id,
@@ -612,8 +583,8 @@ slash_command_family(
 			const id = win.id;
 			const active = win.tabs?.find((tab,) => tab.active,);
 			options.push({
-				label: active?.title || `Window ${id} `,
-				description: `Window ${id}: ${win.tabs?.length ?? 0} tabs`,
+				label: active?.title || `ウィンドウ ${id}`,
+				description: `ウィンドウ ${id}: タブ ${win.tabs?.length ?? 0} 個`,
 				async execute() {
 					await browser.tabs.move(tab_id, {
 						windowId: id,
@@ -622,8 +593,8 @@ slash_command_family(
 				},
 			},);
 			options.push({
-				label: `Merge into ${active?.title || `window ${id}`}`,
-				description: `merge current window into window ${id}`,
+				label: `統合: ${active?.title || `ウィンドウ ${id}`}`,
+				description: `現在のウィンドウのタブをウィンドウ ${id} へまとめる`,
 				async execute() {
 					const sourceTabs = await browser.tabs.query({ windowId: tab.windowId, },);
 					const unpinned = sourceTabs.filter((t,) => !t.pinned,).map((t,) => t.id,).filter((
@@ -640,7 +611,7 @@ slash_command_family(
 		}
 
 		await glide.commandline.show({
-			title: 'Move tab to window',
+			title: 'タブをウィンドウへ移動',
 			options,
 		},);
 	},
@@ -749,7 +720,7 @@ slash_command_family({ name: 'フレーム選択', label_key: 'n', }, async ({ t
 
 			const rect = elem.getBoundingClientRect();
 
-			// Webページ内には、ユーザーが見てスクロールすることを想定していない極小の要素や、技術的な都合で配置された隠し要素が紛れ込んでいることが割とよくあるのでそれらも除外する
+			// 極小の要素や隠し要素は、見てスクロールするものではないので除外する
 			if (rect.width > 10 && rect.height > 10 && style.visibility !== 'hidden') {
 				elem.setAttribute(attr, 'true',);
 				count++;
@@ -822,7 +793,6 @@ register_command_with_keybind({ name: 'actions_for_selection', label_key: 'F', }
 				};
 			},);
 
-			// 取得した情報をもとに動的にアクション一覧を作成
 			const options: glide.CommandLineCustomOption[] = [];
 			if (href) {
 				const cleanUrl = (() => {
@@ -943,7 +913,6 @@ register_command_with_keybind({ name: 'actions_for_selection', label_key: 'F', }
 			},);
 
 			setTimeout(async () => {
-				// コマンドラインを開く
 				// awaitはコマンドラインが閉じるまで待機する為、ここではつけない
 				const cmdPromise = glide.commandline.show({ title: 'アクション', options, },);
 				// 念のために強制的にcommand modeに移行

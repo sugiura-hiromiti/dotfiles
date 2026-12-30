@@ -13,7 +13,6 @@
         "with".persist-credentials = false;
       };
       # `system` の構成と installer が使うのと同じ release の Nix を入れる。
-      # CI は、同じ version で評価し、build する。
       installNix = system: {
         uses = "cachix/install-nix-action@v31";
         "with" = {
@@ -31,10 +30,9 @@
         group = "\${{ github.workflow }}-\${{ github.ref }}";
         cancel-in-progress = true;
       };
-      # `attrs` にある flake の attribute ごとに、job を 1 つ作る。
-      # `attrs` は、list か、workflow の実行のときに list になる式。
-      # どの job も、自分の attribute にだけ `command` を実行するので、
-      # runner の memory には、1 つの評価だけが載る。
+      # `attrs`（list か、実行のときに list になる式）にある flake の
+      # attribute ごとに、job を 1 つ作る。runner の memory には、
+      # 1 つの評価だけが載る。
       matrixJob =
         {
           runs-on,
@@ -69,8 +67,7 @@
           }
         );
       # 出力の `ciJobs` が `system` について挙げる job（`jobs.nix`）。
-      # list の job は、workflow の実行のときにそれを読み、1 つずつ別の job に
-      # 渡す。だから、新しい check には、ここを変えなくても job ができる。
+      # list の job が、実行のときにそれを読み、1 つずつ別の job に渡す。
       platformJobs =
         {
           platform,
@@ -123,7 +120,6 @@
         system = linuxPlatform;
       };
       # class ごとの、どの値も Host の既定である構成。名前の順に並ぶ。
-      # Host だけを名指す人が指すのは、これ。
       defaults = lib.mapAttrs (
         _: ones: lib.filter (one: lib.all lib.id (lib.attrValues one.default)) (lib.attrValues ones)
       ) configurations;
@@ -132,7 +128,7 @@
       # Home だけを build する。
       darwin =
         if defaults.darwin == [ ] then
-          throw "The Darwin jobs of the CI run for a system of nix-darwin that is the default one of its Host, but there is none."
+          throw "CI の Darwin の job は、どの値も Host の既定である nix-darwin の構成で動くが、そういう構成がない。"
         else
           lib.head defaults.darwin;
       darwinHomes = lib.filter (home: home.identity.host == darwin.identity.host) defaults.home;

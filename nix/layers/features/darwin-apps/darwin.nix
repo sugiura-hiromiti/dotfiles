@@ -1,4 +1,4 @@
-# darwin-apps の nix-darwin の部分。Homebrew が入れる app を要求する。
+# Homebrew が入れる app。
 {
   layers.features.darwin-apps.darwin =
     { lib, ... }:
@@ -10,6 +10,6 @@
         "obs"
         "omniwm"
         "raycast"
-      ] (_: "it is one of the apps of darwin-apps");
+      ] (_: "darwin-apps の app の 1 つ");
     };
 }

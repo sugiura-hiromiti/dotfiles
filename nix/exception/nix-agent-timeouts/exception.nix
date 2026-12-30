@@ -1,7 +1,6 @@
-# nix-agent のテストのうち、時間の制限が短いものを 2 つ飛ばす。
 {
   exception.nix-agent-timeouts = {
-    reason = "Two tests of nix-agent 0.14.0 give a process a fixed time, and fail when the machine is slow, now and then in the CI: in `test_job_timeout_records_failure_and_partial_log`, a Python script has 0.3 seconds to start and to print, and in `test_mcp_reconnect_retrieves_build_after_server_restart`, a server that starts anew for each call has 5 seconds in all. The package has no binary cache, so every machine that builds the system runs them. The newest revision, 57b19ec7, still has both (https://github.com/JEFF7712/nix-agent/issues/6). Remove this exception when they no longer depend on the speed of the machine.";
+    reason = "nix-agent 0.14.0 の 2 つのテストは、時間の制限が短く、機器が遅いと落ちる（CI で時々）。`test_job_timeout_records_failure_and_partial_log` では、Python の script が起動して出力するまでが 0.3 秒、`test_mcp_reconnect_retrieves_build_after_server_restart` では、呼び出しのたびに起動し直す server の全体が 5 秒。package に binary cache がないので、system を build するどの機器も、これを動かす。最新の revision の 57b19ec7 にも、2 つともある（https://github.com/JEFF7712/nix-agent/issues/6）。機器の速さに左右されなくなったら、この exception を消す。";
     reviewBy = "20270331";
   };
 }

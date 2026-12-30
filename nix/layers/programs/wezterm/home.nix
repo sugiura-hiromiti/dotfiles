@@ -1,5 +1,4 @@
-# terminal emulator の WezTerm と、その設定（`config/`）。terminal の
-# Provider として登録する。
+# terminal emulator の WezTerm。
 {
   layers.programs.wezterm.home =
     {

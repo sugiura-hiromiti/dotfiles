@@ -1,4 +1,4 @@
-# system monitor の bottom と、その widget の配置。
+# system monitor の bottom。
 {
   layers.programs.bottom.home = {
     programs = {

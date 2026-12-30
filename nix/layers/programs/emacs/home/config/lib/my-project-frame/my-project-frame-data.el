@@ -6,7 +6,7 @@
 ;;; Code:
 
 (defgroup my-project-frame nil
-	"Group for my-project-frame."
+	"Projectごとにframeを分ける."
 	:group 'convenience)
 
 (provide 'my-project-frame-data)

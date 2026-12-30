@@ -14,7 +14,7 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to make a NixOS user of each account.";
+          description = "account のそれぞれについて、NixOS の user を作るかどうか。";
         };
 
         # NixOS の user が、`common.nix` の option のほかに持つもの。
@@ -26,26 +26,26 @@
                 options = {
                   uid = lib.mkOption {
                     type = lib.types.int;
-                    description = "Explicit UID of the NixOS user.";
+                    description = "user の UID。";
                   };
 
                   description = lib.mkOption {
                     type = lib.types.str;
                     default = name;
-                    defaultText = lib.literalMD "the name of the account";
-                    description = "Description of the NixOS user.";
+                    defaultText = lib.literalMD "account の名前";
+                    description = "user の説明。";
                   };
 
                   extraGroups = lib.mkOption {
                     type = lib.types.listOf lib.types.str;
                     default = [ ];
-                    description = "Supplementary groups of the NixOS user.";
+                    description = "user が、primary group のほかに入る group。";
                   };
 
                   authorizedKeys = lib.mkOption {
                     type = lib.types.listOf lib.types.str;
                     default = [ ];
-                    description = "SSH keys that may sign in as the NixOS user.";
+                    description = "user として login できる SSH の鍵。";
                   };
                 };
               }
@@ -57,7 +57,7 @@
           type = lib.types.package;
           default = pkgs.nushell;
           defaultText = "pkgs.nushell";
-          description = "Login shell of the NixOS users.";
+          description = "user の login shell。";
         };
       };
 

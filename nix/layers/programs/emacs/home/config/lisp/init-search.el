@@ -1,4 +1,4 @@
-;;; init-search.el --- owo -*- lexical-binding: t; -*-
+;;; init-search.el --- 検索と補完の設定 -*- lexical-binding: t; -*-
 
 
 ;;; Commentary:
@@ -76,7 +76,7 @@
 	(require 'seq)
 
 	(defun my/consult-dir-zoxide-dirs ()
-		"Return zoxide directory candidates."
+		"Zoxideが持つdirectoryの候補を返す."
 		(when (executable-find "zoxide")
 			(delete-dups
 				(seq-filter
@@ -94,10 +94,10 @@
 			 :history file-name-history
 			 :enabled ,(lambda () (executable-find "zoxide"))
 			 :items ,#'my/consult-dir-zoxide-dirs)
-		"Zoxide source for `consult-dir'.")
+		"Zoxideの候補を出す`consult-dir'のsource.")
 
 	(defun my/consult-dir-source-value (source)
-		"Return plist value of SOURCE."
+		"SOURCEのplistを返す."
 		(cond
 			((and (symbolp source) (boundp source))
 				(symbol-value source))
@@ -106,7 +106,7 @@
 			(t nil)))
 
 	(defun my/consult-dir-source-enabled-p (source)
-		"Return non-nil if consult-dir SOURCE is enabled."
+		"`consult-dir'のSOURCEが有効ならnon-nilを返す."
 		(let ((enabled (plist-get source :enabled)))
 			(cond
 				((null enabled) t)
@@ -114,7 +114,7 @@
 				(t enabled))))
 
 	(defun my/consult-dir-source-items (source)
-		"Return items from consult-dir SOURCE."
+		"`consult-dir'のSOURCEの候補を返す."
 		(let ((items (plist-get source :items)))
 			(cond
 				((functionp items) (funcall items))
@@ -122,13 +122,13 @@
 				(t nil))))
 
 	(defun my/consult-dir-item-directory (item)
-		"Resolve consult-dir ITEM to a directory path."
+		"`consult-dir'のITEMを、directoryのpathにして返す."
 		(let ((value (if (consp item) (cdr item) item)))
 			(when (stringp value)
 				(file-name-as-directory value))))
 
 	(defun my/consult-dir-buffer-candidates ()
-		"Return directory candidates from `consult-dir-sources' for `consult-buffer'."
+		"`consult-buffer'に出すdirectoryの候補を、`consult-dir-sources'から返す."
 		(let ((seen (make-hash-table :test #'equal))
 				  result)
 			(dolist (source consult-dir-sources)
@@ -156,7 +156,7 @@
 			(nreverse result)))
 
 	(defun my/consult-buffer-directory-action (dir)
-		"Open `find-file' from DIR."
+		"DIRを起点に`consult-buffer'を開く."
 		(let ((default-directory (file-name-as-directory dir)))
 			(call-interactively #'consult-buffer)))
 
@@ -168,7 +168,7 @@
 			 :history file-name-history
 			 :items ,#'my/consult-dir-buffer-candidates
 			 :action ,#'my/consult-buffer-directory-action)
-		"Directory source backed by `consult-dir-sources'.")
+		"`consult-dir-sources'の候補を出す`consult-buffer'のsource.")
 
 	:config
 	(add-to-list 'consult-dir-sources
@@ -209,25 +209,25 @@
 	)
 
 (defun my/embark-dired (target)
-	"Open TARGET in Dired.  For a directory, enter it.  For a file, open its parent directory and select TARGET."
+	"TARGETをDiredで開く.  Fileなら、親directoryを開いてTARGETを選ぶ."
 	(if (file-directory-p target)
 		(dired target)
 		(dired-jump nil target)))
 
 (defun my/switch-to-buffer-below (buffer)
-	"Open BUFFER in a new window below the current one."
+	"BUFFERを、下に作ったwindowで開く."
 	(interactive (list (read-buffer "Buffer: " nil t)))
 	(select-window (split-window-below))
 	(switch-to-buffer buffer))
 
 (defun my/switch-to-buffer-right (buffer)
-	"Open BUFFER in a new window right to the current one."
+	"BUFFERを、右に作ったwindowで開く."
 	(interactive (list (read-buffer "Buffer: " nil t)))
 	(select-window (split-window-right))
 	(switch-to-buffer buffer))
 
 (defun my/switch-to-buffer-below (buffer)
-	"Open BUFFER in a new tab."
+	"BUFFERを新しいtabで開く."
 	(interactive (list (read-buffer "Buffer: " nil t)))
 	(tab-bar-new-tab)
 	(switch-to-buffer buffer))

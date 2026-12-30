@@ -15,13 +15,13 @@ if env \
   nu --config "$LAUNCHER_CONFIG" \
     --commands '$env.PATH = ($env.PATH | prepend $"($env.LAUNCHER_BIN)/bin"); u'
 then
-  printf '%s\n' 'launcher failure unexpectedly succeeded' >&2
+  printf '%s\n' '失敗するはずの launcher が成功した' >&2
   exit 1
 fi
 
 test -f "$launcher_state/args"
 if [ -e "$launcher_home/dotfiles/flake.lock" ]; then
-  printf '%s\n' 'launcher published sentinel flake.lock before failing' >&2
+  printf '%s\n' 'launcher が、失敗する前に flake.lock を書いた' >&2
 fi
 test ! -e "$launcher_home/dotfiles/flake.lock"
 test "$(cat "$launcher_state/args")" = \

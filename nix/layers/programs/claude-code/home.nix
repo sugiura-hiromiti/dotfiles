@@ -1,4 +1,3 @@
-# Claude Code と、その設定と、agent が共有する Serena の server。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -31,20 +30,20 @@ in
           type = lib.types.package;
           default = pkgs.claude-code;
           defaultText = lib.literalExpression "pkgs.claude-code";
-          description = "Claude Code package";
+          description = "Claude Code の package。";
         };
         settings = lib.mkOption {
           # 上流の option の型。
           inherit (pkgs.formats.json { }) type;
           default = { };
-          description = "Claude Code settings, merged with the ones that this Program defines.";
+          description = "Claude Code の設定。この Program の既定値に、key ごとに重ねる。";
         };
         mcp = {
           serena = {
             context = lib.mkOption {
               type = lib.types.str;
               default = "claude-code";
-              description = "Serena context passed to the Claude Code MCP server.";
+              description = "Serena に渡す `--context` の値。";
             };
           };
         };

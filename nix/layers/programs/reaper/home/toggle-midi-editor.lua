@@ -14,7 +14,6 @@ end
 -- 選択されているmidi itemを見つける
 local has_midi_item = false
 
--- open selected MIDI items in the built-in editor
 for i = 0, reaper.CountSelectedMediaItems(0) - 1 do
 	local item = reaper.GetSelectedMediaItem(0, i)
 	local take = reaper.GetActiveTake(item)

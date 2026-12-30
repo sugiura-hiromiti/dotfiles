@@ -1,4 +1,3 @@
-# Host が Home に足す、Fcitx 5 の package。
 {
   layers.programs.fcitx5.home =
     { config, lib, ... }:
@@ -9,7 +8,7 @@
       options.dotfiles.programs.fcitx5.packages = lib.mkOption {
         type = lib.types.listOf lib.types.package;
         default = [ ];
-        description = "Additional Fcitx 5 user packages to install.";
+        description = "Home に足す、Fcitx5 の package。";
       };
 
       config = {

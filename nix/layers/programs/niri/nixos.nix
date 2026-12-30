@@ -1,4 +1,3 @@
-# greeter が起動する、niri の session。
 {
   layers.programs.niri.nixos =
     { config, lib, ... }:
@@ -9,14 +8,14 @@
           type = lib.types.str;
           default = "niri";
           readOnly = true;
-          description = "Name of the session's entry in the display manager.";
+          description = "display manager に出る、session の名前。";
         };
         command = lib.mkOption {
           type = lib.types.str;
           default = lib.getExe' config.programs.niri.package "niri-session";
           defaultText = lib.literalExpression ''lib.getExe' config.programs.niri.package "niri-session"'';
           readOnly = true;
-          description = "Command that starts the session.";
+          description = "session を起動する command。";
         };
       };
 

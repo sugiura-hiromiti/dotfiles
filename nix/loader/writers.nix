@@ -9,12 +9,11 @@
 #   下の層から変えられない。同じ優先度の定義は、型のとおりに、
 #   module system が合わせるか、止める。
 #
-# `configuration.nix` が、単位の file が渡す module の定義を
-# `dotfiles.loader.writes` に記録し、下の `module` を、その module と並べて
-# import する。`writes` は、宣言された option とその型に沿って、定義を、
-# merge されない値までたどる。途中の、merge される所も数える。module system は、
-# option と、attribute set の key ごとに、いちばん強い優先度の定義だけを残し、
-# ほかの定義を、中身ごと黙って捨てるから。条件が偽の `mkIf` の下の定義は、
+# `configuration.nix` が、単位の file の定義を `dotfiles.loader.writes` に
+# 記録し、下の `module` を import する。`writes` は、option の型に沿って、
+# 定義を、merge されない値までたどる。途中の、merge される所も数える。
+# module system は、option と、attribute set の key ごとに、いちばん強い
+# 優先度の定義だけを残し、ほかを黙って捨てるから。条件が偽の `mkIf` の下は、
 # 数えない。だから、選ばれていない Provider は、何も書かない。
 #
 # ここで知らない型は、1 つの値とみなす。入れ子の構成に渡す module は、
@@ -219,24 +218,24 @@ let
       ) others;
       single = lib.filter (writer: !writer.merges) writers;
       replacing = lib.filter (writer: writer.replaces) kept;
-      written = some: "`${path}` is written by ${files some}";
+      written = some: "`${path}` を ${files some} が書いている";
     in
     if !inEntry && lib.length single > 1 then
       [
-        "${written writers}, but an upstream value that does not merge, or whose type the mechanism does not know, has one writer. It stays in the file of its owner. If several units need it, a unit of base sets it, from an option of its entry that they write (nix/loader/default.nix 4.1)."
+        "${written writers}。上流の option のうち、merge されない値と、仕組みが型を知らない値は、1 つの file だけが書く。持ち主の file に残す。いくつもの単位が必要とするなら、base の単位が書き、ほかの単位は、その entry の option に書く（nix/loader/default.nix 4.1）。"
       ]
     else if inEntry && lib.length replacing > 1 then
       [
-        "${written replacing}, but its type keeps only the last definition, without a word, so it has one writer. With a type that merges, such as `lib.types.attrsOf`, every file can write it (nix/loader/default.nix 4.1)."
+        "${written replacing}。この型は、最後の定義だけを黙って残すので、1 つの file だけが書く。`lib.types.attrsOf` のような merge する型にすれば、どの file も書ける（nix/loader/default.nix 4.1）。"
       ]
     else
       lib.optional (dropped != [ ])
-        "${written kept} with the priority ${toString strongest}, which drops what ${files dropped} writes, but ${
+        "`${path}` は、${files kept} の定義（優先度 ${toString strongest}）だけが残り、${files dropped} の定義が消える。${
           if inEntry then
-            "in an entry, only a layer above replaces what a file writes. The layer below writes such a value with `lib.mkDefault`. Between units of one layer, a layer above decides (nix/loader/default.nix 4.2)"
+            "entry で、ほかの file の値を置き換えられるのは、上の層だけ。下の層は、置き換えられてよい値を `lib.mkDefault` で書く。同じ層の単位の間では、上の層が決める（nix/loader/default.nix 4.2）"
           else
-            "in an upstream option that merges, the definitions of every file stay. Write it without `lib.mkForce` and `lib.mkDefault`. What another file writes changes by an option in the entry of its unit (nix/loader/default.nix 4.1)"
-        }.";
+            "merge される上流の option では、どの file の定義も残す。`lib.mkForce` も `lib.mkDefault` も付けずに書く。ほかの file の値は、その単位の entry の option で変える（nix/loader/default.nix 4.1）"
+        }。";
 in
 {
   inherit writes;
@@ -273,13 +272,13 @@ in
       );
     in
     {
-      _file = "the writers of the options (nix/loader/writers.nix)";
+      _file = "option の書き手（nix/loader/writers.nix）";
       key = "nix/loader/writers.nix";
       options.dotfiles.loader.writes = lib.mkOption {
         type = lib.types.listOf lib.types.raw;
         default = [ ];
         internal = true;
-        description = "What each file of a unit writes, as { file, layer, definitions }, which the mechanism records.";
+        description = "単位の file が書くもの。仕組みが、file ごとに { file, layer, definitions } の形で記録する。";
       };
       config.assertions =
         map

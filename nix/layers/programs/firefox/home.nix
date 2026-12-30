@@ -1,6 +1,3 @@
-# Firefox と、Firefox を元にした browser が共有するもの（`values.nix`）と、
-# 既定の profile の add-on。browser の Provider と、web page の handler として
-# 登録する。
 { config, ... }:
 let
   inherit (config.layers.programs.firefox) values;
@@ -24,7 +21,7 @@ in
           force = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Whether to remove Firefox add-ons not listed in Nix configuration.";
+            description = "ここに挙げていない add-on を消すかどうか。";
           };
 
           packages = lib.mkOption {
@@ -54,7 +51,7 @@ in
                 ublock-origin
               ]
             '';
-            description = "Firefox add-on packages to install in the default profile.";
+            description = "既定の profile に入れる add-on。";
           };
         };
       };

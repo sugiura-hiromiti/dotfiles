@@ -1,10 +1,8 @@
 # 仕組みが Host から作る構成（`nix/loader/assembly.nix`）を、
 # 偽の file で試す。構成の名前と、構成を見分ける値と、それぞれの構成が受け取る
 # module と、構成を入れる flake の出力と、Host の誤りが止めるもの
-# （`nix/loader/default.nix` の 3・4.3）。通れば、`true` を返す。
-#
-# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
-# どれも、file を置き換えるか加える。
+# （`nix/loader/default.nix` の 3・4.3）。通れば、`true` を返す。`kept` は、
+# `default.nix` と同じ。
 {
   lib,
   load,
@@ -192,12 +190,8 @@ let
 
   # `kept` の Host に、誤りを入れたもの。順に、評価できない `interface`、
   # 評価できない class の file。
-  brokenInterface = flake (
-    kept // { "layers/hosts/mac/interface.nix" = throw "a file that does not evaluate"; }
-  );
-  brokenClass = flake (
-    kept // { "layers/hosts/linux/nixos.nix" = throw "a file that does not evaluate"; }
-  );
+  brokenInterface = flake (kept // { "layers/hosts/mac/interface.nix" = throw "評価できない file"; });
+  brokenClass = flake (kept // { "layers/hosts/linux/nixos.nix" = throw "評価できない file"; });
   # `kept` に `files` を加えると、Home の構成が止まる Host。
   stoppedBy =
     files:
@@ -212,7 +206,7 @@ in
 # 3：仕組みは、Host から構成を作る。Home は account・theme・session の
 # 組ごとに、system は deployment・theme・session の組ごとに 1 つ。
 # theme と session が名前に入るのは、Host がそれを 2 つ以上持つときだけ。
-assert expect "the names of the configurations" (lib.mapAttrs (_: lib.attrNames) passing) {
+assert expect "構成の名前" (lib.mapAttrs (_: lib.attrNames) passing) {
   home = [
     "linux--account-a"
     "linux--account-b"
@@ -236,7 +230,7 @@ assert expect "the names of the configurations" (lib.mapAttrs (_: lib.attrNames)
 # 構成に、印を付ける。deployment が 2 つ以上あるのに、既定を決めていない
 # Host には、既定の deployment がない。どの Host にも共通の既定の session を
 # 持たない Host では、最初の session が既定になる。
-assert expect "the default configurations" (defaults passing) {
+assert expect "既定の構成" (defaults passing) {
   home = [
     "linux--account-b"
     "mac--account-a--theme-light--session-gui"
@@ -244,17 +238,17 @@ assert expect "the default configurations" (defaults passing) {
   nixos = [ ];
   darwin = [ "mac--deployment-native--theme-light--session-gui" ];
 };
-assert expect "the marks of a system" passing.nixos.linux--deployment-ready.default {
+assert expect "system の、既定の印" passing.nixos.linux--deployment-ready.default {
   deployment = false;
   theme = true;
   session = true;
 };
-assert expect "the default configurations without the default session"
-  (defaults withoutDefault.configurations).darwin
-  [ "mac--deployment-native--theme-light" ];
+assert expect "既定の session を持たない Host の、既定の構成" (defaults withoutDefault.configurations).darwin [
+  "mac--deployment-native--theme-light"
+];
 # 3：仕組みは、構成を見分ける値を、`identity` の entry に書く。
 # system に埋め込まれた Home は、その account の Home と同じ値を持つ。
-assert expect "the identity of a system" system.configuration.dotfiles.base.identity {
+assert expect "system の identity" system.configuration.dotfiles.base.identity {
   name = "linux--deployment-ready";
   host = "linux";
   deployment = "ready";
@@ -268,7 +262,7 @@ assert expect "the identity of a system" system.configuration.dotfiles.base.iden
     session = "gui";
   };
 };
-assert expect "the identity of a Home"
+assert expect "Home の identity"
   passing.home.mac--account-a--theme-dark--session-tty.configuration.dotfiles.base.identity
   {
     name = "mac--account-a--theme-dark--session-tty";
@@ -284,7 +278,7 @@ assert expect "the identity of a Home"
       session = "tty";
     };
   };
-assert expect "the Homes in a system"
+assert expect "system の中の Home"
   (lib.mapAttrs (_: home: home.dotfiles.base.identity) system.configuration.home-manager.users)
   {
     a = passing.home.linux--account-a.identity;
@@ -293,29 +287,29 @@ assert expect "the Homes in a system"
 # 3・4.5：構成は、自分の Host と、下の層の単位の、class の module と
 # `common` の module を持つ。構成を作るのは class の input で、
 # platform は Host のもの。
-assert expect "the modules of a NixOS system" (seen system.configuration) [
+assert expect "NixOS の system の module" (seen system.configuration) [
   "base common"
   "base nixos"
   "linux common"
   "linux nixos"
 ];
-assert expect "the modules of a Home in a system" (seen system.configuration.home-manager.users.a) [
+assert expect "system の中の Home の module" (seen system.configuration.home-manager.users.a) [
   "base common"
   "linux common"
   "linux home"
 ];
-assert expect "the modules of a Home" (seen passing.home.linux--account-a.configuration) [
+assert expect "Home の module" (seen passing.home.linux--account-a.configuration) [
   "base common"
   "linux common"
   "linux home"
 ];
-assert expect "the modules of a nix-darwin system"
+assert expect "nix-darwin の system の module"
   (seen passing.darwin.mac--deployment-native--theme-dark--session-gui.configuration)
   [
     "base common"
     "mac darwin"
   ];
-assert expect "what makes the configurations"
+assert expect "構成を作るもの"
   (lib.mapAttrs (
     _: configurations: lib.unique (map (one: one.configuration.made) (lib.attrValues configurations))
   ) passing)
@@ -329,7 +323,7 @@ assert expect "what makes the configurations"
   };
 # NixOS の system は、deployment の報告があれば、評価できる。ほかの構成には、
 # 報告が要らない。
-assert expect "the configurations that are not ready"
+assert expect "まだ評価できない構成"
   (lib.mapAttrs (
     _: configurations: lib.attrNames (lib.filterAttrs (_: one: !one.ready) configurations)
   ) passing)
@@ -338,44 +332,41 @@ assert expect "the configurations that are not ready"
     nixos = [ "linux--deployment-pending" ];
     darwin = [ ];
   };
-assert expect "where the report of a deployment goes" passing.nixos.linux--deployment-pending.report
+assert expect "deployment の報告の path" passing.nixos.linux--deployment-pending.report
   "nix/layers/hosts/linux/deployments/pending/facter.json";
 # 3・4.1：flake の出力には、評価できる構成と、それを build する check が入る。
 # check は、構成の platform に入る。
-assert expect "the outputs of the configurations" (lib.mapAttrs (_: lib.attrNames) outputs.flake) {
+assert expect "構成の出力" (lib.mapAttrs (_: lib.attrNames) outputs.flake) {
   homeConfigurations = lib.attrNames passing.home;
   nixosConfigurations = [ "linux--deployment-ready" ];
   darwinConfigurations = lib.attrNames passing.darwin;
 };
-assert expect "the checks of the configurations on Linux" (checks "x86_64-linux") [
+assert expect "Linux の、構成の check" (checks "x86_64-linux") [
   "build-home-linux--account-a"
   "build-home-linux--account-b"
   "build-nixos-linux--deployment-ready"
 ];
-assert expect "the checks of the configurations on another platform" (checks "aarch64-linux") [ ];
-assert expect "the number of the checks of the configurations on Darwin" (lib.length (
-  checks "aarch64-darwin"
-)) 8;
+assert expect "構成のない platform の、構成の check" (checks "aarch64-linux") [ ];
+assert expect "Darwin の、構成の check の数" (lib.length (checks "aarch64-darwin")) 8;
 # 4.3：Host の `interface` の誤りは、それをもとに作る、構成の一覧だけを
 # 止める。出力の名前は Host から作らないので、ほかの出力は評価できる。
 assert !evaluates (lib.attrNames brokenInterface.configurations.home);
-assert expect "the outputs of the flake with an error in a Host"
-  (lib.attrNames brokenInterface.outputs.flake)
-  (lib.attrNames outputs.flake);
+assert expect "Host に誤りがあるときの、出力の名前" (lib.attrNames brokenInterface.outputs.flake) (
+  lib.attrNames outputs.flake
+);
 assert evaluates brokenInterface.layers.hosts.linux.interface;
 assert evaluates (lib.length brokenInterface.layers.base.b.common);
 assert evaluates brokenInterface.library.shared;
 # 4.3：Host の class の file の誤りは、その file を読む構成だけを止める。
-assert expect "the systems of a Host with an error" (lib.attrNames brokenClass.configurations.nixos)
-  [
-    "linux--deployment-pending"
-    "linux--deployment-ready"
-  ];
+assert expect "誤りのある Host の system" (lib.attrNames brokenClass.configurations.nixos) [
+  "linux--deployment-pending"
+  "linux--deployment-ready"
+];
 assert !evaluates (seen brokenClass.configurations.nixos.linux--deployment-ready.configuration);
 assert evaluates (seen brokenClass.configurations.home.linux--account-a.configuration);
 # 4.1・4.2：Home Manager は、入れ子の構成の assertion を調べない。だから、
 # 仕組みが、Home の assertion に並べる。
-assert expect "the assertions of a nested configuration of a Home" (failed
+assert expect "Home の、入れ子の構成の assertion" (failed
   (flake (
     kept
     // {
@@ -384,16 +375,16 @@ assert expect "the assertions of a nested configuration of a Home" (failed
       };
     }
   )).configurations.home.linux--account-a.configuration
-) [ "specialisation.n: nix/layers/base/b/home.nix writes `dotfiles.hosts.linux`" ];
+) [ "specialisation.n: nix/layers/base/b/home.nix が `dotfiles.hosts.linux` を書いている" ];
 # 4.1・4.3：Host の file のうち、どの構成も読まないものは、黙って捨てられずに、
 # その Host の構成だけを止める。`targets` のどれも読まない class の file と、
 # 単位の option をどれも指さない file がある。
-assert expect "the Host that stops on a class that none of its targets reads" (stoppedBy {
+assert expect "どの target も読まない class で止まる Host" (stoppedBy {
   "layers/hosts/linux/darwin.nix" = {
     layers.hosts.linux.darwin = { };
   };
 }) [ "linux" ];
-assert expect "the Host that stops on a file that names no option" (stoppedBy {
+assert expect "option を指さない file で止まる Host" (stoppedBy {
   "layers/hosts/linux/hardware-configuration.nix" = { };
 }) [ "linux" ];
 true

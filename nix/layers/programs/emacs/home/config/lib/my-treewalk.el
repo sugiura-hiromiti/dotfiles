@@ -1,4 +1,4 @@
-;;; my-treewalk.el --- treewalk -*- lexical-binding: t; -*-
+;;; my-treewalk.el --- 構文木に沿って移動する -*- lexical-binding: t; -*-
 
 
 ;;; Commentary:
@@ -12,11 +12,11 @@
 ;;; Code:
 
 (defgroup my/treesit-treewalk nil
-	"Tree-sitterとインデントを使った構造移動。."
+	"Tree-sitterとインデントを使った構造移動."
 	:group 'editing)
 
 (defcustom my/treesit-treewalk-pulse t
-	"Non-nilなら移動先の構文ノードを短時間highlightする。."
+	"Non-nilなら移動先の構文ノードを短時間highlightする."
 	:type 'boolean
 	:group 'my/treesit-treewalk)
 
@@ -44,18 +44,18 @@
 	node row start-row column indent line)
 
 (defvar my/treesit-treewalk--line-start-cache nil
-	"構造移動中だけ使う、各行の開始位置を収めたvector。.")
+	"構造移動中だけ使う、各行の開始位置を収めたvector.")
 
 (defvar my/treesit-treewalk--single-parser-cache nil
-	"構造移動中にbuffer唯一のparserを保持する。.")
+	"構造移動中にbuffer唯一のparserを保持する.")
 
 (defun my/treesit-treewalk-available-p ()
-	"現在のbufferに利用可能なTree-sitter parserがあればnon-nilを返す。."
+	"現在のbufferに利用可能なTree-sitter parserがあればnon-nilを返す."
 	(and (treesit-available-p)
 	   (ignore-errors (treesit-parser-list))))
 
 (defun my/treesit-treewalk--collect-line-starts ()
-	"現在のbufferにある各行の開始位置をvectorで返す。."
+	"現在のbufferにある各行の開始位置をvectorで返す."
 	(save-excursion
 		(goto-char (point-min))
 		(let ((starts (list (point))))
@@ -64,7 +64,7 @@
 			(vconcat (nreverse starts)))))
 
 (defun my/treesit-treewalk--line-start-position (row)
-	"現在のbufferの1始まりのROWの開始位置を返す。."
+	"現在のbufferの1始まりのROWの開始位置を返す."
 	(if my/treesit-treewalk--line-start-cache
 		(and (<= 1 row (length my/treesit-treewalk--line-start-cache))
 			(aref my/treesit-treewalk--line-start-cache (1- row)))
@@ -73,7 +73,7 @@
 			(and (zerop (forward-line (1- row))) (point)))))
 
 (defun my/treesit-treewalk--row-at-position (position)
-	"POSITIONの1始まりの行番号を返す。."
+	"POSITIONの1始まりの行番号を返す."
 	(if (not my/treesit-treewalk--line-start-cache)
 		(line-number-at-pos position)
 		(let ((low 0)
@@ -89,13 +89,13 @@
 			(1+ answer))))
 
 (defun my/treesit-treewalk--line-count ()
-	"現在のbufferの行数を返す。."
+	"現在のbufferの行数を返す."
 	(if my/treesit-treewalk--line-start-cache
 		(length my/treesit-treewalk--line-start-cache)
 		(line-number-at-pos (point-max))))
 
 (defun my/treesit-treewalk--line-text (row)
-	"現在のbufferの1始まりのROWにある文字列を返す。."
+	"現在のbufferの1始まりのROWにある文字列を返す."
 	(when-let* ((start
 						(and (integerp row)
 							(> row 0)
@@ -105,7 +105,7 @@
 			(buffer-substring-no-properties start (line-end-position)))))
 
 (defun my/treesit-treewalk--line-navigation-positions (row)
-	"ROWの最初の非blank位置と、その次の位置を返す。."
+	"ROWの最初の非blank位置と、その次の位置を返す."
 	(when-let* ((start (my/treesit-treewalk--line-start-position row)))
 		(save-excursion
 			(goto-char start)
@@ -115,18 +115,18 @@
 				   (and (< (point) end) (1+ (point))))))))
 
 (defun my/treesit-treewalk--line-indent (line)
-	"LINE先頭にあるspace/tabのbyte数を1始まりで返す。."
+	"LINE先頭にあるspace/tabのbyte数を1始まりで返す."
 	(1+ (string-bytes
 			 (or (and (string-match "\\`[ \t]*" line)
 			        (match-string 0 line))
 			    ""))))
 
 (defun my/treesit-treewalk--node-start-row (node)
-	"NODEの開始行を1始まりで返す。."
+	"NODEの開始行を1始まりで返す."
 	(my/treesit-treewalk--row-at-position (treesit-node-start node)))
 
 (defun my/treesit-treewalk--node-start-column (node)
-	"NODEの開始byte列を1始まりで返す。."
+	"NODEの開始byte列を1始まりで返す."
 	(save-excursion
 		(goto-char (treesit-node-start node))
 		(1+ (string-bytes
@@ -135,7 +135,7 @@
 					 (point))))))
 
 (defun my/treesit-treewalk--parser-at (position)
-	"POSITIONを担当するparserを返す。."
+	"POSITIONを担当するparserを返す."
 	(or my/treesit-treewalk--single-parser-cache
 	   (and (fboundp 'treesit-local-parsers-at)
 	      (car (ignore-errors (treesit-local-parsers-at position))))
@@ -144,7 +144,7 @@
 	   (car (treesit-parser-list))))
 
 (defun my/treesit-treewalk--named-node-at (position)
-	"POSITIONを覆う最小のnamed nodeを返す。."
+	"POSITIONを覆う最小のnamed nodeを返す."
 	(when-let* ((parser (my/treesit-treewalk--parser-at position))
 	              (seed (treesit-node-at position parser t))
 	              (root (treesit-parser-root-node (treesit-node-parser seed))))
@@ -152,12 +152,12 @@
 		   root)))
 
 (defun my/treesit-treewalk--named-node-on (beginning end)
-	"BEGINNINGからENDまでを覆う最小のnamed nodeを返す。."
+	"BEGINNINGからENDまでを覆う最小のnamed nodeを返す."
 	(when-let* ((parser (my/treesit-treewalk--parser-at beginning)))
 		(treesit-node-on beginning end parser t)))
 
 (defun my/treesit-treewalk--named-parent (node)
-	"NODEに最も近いnamed parentを返す。."
+	"NODEに最も近いnamed parentを返す."
 	(treesit-parent-until
 		node
 		(lambda (parent) (treesit-node-check parent 'named))))
@@ -479,7 +479,7 @@ Meow Thingのbounds関数として使い、rootではnilを返して展開を止
 	"DIRECTIONへCOUNT回構造移動し、parserがなければFALLBACKを呼ぶ."
 	(if (not (my/treesit-treewalk-available-p))
 		(progn
-			;; next-line/previous-line use `this-command' to preserve goal column.
+			;; next-line/previous-lineは、`this-command'を見てgoal columnを保つ。
 			(setq this-command fallback)
 			(funcall fallback count))
 		(let* ((parsers (treesit-parser-list nil nil t))

@@ -1,4 +1,4 @@
-;;; init-org.el --- Summary -*- lexical-binding: t; -*-
+;;; init-org.el --- Orgの設定 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
@@ -7,7 +7,7 @@
 (require 'init-paths)
 
 (defun my/org-enable-auto-update-dblocks ()
-	"Update dynamic block on save."
+	"保存時にdynamic blockを更新する."
 	(add-hook 'before-save-hook
 		#'org-update-all-dblocks
 		nil
@@ -64,7 +64,7 @@
 	(org-modern-table nil))
 
 (defun my/org-raw-view ()
-	"Show org source syntax for editing."
+	"編集のために、Orgの記法をそのまま表示する."
 	(when (derived-mode-p 'org-mode)
 		(org-modern-mode -1)
 		(setq-local org-hide-emphasis-markers nil
@@ -73,7 +73,7 @@
 		(font-lock-flush)))
 
 (defun my/org-rendered-view ()
-	"Show presentation-oriented Org rendering."
+	"Orgを整形して表示する."
 	(when (derived-mode-p 'org-mode)
 		(setq-local org-hide-emphasis-markers t
 			org-pretty-entities t
@@ -82,7 +82,7 @@
 		(font-lock-flush)))
 
 (defun my/org-meow-rendering-setup ()
-	"Apply org-modern for beautiful rendering."
+	"Meowのinsert modeの間だけ、Orgの記法をそのまま表示する."
 	(add-hook 'meow-insert-enter-hook #'my/org-raw-view nil t)
 	(add-hook 'meow-insert-exit-hook #'my/org-rendered-view nil t)
 	(if (bound-and-true-p meow-insert-mode)

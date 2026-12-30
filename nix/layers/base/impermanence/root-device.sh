@@ -1,4 +1,6 @@
 set -euo pipefail
+# message は kernel の console に出る。その font には日本語の文字がないので、
+# 英語で書く。
 if devices=$(blkid -c /dev/null -t "PARTLABEL=$1" -o device); then
   :
 else

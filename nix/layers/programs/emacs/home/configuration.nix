@@ -1,6 +1,4 @@
-# Home の editor としての Emacs。このリポジトリにある設定（`config/`）と、
-# Home の中の場所を渡す。Linux では service として動かし、
-# client がそこにつなぐ。text file の handler として登録する。
+# editor の Emacs。
 {
   layers.programs.emacs.home =
     {
@@ -42,7 +40,7 @@
       );
       emacsPathsConfig = ''
         ;;; -*- lexical-binding: t; -*-
-        ;; Generated from dotfiles.base.paths by Home Manager.
+        ;; Home Managerがdotfiles.base.pathsから作る。
 
         (defconst my/dotfiles-repository ${builtins.toJSON paths.repository})
         (defconst my/dotfiles-downloads ${builtins.toJSON paths.downloads})
@@ -66,19 +64,21 @@
       );
     in
     {
-      options.dotfiles.programs.emacs.orgProtocol.enable =
-        lib.mkEnableOption "the desktop entry that opens org-protocol URLs with emacsclient";
+      options.dotfiles.programs.emacs.orgProtocol.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "`org-protocol` の URL を emacsclient で開く desktop entry を、入れるかどうか。";
+      };
 
       config = {
-        # emacsclient は server につなぐ。Linux では、下の service が
-        # server を起動する。
+        # emacsclient がつなぐ server は、下の service が起動する。
         dotfiles.base.providers.handler.emacs.linux = {
           desktopId = "emacsclient.desktop";
           mimeTypes.textEditor = [ "text/plain" ];
         };
 
         dotfiles.programs.emacs.requests.cc =
-          "treesit builds the grammars that `config/lisp/init-ts.el` installs with the C compiler";
+          "`config/lisp/init-ts.el` が入れる grammar を、treesit が C compiler で build する";
 
         home.sessionVariables = {
           EDITOR = lib.mkDefault emacsEditor;
@@ -97,18 +97,17 @@
           client.enable = lib.mkDefault true;
         };
 
-        # Emacs の package は、意図して、起動をまたいで残さない。
-        # だから、機器を起動した後、最初に立ち上がる Emacs は、
-        # package をすべて入れ直す。これには 2 分ほどかかった。
-        # systemd は、既定の 90 秒でこれを止めるので、client が渡そうと
-        # 待っている URL や file が失われる。
+        # Emacs の package は、意図して、起動をまたいで残さない。だから、
+        # 機器を起動した後、最初に立ち上がる Emacs は、すべて入れ直す
+        # （2 分ほど）。systemd が既定の 90 秒で止めると、client が
+        # 渡そうとしている URL や file が失われる。
         systemd.user.services.emacs = lib.mkIf config.services.emacs.enable {
           Service.TimeoutStartSec = "10min";
         };
 
         xdg.desktopEntries.org-protocol = lib.mkIf config.dotfiles.programs.emacs.orgProtocol.enable {
           name = "org-protocol";
-          comment = "handle org-protocol:// urls with emacsclient";
+          comment = "org-protocol の URL を emacsclient で開く";
           exec = "${config.programs.emacs.finalPackage}/bin/emacsclient -n -r -- %u";
           terminal = false;
           type = "Application";

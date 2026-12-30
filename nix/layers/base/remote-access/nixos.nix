@@ -13,28 +13,26 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure baseline SSH and Tailscale services.";
+          description = "SSH と Tailscale を設定するかどうか。";
         };
 
         state = {
           directories = lib.mkOption {
             type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
             readOnly = true;
-            description = "The state of Tailscale, while it is on, to keep across boots, as items of the upstream `preservation.preserveAt.<path>.directories`. The base unit preservation reads it.";
+            description = "起動をまたいで残す、Tailscale の directory。上流の `preservation.preserveAt.<path>.directories` の項目として、base の単位 `preservation` が読む。";
           };
 
           files = lib.mkOption {
             type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
             readOnly = true;
-            description = "The host keys of SSH, while it is on, to keep across boots, as items of the upstream `preservation.preserveAt.<path>.files`. The base unit preservation reads it.";
+            description = "起動をまたいで残す、SSH の host key。上流の `preservation.preserveAt.<path>.files` の項目として、base の単位 `preservation` が読む。";
           };
         };
       };
 
       config = {
         # service から求めるので、誰が有効にしても、その state が残る。
-        # 既定値ではなく定義にして、2 つ目の定義があれば評価が
-        # 止まるようにする。
         dotfiles.base.remote-access.state = {
           directories = lib.optionals config.services.tailscale.enable [ "/var/lib/tailscale" ];
           files = lib.optionals config.services.openssh.enable (

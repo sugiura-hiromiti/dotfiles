@@ -1,4 +1,4 @@
-;;; my-diff-hl-test.el --- Tests for JJ diff highlighting -*- lexical-binding: t; -*-
+;;; my-diff-hl-test.el --- my-diff-hlのテスト -*- lexical-binding: t; -*-
 
 (require 'ert)
 (require 'diff-hl)
@@ -10,7 +10,7 @@
 (require 'my-diff-hl)
 
 (defmacro my/diff-hl-test--with-jj-repository (&rest body)
-  "Run BODY in a temporary JJ repository."
+  "一時的なJJ repositoryの中でBODYを実行する."
   (declare (indent 0) (debug t))
   `(let* ((directory (make-temp-file "my-diff-hl-test-" t))
           (default-directory (file-name-as-directory directory))

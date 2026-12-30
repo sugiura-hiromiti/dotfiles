@@ -1,6 +1,4 @@
-# Feature の cli。command line の Program の集まり。`programs` にある
-# スイッチが false でない限り、それぞれを要求する。その Program が動かない
-# platform では、スイッチの既定は false。
+# command line の Program の集まり。
 {
   layers.features.cli.home =
     {
@@ -48,14 +46,12 @@
         lib.mkOption {
           type = lib.types.bool;
           default = available.${name} or true;
-          description = "Whether cli requests ${name}.";
+          description = "${name} を要求するかどうか。";
         }
       );
 
       config.dotfiles.features.cli.requests = lib.genAttrs programs (
-        name:
-        lib.mkIf cfg.programs.${name}
-          "set dotfiles.features.cli.programs.${name} = false to drop it from cli"
+        name: lib.mkIf cfg.programs.${name} "cli から外すには、dotfiles.features.cli.programs.${name} = false と書く"
       );
     };
 }

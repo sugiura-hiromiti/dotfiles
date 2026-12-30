@@ -1,6 +1,4 @@
-# この単位の wvkbd の service に signal を送る command。構成の package から
-# 作る。Feature の osk も、これを読む。input method が、keyboard を出したり
-# 隠したりするため。
+# wvkbd の service に signal を送る command。Feature の osk も読む。
 {
   layers.programs.wvkbd.values.signals =
     pkgs:

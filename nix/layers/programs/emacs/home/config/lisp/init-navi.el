@@ -1,4 +1,4 @@
-;;; init-navi.el --- Summary -*- lexical-binding: t; -*-
+;;; init-navi.el --- 移動の設定 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
@@ -19,19 +19,19 @@
 (winner-mode 1)
 
 (defun my/other-window-backward ()
-	"前のwindowに移動する。."
+	"前のwindowに移動する."
 	(interactive)
 	(other-window -1))
 
 (defun my/shrink-window-vertically ()
-	"現在のwindowの高さを1行小さくする。."
+	"現在のwindowの高さを1行小さくする."
 	(interactive)
 	(enlarge-window -1))
 
 
 
 (defun my/switch-to-buffer-other-tab ()
-	"Bufferを選んで別tabで開く。."
+	"Bufferを選んで別tabで開く."
 	(interactive)
 	(call-interactively #'switch-to-buffer-other-tab))
 
@@ -88,7 +88,7 @@
 				("v" org-ql-view "ql view")))))
 
 (defun my/eldoc-box-help-at-point ()
-	"Show eldoc document and focus its child frame."
+	"Eldocの文書を表示し、そのchild frameにfocusを移す."
 	(interactive)
 	(eldoc-box-help-at-point)
 	(eldoc-box-focus-frame))
@@ -135,7 +135,7 @@
 	(keymap-set dirvish-mode-map "r" #'dired-do-rename))
 
 (defun my/dirvish-create (path)
-	"Create file or directory for PATH."
+	"PATHにfileを作る.  末尾が/ならdirectoryを作る."
 	(interactive
 		(list
 			(read-file-name "Create: " (dired-current-directory))))
@@ -145,7 +145,7 @@
 	(revert-buffer))
 
 (defun my/project-consult-flymake ()
-	"Search project wide diagnostics."
+	"Project全体のdiagnosticsを検索する."
 	(interactive)
 	(consult-flymake t))
 

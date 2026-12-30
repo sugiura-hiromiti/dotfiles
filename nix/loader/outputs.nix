@@ -1,40 +1,30 @@
 # flake の出力（`default.nix` の 3・4.1）。option `outputs` に集め、
-# `flake-parts.nix` が flake-parts に渡す。
+# `flake-parts.nix` が flake-parts に渡す。`apps`・`checks`・`devShells`・
+# `formatter` は、`pkgs` を受け取って中身を返す関数。`flake` は、ここで
+# platform ごとに分けない出力。
 #
-# - `apps`・`checks`・`devShells`（名前ごと）と `formatter`：どれも、
-#   `pkgs`（platform の package）を受け取って、中身を返す関数。
-# - `flake`：platform を持たない出力。名前ごとに持つ。
-#
-# 道具の option のうち出力を持つものと、テストは、ここで 1 つずつ
-# module になる。名前は、file の path から分かる（`layers.nix`）。
-# だから、file の誤りは、その file の出力だけを止める。2 つの file が同じ
-# 出力を書いたときも、その出力だけが止まる（4.3）。道具の file は、
-# 次のものを渡す。
-#
-# - `apps/<名前>.nix`・`checks/<名前>.nix`・`devShells/<名前>.nix`・
-#   `formatter.nix`：flake の出力の中身。platform ごとに作る。
-# - `outputs/<名前>.nix`：出力 `<名前>`。
+# 道具は、中身を、`apps/<名前>.nix`・`checks/<名前>.nix`・
+# `devShells/<名前>.nix`・`formatter.nix` に書き、ほかの出力を、
+# `outputs/<名前>.nix` に書く。名前は、file を読まなくても、path から分かる
+# （`layers.nix`）。だから、file の誤りも、2 つの file が同じ出力を書いた
+# ことも、その出力だけを止める（4.3）。
 #
 # checks は、テストも持つ（4.5）。テストがあるのは、Linux の checks だけ。
 # 評価するだけのテストは、どの platform でも結果が同じで、ほかのテストは、
 # Linux の program や VM を動かすから。すべての platform で動かす道具の
 # テストは、道具の `checks` に置く。
 #
-# - `library/tests/<名前>.nix` は、`library.tests.<名前>` に、テストが通れば
-#   `true` になる値を書く。check `library-<名前>` になる。
-# - 単位の `tests/<名前>.nix` は、`pkgs` を受け取って、テストの derivation を
-#   返す関数を書く。check `<層>-<単位>-<名前>` になる。名前が `-vm` で
-#   終わるものは、VM のテスト。
-# - `loader` は、仕組みのテスト（`tests/`）。
-# - `loader-files` は、単位の `.nix` のうちに、単位の option をどれも
-#   指さず、仕組みが読まないものがあると止まる（4.1）。
+# - `library-<名前>`：`library/tests/<名前>.nix` が `library.tests.<名前>` に
+#   書く値。テストが通れば `true` になる。
+# - `<層>-<単位>-<名前>`：単位の `tests/<名前>.nix` が書く、`pkgs` を受け取って
+#   derivation を返す関数。VM のテストの名前は、`-vm` で終える。
+# - `loader`：仕組みのテスト（`tests/`）。
+# - `loader-files`：仕組みが読まない `.nix` が単位にあると、止まる（4.1）。
+# - `non-vm`：VM の要らない check のすべて。CI が使う。
 #
-# check `non-vm` は、CI のために、VM の要らない check をすべて持つ。
-# VM の要る check の名前は、`-vm` で終わる。
-#
-# `libraryTests` は、library のテストの名前。`items` は、単位の file が
-# 書くもので、`unread` は、単位の file のうち、仕組みが読まないものに
-# ついての文（`layers.nix`）。
+# `items` は、単位の file が書く出力。`unread` は、仕組みが読まない file に
+# ついての文（どちらも `layers.nix` が返す）。`libraryTests` は、library の
+# テストの名前。
 #
 # 届かない所。`flake.nix` に直接書いた出力は、ここを通らない。
 { lib }:
@@ -96,9 +86,9 @@ let
         if lib.length definitions == 1 then
           type.merge location definitions
         else
-          throw "The output `${lib.showOption (lib.remove "<function body>" (lib.tail location))}` is written by ${
+          throw "出力 `${lib.showOption (lib.remove "<function body>" (lib.tail location))}` を ${
             quote (map (definition: toString definition.file) definitions)
-          }, but an output has one writer. A tool gives its output a name that no other has, and the configurations of the flake come from the Hosts (nix/loader/default.nix 4.1).";
+          } が書いている。出力の書き手は 1 つだけ。道具は、ほかにない名前を付ける。構成の出力は、Host から作る（nix/loader/default.nix 4.1）。";
     };
 
   # platform ごとの出力 `what` の option。中身の型は `type`。
@@ -107,7 +97,7 @@ let
     lib.mkOption {
       type = lib.types.functionTo (lib.types.lazyAttrsOf (written type));
       default = _: { };
-      description = "The ${what} of the flake for `pkgs`, by name.";
+      description = "flake の ${what}。`pkgs` を受け取り、名前で引くものを返す関数。";
     };
 in
 {
@@ -136,12 +126,12 @@ in
           devShells = ofPlatform "devShells" lib.types.package;
           formatter = lib.mkOption {
             type = lib.types.functionTo (written lib.types.package);
-            description = "The formatter of the flake for `pkgs`.";
+            description = "flake の formatter。`pkgs` を受け取って返す関数。";
           };
           flake = lib.mkOption {
             type = lib.types.lazyAttrsOf (written lib.types.raw);
             default = { };
-            description = "The outputs of the flake that are of no platform, or that hold their platforms themselves, by name.";
+            description = "仕組みが platform ごとに分けない、flake の出力。名前で引く。";
           };
         };
         config.outputs.checks = onLinux (
@@ -160,7 +150,7 @@ in
                   if config.library.tests.${name} == true then
                     ''touch "$out"''
                   else
-                    throw "`library.tests.${name}` is not `true`, but a test of the library is `true` when it passes (nix/loader/outputs.nix)."
+                    throw "`library.tests.${name}` が `true` でない。library のテストは、通れば `true` になる（nix/loader/outputs.nix）。"
                 )
               )
             ) libraryTests

@@ -1,5 +1,3 @@
-# file-associations の、Linux のための adapter。desktop の既定の app を
-# 決める。それを mimeapps.list に書くのは base。
 { config, ... }:
 let
   inherit (config.layers.features.file-associations.values) automatic;
@@ -16,8 +14,8 @@ in
       cfg = config.dotfiles.features.file-associations;
       inherit (config.dotfiles) programs;
 
-      # `choices` は、handler の分類ごとに、Program か null を持つ。
-      # その Program の desktop entry を、分類に入る MIME type ごとに並べる。
+      # 分類ごとの Program（か null）から、その分類の MIME type ごとの
+      # desktop entry を作る。
       entriesOf = lib.concatMapAttrs (
         category: program:
         let
@@ -28,8 +26,8 @@ in
         )
       );
 
-      # Org Protocol を有効にすることが、その desktop entry を選ぶことになる。
-      # だから、自動の既定には左右されない。
+      # Org Protocol を有効にすることが、その desktop entry を選ぶことなので、
+      # `autoDefaults` には左右されない。
       orgProtocol = lib.optionalAttrs (programs.emacs.active && programs.emacs.orgProtocol.enable) {
         "x-scheme-handler/org-protocol" = [ "org-protocol.desktop" ];
       };
@@ -42,15 +40,12 @@ in
         default = { };
         example."application/pdf" = "org.pwmt.zathura.desktop";
         description = ''
-          MIME types and the desktop file IDs that open them, in order of
-          preference. An entry replaces the automatic default and the handler of
-          its MIME type. Its desktop entries come from elsewhere: no Program is
-          requested for them.
+          MIME type ごとの、それを開く desktop file ID（優先する順）。自動の既定にも
+          handler にも勝つ。Program は要求しないので、desktop entry は別に入れておく。
         '';
       };
 
-      # 同じ MIME type が何度も挙がるときは、最後のものの desktop entry を
-      # 使う。
+      # 同じ MIME type では、後のものが勝つ。
       config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
         dotfiles.base.mime-apps.defaultApplications =
           entriesOf (automatic config) // orgProtocol // entriesOf cfg.handlers // cfg.linux.mime;

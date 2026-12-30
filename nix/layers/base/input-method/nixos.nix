@@ -15,7 +15,7 @@
           type = lib.types.bool;
           default = config.dotfiles.base.identity.runtime.session == "gui";
           defaultText = lib.literalExpression ''config.dotfiles.base.identity.runtime.session == "gui"'';
-          description = "Whether to configure the Fcitx5 and SKK input method. Defaults to true in a graphical session.";
+          description = "Fcitx5 と SKK を設定するかどうか。";
         };
 
         addons = lib.mkOption {
@@ -24,27 +24,26 @@
               options = {
                 package = lib.mkOption {
                   type = lib.types.package;
-                  description = "Package of the add-on.";
+                  description = "add-on の package。";
                 };
                 globalSection = lib.mkOption {
                   type = lib.types.attrsOf lib.types.anything;
                   default = { };
-                  description = "Settings of the add-on, as in `i18n.inputMethod.fcitx5.settings.addons.<name>.globalSection`.";
+                  description = "add-on の設定。上流の `i18n.inputMethod.fcitx5.settings.addons.<name>.globalSection` に渡す。";
                 };
               };
             }
           );
           default = { };
-          description = "Fcitx5 add-ons that Features add to the baseline, by the name that Fcitx5 gives them.";
+          description = "上の層が足す Fcitx5 の add-on。Fcitx5 での名前で引く。";
         };
 
         inputMethods = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
           description = ''
-            Fcitx5 input methods of the default group after the keyboard, in
-            order; the first is the default. The baseline lists SKK, and a Program
-            that adds an input method puts it first with `lib.mkBefore`.
+            Fcitx5 の既定の group で、keyboard の後に並べる input method。
+            先頭が既定になる。SKK より前に置くには、`lib.mkBefore` で足す。
           '';
         };
       };
@@ -74,8 +73,7 @@
                   PreferTextIcon = false;
                   ShowLayoutNameInIcon = true;
                   UseInputMethodLanguageToDisplayText = true;
-                  # theme は、この構成のために Nix（Catppuccin）が選んだものを
-                  # 使う。
+                  # theme は、Catppuccin の module が決める。
                   UseDarkTheme = false;
                   UseAccentColor = false;
                   PerScreenDPI = false;

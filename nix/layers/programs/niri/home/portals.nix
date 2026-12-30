@@ -1,5 +1,4 @@
-# session が優先する portal の Provider を登録し、session の portal の方針を
-# 書く。
+# session が優先する portal の Provider を登録する。
 {
   layers.programs.niri.home =
     {
@@ -12,15 +11,14 @@
       inherit (config.dotfiles.base.session) portals;
       selected = lib.unique (lib.attrValues portals);
 
-      # Home Manager は、link の先がなくても何も言わない。そこで、
-      # 登録に使う file を、ここで build のときに確かめて、1 つの tree に
-      # link する。
+      # Home Manager は、link の先がなくても何も言わないので、登録に使う
+      # file があることを、build のときに確かめる。
       registration = pkgs.runCommandLocal "portal-providers" { } ''
         fail() {
-          echo "portal provider $1: $2" >&2
+          echo "portal の Provider の $1：$2" >&2
           exit 1
         }
-        # Providers that share a package share its D-Bus service and unit.
+        # 同じ package の Provider は、D-Bus service と unit も同じ。
         link() {
           if [ "$(readlink "$2" || true)" != "$1" ]; then
             ln -s "$1" "$2"
@@ -29,7 +27,7 @@
         register() {
           local name=$1 package=$2 bus service file unit
           local portal=$package/share/xdg-desktop-portal/portals/$name.portal
-          [ -f "$portal" ] || fail "$name" "missing .portal"
+          [ -f "$portal" ] || fail "$name" ".portal の file がない"
           bus=$(sed -n 's/^DBusName=//p' "$portal")
           service=
           for file in "$package"/share/dbus-1/services/*.service; do
@@ -37,10 +35,10 @@
               service=$file
             fi
           done
-          [ -n "$service" ] || fail "$name" "missing D-Bus service"
+          [ -n "$service" ] || fail "$name" "D-Bus service がない"
           unit=$(sed -n 's/^SystemdService=//p' "$service")
           [ -n "$unit" ] && [ -f "$package/share/systemd/user/$unit" ] ||
-            fail "$name" "missing systemd unit"
+            fail "$name" "systemd の unit がない"
           link "$portal" "$out/share/xdg-desktop-portal/portals/$name.portal"
           link "$service" "$out/share/dbus-1/services/''${service##*/}"
           link "$package/share/systemd/user/$unit" "$out/share/systemd/user/$unit"
@@ -65,18 +63,16 @@
             ) selected
           );
           configFile = {
-            # unit の名前は package が決めるので、
-            # 確かめた directory をまるごと link する。
-            # systemd は、~/.config/systemd/user を、
-            # NixOS の systemd.packages が使う /etc/systemd/user より先に
-            # 探す。Home Manager の systemd.user.packages が使う
-            # ~/.local/share/systemd/user は、それより後。
+            # unit の名前は package が決めるので、directory をまるごと
+            # link する。Home Manager の systemd.user.packages を使わないのは、
+            # それが置く ~/.local/share/systemd/user より先に、systemd が
+            # NixOS の /etc/systemd/user を探すから。
             "systemd/user" = {
               source = "${registration}/share/systemd/user";
               recursive = true;
             };
-            # 選んだ interface だけを書く。ここに default の行を書くと、
-            # session が interface ごとに選んだものより優先される。
+            # default の行は書かない。書くと、session が interface ごとに
+            # 選んだものに勝ってしまう。
             "xdg-desktop-portal/niri-portals.conf".text = lib.generators.toINI { } { preferred = portals; };
           };
         };

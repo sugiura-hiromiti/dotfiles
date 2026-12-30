@@ -5,13 +5,13 @@ def print-command-error [result: record] {
 }
 def main [--target: string, --host: string, --deployment: string] {
 	if $target != null and ($host != null or $deployment != null) {
-		error make "--target cannot be combined with --host or --deployment"
+		error make "--target は、--host や --deployment と一緒には使えない"
 	}
 	if $deployment != null and $host == null {
-		error make "--deployment requires --host"
+		error make "--deployment には --host が要る"
 	}
 	if $target == null and $host == null {
-		error make "--target or --host is required"
+		error make "--target か --host が要る"
 	}
 	for argument in [
 		{name: "--target", value: $target}
@@ -19,11 +19,11 @@ def main [--target: string, --host: string, --deployment: string] {
 		{name: "--deployment", value: $deployment}
 	] {
 		if $argument.value != null and ($argument.value | is-empty) {
-			error make $"($argument.name) must not be empty"
+			error make $"($argument.name) の値が空"
 		}
 	}
-	# The installer of the configuration `target`, or the one that a person means
-	# who names only a Host, and maybe one of its deployments.
+	# 構成 `target` の installer。Host か、Host と deployment だけを名指した
+	# ときは、残りの値がその Host の既定のもの。
 	let found = open $INSTALLERS | where {|installer|
 		if $target != null {
 			$installer.name == $target
@@ -39,9 +39,9 @@ def main [--target: string, --host: string, --deployment: string] {
 	if ($found | is-empty) {
 		error make (
 			if $target != null {
-				$"not a declared NixOS target: ($target)"
+				$"宣言されていない NixOS の構成：($target)"
 			} else {
-				$"not a declared installer selection: host ($host), deployment ($deployment | default "<default>")"
+				$"宣言されていない installer：host ($host)、deployment ($deployment | default "<既定>")"
 			}
 		)
 	}
@@ -72,7 +72,7 @@ def main [--target: string, --host: string, --deployment: string] {
 	let stage = $stage_result.stdout | str trim | path expand --strict
 	if $stage == $repository or ($stage | str starts-with $"($repository)/") {
 		^$RM --recursive --force -- $stage
-		error make $"refusing to stage inside the checkout: ($stage)"
+		error make $"checkout の中には、source の写しを作らない：($stage)"
 	}
 	for path in $paths {
 		let copy_result = (

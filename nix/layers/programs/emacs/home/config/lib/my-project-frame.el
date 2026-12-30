@@ -1,4 +1,4 @@
-;;; my-project-frame.el --- project-frame.el -*- lexical-binding: t; -*-
+;;; my-project-frame.el --- projectごとにframeを分ける -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;;
@@ -32,7 +32,7 @@
 	(let* ((buffer (get-buffer buffer))
 				(scope (project-frame-buffer-scope buffer)))
 		(when (project-frame-for-scope scope)
-			(error "Frame for scope %S already exists" scope))
+			(error "Scope %Sのframeは、すでにある" scope))
 		(with-current-buffer buffer
 			(make-frame
 				`((project-frame-scope

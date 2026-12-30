@@ -1,4 +1,3 @@
-# Antigravity CLI と、agent が共有する Serena の server。
 {
   layers.programs.antigravity-cli.home =
     {
@@ -24,19 +23,19 @@
           type = lib.types.package;
           default = pkgs.antigravity-cli;
           defaultText = lib.literalExpression "pkgs.antigravity-cli";
-          description = "Antigravity cli package";
+          description = "Antigravity CLI の package。";
         };
         settings = lib.mkOption {
           inherit (pkgs.formats.json { }) type;
           default = { };
-          description = "Antigravity settings, merged with the ones that this Program defines";
+          description = "Antigravity CLI の設定。";
         };
         mcp = {
           serena = {
             context = lib.mkOption {
               type = lib.types.str;
               default = "antigravity";
-              description = "Serena context passed to the Antigravity MCP server";
+              description = "Serena に渡す `--context` の値。";
             };
           };
         };

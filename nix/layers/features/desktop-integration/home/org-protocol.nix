@@ -1,5 +1,3 @@
-# desktop-integration の Org Protocol。org-protocol の URL を、emacsclient で
-# 開く。
 {
   layers.features.desktop-integration.home =
     {
@@ -17,17 +15,16 @@
         default = pkgs.stdenv.hostPlatform.isLinux;
         defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
         description = ''
-          Whether to open org-protocol URLs with emacsclient. This requests Emacs,
-          and dotfiles.features.file-associations makes the entry the default for
-          org-protocol URLs. Darwin does not support it, because the entry is an
-          XDG desktop entry.
+          `org-protocol` の URL を、emacsclient で開けるようにするかどうか。既定の app に
+          するのは、Feature の file-associations。XDG の desktop entry を使うので、
+          Darwin では使えない。
         '';
       };
 
       config = lib.mkMerge [
         {
           dotfiles.features.desktop-integration.requests.emacs =
-            lib.mkIf cfg.orgProtocol.enable "dotfiles.features.desktop-integration.orgProtocol.enable opens org-protocol URLs with emacsclient";
+            lib.mkIf cfg.orgProtocol.enable "dotfiles.features.desktop-integration.orgProtocol.enable が、org-protocol の URL を emacsclient で開く";
         }
 
         (lib.mkIf cfg.orgProtocol.enable {

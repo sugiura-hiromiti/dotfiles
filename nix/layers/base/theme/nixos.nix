@@ -15,7 +15,7 @@
       options.dotfiles.base.theme.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to configure baseline system theming.";
+        description = "system に Catppuccin の theme を使うかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

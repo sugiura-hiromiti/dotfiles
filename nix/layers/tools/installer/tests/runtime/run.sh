@@ -43,15 +43,15 @@ expect {
     exp_continue -continue_timer
   }
   "Wi-Fi SSID (leave empty to skip): " {
-    # Nushell redraws visible input after each character. Only the first prompt
-    # in a connection attempt should submit a value.
+    # Nushell は、1 文字ごとに prompt を描き直す。値を送るのは、接続を試す
+    # たびに、最初の prompt でだけ。
     if {!$awaiting_ssid} {
       exp_continue -continue_timer
     }
     set awaiting_ssid 0
     incr wifi_prompts
     if {$wifi_prompts > $max_wifi_prompts} {
-      puts stderr "unexpected repeated Wi-Fi SSID prompt"
+      puts stderr "Wi-Fi の SSID を、もう一度尋ねた"
       exit 1
     }
     if {$env(TEST_WIFI) eq "skip" || ($env(TEST_WIFI) eq "fail-skip" && $wifi_prompts > 1)} {
@@ -100,9 +100,8 @@ cat > "$metadata" <<'EOF'
 }
 EOF
 
-# A real frozen, offline flake evaluation must reject an incomplete existing
-# lock graph without changing it. The local input is valid, so allowing lock
-# updates must evaluate the same flake successfully.
+# `--no-update-lock-file` を付けた本物の Nix は、欠けた lock file を断り、
+# 書き換えない。input は正しいので、付けなければ、同じ flake を評価できる。
 lock_fixture="$root/incomplete-lock-flake"
 mkdir -p "$lock_fixture/local-input"
 cat > "$lock_fixture/flake.nix" <<'EOF'
@@ -137,7 +136,7 @@ if XDG_CACHE_HOME="$root/nix-cache" \
     "path:$lock_fixture#value" \
     > "$root/frozen-lock.stdout" 2> "$root/frozen-lock.stderr"
 then
-  printf '%s\n' 'incomplete frozen lock graph unexpectedly evaluated' >&2
+  printf '%s\n' '欠けた lock file のままで、評価できた' >&2
   exit 1
 fi
 cat "$root/frozen-lock.stderr"
@@ -154,13 +153,12 @@ XDG_CACHE_HOME="$root/nix-cache" \
     > "$root/updated-lock.stdout"
 test "$(cat "$root/updated-lock.stdout")" = lock-update-allowed
 if cmp -s "$root/expected-incomplete-flake.lock" "$lock_fixture/flake.lock"; then
-  printf '%s\n' 'successful evaluation did not update the incomplete lock graph' >&2
+  printf '%s\n' '評価できたのに、欠けた lock file が更新されていない' >&2
   exit 1
 fi
 
-# A complete run exercises the real Nushell transaction around only the
-# destructive/system fakes. A stale runtime tree and stale symlink must be
-# replaced, and mutation after snapshotting must not affect any later input.
+# 最初から最後まで動かす。前の実行が残した directory と symbolic link は
+# 作り直され、store に写した後の変更は、その後のどの入力にも響かない。
 state="$root/state-success"
 mkdir -p "$root/run/source" "$root/dev" "$state"
 printf '%s\n' stale > "$root/run/source/stale-marker"
@@ -224,12 +222,12 @@ test ! -e "$state/wifi-attempts"
 test ! -e "$root/run/wifi.nmconnection"
 test ! -e "$root/mnt/persist/etc/NetworkManager/system-connections/dotfiles-wifi.nmconnection"
 if grep -F 'Wi-Fi SSID' "$state/transcript"; then
-  printf '%s\n' 'installer prompted for Wi-Fi without an adapter' >&2
+  printf '%s\n' 'Wi-Fi の機器がないのに、SSID を尋ねた' >&2
   exit 1
 fi
 
-# A selected Wi-Fi profile must reach persistent NetworkManager state before
-# installation, without being copied into the source snapshot or secret argv.
+# 選んだ Wi-Fi の profile は、install の前に、入れる system の
+# NetworkManager に渡る。source の写しにも、command の引数にも現れない。
 for wifi_scenario in success retry; do
   wifi_state="$root/state-wifi-$wifi_scenario"
   run_installer "$wifi_state" "$metadata" "TEST_WIFI=$wifi_scenario"
@@ -242,14 +240,14 @@ for wifi_scenario in success retry; do
   test "$(find "$(dirname "$wifi_profile")" -type f | wc -l)" -eq 1
   grep -Fx 'autoconnect=true' "$wifi_profile"
   if grep -F 'interface-name=' "$wifi_profile"; then
-    printf '%s\n' 'Wi-Fi profile is still bound to the installer interface' >&2
+    printf '%s\n' 'Wi-Fi の profile が、installer の interface に結び付いたまま' >&2
     exit 1
   fi
   test "$(cat "$wifi_state/wifi-ssid")" = 'Cafe: $[corner] "guest" \ room'
   test "$(cat "$wifi_state/wifi-password")" = 'visible $[test] "password"\123!'
   grep -F 'visible $[test] "password"\123!' "$wifi_state/transcript"
   if grep -RF 'visible $[test] "password"\123!' "$wifi_state/store-snapshot" "$root/run/source" "$root/mnt/persist/custom/alice-dotfiles" "$wifi_state/nmcli-args"; then
-    printf '%s\n' 'Wi-Fi password escaped into source files or command arguments' >&2
+    printf '%s\n' 'Wi-Fi の password が、source の file か command の引数に漏れた' >&2
     exit 1
   fi
   grep -Fx -- "$wifi_profile" "$wifi_state/chown-calls"
@@ -262,8 +260,8 @@ for wifi_scenario in success retry; do
   fi
 done
 
-# Both skipping immediately and declining after a failed connection leave no
-# profile to transfer, including any state left by an earlier installer run.
+# すぐに飛ばしても、接続に失敗してからやめても、渡す profile は残らない。
+# 前の実行が残したものも消える。
 for wifi_scenario in skip fail-skip; do
   wifi_state="$root/state-wifi-$wifi_scenario"
   run_installer "$wifi_state" "$metadata" "TEST_WIFI=$wifi_scenario"
@@ -278,8 +276,8 @@ for wifi_scenario in skip fail-skip; do
   fi
 done
 
-# Wi-Fi cannot proceed to disk modification without a profile file or a target
-# configured to load the transferred NetworkManager connection.
+# Wi-Fi を選んだのに、profile の file がないか、入れる system が
+# NetworkManager を使わないなら、disk を変える前に止まる。
 disabled_nm_metadata="$root/disabled-network-manager.json"
 sed 's/"networkManagerEnabled": true/"networkManagerEnabled": false/' "$metadata" > "$disabled_nm_metadata"
 for wifi_scenario in disabled-network-manager missing-profile; do
@@ -293,26 +291,23 @@ for wifi_scenario in disabled-network-manager missing-profile; do
     wifi_mode=success
   fi
   if run_installer "$wifi_state" "$wifi_metadata" "TEST_WIFI=$wifi_mode"; then
-    printf '%s unexpectedly succeeded\n' "$wifi_scenario" >&2
+    printf '失敗するはずの %s が成功した\n' "$wifi_scenario" >&2
     exit 1
   fi
   assert_pre_destructive "$wifi_state"
 done
 
-# NetworkManager is only required on the target when Wi-Fi was selected.
+# Wi-Fi を選ばなければ、入れる system に NetworkManager は要らない。
 run_installer "$root/state-no-wifi-disabled-network-manager" "$disabled_nm_metadata"
 
-# A failed attempt may leave runtime state. The next invocation must recreate
-# it from the immutable source.
+# 失敗した実行が残したものは、次の実行が、元の source から作り直す。
 retry_state="$root/state-retry"
 mkdir -p "$root/run/source"
 printf '%s\n' retry-stale > "$root/run/source/retry-stale"
 run_installer "$retry_state" "$metadata"
 test ! -e "$root/run/source/retry-stale"
 
-# Source-copy, facter, rooting, and locked-input failures, a configuration for
-# another account or firmware, and malformed-metadata, Disko realization,
-# disk-cardinality, and alias-creation failures do not reach Disko.
+# Disko より前のどこで失敗しても、Disko は動かない。
 for scenario in \
   copy \
   facter \
@@ -354,7 +349,7 @@ do
     alias-create) extra='TEST_ALIAS_FAIL=1' ;;
   esac
   if run_installer "$failure_state" "$failure_metadata" $extra; then
-    printf '%s unexpectedly succeeded\n' "$scenario" >&2
+    printf '失敗するはずの %s が成功した\n' "$scenario" >&2
     exit 1
   fi
   assert_pre_destructive "$failure_state"
@@ -365,13 +360,14 @@ do
   esac
 done
 
-# An unexpected object at the alias path is preserved and blocks Disko.
+# alias の path に symbolic link でないものがあれば、消さずに、Disko の前に
+# 止まる。
 rm -rf "$root/run" "$root/dev"
 mkdir -p "$root/dev"
 printf '%s\n' keep > "$root/dev/dotfiles-install-target"
 alias_state="$root/state-alias-object"
 if run_installer "$alias_state" "$metadata"; then
-  printf '%s\n' 'unexpected alias object was accepted' >&2
+  printf '%s\n' 'alias の path に別のものがあるのに、成功した' >&2
   exit 1
 fi
 test "$(cat "$root/dev/dotfiles-install-target")" = keep

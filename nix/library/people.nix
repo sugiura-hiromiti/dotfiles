@@ -1,6 +1,5 @@
 # Host に account を持つ人。Host がその人の account に渡すもののうち、
-# どの Host でも同じものを書く。名前とメールアドレス（base の単位 `users` の、
-# account の `person`）と、Program の ssh が受け取るもの（`ssh`）がある。
+# どの Host でも同じものを書く。
 {
   library.people.sugiura-hiromiti = {
     name = "sugiura-hiromiti";

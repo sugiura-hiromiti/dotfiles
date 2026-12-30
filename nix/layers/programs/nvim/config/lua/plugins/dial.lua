@@ -4,7 +4,7 @@ return {
 		config = function()
 			local augend = require 'dial.augend'
 			local my_dial_api = require 'my_lua_api.dial'
-			--  TODO: add ft support
+			-- TODO: filetypeごとの設定に対応する
 			require('dial.config').augends:register_group {
 				default = {
 					augend.integer.alias.decimal_int,

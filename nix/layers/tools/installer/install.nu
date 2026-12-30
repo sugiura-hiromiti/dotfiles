@@ -1,3 +1,5 @@
+# message は kernel の console に出る。その font には日本語の文字がないので、
+# 英語で書く。
 def fail [message: string] {
 	error make {msg: $message}
 }
@@ -13,10 +15,8 @@ def validate-facter-relative-path [] {
 		($pieces | is-not-empty) and ($pieces | all {|piece| $piece != "" and $piece != "." and $piece != ".." })
 	) "facter path must be canonical and contain no traversal"
 }
-# What only the running installer can check: that the configuration is for the
-# account and the firmware of this ISO, and that it can use the Wi-Fi
-# connection that was made here. The evaluation has checked the rest
-# (`metadata.nix`).
+# 動いている installer にしか確かめられないもの。残りは、評価が確かめる
+# （`metadata.nix`）。
 def validate-metadata [metadata: record] {
 	require ($metadata.primaryUser.name == $PRIMARY_ACCOUNT) $"primary user must be ($PRIMARY_ACCOUNT)"
 	if ($WIFI_PROFILE | path exists) {
@@ -37,9 +37,9 @@ def configure-wifi [] {
 		let connection_name = $"dotfiles-installer-(random uuid)"
 		try {
 			^$NMCLI radio wifi on
-			# nmcli owns password input; show typed characters as requested.
-			# Keep its interactive output on the terminal even when our caller
-			# captures the post-facter source path from stdout.
+			# password は、nmcli が尋ねる。打った文字を見せるのは、
+			# 意図したこと。呼び出し元が stdout から source の path を
+			# 受け取っていても、nmcli の出力は terminal に出す。
 			^$NMCLI --ask --show-secrets --wait 120 device wifi connect $ssid name $connection_name out> /dev/tty
 		} catch {
 			do { ^$NMCLI connection delete id $connection_name } | complete | ignore
@@ -51,7 +51,7 @@ def configure-wifi [] {
 			| str trim
 		)
 		require ($uuid | is-not-empty) "NetworkManager did not return the Wi-Fi connection UUID"
-		# Interface names can differ between the live ISO and installed OS.
+		# interface の名前は、ISO と、入れた system とで違うことがある。
 		^$NMCLI connection modify uuid $uuid connection.interface-name "" connection.autoconnect yes
 		let profiles = (
 			^$NMCLI --terse --escape no --fields UUID,FILENAME connection show
@@ -178,12 +178,12 @@ def run-installer [] {
 	create-target-alias $disk
 	^$disko_script
 	validate-mounts
-	# Disko inherits the private service umask. System mount roots must be
-	# traversable by installed users; secret directories keep their own modes.
+	# Disko は、service の umask（0077）を受け継ぐ。入れた system の利用者が
+	# たどれるように、mount の根元だけを開ける。
 	^$CHMOD 0755 $MOUNT_ROOT $"($MOUNT_ROOT)/nix" $"($MOUNT_ROOT)/persist"
 	install-password $metadata
 	install-wifi
-	# nixos-install invokes nix and nix-env through PATH.
+	# nixos-install は、nix と nix-env を PATH から探す。
 	with-env {PATH: ($env.PATH? | default [] | prepend ($NIX | path dirname))} {
 		^$NIXOS_INSTALL --root $MOUNT_ROOT --flake $"path:($post_source)#($TARGET)" --no-update-lock-file --no-channel-copy --no-root-password
 	}

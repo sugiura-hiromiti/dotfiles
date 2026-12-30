@@ -9,7 +9,7 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to manage the Darwin user of each account.";
+          description = "account のそれぞれについて、macOS の user を管理するかどうか。";
         };
 
         # Darwin の user が、`common.nix` の option のほかに持つもの。
@@ -18,7 +18,7 @@
             lib.types.submodule {
               options.uid = lib.mkOption {
                 type = lib.types.int;
-                description = "UID of the Darwin user.";
+                description = "user の UID。";
               };
             }
           );
@@ -27,7 +27,7 @@
         shell = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           default = null;
-          description = "Login shell of the Darwin users. Null derives a Nushell path from the home directory of each.";
+          description = "user の login shell。null なら、それぞれの home の Nix の profile にある Nushell。";
         };
       };
 

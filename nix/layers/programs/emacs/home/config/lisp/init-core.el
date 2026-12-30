@@ -1,4 +1,4 @@
-;;; init-core.el --- settings that some other settings assumes -*- lexical-binding: t; -*-
+;;; init-core.el --- ほかの設定が前提とする設定 -*- lexical-binding: t; -*-
 
 
 ;;; Commentary:
@@ -6,9 +6,9 @@
 
 (require 'init-paths)
 
-;; Flymake may execute project code; trust only the development directories.
 ;;; Code:
 
+;; Flymakeはprojectのコードを実行しうるので、開発用のdirectoryだけを信頼する。
 (setopt trusted-content
 	(list
 		(abbreviate-file-name
@@ -30,7 +30,7 @@
 	which-key-idle-delay 0.1
 	text-mode-ispell-word-completion nil)
 
-;; Emacs internals such as VC and diff expect POSIX shell syntax.
+;; VCやdiffなど、Emacsの内部の処理はPOSIX shellの構文を前提とする。
 (when-let* ((shell (or (executable-find "bash")
                       (executable-find "sh"))))
 	(setq shell-file-name shell
@@ -56,10 +56,10 @@
        ("nongnu" . "https://elpa.nongnu.org/nongnu/")
        ("melpa" . "https://melpa.org/packages/")))
 
-;; Load archive Compat before any package is installed or compiled.
-;; Emacs 30's built-in stub can expand `compat-call' incorrectly.
+;; Emacs 30に内蔵のCompatは`compat-call'を誤って展開することがあるので、
+;; ほかのpackageより先にarchiveのCompatを読み込む。
 (defun my/ensure-external-package (pkg)
-	"Ensure PKG is installed from package archives and activated."
+	"PKGをpackage archiveから入れて、有効にする."
 	(unless (assq pkg package-alist)
 		(unless package-archive-contents
 			(package-refresh-contents))

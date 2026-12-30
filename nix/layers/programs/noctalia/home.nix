@@ -1,6 +1,5 @@
-# Wayland の shell の Noctalia。session の button も並べる bar と、
-# launcher と、通知と、壁紙を受け持つ。greeter のために、
-# avatar を AccountsService に渡す。
+# Wayland の shell の Noctalia。bar と、launcher と、通知と、壁紙を
+# 受け持つ。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -27,8 +26,8 @@ in
           pkgs.systemd
         ];
         text = ''
-          # AccountsService copies this image into its own greeter-readable storage.
-          # Resize first: SetIconFile rejects images larger than 1 MiB.
+          # AccountsService は、greeter が読める所に画像を写す。1 MiB より
+          # 大きい画像は受け付けない。
           magick ${lib.escapeShellArg avatarPath} \
             -auto-orient -thumbnail '512x512^' -gravity center -extent 512x512 \
             -strip -depth 8 "$RUNTIME_DIRECTORY/avatar.png"
@@ -47,16 +46,20 @@ in
           # 上流の option の型のうち、attribute set の形。
           inherit (pkgs.formats.toml { }) type;
           default = { };
-          description = "Noctalia settings, merged with the ones that this Program defines.";
+          description = "Noctalia の設定。この Program の既定値に、key ごとに重ねる。";
         };
 
         package = lib.mkOption {
           type = lib.types.nullOr lib.types.package;
           default = null;
-          description = "Noctalia package. Null keeps the upstream Home Manager module default.";
+          description = "Noctalia の package。null なら、上流の module の既定のもの。";
         };
 
-        ddc.enable = lib.mkEnableOption "brightness control over DDC, with ddcutil";
+        ddc.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "画面の明るさを、ddcutil を使って DDC で変えられるようにするかどうか。";
+        };
       };
 
       config = {
@@ -240,13 +243,12 @@ in
 
         home.packages = lib.optional cfg.ddc.enable pkgs.ddcutil;
 
-        # Noctalia が AccountsService を更新するのは、自分の UI で avatar を
-        # 選んだときだけ。宣言した設定から shell.avatar_path を読んでも、
-        # 登録しない。
+        # Noctalia が avatar を AccountsService に渡すのは、UI で選んだとき
+        # だけで、設定の shell.avatar_path は渡さない。
         systemd.user = {
           services.noctalia-avatar-sync = {
             Unit = {
-              Description = "Register the Noctalia avatar with AccountsService";
+              Description = "Noctalia の avatar を AccountsService に渡す";
               ConditionPathExists = avatarPath;
               After = [ "graphical-session-pre.target" ];
               PartOf = [ "graphical-session.target" ];
@@ -261,7 +263,7 @@ in
           };
           paths.noctalia-avatar-sync = {
             Unit = {
-              Description = "Watch for Noctalia avatar changes";
+              Description = "Noctalia の avatar の変更を見張る";
               PartOf = [ "graphical-session.target" ];
             };
             Path.PathChanged = avatarPath;

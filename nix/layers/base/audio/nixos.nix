@@ -14,31 +14,43 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure the baseline PipeWire audio stack.";
+          description = "PipeWire を設定するかどうか。";
         };
 
         alsaTuning = {
-          enable = lib.mkEnableOption "the period size and headroom below for ALSA outputs";
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "ALSA の出力に、下の値を使うかどうか。";
+          };
           periodSize = lib.mkOption {
             type = lib.types.int;
             default = 2048;
-            description = "ALSA period size applied to ALSA output nodes.";
+            description = "period size。";
           };
           headroom = lib.mkOption {
             type = lib.types.int;
             default = 8192;
-            description = "ALSA headroom applied to ALSA output nodes.";
+            description = "headroom。";
           };
         };
 
-        jack.enable = lib.mkEnableOption "PipeWire's JACK compatibility, pw-jack, with the JACK tools of jack2 and jack-example-tools";
+        jack.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "PipeWire を JACK として使わせる `pw-jack` と、JACK の道具（jack2・jack-example-tools）を入れるかどうか。";
+        };
 
         buffer = {
-          enable = lib.mkEnableOption "the PipeWire clock rates and buffer sizes below";
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "PipeWire の clock に、下の値を使うかどうか。";
+          };
           defaultRate = lib.mkOption {
             type = lib.types.int;
             default = 48000;
-            description = "Default PipeWire clock rate.";
+            description = "既定の clock rate。";
           };
           allowedRates = lib.mkOption {
             type = lib.types.listOf lib.types.int;
@@ -46,22 +58,22 @@
               44100
               48000
             ];
-            description = "Allowed PipeWire clock rates.";
+            description = "許す clock rate。";
           };
           quantum = lib.mkOption {
             type = lib.types.int;
             default = 512;
-            description = "Default PipeWire quantum.";
+            description = "既定の quantum。";
           };
           minQuantum = lib.mkOption {
             type = lib.types.int;
             default = 256;
-            description = "Minimum PipeWire quantum.";
+            description = "quantum の下限。";
           };
           maxQuantum = lib.mkOption {
             type = lib.types.int;
             default = 1024;
-            description = "Maximum PipeWire quantum.";
+            description = "quantum の上限。";
           };
         };
       };

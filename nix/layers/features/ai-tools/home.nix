@@ -1,8 +1,5 @@
-# Feature の ai-tools。AI の支援を受ける開発環境。Home の部分は、
-# agent（Claude Code・Codex・Antigravity CLI）と、gh と、mcp を要求し、
-# Codex に skill を渡す。skill は、i-have-adhd・interview-me・urd の
-# input にあるものと、利用者が自分で書いたもの（`skills/`）。NixOS の部分は、
-# nix-agent を要求する。
+# AI の支援を受ける開発環境。Codex に渡す skill は、input にあるものと、
+# 利用者が自分で書いたもの（`skills/`）。
 {
   i-have-adhd,
   interview-me,
@@ -20,29 +17,29 @@
         claudeCode.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to request Claude Code.";
+          description = "Claude Code を要求するかどうか。";
         };
         codex.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to request Codex.";
+          description = "Codex を要求するかどうか。";
         };
         antigravity-cli = {
           enable = lib.mkOption {
             type = lib.types.bool;
             default = true;
-            description = "Whether to request Antigravity CLI.";
+            description = "Antigravity CLI を要求するかどうか。";
           };
         };
       };
 
       config.dotfiles = {
         features.ai-tools.requests = {
-          claude-code = lib.mkIf cfg.claudeCode.enable "dotfiles.features.ai-tools.claudeCode.enable selects it";
-          codex = lib.mkIf cfg.codex.enable "dotfiles.features.ai-tools.codex.enable selects it";
-          antigravity-cli = lib.mkIf cfg.antigravity-cli.enable "dotfiles.features.ai-tools.antigravity-cli.enable selects it";
-          gh = "the GitHub MCP server gets its token from gh";
-          mcp = "the agents share its servers";
+          claude-code = lib.mkIf cfg.claudeCode.enable "dotfiles.features.ai-tools.claudeCode.enable で選んでいる";
+          codex = lib.mkIf cfg.codex.enable "dotfiles.features.ai-tools.codex.enable で選んでいる";
+          antigravity-cli = lib.mkIf cfg.antigravity-cli.enable "dotfiles.features.ai-tools.antigravity-cli.enable で選んでいる";
+          gh = "GitHub の MCP server が、token を gh から受け取る";
+          mcp = "どの agent も、同じ MCP server を使う";
         };
 
         programs.codex = {

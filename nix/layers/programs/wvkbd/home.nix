@@ -1,6 +1,4 @@
-# 画面に出す keyboard の wvkbd。GUI の session の service として動かす。
-# 表示を切り替える osk-toggle も入れる。service に signal を送る command は、
-# `values.nix` にある。
+# 画面に出す keyboard の wvkbd。
 { config, ... }:
 let
   inherit (config.layers.programs.wvkbd.values) signals;
@@ -21,7 +19,7 @@ in
       ];
       systemd.user.services.wvkbd = {
         Unit = {
-          Description = "Wayland virtual keyboard";
+          Description = "画面に出す keyboard（wvkbd）";
           PartOf = [ "graphical-session.target" ];
           After = [ "graphical-session.target" ];
         };

@@ -122,7 +122,7 @@ in
         installer = create_machine("${qemu} ${commonFlags} ${isoFlags}", name="installer")
         machines_qemu.append(installer)
 
-        with subtest("boot the actual ISO and run the installer"):
+        with subtest("本物の ISO から起動し、installer を動かす"):
             installer.start()
             installer.wait_for_console_text("connecting to host...", timeout=timedelta(minutes=15))
             installer.wait_for_unit("getty@tty2.service")
@@ -144,7 +144,7 @@ in
 
             retry(installation_finished, timeout=timedelta(hours=1))
 
-        with subtest("verify physical backing state before unmount"):
+        with subtest("unmount の前に、disk にあるものを確かめる"):
             for mount in ["/mnt", "/mnt/nix", "/mnt/persist", "/mnt/boot"]:
                 installer.succeed(f"mountpoint -q {mount}")
             for mount in ["/mnt", "/mnt/nix", "/mnt/persist"]:
@@ -164,7 +164,7 @@ in
 
         target = create_machine("${qemu} ${commonFlags}", name="installed")
         machines_qemu.append(target)
-        with subtest("boot without ISO and authenticate the administrator"):
+        with subtest("ISO なしで起動し、管理者として login する"):
             target.start(allow_reboot=True)
             target.wait_for_console_text("connecting to host...", timeout=timedelta(minutes=15))
             target.wait_for_unit("multi-user.target")
@@ -178,7 +178,7 @@ in
             target.succeed("su - operator -c 'test -r /etc/machine-id'")
             target.succeed("su - operator -c 'test -w ~/dotfiles/flake.nix && test -x ~/dotfiles/executable-probe && echo survived > ~/dotfiles/persistent-marker'")
 
-        with subtest("root resets while nix and preserved state survive reboot"):
+        with subtest("再起動すると、root は空に戻り、/nix と、残すと決めたものは残る"):
             target.succeed("echo disposable > /disposable-marker")
             target.succeed("echo survived > /nix/persistent-marker")
             target.succeed("echo survived > /persist/persistent-marker")

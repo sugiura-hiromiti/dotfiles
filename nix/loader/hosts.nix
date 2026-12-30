@@ -8,9 +8,8 @@
 #   1 つ。名前は `<Host>--deployment-<deployment>`。
 #
 # Host に theme が 2 つ以上あれば、名前の後ろに `--theme-<theme>` が続き、
-# session が 2 つ以上あれば、`--session-<session>` が続く。flake の出力もこの
-# 名前なので、切り替える人も、`update` も、installer も、
-# 名前で構成を見分ける。構成を作るのは `assembly.nix`。
+# session が 2 つ以上あれば、`--session-<session>` が続く。flake の出力も同じ
+# 名前で、`update` と installer は、名前で構成を見分ける。
 { lib }:
 {
   # Host の `interface` の option。`systems` は、flake の platform。
@@ -26,7 +25,7 @@
       options = {
         system = mkOption {
           type = types.enum systems;
-          description = "The platform of the Host, one of the `systems` of the flake.";
+          description = "Host の platform。flake の `systems` のどれか。";
         };
 
         targets = mkOption {
@@ -36,43 +35,43 @@
               (if lib.hasSuffix "-darwin" config.system then "darwin" else "nixos")
             ]
           );
-          description = "The kinds of configuration that the flake has for the Host: `home`, and the system of its platform, `nixos` or `darwin`.";
+          description = "flake が Host のために持つ構成の種類。`home` と、platform の system（`nixos` か `darwin`）。";
         };
 
         accounts = mkOption {
           type = types.nonEmptyListOf types.str;
-          description = "The accounts of the Host, by name.";
+          description = "Host の account の名前。";
         };
 
         primaryAccount = mkOption {
           type = types.enum config.accounts;
-          defaultText = lib.literalMD "the only one of `accounts`";
-          description = "The account that a system of the Host has in its `identity`.";
+          defaultText = lib.literalMD "`accounts` が 1 つなら、それ";
+          description = "Host の system が `identity` に持つ account。";
         };
 
         deployments = mkOption {
           type = types.nonEmptyListOf types.str;
-          description = "The deployments of the Host, by name: the machines, real or virtual, that its system runs on. A Host without a system has none.";
+          description = "Host の deployment（system が動く、実機か仮想機械）の名前。system のない Host にはない。";
         };
 
         defaultDeployment = mkOption {
           type = types.nullOr (types.enum config.deployments);
           default = if lib.length config.deployments == 1 then lib.head config.deployments else null;
-          defaultText = lib.literalMD "the only one of `deployments`, or null";
-          description = "The deployment that a person means who names none. With null, one must be named.";
+          defaultText = lib.literalMD "`deployments` が 1 つなら、それ。そうでなければ null";
+          description = "名指さないときの deployment。null なら、名指さなければならない。";
         };
 
         runtime = {
           themes = mkOption {
             type = types.nonEmptyListOf (types.enum runtime.themes);
             default = [ runtime.defaults.theme ];
-            description = "The themes that the Host has configurations of.";
+            description = "Host が構成を持つ theme。";
           };
 
           sessions = mkOption {
             type = types.nonEmptyListOf (types.enum runtime.sessions);
             default = [ runtime.defaults.session ];
-            description = "The sessions that the Host has configurations of.";
+            description = "Host が構成を持つ session。";
           };
         };
       };
@@ -88,10 +87,9 @@
   #
   # - `identity`：構成を見分ける値。base の単位 `identity` の entry と同じ形。
   # - `default`：`account`（Home だけ）か `deployment`（system だけ）と、
-  #   `theme` と、`session` のそれぞれが、Host の名前だけを挙げた人が
-  #   指すものかどうか。それは、Host の `primaryAccount` と
-  #   `defaultDeployment`、`defaults` の theme と session（Host がそれを
-  #   持たなければ、Host の最初のもの）。
+  #   `theme` と、`session` のそれぞれが、Host の既定のものかどうか。既定は、
+  #   Host の `primaryAccount` と `defaultDeployment`、`defaults` の theme と
+  #   session（Host がそれを持たなければ、Host の最初のもの）。
   # - `homes`（system だけ）：同じ theme と session の Home の `identity`。
   #   account ごとに持つ。
   declared =

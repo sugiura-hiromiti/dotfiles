@@ -48,10 +48,7 @@ return {
 			end,
 			update = { 'DiagnosticChanged', 'BufEnter' },
 			{
-				provider = function(self)
-					-- 0 is just another output, we can decide to print it or not!
-					return self.errors > 0 and (self.error_icon .. ' ' .. self.errors .. ' ')
-				end,
+				provider = function(self) return self.errors > 0 and (self.error_icon .. ' ' .. self.errors .. ' ') end,
 				hl = hl '@comment.error',
 			},
 			{
@@ -135,11 +132,9 @@ return {
 			require('heirline.utils').make_tablist(tab_page),
 		}
 
-		-- I take no credits for this! 🦁
 		local scroll = {
 			static = {
 				sbar = { '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█' },
-				-- Another variant, because the more choice the better.
 				-- sbar = { '🭶', '🭷', '🭸', '🭹', '🭺', '🭻' }
 			},
 			provider = function(self)
@@ -150,12 +145,8 @@ return {
 			end,
 			hl = { fg = 'blue' },
 		}
-		-- We're getting minimalist here!
 		local ruler = {
-			-- %l = current line number
-			-- %L = number of lines in the buffer
-			-- %c = column number
-			-- %P = percentage through file of displayed window
+			-- %l 現在の行、%L 全体の行数、%c 列、%P file内の位置
 			provider = '%7(%l/%3L%):%2c %P',
 		}
 

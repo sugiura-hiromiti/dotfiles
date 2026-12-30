@@ -2,10 +2,9 @@
 # 構造で決められないものだけを、言葉にする。規則から決められる細部は書かず、
 # 実装で決める。
 #
-# コメントとエラーは、「4.1」のような番号で、ここの規則を指す。
-# 1 は移行前の構造の問題だったので、もうない。仕組みが規則をどう守らせるかは、
-# `nix/loader/` のそれぞれの file の冒頭に、規則を直すときの手順は、
-# AGENTS.md に書く。
+# コメントとエラーは、「4.1」のような番号で、ここの規則を指す（1 は欠番）。
+# 仕組みが規則をどう守らせるかは、`nix/loader/` のそれぞれの file の冒頭に、
+# 規則を直すときの手順は、AGENTS.md に書く。
 #
 # ## 2. 目的
 #
@@ -151,21 +150,16 @@
 #   exception に置くこと、期限の来た exception で止まったら、
 #   延命せずに利用者に報告すること、など。
 
-# `root`（リポジトリ）の `nix/` の下の `.nix` の file を、仕組み自身
-# （`nix/loader/`）を除いて、すべて集め、それと flake の input（`inputs`）から
-# `load.nix` が作る、flake 側の module を返す。どこに属するかは、`load.nix` が
-# path から決める。どこにも属さない file も渡すので、黙って捨てられる file は
-# ない（4.1）。
+# `root`（リポジトリ）の `nix/` の下の `.nix` を、仕組み自身（`nix/loader/`）を
+# 除いてすべて集め、`load.nix` に渡す。どこにも属さない file も渡すので、黙って
+# 捨てられる file はない（4.1）。
 #
-# library の entry（file か directory）と、単位（`nix/layers/<層>/<名前>/`
-# という directory）は、1 つずつ別に store へコピーし、file はそのコピーから
-# 読む。だから、file に書いた path は、その外に届かない（4.3）。
-# exception（`nix/exception/<名前>/`）も、1 つずつ別にコピーする。exception の
-# file が本体を読むときも、path ではなく、`config` を通す。
+# 単位と、library の entry と、exception は、1 つずつ別に store へコピーし、
+# file はそのコピーから読む。だから、file に書いた path は、その外に届かない
+# （4.3）。
 #
-# ほかの file については、Host の deployment の報告
-# （`nix/layers/hosts/<Host>/deployments/<deployment>/facter.json`）を
-# 探すだけ。NixOS の system は、報告が置かれるまで構成を持たない
+# `.nix` でない file は、Host の deployment の報告
+# （`nix/layers/hosts/<Host>/deployments/<deployment>/facter.json`）を探すだけ
 # （`assembly.nix`）。
 { lib }:
 {

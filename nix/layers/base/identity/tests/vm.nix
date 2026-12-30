@@ -1,6 +1,5 @@
-# VM を、ある deployment から別の deployment に切り替え、Host と deployment を
+# VM の deployment を切り替えても、rollback しても、Host と deployment を
 # 書いた file が、動いている system のものであることを確かめる。
-# rollback の後にも確かめる。
 { config, ... }:
 let
   inherit (config.layers.base) identity;
@@ -49,7 +48,7 @@ in
             identity = json.loads(generationA.succeed("cat /etc/dotfiles/identity.json"))
             assert identity == {"host": "test-host", "deployment": deployment}, identity
 
-        with subtest("activate generation A through the system profile"):
+        with subtest("世代 A を system の profile から有効にする"):
             generationA.succeed(
                 "nix-env --profile /nix/var/nix/profiles/system "
                 "--set ${nodes.generationA.system.build.toplevel}"
@@ -57,7 +56,7 @@ in
             generationA.succeed("/nix/var/nix/profiles/system/bin/switch-to-configuration switch")
             assert_identity("a")
 
-        with subtest("activate generation B"):
+        with subtest("世代 B を有効にする"):
             generationA.succeed(
                 "nix-env --profile /nix/var/nix/profiles/system "
                 "--set ${nodes.generationB.system.build.toplevel}"
@@ -65,8 +64,9 @@ in
             generationA.succeed("/nix/var/nix/profiles/system/bin/switch-to-configuration switch")
             assert_identity("b")
 
-        with subtest("rollback restores generation A identity"):
-            # The offline VM has no nixpkgs source for rebuilding nixos-rebuild itself.
+        with subtest("rollback で、世代 A の identity に戻る"):
+            # network のない VM には、nixos-rebuild 自身を build し直す
+            # nixpkgs の source がない。
             generationA.succeed("nixos-rebuild switch --rollback --no-reexec")
             assert_identity("a")
             generationA.succeed(

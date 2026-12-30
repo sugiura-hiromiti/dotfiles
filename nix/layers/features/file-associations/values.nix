@@ -1,8 +1,6 @@
-# `automatic` は、file-associations の分類ごとに、handler を選んでいないときに
-# 既定になる Program。その Program が効いている間だけ、既定になる。
-# Home の構成を受け取る関数で、両方の platform の adapter が読む。
-# ある分類に、その platform で開くものを何も登録していない Program は、
-# そこでは既定にならない。
+# Home の構成から、分類ごとの、handler を選んでいないときに既定になる
+# Program を決める。Program が、分類に、その platform で開くものを
+# 登録していなければ、既定にはならない。
 { lib, ... }:
 {
   layers.features.file-associations.values.automatic =

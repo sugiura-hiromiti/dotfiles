@@ -1,5 +1,3 @@
-# account を使う本人。Home は、Git の commit のように、
-# 本人の名前で残すものに、これを書く。
 {
   layers.base.users.home =
     { lib, ... }:
@@ -14,18 +12,18 @@
                   options = {
                     name = lib.mkOption {
                       type = lib.types.str;
-                      description = "Name of the person.";
+                      description = "本人の名前。";
                     };
 
                     email = lib.mkOption {
                       type = lib.types.str;
-                      description = "E-mail address of the person.";
+                      description = "本人の mail address。";
                     };
                   };
                 }
               );
               default = null;
-              description = "The person who uses the account. Null names nobody.";
+              description = "account を使う本人。Git の commit のように、本人の名前で残すものに書く。null なら書かない。";
             };
           }
         );

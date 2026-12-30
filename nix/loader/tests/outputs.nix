@@ -1,10 +1,8 @@
 # 仕組みが集める flake の出力（`nix/loader/outputs.nix`）を、
 # 偽の file で試す。道具が書く出力と、library と単位のテストの check と、
 # file の誤りが止めるもの（`nix/loader/default.nix` の 4.1・4.3・4.5）。
-# 通れば、`true` を返す。
-#
-# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
-# どれも、file を置き換えるか加える。構成を入れる出力は、`hosts.nix` で試す。
+# 通れば、`true` を返す。`kept` は、`default.nix` と同じ。構成を入れる出力は、
+# `hosts.nix` で試す。
 {
   lib,
   pkgs,
@@ -74,7 +72,7 @@ let
   unparsed = outputsWith {
     "layers/tools/t/apps/app.nix" = import (builtins.toFile "unparsed.nix" "{ layers = ");
   };
-  thrown = outputsWith { "layers/tools/t/apps/app.nix" = throw "a file that does not evaluate"; };
+  thrown = outputsWith { "layers/tools/t/apps/app.nix" = throw "評価できない file"; };
   strayed = outputsWith { "layers/tools/t/stray.nix" = { }; };
   # `kept` に、どの単位にも入らない file を加えたもの。
   outside = outputsWith { "layers/programs/stray.nix" = { }; };
@@ -116,7 +114,7 @@ let
 in
 # 4.1：出力は、それぞれの道具が書くものを持つ。checks は、library と単位の
 # テスト（4.5）と、仕組みのテストも持つ。テストがあるのは、Linux だけ。
-assert expect "the outputs on Linux" (names passing pkgs) {
+assert expect "Linux の出力" (names passing pkgs) {
   apps = [
     "app"
     "other"
@@ -139,11 +137,11 @@ assert expect "the outputs on Linux" (names passing pkgs) {
     "output"
   ];
 };
-assert expect "the checks on Darwin" (names passing darwin).checks [
+assert expect "Darwin の check" (names passing darwin).checks [
   "check"
   "non-vm"
 ];
-assert expect "the checks that need no VM" (lib.attrNames (passing.checks pkgs).non-vm.entries) [
+assert expect "VM の要らない check" (lib.attrNames (passing.checks pkgs).non-vm.entries) [
   "base-b-kept"
   "check"
   "library-kept"
@@ -163,20 +161,16 @@ assert evaluates (
     ]
   )
 );
-assert expect "an output of no platform" passing.flake.output "output";
+assert expect "platform ごとに分けない出力" passing.flake.output "output";
 # 4.3：道具の file の誤りは、それを読む出力だけを止める。出力の名前は、
 # file を読まなくても分かるので、ほかの出力（devShell や formatter など）は、
 # 評価できる。
-assert expect "the outputs with a file that does not parse" (names unparsed pkgs) (
-  names passing pkgs
-);
+assert expect "構文エラーのある file があるときの出力" (names unparsed pkgs) (names passing pkgs);
 assert evaluates (unparsed.apps pkgs).other;
 assert evaluates (unparsed.devShells pkgs).shell.drvPath;
 assert !evaluates (thrown.apps pkgs).app;
 assert evaluates (thrown.apps pkgs).other;
-assert expect "the outputs with a file that names no option" (names strayed pkgs) (
-  names passing pkgs
-);
+assert expect "option を指さない file があるときの出力" (names strayed pkgs) (names passing pkgs);
 assert !evaluates (strayed.apps pkgs).app;
 assert evaluates (strayed.apps pkgs).other;
 # 4.1：単位の option をどれも指さない file は、check `loader-files` も止める。
@@ -191,7 +185,7 @@ assert !evaluates (clashing.apps pkgs).app;
 assert evaluates (clashing.apps pkgs).other;
 # 4.5：失敗するテストは、自分の check だけを止める。check の名前が同じになる
 # テストも、その check だけを止める。
-assert expect "the failing tests that build"
+assert expect "失敗するテストがあっても評価できる check"
   (lib.filter (name: evaluates failing.${name}.drvPath) [
     "base-b-kept"
     "library-failed"

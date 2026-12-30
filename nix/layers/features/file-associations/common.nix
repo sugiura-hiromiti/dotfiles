@@ -1,8 +1,5 @@
-# Feature の file-associations。file の種類と URL scheme を開く、既定の app。
-# Host は、分類ごとの handler を、どの構成にも共通に選ぶ。
-# 選んでいない分類には、自動の既定（`values.nix`）を使う。`home/` の file は、
-# handler を要求し、既定を base に渡す。渡す file は、Linux と Darwin に
-# 1 つずつある。
+# file の種類と URL scheme を開く、既定の app。Host が handler を選んで
+# いない分類には、自動の既定（`values.nix`）を使う。
 {
   layers.features.file-associations.common =
     {
@@ -14,8 +11,7 @@
     let
       cfg = config.dotfiles.features.file-associations;
       platform = pkgs.stdenv.hostPlatform.parsed.kernel.name;
-      # `choices` は、platform ごとに、選べる Program を並べる。
-      # ほかの Program は、型のエラーになる。エラーに出るのは
+      # `choices` は、platform ごとの、選べる Program。型のエラーに出るのは
       # 選べるものだけなので、ある platform で選べるものが少ない理由は、
       # description に書く（`limits`）。
       handler =
@@ -28,11 +24,11 @@
           type = lib.types.nullOr (lib.types.enum (choices.${platform} or [ ]));
           default = null;
           description = ''
-            Program that opens ${opens} by default; null leaves them to the
-            automatic defaults. The Program chosen here is requested, so it is
-            provided, and the automatic defaults then make it the default of its
-            other categories too (for mpv, video, audio and, on Linux, image).
-            autoDefaults.enable = false stops that.
+            ${opens} を既定で開く Program。null なら、自動の既定に任せる。
+
+            選んだ Program は要求もするので、自動の既定によって、その Program の
+            ほかの分類でも既定になる（mpv なら、`video` と `audio` と、Linux の
+            `image`）。`autoDefaults.enable = false` で止められる。
           ''
           + lib.optionalString (limits != "") "\n${limits}";
         };
@@ -41,29 +37,26 @@
       options.dotfiles.features.file-associations = {
         handlers = {
           video = handler {
-            opens = "video files";
+            opens = "動画の file";
             choices = {
               linux = [ "mpv" ];
               darwin = [ "mpv" ];
             };
           };
           audio = handler {
-            opens = "audio files";
+            opens = "音声の file";
             choices = {
               linux = [ "mpv" ];
               darwin = [ "mpv" ];
             };
           };
           image = handler {
-            opens = "image files";
+            opens = "画像の file";
             choices.linux = [ "mpv" ];
-            limits = ''
-              Darwin has no choice, because the app of mpv does not declare
-              images.
-            '';
+            limits = "Darwin では選べない。mpv の app が、画像を宣言していないため。";
           };
           browser = handler {
-            opens = "web pages and HTTP(S) URLs";
+            opens = "web page と HTTP(S) の URL";
             choices = {
               linux = [
                 "firefox"
@@ -75,21 +68,15 @@
                 "glide"
               ];
             };
-            limits = ''
-              Darwin does not have qutebrowser, whose app declares neither
-              document types nor URL schemes.
-            '';
+            limits = "Darwin では、qutebrowser を選べない。その app が、document type も URL scheme も宣言していないため。";
           };
           directory = handler {
-            opens = "directories";
+            opens = "directory";
             choices.linux = [ "yazi" ];
-            limits = ''
-              Darwin has no choice, because Yazi needs xdg-terminal-exec to
-              open in a Terminal.
-            '';
+            limits = "Darwin では選べない。Yazi を terminal の中で開くには、xdg-terminal-exec が要るため。";
           };
           textEditor = handler {
-            opens = "plain text files";
+            opens = "plain text の file";
             choices = {
               linux = [ "emacs" ];
               darwin = [ "emacs" ];
@@ -100,21 +87,16 @@
           type = lib.types.bool;
           default = true;
           description = ''
-            Whether the provided Programs become the defaults of their
-            categories: mpv for video, audio and image, the Browser that
-            desktop integration selects, Yazi for directories while
-            xdg-terminal-exec opens it in the Terminal, and Emacs for plain
-            text. On Darwin, image and directory have no default, and neither
-            does browser while Qutebrowser is selected. A Program that a
-            handler requests becomes the automatic default of its other
-            categories too. false keeps only the handlers, the Org Protocol
-            entry and the MIME types written by the Host.
+            handler を選んでいない分類で、効いている Program を既定にするかどうか。
+            どの分類で何が既定になるかは、
+            `nix/layers/features/file-associations/values.nix` にある。false なら、
+            handler と、Org Protocol と、Host が書いた MIME type だけを使う。
           '';
         };
       };
 
       config.dotfiles.features.file-associations.requests.terminal = lib.mkIf (
         cfg.handlers.directory != null
-      ) "dotfiles.features.file-associations.handlers.directory opens a desktop entry with Terminal=true";
+      ) "dotfiles.features.file-associations.handlers.directory が、Terminal=true の desktop entry を開く";
     };
 }

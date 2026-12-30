@@ -5,8 +5,7 @@ new_repository() {
   mkdir -p "$repository"
   git -C "$repository" init -q
   printf '%s\n' L0 > "$repository/flake.lock"
-  # Not the source that the app has, S0, so that each run shows which one it
-  # activates.
+  # app が持つ source は S0。変えておけば、どちらを有効にしたかが分かる。
   printf '%s\n' S1 > "$repository/source-marker"
   git -C "$repository" add flake.lock source-marker
   git -C "$repository" \
@@ -92,7 +91,7 @@ check_selection() {
       --account tester --theme dark --session tty "$@"
   ) >"$root/$case_name.log" 2>&1 || {
     cat "$root/$case_name.log" >&2
-    printf 'selection case failed: %s\n' "$case_name" >&2
+    printf '成功するはずの %s が失敗した\n' "$case_name" >&2
     exit 1
   }
   test "$(cat "$state/preflight-targets")" = "$expected"
@@ -117,7 +116,7 @@ check_selection_error() {
       --account tester --theme dark --session tty "$@"
   ) >"$root/$case_name.log" 2>&1
   then
-    printf 'selection case unexpectedly succeeded: %s\n' "$case_name" >&2
+    printf '失敗するはずの %s が成功した\n' "$case_name" >&2
     exit 1
   fi
   grep -F "$expected_error" "$root/$case_name.log"
@@ -144,28 +143,28 @@ check_selection explicit-overrides-stale '{"host":"test","deployment":"removed"}
   'nixosConfigurations.nixos-qemu-tty-test.config.system.build.toplevel.drvPath' \
   --host test --deployment qemu
 check_selection_error unknown-deployment '{"host":"test","deployment":"qemu"}' \
-  'deployment is not declared for test: missing' --host test --deployment missing
+  'test に宣言されていない deployment：missing' --host test --deployment missing
 check_selection_error stale-identity '{"host":"test","deployment":"removed"}' \
-  'installed identity deployment is not declared for test: removed' --host test
+  '機器の identity にある deployment は、test に宣言されていない：removed' --host test
 check_selection_error unready-deployment '' \
-  'deployment requires a Facter report: test/pending' --host test --deployment pending
+  'まだ機器の報告がない deployment：test/pending' --host test --deployment pending
 check_selection_error no-default '' \
-  'could not resolve deployment for nodefault' --host nodefault
+  'nodefault の deployment を決められない' --host nodefault
 check_selection_error malformed-identity-host '{broken' \
-  'invalid installed identity' --deployment qemu
+  '機器の identity が正しくない' --deployment qemu
 check_selection_error malformed-identity-deployment '{broken' \
-  'invalid installed identity' --host test
+  '機器の identity が正しくない' --host test
 check_selection_error invalid-identity-host '{"host":1,"deployment":"qemu"}' \
-  'invalid installed identity'
+  '機器の identity が正しくない'
 check_selection_error invalid-identity-deployment '{"host":"test","deployment":""}' \
-  'invalid installed identity' --host test
+  '機器の identity が正しくない' --host test
 check_selection_error unknown-explicit-host '{"host":"test","deployment":"qemu"}' \
-  'could not resolve target host' --host missing --deployment qemu
+  '対象の Host を決められない' --host missing --deployment qemu
 
 publish_repo="$root/publish-repo"
 publish_state="$root/publish-state"
 new_repository "$publish_repo"
-# Home-only updates have no deployments/default and need not parse identity.
+# Home だけの更新は、deployment を選ばないので、identity を読まない。
 printf '%s\n' '{broken' > "$publish_repo/identity.json"
 run_update "$publish_repo" \
   TEST_STATE="$publish_state" \
@@ -189,7 +188,7 @@ drift_pid=$!
 wait_for_file \
   "$drift_state/after-preflight-waiting" \
   "$drift_pid" \
-  'operation did not reach the post-preflight barrier'
+  '評価の後で待つ所まで進まなかった'
 printf '%s\n' S2 > "$drift_repo/source-marker"
 touch "$drift_state/release-after-preflight"
 wait "$drift_pid"
@@ -207,7 +206,7 @@ if run_update "$failure_repo" \
   TEST_CANDIDATE=LA \
   TEST_FAIL_PREFLIGHT=1
 then
-  printf '%s\n' 'preflight failure unexpectedly succeeded' >&2
+  printf '%s\n' '評価が失敗したのに、update が成功した' >&2
   exit 1
 fi
 test "$(cat "$failure_repo/flake.lock")" = L0
@@ -222,7 +221,7 @@ if run_operation "$multi_failure_repo" \
   TEST_CANDIDATE=LA \
   TEST_FAIL_PREFLIGHT_TARGET='homeConfigurations.home-test-second.activationPackage.drvPath'
 then
-  printf '%s\n' 'second-target preflight failure unexpectedly succeeded' >&2
+  printf '%s\n' '2 つ目の構成の評価が失敗したのに、update が成功した' >&2
   exit 1
 fi
 test "$(cat "$multi_failure_repo/flake.lock")" = L0
@@ -243,7 +242,7 @@ if run_operation "$build_failure_repo" \
   TEST_CANDIDATE=LA \
   TEST_FAIL_BUILD=1
 then
-  printf '%s\n' 'build failure unexpectedly succeeded' >&2
+  printf '%s\n' 'build が失敗したのに、update が成功した' >&2
   exit 1
 fi
 test "$(cat "$build_failure_repo/flake.lock")" = L0
@@ -262,7 +261,7 @@ if run_update "$activation_failure_repo" \
   TEST_CANDIDATE=LA \
   TEST_FAIL_ACTIVATION=1
 then
-  printf '%s\n' 'activation failure unexpectedly succeeded' >&2
+  printf '%s\n' '切り替えが失敗したのに、update が成功した' >&2
   exit 1
 fi
 test "$(cat "$activation_failure_repo/flake.lock")" = LA
@@ -297,7 +296,7 @@ pid_a=$!
 wait_for_file \
   "$state_a/preflight-waiting" \
   "$pid_a" \
-  'operation A did not reach the preflight barrier'
+  'A が、評価で待つ所まで進まなかった'
 test -d "$common_a/dotfiles-update.lock"
 
 if run_update "$concurrent_worktree" \
@@ -306,7 +305,7 @@ if run_update "$concurrent_worktree" \
   TEST_CANDIDATE=LB \
   >"$root/b.log" 2>&1
 then
-  printf '%s\n' 'concurrent operation B unexpectedly succeeded' >&2
+  printf '%s\n' 'A が動いている間に、B が成功した' >&2
   touch "$state_a/release-preflight"
   wait "$pid_a"
   exit 1
@@ -342,15 +341,15 @@ if (
       --system-session gui
 ) >"$root/nixos-legacy-session.log" 2>&1
 then
-  printf '%s\n' 'NixOS --system-session unexpectedly succeeded' >&2
+  printf '%s\n' 'NixOS で、--system-session が通った' >&2
   exit 1
 fi
 
 grep -F -- \
-  '--system-session is not supported on NixOS; use --session' \
+  'NixOS では、--system-session は使えない。--session を使う' \
   "$root/nixos-legacy-session.log"
 
-grep -F 'dependency update is already running' "$root/b.log"
+grep -F 'ほかの update が動いている' "$root/b.log"
 test ! -e "$state_b/generated"
 touch "$state_a/release-preflight"
 wait "$pid_a"

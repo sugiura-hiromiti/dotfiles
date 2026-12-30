@@ -1,4 +1,4 @@
-;;; init-misc.el --- init-misc -*- lexical-binding: t; -*-
+;;; init-misc.el --- その他の設定 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;;
@@ -15,7 +15,7 @@
 	'(package-lint--sane-prefixes . "^omi/"))
 
 (defun my/hl-todo-flymake-setup ()
-	"現在のbufferでhl-todoのFlymake diagnosticsを有効化する。."
+	"現在のbufferでhl-todoのFlymake diagnosticsを有効化する."
 	(add-hook 'flymake-diagnostic-functions #'hl-todo-flymake nil t)
 	(flymake-mode 1))
 
@@ -77,7 +77,7 @@
 		ansi-osc-for-compilation-buffer t))
 
 (defun my/compilation-close-on-success (buffer status)
-	"If STATUS is success, close BUFFER."
+	"STATUSが成功なら、BUFFERのwindowを閉じる."
 	(when (and (string-match-p "\\`finished'" status)
 				(with-current-buffer buffer
 					(zerop (+ compilation-num-errors-found

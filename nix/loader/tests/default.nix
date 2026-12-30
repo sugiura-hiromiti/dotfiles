@@ -1,14 +1,11 @@
-# 仕組み（`nix/loader/`）を、偽の file で試す。何を読み込み、file に何を渡し、
-# 何が評価を止めるか（`nix/loader/default.nix` の 3・4.1・4.3）。
-# 層は `layers.nix`、exception は `exception.nix`、上流の option の書き手は
-# `writers.nix`、Host の構成は `hosts.nix`、flake の出力は `outputs.nix` で
-# 試す。
+# 仕組み（`nix/loader/`）を、偽の file で試す。ここで試すのは、library の
+# file と、entry のコピー（`nix/loader/default.nix` の 4.1・4.3）。コピーを
+# 試すには、disk の上の file が要るので、`fixture/` を使う。ほかは、横の
+# file で試す。
 #
 # `kept` は、規則を守る偽の file で、評価が通る。規則を破る例は、どれも、
 # file を置き換えるか加えるかして、その規則だけを変える。規則は `throw` で
 # 止める。`builtins.tryEval` は、それを捕まえるが、メッセージは渡さない。
-# entry のコピーを試すには、disk の上の file が要る。
-# それは `fixture/` にある。
 { lib, pkgs }:
 let
   load = import ../load.nix { inherit lib; };
@@ -55,14 +52,14 @@ let
     name: actual: expected:
     lib.assertMsg (
       actual == expected
-    ) "loader: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
+    ) "loader: ${name}: ${builtins.toJSON actual} になった。正しくは ${builtins.toJSON expected}。";
   evaluates = value: (builtins.tryEval (builtins.deepSeq value true)).success;
-  # `config` で失敗する assertion のメッセージの、規則の説明の前まで。
-  # どの file が、どこに書いたか。
+  # `config` で失敗する assertion のメッセージの、最初の文。どの file が、
+  # どこに書いたか。
   failed =
     config:
     lib.naturalSort (
-      map (assertion: lib.head (lib.splitString ", but " assertion.message)) (
+      map (assertion: lib.head (lib.splitString "。" assertion.message)) (
         lib.filter (assertion: !assertion.assertion) config.assertions
       )
     );
@@ -122,7 +119,7 @@ let
     kept
     // {
       "library/unparsed.nix" = import (builtins.toFile "unparsed.nix" "{ library = ");
-      "library/thrown.nix" = throw "a file that does not evaluate";
+      "library/thrown.nix" = throw "評価できない file";
     }
   );
   copied =
@@ -130,10 +127,10 @@ let
       modules = [ (import ../. { inherit lib; } { root = ./fixture; }) ];
     }).config;
 in
-assert expect "a file of the library sees only the library" passing.library.names.seen [
+assert expect "library の file から見える `config`" passing.library.names.seen [
   "library"
 ];
-assert expect "the files of a directory write one entry" passing.library.split {
+assert expect "directory の file が書く、1 つの entry" passing.library.split {
   first = 1;
   second = 2;
 };
@@ -169,10 +166,10 @@ assert evaluates broken.library.split;
 assert !evaluates broken.library.thrown;
 # 4.3：library の entry と、単位と、exception は、1 つずつ別のコピーから読む。
 # だから、file に書いた path は、その外に届かない。
-assert expect "the directory of a file entry" copied.library.file.here builtins.storeDir;
-assert expect "the parent of a directory entry" copied.library.directory.parent builtins.storeDir;
-assert expect "the parent of a unit" copied.layers.programs.p.values.parent builtins.storeDir;
-assert expect "the parent of an exception" copied.exception.e.reason builtins.storeDir;
+assert expect "file の entry がいる directory" copied.library.file.here builtins.storeDir;
+assert expect "directory の entry の上" copied.library.directory.parent builtins.storeDir;
+assert expect "単位の directory の上" copied.layers.programs.p.values.parent builtins.storeDir;
+assert expect "exception の directory の上" copied.exception.e.reason builtins.storeDir;
 assert import ./layers.nix {
   inherit
     lib

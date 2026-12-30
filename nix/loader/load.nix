@@ -1,26 +1,22 @@
-# 仕組み（`default.nix` の 3）の中心。仕組みが読み込む `.nix` の file を
-# 値として受け取るので、テストは偽の file を渡せる。ほかに、
-# flake の input と、今ある deployment の報告の path（`reports`）を受け取り、
-# flake 側の module を返す。単位から構成を作るのは `assembly.nix`、
-# flake の出力を集めるのは `outputs.nix`。
+# 仕組み（`default.nix` の 3）の中心。`.nix` の file を値として受け取り
+# （だから、テストは偽の file を渡せる）、flake 側の module を返す。
 #
-# `entries` は、`.nix` の file ごとに 1 つの項目 { file, value } を、
-# `nix/` より下の path を名前にして持つ。`file` はメッセージに出す名前、
-# `value` は file を評価した値。`layers/` の下の file は単位（`layers.nix`）、
-# `exception/` の下の file は exception（`exception.nix`）で、exception の
-# file は単位の file に加わる。`library/<名前>.nix` と、`library/<名前>/` の
-# 下のすべての `.nix` は、どの単位の知識でもない関数と値を、
-# `library.<名前>` に書く。library はどの単位にも依存しないので（4.2）、
-# 受け取るのは `lib` と、`library` だけを持つ `config`。`library/tests/` の
-# file は、自分と同じ名前のテスト `library.tests.<テスト>` を書く。
-# 単位のテスト（`layers.nix`）と同じく、file を読まなくても、テストの名前が
-# 分かる。ほかの所にある file は、どこにも属さない。`layers.nix` が、単位の
-# どれにも入らない file として止める（4.1）。
+# `entries` は、`nix/` より下の path を名前にして、file ごとに
+# { file, value } を持つ。`file` はメッセージに出す名前、`value` は file を
+# 評価した値。file の行き先は、path で決まる。
 #
-# file の読み方は、`file.nix` にある。file が受け取る引数（4.3）と、
-# path が指す、file が書く option（4.1）。file は、その option が
-# 使われるときに読む。だから、評価できない file や規則を破る file は、
-# それを使う評価だけを止める（4.3）。
+# - `layers/` の下：単位（`layers.nix`）。
+# - `exception/` の下：exception（`exception.nix`）。単位の file に加わる。
+# - `library/<名前>.nix` と `library/<名前>/` の下：`library.<名前>` を書く。
+#   受け取るのは、`lib` と、`library` だけを持つ `config`（4.2）。
+# - `library/tests/<名前>.nix`：library のテスト。`library.tests.<名前>` を
+#   書く。
+# - ほかの所：`layers.nix` が、どの単位にも入らない file として止める（4.1）。
+#
+# file は、それが書く option が使われるときに読む。だから、評価できない file や
+# 規則を破る file は、それを使う評価だけを止める（4.3）。
+#
+# `reports` は、今ある deployment の報告の path（`assembly.nix`）。
 { lib }:
 {
   entries,
@@ -92,7 +88,7 @@ in
       options.library = lib.mkOption {
         type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.raw);
         default = { };
-        description = "Functions and values that are no unit's knowledge and do not change with the configuration, by entry (nix/loader/default.nix 3). The files of an entry merge key by key.";
+        description = "どの単位の知識でもなく、構成によって変わらない関数と値。名前で引く（nix/loader/default.nix 3）。1 つの名前に file がいくつかあれば、key ごとに合わせる。";
       };
     }
   ];

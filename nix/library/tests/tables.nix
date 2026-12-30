@@ -42,16 +42,16 @@ let
     name: actual: expected:
     lib.assertMsg (
       actual == expected
-    ) "library-tables: ${name}: got ${builtins.toJSON actual}, not ${builtins.toJSON expected}";
+    ) "library-tables: ${name}: ${builtins.toJSON actual} になった。正しくは ${builtins.toJSON expected}。";
 in
 {
   library.tests.tables =
-    assert expect "the enabled items are read in name order" (keys (evaluate { })) [
+    assert expect "有効な項目を、名前の順に読む" (keys (evaluate { })) [
       "Mod+B"
       "Mod+Space"
       "Mod+T"
     ];
-    assert expect "a Host turns off one item and changes another"
+    assert expect "Host が、1 つの項目を止め、別の項目を変える"
       (keys (evaluate {
         browser.enable = false;
         terminal.key = "Mod+Return";
@@ -60,16 +60,15 @@ in
         "Mod+Space"
         "Mod+Return"
       ];
-    assert expect "different values are not reported" (uniqueKeys (evaluate { })).assertion true;
-    assert expect "a value in two enabled items is reported"
+    assert expect "値が違えば、報告しない" (uniqueKeys (evaluate { })).assertion true;
+    assert expect "有効な 2 つの項目が同じ値を持てば、報告する"
       {
         inherit (uniqueKeys (evaluate clash)) assertion message;
       }
       {
         assertion = false;
-        message = "fake.binds has the same key in more than one item (Mod+Space: browser, launcher); set enable = false on all but one of them, or change the key.";
+        message = "fake.binds の 2 つ以上の項目が、同じ key を持つ（Mod+Space: browser, launcher）。1 つだけを残して enable = false にするか、key を変える。";
       };
-    assert expect "an item that is turned off does not count" (uniqueKeys (evaluate resolved)).assertion
-      true;
+    assert expect "止めた項目は、数えない" (uniqueKeys (evaluate resolved)).assertion true;
     true;
 }

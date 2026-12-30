@@ -1,4 +1,4 @@
-# terminal emulator の Ghostty と、このリポジトリにある設定（`config/`）。
+# terminal emulator の Ghostty。
 {
   layers.programs.ghostty.home =
     {

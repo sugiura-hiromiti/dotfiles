@@ -2,10 +2,7 @@
 # 何を書き、何を受け取り、何を読むか。単位の module が、構成の中で、
 # 何を受け取り、宣言し、書き、読むか（`nix/loader/configuration.nix`）。
 # 何が評価を止めるか（`nix/loader/default.nix` の 3・4.1・4.2・4.3）。
-# 通れば、`true` を返す。
-#
-# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
-# どれも、file を置き換えるか加える。
+# 通れば、`true` を返す。`kept` は、`default.nix` と同じ。
 {
   lib,
   flakeWith,
@@ -252,30 +249,29 @@ let
       "layers/programs/q/home.nix" = {
         layers.programs.q.home = { };
       };
-      "layers/programs/q/values.nix" = throw "a file that does not evaluate";
+      "layers/programs/q/values.nix" = throw "評価できない file";
     }
   );
 in
 # 4.1：file は、自分の path が指す option を書く。class は、file ごとに 1 つの
 # module を持ち、module の場所は、その file。
-assert expect "a class in one file" (definitions passing.layers.programs.p.home) [
+assert expect "1 つの file の class" (definitions passing.layers.programs.p.home) [
   {
     file = "nix/layers/programs/p/home.nix";
     value = [ "home" ];
   }
 ];
-assert expect "a class in the files of its directory" (definitions passing.layers.programs.p.nixos)
-  [
-    {
-      file = "nix/layers/programs/p/nixos/first.nix";
-      value = [ "first" ];
-    }
-    {
-      file = "nix/layers/programs/p/nixos/second.nix";
-      value = [ "second" ];
-    }
-  ];
-assert expect "a class without files" passing.layers.programs.p.darwin [ ];
+assert expect "directory の file に分けた class" (definitions passing.layers.programs.p.nixos) [
+  {
+    file = "nix/layers/programs/p/nixos/first.nix";
+    value = [ "first" ];
+  }
+  {
+    file = "nix/layers/programs/p/nixos/second.nix";
+    value = [ "second" ];
+  }
+];
+assert expect "file のない class" passing.layers.programs.p.darwin [ ];
 # 4.1：file は、ほかに何も書けない。
 assert stops {
   "layers/programs/p/home.nix" = {
@@ -301,7 +297,7 @@ assert stops {
 assert !evaluates strayed.layers.programs.p.home;
 assert evaluates strayed.layers.programs.p.interface;
 assert !evaluates strayed.layers.programs.s;
-assert expect "a unit of a stray file is listed" (lib.attrNames strayed.layers.programs) [
+assert expect "option を指さない file があるときの、単位の名前" (lib.attrNames strayed.layers.programs) [
   "p"
   "q"
   "s"
@@ -336,7 +332,7 @@ assert
 # 4.1：どの単位にも入らない `.nix` は、`nix/` の下のどこにあっても、
 # すべての層を止める。止めないのは、単位ではない library と、ほかを直すのに
 # 使う道具だけ（4.3）。
-assert expect "the files outside every unit that stop something else" (lib.filter
+assert expect "どの単位にも入らない file のうち、違うものを止めるもの" (lib.filter
   (
     path:
     let
@@ -360,7 +356,7 @@ assert expect "the files outside every unit that stop something else" (lib.filte
 # ほかの entry にも、自分の entry より上にも、宣言できない。
 # module が、attribute set でも、関数でも、path でも、同じ。import する module
 # （上流の module など）は、自分の option を宣言する。
-assert expect "what a module of a unit declares"
+assert expect "単位の module が宣言するもの"
   (
     let
       inherit (configure { } "programs.p.common") config;
@@ -387,7 +383,7 @@ assert stopsConfiguration "hosts" "h" { options.dotfiles.hosts.h.given = lib.mkO
 # 無効にすることもできない。できると、Program と base の entry を通らない
 # 近道になる。
 assert !stopsConfiguration "features" "f" { dotfiles.programs.p.given = 1; };
-assert expect "the modules that a Host or a Feature reaches" (lib.filter
+assert expect "Feature の構成が止まらない、module の指し方" (lib.filter
   (key: !stopsConfiguration "features" "f" { ${key} = [ { } ]; })
   [
     "imports"
@@ -403,17 +399,17 @@ assert stopsConfiguration "hosts" "h" { imports = [ { } ]; };
 # 層でない部分、module system 自身の `_module`。Host と Feature では、
 # 上流の option も（`config` の横に書く `meta` も）。書き込みを囲む条件は、
 # 評価しない。
-assert expect "what a module of a Program writes" (refused { } "programs.p.common") [ ];
-assert expect "what a module of a Program writes of the module system"
+assert expect "Program の module の、断られた書き込み" (refused { } "programs.p.common") [ ];
+assert expect "Program の module の、断られた書き込み（module system）"
   (refused {
     "layers/programs/p/common.nix" = {
       layers.programs.p.common._module.args.given = 1;
     };
   } "programs.p.common")
   [
-    "nix/layers/programs/p/common.nix writes `_module`"
+    "nix/layers/programs/p/common.nix が `_module` を書いている"
   ];
-assert expect "what a module of a Host writes"
+assert expect "Host の module の、断られた書き込み"
   (refused {
     "layers/hosts/h/common.nix" = {
       layers.hosts.h.common.dotfiles = {
@@ -425,9 +421,9 @@ assert expect "what a module of a Host writes"
     };
   } "hosts.h.common")
   [
-    "nix/layers/hosts/h/common.nix writes `dotfiles.hosts.h`"
+    "nix/layers/hosts/h/common.nix が `dotfiles.hosts.h` を書いている"
   ];
-assert expect "what a module of a Feature writes"
+assert expect "Feature の module の、断られた書き込み"
   (refused {
     "layers/features/f/common.nix" = {
       layers.features.f.common = {
@@ -452,44 +448,44 @@ assert expect "what a module of a Feature writes"
     };
   } "features.f.common")
   [
-    "nix/layers/features/f/common.nix writes `dotfiles.features.g.given`"
-    "nix/layers/features/f/common.nix writes `dotfiles.hosts.h`"
-    "nix/layers/features/f/common.nix writes `dotfiles.other`"
-    "nix/layers/features/f/common.nix writes `meta`, `upstream`"
+    "nix/layers/features/f/common.nix が `dotfiles.features.g.given` を書いている"
+    "nix/layers/features/f/common.nix が `dotfiles.hosts.h` を書いている"
+    "nix/layers/features/f/common.nix が `dotfiles.other` を書いている"
+    "nix/layers/features/f/common.nix が `meta`・`upstream` を書いている"
   ];
-assert expect "what a module of base writes in another unit of its layer"
+assert expect "base の module の、断られた書き込み（同じ層のほかの単位）"
   (refused {
     "layers/base/c/common.nix" = {
       layers.base.c.common.dotfiles.base.b.given = 1;
     };
   } "base.c.common")
   [
-    "nix/layers/base/c/common.nix writes `dotfiles.base.b.given`"
+    "nix/layers/base/c/common.nix が `dotfiles.base.b.given` を書いている"
   ];
 # 4.2：system の中の Home には、どの単位も書けない。Home には、単位の
 # Home の module が届く。
-assert expect "what a module of base writes of the Homes in a system"
+assert expect "base の module の、断られた書き込み（system の中の Home）"
   (refused {
     "layers/base/c/common.nix" = {
       layers.base.c.common.home-manager.sharedModules = [ { } ];
     };
   } "base.c.common")
   [
-    "nix/layers/base/c/common.nix writes `home-manager`"
+    "nix/layers/base/c/common.nix が `home-manager` を書いている"
   ];
 # 4.2・4.3：`nixpkgs` は、どの単位の `pkgs` も決める。Program は書けず、
 # base も、package を取り替えることはできない。中の名前が分からない関数も
 # 書けない。
-assert expect "what a module of a Program writes of the packages"
+assert expect "Program の module の、断られた書き込み（package）"
   (refused {
     "layers/programs/p/common.nix" = {
       layers.programs.p.common.nixpkgs.config.allowUnfree = true;
     };
   } "programs.p.common")
   [
-    "nix/layers/programs/p/common.nix writes `nixpkgs`"
+    "nix/layers/programs/p/common.nix が `nixpkgs` を書いている"
   ];
-assert expect "what a module of base writes of the packages"
+assert expect "base の module の、断られた書き込み（package）"
   (refused {
     "layers/base/c/common.nix" = {
       layers.base.c.common.nixpkgs = {
@@ -503,12 +499,12 @@ assert expect "what a module of base writes of the packages"
     };
   } "base.c.common")
   [
-    "nix/layers/base/c/common.nix writes `nixpkgs.config.packageOverrides`, `nixpkgs.overlays`"
-    "nix/layers/base/c/common.nix writes `nixpkgs.config`"
+    "nix/layers/base/c/common.nix が `nixpkgs.config.packageOverrides`・`nixpkgs.overlays` を書いている"
+    "nix/layers/base/c/common.nix が `nixpkgs.config` を書いている"
   ];
 # 4.1・4.2：断られた書き込みは、構成に届かない。届くと、assertion より先に、
 # module system のエラー（値の衝突や、評価の循環）が出る。
-assert expect "a write that is refused has no effect"
+assert expect "書き込みが断られた option の値"
   (configure {
     "layers/programs/p/common.nix" =
       { upstream, ... }:
@@ -525,16 +521,15 @@ assert expect "a write that is refused has no effect"
   "given";
 # 4.1・4.2：入れ子の構成（上流の `specialisation` など）に渡す module も、
 # 同じ規則を守る。
-assert expect "a module of a nested configuration" (nested { upstream = "nested"; }).upstream
-  "nested";
-assert expect "what a module of a nested configuration writes"
+assert expect "入れ子の構成の module が書くもの" (nested { upstream = "nested"; }).upstream "nested";
+assert expect "入れ子の構成の module の、断られた書き込み"
   (failed (
     nested (_: {
       dotfiles.programs.q.given = 1;
     })
   ))
   [
-    "nix/layers/base/c/common.nix writes `dotfiles.programs.q`"
+    "nix/layers/base/c/common.nix が `dotfiles.programs.q` を書いている"
   ];
 assert
   !evaluates (nested ({ config, ... }: { upstream = config.dotfiles.programs.q.active; })).upstream;
@@ -542,7 +537,7 @@ assert
 # Program と base は、上流の option も読める。上の層の entry と、
 # `dotfiles` の、層でない部分と、`_module` を読むと、構成が止まる。
 # Host と Feature では、上流の option も。
-assert expect "what a module of a Feature reads"
+assert expect "Feature の module が読むもの"
   (reads "features" "f" (
     { config, ... }:
     [
@@ -554,7 +549,7 @@ assert expect "what a module of a Feature reads"
     "features"
     "programs"
   ];
-assert expect "what a module of a Program reads" (reads "programs" "p" (
+assert expect "Program の module が読むもの" (reads "programs" "p" (
   { config, ... }: config.upstream
 )) "upstream";
 assert !evaluates (reads "features" "f" ({ config, ... }: config.dotfiles.hosts.h.given));
@@ -563,7 +558,7 @@ assert !evaluates (reads "programs" "p" ({ config, ... }: config.dotfiles.other.
 assert !evaluates (reads "programs" "p" ({ config, ... }: config._module.args.given));
 # 4.2：system の中の Home から読めるのは、同じ層と下の層の entry だけ。
 # 入れ子の構成からは、外の構成と同じものが読める。
-assert expect "what a module of a Program reads of a Home in a system" (reads "programs" "p" (
+assert expect "Program の module が、system の中の Home から読むもの" (reads "programs" "p" (
   { config, ... }: config.home-manager.users.a.dotfiles.programs.q.given
 )) "programs";
 assert
@@ -571,7 +566,7 @@ assert
     reads "programs" "p" ({ config, ... }: config.home-manager.users.a.dotfiles.features.g.given)
   );
 assert !evaluates (reads "programs" "p" ({ config, ... }: config.home-manager.users.a.upstream));
-assert expect "what a module of a Program reads of a nested configuration" (reads "programs" "p" (
+assert expect "Program の module が、入れ子の構成から読むもの" (reads "programs" "p" (
   { config, ... }: config.specialisation.n.configuration.upstream
 )) "upstream";
 assert
@@ -582,7 +577,7 @@ assert
   );
 # 4.3：`options` は、同じ場所の option の、型だけを見せる。値を見せると、
 # `config` の規則を迂回できる。
-assert expect "what a module reads of an option" (reads "programs" "p" (
+assert expect "module が `options` から読むもの" (reads "programs" "p" (
   { options, ... }: options.dotfiles.programs.q.given.type.name
 )) "str";
 assert
@@ -592,12 +587,10 @@ assert !evaluates (reads "features" "f" ({ options, ... }: options.upstream.type
 # `config`・`lib`・`options`・`pkgs` と、input を受け取った単位では、
 # その input の module が渡すもの。Home を包む system（`osConfig`）は、
 # 既定値があっても受け取れない。
-assert expect "the arguments of a module" (reads "programs" "p" (
+assert expect "module の引数" (reads "programs" "p" (
   { lib, ... }@arguments: lib.attrNames arguments
 )) [ "lib" ];
-assert expect "an argument of an input that the unit takes" (reads "programs" "p" (
-  { given, ... }: given
-)) "given";
+assert expect "単位が受け取る input の module が渡す引数" (reads "programs" "p" ({ given, ... }: given)) "given";
 assert !evaluates (reads "programs" "q" ({ given, ... }: given));
 assert
   !evaluates (
@@ -611,7 +604,7 @@ assert
   );
 # 4.2・4.3：file が受け取るのは、名前で挙げた `lib` と `config` と input。
 # 読めるのは、library と、同じ層と下の層の単位。
-assert expect "what a file gets and reads" passing.layers.programs.p.values {
+assert expect "file が受け取り、読むもの" passing.layers.programs.p.values {
   config = [
     "layers"
     "library"
@@ -627,8 +620,8 @@ assert expect "what a file gets and reads" passing.layers.programs.p.values {
   below = "base";
   value = "upstream";
 };
-assert expect "a unit beside" passing.layers.programs.q.values.beside "base";
-assert expect "a unit above" passing.layers.hosts.h.values.below "base";
+assert expect "同じ層の単位が読むもの" passing.layers.programs.q.values.beside "base";
+assert expect "上の層の単位が読むもの" passing.layers.hosts.h.values.below "base";
 # 4.2：flake 側で、単位は、自分のものをすべて読める。ほかの単位から
 # 読めるのは、`values` と module だけ。
 assert
@@ -642,7 +635,7 @@ assert
         };
       };
   } "programs.q.values";
-assert expect "what a unit reads of another" (lib.filter
+assert expect "ほかの単位から読めてしまう option" (lib.filter
   (
     option:
     !stops {
@@ -686,7 +679,7 @@ assert stops {
 # 4.3：道具は、リポジトリの source と、flake の出力も受け取り、構成も読む。
 # 構成から出力を作るため。ほかの層の単位は、どれも受け取れない（構成を
 # 読めないことは、上の `config` が示す）。
-assert expect "what a file of a tool gets"
+assert expect "道具の file が受け取るもの"
   (tool {
     "values.nix" =
       {
@@ -722,9 +715,7 @@ assert !evaluates hiding.layers.programs.p.values;
 assert evaluates hiding.library.shared;
 # 4.3：評価できない file は、それを読む評価だけを止める。class の module の
 # 数は、file を読まなくても分かる。
-assert expect "a class file that does not parse is counted"
-  (lib.length broken.layers.programs.p.home)
-  1;
+assert expect "構文エラーのある file がある class の、module の数" (lib.length broken.layers.programs.p.home) 1;
 assert evaluates broken.layers.programs.p.nixos;
 assert evaluates broken.layers.programs.p.values;
 assert evaluates broken.layers.programs.q.home;

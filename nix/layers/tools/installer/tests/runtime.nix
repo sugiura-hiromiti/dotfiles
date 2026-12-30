@@ -127,7 +127,7 @@
             fi
             ;;
           *)
-            printf 'unexpected nmcli arguments: %s\n' "$*" >&2
+            printf 'nmcli の引数が違う：%s\n' "$*" >&2
             exit 64
             ;;
         esac

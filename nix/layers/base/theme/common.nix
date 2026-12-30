@@ -1,6 +1,4 @@
-# どの target にも共通の、構成の theme。flavor は、
-# 構成の theme（`dotfiles.base.identity.runtime.theme`）で決まる。
-# theme を Catppuccin の flavor に対応させるのは、この file だけ。
+# 構成の theme を Catppuccin の flavor に対応させるのは、この file だけ。
 {
   layers.base.theme.common =
     { config, lib, ... }:
@@ -14,10 +12,9 @@
       options.dotfiles.base.theme.flavor = lib.mkOption {
         type = lib.types.enum (lib.attrValues flavors);
         readOnly = true;
-        description = "Catppuccin flavor of this configuration, derived from `dotfiles.base.identity.runtime.theme`. Programs that need colors read it.";
+        description = "`dotfiles.base.identity.runtime.theme` で決まる、Catppuccin の flavor。色の要る Program が読む。";
       };
 
-      # 既定値ではなく定義にして、2 つ目の定義があれば評価が止まるようにする。
       config.dotfiles.base.theme.flavor = flavors.${config.dotfiles.base.identity.runtime.theme};
     };
 }

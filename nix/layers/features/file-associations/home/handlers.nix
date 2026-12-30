@@ -1,5 +1,4 @@
-# file-associations の handler は、その Program を要求する。desktop entry や
-# app を用意するのは、その Program。
+# handler の desktop entry や .app は、その Program が用意する。
 {
   layers.features.file-associations.home =
     { config, lib, ... }:
@@ -8,7 +7,7 @@
         lib.mapAttrsToList (
           category: program:
           lib.optionalAttrs (program != null) {
-            ${program} = "dotfiles.features.file-associations.handlers.${category} selects it";
+            ${program} = "dotfiles.features.file-associations.handlers.${category} で選んでいる";
           }
         ) config.dotfiles.features.file-associations.handlers
       );

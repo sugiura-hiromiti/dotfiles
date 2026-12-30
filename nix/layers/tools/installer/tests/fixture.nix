@@ -30,9 +30,9 @@
         ];
       }
       ''
-        # Evaluate the generated flake with Nix itself, after its source is built.
-        # A private store keeps this offline and avoids import-from-derivation
-        # during the enclosing flake's evaluation.
+        # 生成した flake を、build した後で、Nix そのものに評価させる。
+        # 専用の store を使うので、network も、外側の flake の評価での
+        # import-from-derivation も要らない。
         export NIX_REMOTE="local?root=$TMPDIR/nix"
         export XDG_CACHE_HOME="$TMPDIR/cache"
         export NIX_CONFIG="experimental-features = nix-command flakes

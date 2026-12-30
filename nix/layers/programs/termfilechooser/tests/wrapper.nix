@@ -1,12 +1,11 @@
-# termfilechooser の wrapper（`values.nix`）を、pin した上流の Yazi の
-# wrapper と、偽の terminal と、偽の Yazi で動かす。path には、空白・引用符・
-# `$` の入ったものを使う。
+# wrapper（`values.nix`）を、上流の Yazi の wrapper と、偽の terminal と、
+# 偽の Yazi で動かす。path には、空白・引用符・`$` の入ったものを使う。
 { config, lib, ... }:
 {
   layers.programs.termfilechooser.tests.wrapper =
     pkgs:
     let
-      # pin した上流の wrapper。shebang は、sandbox で動くものに替えてある。
+      # 上流の wrapper。shebang だけを、sandbox で動くものに替える。
       chooserPackage = pkgs.runCommandLocal "termfilechooser-test-package" { } ''
         mkdir -p "$out/share/xdg-desktop-portal-termfilechooser"
         cp ${pkgs.xdg-desktop-portal-termfilechooser.src}/contrib/yazi-wrapper.sh \
@@ -73,7 +72,7 @@
           directory) directory=1 ;;
           save) save=1 ;;
         esac
-        # The daemon's trailing argv must not replace the Terminal command.
+        # daemon が後ろに足す argv は、使わない。
         ${lib.getExe wrapper} "$multiple" "$directory" "$save" "$input" "$output" 0 \
           ${pkgs.runtimeShell} -c 'exit 93'
         printf '%s\0' --wait "title with 'quotes' and \$literal" yazi \

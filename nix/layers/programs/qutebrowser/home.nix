@@ -1,6 +1,4 @@
-# keyboard で操作する browser の qutebrowser と、その key の割り当て。
-# browser の Provider として登録し、Linux では web page の handler としても
-# 登録する。
+# keyboard で操作する browser の qutebrowser。
 {
   layers.programs.qutebrowser.home =
     { config, lib, ... }:

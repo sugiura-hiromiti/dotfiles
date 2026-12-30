@@ -95,7 +95,7 @@
         ${lib.concatStringsSep "\n" (
           lib.mapAttrsToList (name: tool: ''
             if ! test -x ${lib.escapeShellArg tool}; then
-              echo ${lib.escapeShellArg "Installer tool '${name}' is not executable: ${tool}"} >&2
+              echo ${lib.escapeShellArg "installer が動かす '${name}' を実行できない：${tool}"} >&2
               exit 1
             fi
           '') tools

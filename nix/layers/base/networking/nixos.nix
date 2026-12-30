@@ -9,26 +9,24 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure baseline host networking.";
+          description = "network を設定するかどうか。";
         };
 
         hostName = lib.mkOption {
           type = lib.types.str;
           default = "nixos";
-          description = "The host name of the system on the network.";
+          description = "network での host name。";
         };
 
         state.directories = lib.mkOption {
           type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
           readOnly = true;
-          description = "The connections of NetworkManager, while it is on, to keep across boots, as items of the upstream `preservation.preserveAt.<path>.directories`. The base unit preservation reads it.";
+          description = "起動をまたいで残す、NetworkManager の接続の directory。上流の `preservation.preserveAt.<path>.directories` の項目として、base の単位 `preservation` が読む。";
         };
       };
 
       config = {
         # service から求めるので、誰が有効にしても、その state が残る。
-        # 既定値ではなく定義にして、2 つ目の定義があれば評価が
-        # 止まるようにする。
         dotfiles.base.networking.state.directories = lib.optionals config.networking.networkmanager.enable [
           "/etc/NetworkManager/system-connections"
         ];

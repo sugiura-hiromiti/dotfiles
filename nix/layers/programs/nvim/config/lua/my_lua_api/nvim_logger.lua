@@ -1,6 +1,5 @@
 local m = {}
 
----comment
 ---@param level integer
 ---@param title string
 ---@param filetype string
@@ -15,19 +14,16 @@ local function notify_with_level(level, title, filetype, body)
 	})
 end
 
----comment
 ---@param title string
 ---@param filetype string
 ---@param body string
 m.info = function(title, filetype, body) notify_with_level(vim.log.levels.INFO, title, filetype, body) end
 
----comment
 ---@param title string
 ---@param filetype string
 ---@param body string
 m.warn = function(title, filetype, body) notify_with_level(vim.log.levels.WARN, title, filetype, body) end
 
----comment
 ---@param title string
 ---@param filetype string
 ---@param body string

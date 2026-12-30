@@ -14,18 +14,22 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure baseline boot, kernel, and storage behavior.";
+          description = "起動と kernel を設定するかどうか。";
         };
 
-        noGuiSpecialisation.enable =
-          lib.mkEnableOption "a recovery boot entry without graphical autostart"
-          // {
-            default = config.dotfiles.base.identity.runtime.session == "gui";
-            defaultText = lib.literalExpression ''config.dotfiles.base.identity.runtime.session == "gui"'';
-          };
+        noGuiSpecialisation.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = config.dotfiles.base.identity.runtime.session == "gui";
+          defaultText = lib.literalExpression ''config.dotfiles.base.identity.runtime.session == "gui"'';
+          description = "GUI を自動で起動しない、復旧用の boot entry を作るかどうか。";
+        };
 
         performanceTuning = {
-          enable = lib.mkEnableOption "performance-oriented boot and kernel tuning";
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "性能を優先する、下の値を使うかどうか。";
+          };
 
           sysctl = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
@@ -38,7 +42,7 @@
               "fs.inotify.max_user_watches" = 524288;
               "fs.inotify.max_user_instances" = 8192;
             };
-            description = "Kernel sysctl values used when performance tuning is enabled.";
+            description = "kernel の sysctl の値。";
           };
 
           kernelParams = lib.mkOption {
@@ -47,19 +51,19 @@
               "numa_balancing=disable"
               "transparent_hugepage=never"
             ];
-            description = "Kernel parameters used when performance tuning is enabled.";
+            description = "kernel の parameter。";
           };
 
           cpuFreqGovernor = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = "performance";
-            description = "CPU frequency governor used when performance tuning is enabled. Null leaves it unset.";
+            description = "CPU の周波数の governor。null なら設定しない。";
           };
 
           nvmeScheduler = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = "none";
-            description = "NVMe scheduler used when performance tuning is enabled. Null leaves udev rules unset.";
+            description = "NVMe の I/O scheduler。null なら設定しない。";
           };
         };
       };
@@ -93,7 +97,6 @@
             };
           }
 
-          # text console の session の構成は、console で起動する。
           (lib.mkIf (config.dotfiles.base.identity.runtime.session == "tty") {
             systemd.defaultUnit = lib.mkDefault "multi-user.target";
           })
@@ -101,8 +104,7 @@
           (lib.mkIf cfg.noGuiSpecialisation.enable {
             specialisation.no-gui.configuration = {
               system.nixos.tags = [ "no-gui" ];
-              # GUI の自動起動だけを止める。同じ世代の service も、
-              # 共有の Program も、session の約束も、そのまま使える。
+              # GUI の自動起動だけを止める。ほかは、同じ世代のまま使える。
               systemd.defaultUnit = lib.mkForce "multi-user.target";
               # greetd は autovt@tty1 を mask し、既定の tty1 の want を消す。
               # 復旧用の prompt のために、本来の template の instance を

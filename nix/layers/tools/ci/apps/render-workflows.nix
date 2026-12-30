@@ -20,7 +20,7 @@
     in
     {
       type = "app";
-      meta.description = "Write the workflows of the CI to .github/workflows";
+      meta.description = "CI の workflow を .github/workflows に書く";
       program = lib.getExe (actions-nix.lib.evalModule pkgs workflows).config.build.renderWorkflows;
     };
 }

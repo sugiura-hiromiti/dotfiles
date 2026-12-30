@@ -1,4 +1,4 @@
-;;; my-project-frame-domain.el --- define domain rule of my-project-frame -*- lexical-binding: t; -*-
+;;; my-project-frame-domain.el --- my-project-frameのdomainの規則 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;;
@@ -43,7 +43,7 @@
 				frames))))
 
 (defun project-frame-for-scope (scope)
-	"Return the unique frame asigned to SCOPE."
+	"SCOPEに割り当てた、ただ1つのframeを返す."
 	(let ((frames
 				(seq-filter
 					(lambda (frame)
@@ -54,7 +54,7 @@
 			('() nil)
 			(`(,frame) frame)
 			(_
-				(error "Multiple frames have project scope %S" scope)))))
+				(error "Scope %Sのframeが2つ以上ある" scope)))))
 
 (defun project-frame-set-frame-scope (frame scope)
 	"FRAMEにSCOPEを設定する."
@@ -66,7 +66,7 @@
 		;; 1 project = 1 frame
 		(when (and existing
 					(not (eq existing frame)))
-			(error "Scope %S already belongs to another frame" scope))
+			(error "Scope %Sは、すでに別のframeのもの" scope))
 		;; frame内で現在表示中のbufferが全てscopeでなければscopeを変更した瞬間にinvariant違反となる
 		(unless
 			(seq-every-p
@@ -74,7 +74,7 @@
 					(equal scope
 						(project-frame-buffer-scope (window-buffer window))))
 				(window-list frame 'nomini))
-			(error "Frame contains buffers incompatible with scope %S" scope))
+			(error "Scope %Sに合わないbufferがframeにある" scope))
 		(set-frame-parameter
 			frame
 			'project-frame-scope

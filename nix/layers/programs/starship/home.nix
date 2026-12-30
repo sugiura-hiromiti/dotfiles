@@ -1,4 +1,4 @@
-# shell の prompt の Starship と、Nushell との連携。
+# shell の prompt の Starship。
 {
   layers.programs.starship.home = {
     programs.starship = {

@@ -1,4 +1,4 @@
-# version control system の Jujutsu。Home の account を使う本人の名前で使う。
+# version control system の Jujutsu。
 {
   layers.programs.jujutsu.home =
     { config, lib, ... }:
@@ -9,8 +9,7 @@
     {
       programs.jujutsu = {
         enable = true;
-        # editor は VISUAL で決まる。VISUAL は、Program の emacs が
-        # 設定する。
+        # editor は VISUAL で決まる。設定するのは、Program の emacs。
         settings.user = lib.mkIf (person != null) { inherit (person) name email; };
       };
     };

@@ -18,7 +18,7 @@
     in
     {
       type = "app";
-      meta.description = "Update flake inputs and switch the current host configuration";
+      meta.description = "flake の input を更新し、この機器の構成を切り替える";
       program = toString (
         script pkgs {
           inherit source;

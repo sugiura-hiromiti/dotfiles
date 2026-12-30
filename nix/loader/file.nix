@@ -2,7 +2,7 @@
 # 受け取り、何を返してよいか。
 { lib }:
 let
-  quote = names: lib.concatMapStringsSep ", " (name: "`${name}`") names;
+  quote = names: lib.concatMapStringsSep "・" (name: "`${name}`") names;
 
   # `value`（file の中身）が求める引数の名前。`lib.functionArgs` が返す
   # 形のまま。
@@ -11,9 +11,8 @@ in
 {
   inherit asked quote;
 
-  # `value` に、それが名前で挙げた引数を、`available` から渡した結果。
-  # file が受け取るのは、名前で挙げた引数だけ。`available` にないものを
-  # 挙げると、既定値があっても止まる（4.3）。
+  # `value` に、それが名前で挙げた引数だけを、`available` から渡した結果。
+  # `available` にないものを挙げると、既定値があっても止まる（4.3）。
   call =
     file: available: value:
     if lib.isFunction value then
@@ -21,7 +20,7 @@ in
         refused = lib.attrNames (removeAttrs (asked value) (lib.attrNames available));
       in
       if refused != [ ] then
-        throw "${file} asks for ${quote refused}, which it does not get. It gets ${quote (lib.attrNames available)} (nix/loader/default.nix 4.3)."
+        throw "${file} は ${quote refused} を受け取れない。受け取れるのは ${quote (lib.attrNames available)}（nix/loader/default.nix 4.3）。"
       else
         value (builtins.intersectAttrs (asked value) available)
     else
@@ -39,12 +38,12 @@ in
           other = lib.remove key names;
         in
         if other != [ ] || !(state.value ? ${key}) then
-          throw "${file} writes ${
+          throw "${file} が書けるのは、path が指す option の `${lib.showOption path}` だけ。${
             if other == [ ] then
-              "nothing"
+              "それを書いていない"
             else
-              quote (map (name: lib.showOption (state.done ++ [ name ])) other)
-          }, but a file writes only the option that its path names: `${lib.showOption path}` (nix/loader/default.nix 4.1)."
+              "${quote (map (name: lib.showOption (state.done ++ [ name ])) other)} を書いている"
+          }（nix/loader/default.nix 4.1）。"
         else
           {
             done = state.done ++ [ key ];

@@ -1,4 +1,4 @@
-;;; init.el --- entry point of my emacs config -*- lexical-binding: t; -*-
+;;; init.el --- Emacsの設定の入口 -*- lexical-binding: t; -*-
 
 ;;; Code:
 

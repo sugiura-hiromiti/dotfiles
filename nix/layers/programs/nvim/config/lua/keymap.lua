@@ -14,7 +14,7 @@ end
 
 local function is_url(path) return path:match '^https?://' end
 
--- NOTE: better defaults
+-- NOTE: 既定のキーの置き換え
 vim.keymap.set('n', '<c-a>', function() require('dial.map').manipulate('increment', 'normal') end)
 vim.keymap.set('n', '<c-x>', function() require('dial.map').manipulate('decrement', 'normal') end)
 vim.keymap.set('n', 'g<c-a>', function() require('dial.map').manipulate('increment', 'gnormal') end)
@@ -44,7 +44,7 @@ m('i', '<esc>', function()
 	if vim.api.nvim_get_option_value('modifiable', {}) then
 		vim.cmd 'wa'
 	else
-		log.info('change did not saved', 'markdown', 'unmodifiable buffer')
+		log.info('保存しなかった', 'markdown', '変更できないbuffer')
 	end
 end)
 m('n', '<esc>', function()
@@ -91,7 +91,7 @@ m({ 'n', 'o', 'x' }, 'b', function() require('spider').motion 'b' end)
 m({ 'n', 'x' }, '<end>', '<c-e>')
 m({ 'n', 'x' }, '<home>', '<c-a>')
 
--- NOTE: emacs keybind
+-- NOTE: Emacs風のキー
 -- m('!', '<c-a>', '<home>')
 -- m('!', '<c-e>', '<end>')
 m('c', '<c-k>', '<right><c-c>v$hs')
@@ -100,13 +100,12 @@ m('!', '<a-d>', '<right><c-c>ves')
 -- m('!', '<a-f>', '<c-right>')
 -- m('!', '<a-b>', '<c-left>')
 
--- NOTE: navigate
+-- NOTE: 移動
 m({ 'n', 'v' }, '<up>', '<cmd>Treewalker Up<cr>')
 m({ 'n', 'v' }, '<down>', '<cmd>Treewalker Down<cr>')
 m({ 'n', 'v' }, '<right>', '<cmd>Treewalker Right<CR>')
 m({ 'n', 'v' }, '<left>', '<cmd>Treewalker Left<CR>')
 
--- swapping items (treesitter)
 m({ 'n', 'v' }, '<c-p>', '<cmd>Treewalker SwapUp<cr>')
 m({ 'n', 'v' }, '<c-n>', '<cmd>Treewalker SwapDown<cr>')
 m({ 'n', 'v' }, '<c-f>', '<cmd>Treewalker SwapRight<cr>')
@@ -120,13 +119,13 @@ m({ 'n', 'x' }, 'K', '<cmd>Gitsigns prev_hunk<cr>')
 -- m({ 'n', 'i', 'c', 'x' }, '<c-tab>', '<cmd>tabnext<cr>')
 -- m({ 'n', 'i', 'c', 'x' }, '<c-s-tab>', '<cmd>tabprevious<cr>')
 
--- NOTE: select ui
+-- NOTE: 選択画面
 m({ 'n', 'x' }, '/', select.text_search)
 m({ 'n', 'x' }, '?', select.references)
 -- m({ 'n', 'x' }, '"', select.terminal)
 m({ 'n', 'x' }, ';', '<cmd>ToggleTerm direction=float<cr>')
 
--- NOTE: completion
+-- NOTE: 補完
 local blnk = require 'blink.cmp'
 local snp = require 'luasnip'
 m({ 'i', 'c' }, '<up>', function()

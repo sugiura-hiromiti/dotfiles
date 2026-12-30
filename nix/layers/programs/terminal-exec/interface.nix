@@ -1,5 +1,4 @@
-# xdg-terminal-exec には、GUI の session が要る。起動するのは Linux の
-# desktop entry で、Darwin にはそれがない。
+# Darwin には、起動する desktop entry がない。
 {
   layers.programs.terminal-exec.interface = {
     gui = true;

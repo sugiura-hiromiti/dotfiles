@@ -3,15 +3,15 @@
 {
   layers.tools.formatting.apps.fix = pkgs: {
     type = "app";
-    meta.description = "Automatically fix lint and formatting issues";
+    meta.description = "deadnix・statix・treefmt で、リポジトリの file を直す";
     program = lib.getExe (
       pkgs.writeShellApplication {
         name = "dotfiles-fix";
 
         text = ''
           if ! root="$(${lib.getExe pkgs.jujutsu} root)"; then
-            echo "dotfiles-fix requires a Jujutsu workspace." >&2
-            echo "Initialize this checkout with: jj git init --colocate" >&2
+            echo "dotfiles-fix は、Jujutsu の workspace で動かす。" >&2
+            echo "この checkout を workspace にする command：jj git init --colocate" >&2
             exit 1
           fi
           cd "$root"

@@ -1,4 +1,4 @@
-# 絵を描く app の Krita。nixpkgs から入れる。
+# 絵を描く app の Krita。
 {
   layers.programs.krita.home =
     {

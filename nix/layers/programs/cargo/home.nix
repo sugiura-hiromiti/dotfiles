@@ -1,5 +1,4 @@
-# Cargo の設定。package は入れない。Cargo は、Git のリポジトリを `git` の
-# command で取ってくる。
+# Rust の package manager の Cargo。入れるのは、設定だけ。
 {
   layers.programs.cargo.home = {
     programs.cargo = {

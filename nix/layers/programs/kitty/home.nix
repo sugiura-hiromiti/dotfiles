@@ -1,5 +1,4 @@
-# terminal emulator の kitty と、その quick access terminal。
-# terminal の Provider として登録する。
+# terminal emulator の kitty。
 {
   layers.programs.kitty.home =
     {
@@ -44,7 +43,7 @@
       };
       programs = {
         kitty = {
-          # Provider の項目にある package。session が動かすのも、これ。
+          # session が動かすものと同じ package。
           inherit (config.dotfiles.base.providers.terminal.kitty) package;
           enable = true;
           settings = {
@@ -66,8 +65,7 @@
             margin_right = 100;
             margin_top = 100;
             margin_bottom = 100;
-            # theme にかかわらず、いつも暗くする。ここでは、
-            # 明るい theme は読みにくい。
+            # 明るい theme は、ここでは読みにくいので、いつも暗くする。
             kitty_conf = "${pkgs.writeText "kitty-quick.conf" ''
               include ${config.xdg.configHome}/kitty/kitty.conf
               include ${pkgs.kitty-themes}/share/kitty-themes/themes/Catppuccin-Mocha.conf

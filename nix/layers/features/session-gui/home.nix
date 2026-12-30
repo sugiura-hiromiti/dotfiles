@@ -6,6 +6,6 @@
     in
     {
       dotfiles.features.session-gui.requests.${cfg.session} =
-        "dotfiles.features.session-gui.session selects it";
+        "dotfiles.features.session-gui.session で選んでいる";
     };
 }

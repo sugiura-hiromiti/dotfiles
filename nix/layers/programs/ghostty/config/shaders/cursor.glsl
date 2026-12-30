@@ -1,4 +1,4 @@
-// Based on https://gist.github.com/chardskarth/95874c54e29da6b5a36ab7b50ae2d088
+// 元：https://gist.github.com/chardskarth/95874c54e29da6b5a36ab7b50ae2d088
 float ease(float x) {
     return pow(1.0 - x, 10.0);
 }
@@ -14,8 +14,8 @@ float getSdfRectangle(in vec2 p, in vec2 xy, in vec2 b)
     vec2 d = abs(p - xy) - b;
     return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
-// Based on Inigo Quilez's 2D distance functions article: https://iquilezles.org/articles/distfunctions2d/
-// Potencially optimized by eliminating conditionals and loops to enhance performance and reduce branching
+// Inigo Quilez の距離関数から、条件分岐と loop をなくしたもの：
+// https://iquilezles.org/articles/distfunctions2d/
 float seg(in vec2 p, in vec2 a, in vec2 b, inout float s, float d) {
     vec2 e = b - a;
     vec2 w = p - a;
@@ -60,28 +60,24 @@ float antialising(float distance) {
 }
 
 float determineStartVertexFactor(vec2 a, vec2 b) {
-    // Conditions using step
-    float condition1 = step(b.x, a.x) * step(a.y, b.y); // a.x < b.x && a.y > b.y
-    float condition2 = step(a.x, b.x) * step(b.y, a.y); // a.x > b.x && a.y < b.y
+    float condition1 = step(b.x, a.x) * step(a.y, b.y); // a.x >= b.x && a.y <= b.y
+    float condition2 = step(a.x, b.x) * step(b.y, a.y); // a.x <= b.x && a.y >= b.y
 
-    // If neither condition is met, return 1 (else case)
+    // どちらも満たさなければ 1。
     return 1.0 - max(condition1, condition2);
 }
 vec2 getRectangleCenter(vec4 rectangle) {
     return vec2(rectangle.x + (rectangle.z / 2.), rectangle.y - (rectangle.w / 2.));
 }
 
-const vec4 TRAIL_COLOR = vec4(0.335, 0.77, 1.0, 1.0); // yellow
+const vec4 TRAIL_COLOR = vec4(0.335, 0.77, 1.0, 1.0); // 水色
 const vec4 CURRENT_CURSOR_COLOR = TRAIL_COLOR;
 const vec4 PREVIOUS_CURSOR_COLOR = TRAIL_COLOR;
-const vec4 TRAIL_COLOR_ACCENT = vec4(1.0, 0., 0., 1.0); // red-orange
+const vec4 TRAIL_COLOR_ACCENT = vec4(1.0, 0., 0., 1.0); // 赤
 const float DURATION = .5;
 const float OPACITY = .2;
-// Don't draw trail within that distance * cursor size.
-// This prevents trails from appearing when typing.
+// 文字を打つだけで軌跡が出ないように、cursor の大きさのこの倍までの移動では描かない。
 const float DRAW_THRESHOLD = 1.5;
-// Don't draw trails within the same line: same line jumps are usually where
-// people expect them.
 const bool HIDE_TRAILS_ON_THE_SAME_LINE = false;
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord)
@@ -89,21 +85,18 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     #if !defined(WEB)
     fragColor = texture(iChannel0, fragCoord.xy / iResolution.xy);
     #endif
-    //Normalization for fragCoord to a space of -1 to 1;
+    // -1 から 1 の座標に直す。
     vec2 vu = normalize(fragCoord, 1.);
     vec2 offsetFactor = vec2(-.5, 0.5);
 
-    //Normalization for cursor position and size;
-    //cursor xy has the postion in a space of -1 to 1;
-    //zw has the width and height
+    // xy は位置、zw は幅と高さ。
     vec4 currentCursor = vec4(normalize(iCurrentCursor.xy, 1.), normalize(iCurrentCursor.zw, 0.));
     vec4 previousCursor = vec4(normalize(iPreviousCursor.xy, 1.), normalize(iPreviousCursor.zw, 0.));
 
-    //When drawing a parellelogram between cursors for the trail i need to determine where to start at the top-left or top-right vertex of the cursor
+    // 軌跡の平行四辺形を、cursor の左上と右上のどちらの頂点から描くか。
     float vertexFactor = determineStartVertexFactor(currentCursor.xy, previousCursor.xy);
     float invertedVertexFactor = 1.0 - vertexFactor;
 
-    //Set every vertex of my parellogram
     vec2 v0 = vec2(currentCursor.x + currentCursor.z * vertexFactor, currentCursor.y - currentCursor.w);
     vec2 v1 = vec2(currentCursor.x + currentCursor.z * invertedVertexFactor, currentCursor.y);
     vec2 v2 = vec2(previousCursor.x + currentCursor.z * invertedVertexFactor, previousCursor.y);
@@ -114,20 +107,18 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord)
     float progress = blend(clamp((iTime - iTimeCursorChange) / DURATION, 0.0, 1));
     float easedProgress = ease(progress);
 
-    //Distance between cursors determine the total length of the parallelogram;
     vec2 centerCC = getRectangleCenter(currentCursor);
     vec2 centerCP = getRectangleCenter(previousCursor);
     float cursorSize = max(currentCursor.z, currentCursor.w);
     float trailThreshold = DRAW_THRESHOLD * cursorSize;
     float lineLength = distance(centerCC, centerCP);
-    //
     bool isFarEnough = lineLength > trailThreshold;
     bool isOnSeparateLine = HIDE_TRAILS_ON_THE_SAME_LINE ? currentCursor.y != previousCursor.y : true;
     if (isFarEnough && isOnSeparateLine) {
         float distanceToEnd = distance(vu.xy, centerCC);
         float alphaModifier = distanceToEnd / (lineLength * (easedProgress));
 
-        if (alphaModifier > 1.0) { // this change fixed it for me.
+        if (alphaModifier > 1.0) {
             alphaModifier = 1.0;
         }
 

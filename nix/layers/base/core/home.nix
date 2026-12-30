@@ -9,13 +9,13 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure baseline Home Manager settings.";
+          description = "Home Manager の基本の設定をするかどうか。";
         };
 
         stateVersion = lib.mkOption {
           type = lib.types.str;
           default = "26.11";
-          description = "Home Manager state version for baseline Homes.";
+          description = "Home の state version。";
         };
       };
 

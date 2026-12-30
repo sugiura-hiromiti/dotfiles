@@ -1,4 +1,4 @@
-# Nix の操作を助ける nh。Home の garbage collection もする。
+# Nix の操作を助ける nh。
 {
   layers.programs.nh.home = {
     programs.nh = {

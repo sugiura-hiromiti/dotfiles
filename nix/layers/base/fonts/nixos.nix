@@ -13,7 +13,7 @@
       options.dotfiles.base.fonts.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to configure baseline fonts.";
+        description = "font を入れ、既定の font を決めるかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

@@ -1,6 +1,6 @@
-# 設定（`config/config.nu`）の `u` を、失敗する偽の `nix` で動かす。
-# `u` は、このリポジトリの update を起動する。update が自分で書くより前に、
-# その起動が lock file を書いてはならない。
+# このリポジトリの update を起動する、`config/config.nu` の `u` を、失敗する
+# 偽の `nix` で動かす。update が自分で書くより前に、その起動が lock file を
+# 書いてはならない。
 {
   layers.programs.nushell.tests.launcher =
     pkgs:
@@ -8,7 +8,7 @@
       nix = pkgs.writeShellScriptBin "nix" ''
         set -eu
 
-        state="''${LAUNCHER_STATE:?LAUNCHER_STATE is required}"
+        state="''${LAUNCHER_STATE:?LAUNCHER_STATE が要る}"
         mkdir -p "$state"
         printf '%s\n' "$@" > "$state/args"
 
@@ -28,12 +28,12 @@
         set -eu
 
         if [ "$#" -ne 1 ] || [ "$1" != -v ]; then
-          printf '%s\n' 'unexpected sudo invocation' >&2
+          printf '%s\n' 'sudo の引数が違う' >&2
           exit 64
         fi
       '';
-      # 設定は、system の名前を尋ねる。Nushell は、それを /etc/os-release から
-      # 読むが、sandbox には、その file がない。
+      # 設定が尋ねる system の名前を、Nushell は /etc/os-release から読む。
+      # sandbox には、その file がない。
       osRelease = pkgs.writeText "launcher-test-os-release" ''
         NAME=NixOS
       '';

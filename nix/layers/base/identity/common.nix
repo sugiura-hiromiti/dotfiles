@@ -1,6 +1,4 @@
-# 構成を見分ける値を持つ entry。仕組みが、読み取り専用で書く
-# （`nix/loader/assembly.nix`、`nix/loader/default.nix` の 3）。
-# 同じ Host のほかの構成について、構成が知ること（`targets`）も、ここにある。
+# 構成を見分ける値。仕組み（`nix/loader/assembly.nix`）が書く。
 { config, ... }:
 let
   inherit (config.layers.base.identity.values) runtime;
@@ -13,25 +11,25 @@ in
         name = lib.mkOption {
           type = lib.types.str;
           readOnly = true;
-          description = "The name of this configuration among the flake's configurations of its kind. A Home inside a NixOS system has the name of its account's Home configuration.";
+          description = "flake の、同じ種類の構成の中での名前。NixOS の system の中の Home は、その account の Home の構成の名前を持つ。";
         };
 
         host = lib.mkOption {
           type = lib.types.str;
           readOnly = true;
-          description = "The Host of this configuration.";
+          description = "構成の Host。";
         };
 
         deployment = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           readOnly = true;
-          description = "The deployment of the Host that this system is. Null in a Home, which is the same on every deployment of its Host.";
+          description = "system の deployment。Home は、どの deployment でも同じなので null。";
         };
 
         account = lib.mkOption {
           type = lib.types.str;
           readOnly = true;
-          description = "The account of this configuration: the one that a Home is for, or the primary account of the Host of a system.";
+          description = "Home の account。system では、Host の primary account。";
         };
 
         targets = lib.mkOption {
@@ -43,20 +41,20 @@ in
             ]
           );
           readOnly = true;
-          description = "The kinds of configuration that the flake has for the Host. A Home reads here whether a NixOS system of the flake runs below it.";
+          description = "flake が Host のために持つ構成の種類。Home は、この flake の NixOS の上で動くかどうかを、ここで知る。";
         };
 
         runtime = {
           theme = lib.mkOption {
             type = lib.types.enum runtime.themes;
             readOnly = true;
-            description = "The theme of this configuration.";
+            description = "構成の theme。";
           };
 
           session = lib.mkOption {
             type = lib.types.enum runtime.sessions;
             readOnly = true;
-            description = "The session of this configuration: a graphical session or a text console.";
+            description = "構成の session。GUI（`gui`）か text console（`tty`）。";
           };
         };
       };

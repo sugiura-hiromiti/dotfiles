@@ -1,6 +1,3 @@
-# Feature の noctalia-shell。Noctalia を要求する。`ddc.enable` が true なら、
-# DDC での明るさの調整も使えるようにする。session は、この shell を起動し、
-# その panel と操作を key に割り当てる。
 {
   layers.features.noctalia-shell.home =
     { config, lib, ... }:
@@ -14,8 +11,7 @@
           "msg"
         ]
         ++ arguments;
-      # panel は、押すたびに開いたり閉じたりするので、key を押し続けても
-      # 繰り返さないようにする。
+      # 押すたびに開いたり閉じたりするので、押し続けても繰り返さない。
       panel = key: name: {
         inherit key;
         command = message [
@@ -32,17 +28,17 @@
       };
     in
     {
-      options.dotfiles.features.noctalia-shell.ddc.enable =
-        lib.mkEnableOption "Noctalia DDC brightness integration";
+      options.dotfiles.features.noctalia-shell.ddc.enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "画面の明るさを、DDC で変えられるようにするかどうか。";
+      };
 
       config.dotfiles = {
-        features.noctalia-shell.requests.noctalia = "noctalia-shell runs Noctalia";
+        features.noctalia-shell.requests.noctalia = "noctalia-shell が動かす shell";
 
         programs.noctalia.ddc.enable = lib.mkDefault cfg.ddc.enable;
 
-        # session は、この shell を起動し、その panel と操作を key に
-        # 割り当てる。どの欄も既定値なので、Host は、ほかを残したまま、
-        # 1 つの欄を置き換えたり、1 つの項目を止めたりできる。
         base.session = {
           startup.noctalia.command = lib.mkDefault [ "noctalia" ];
           binds = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {

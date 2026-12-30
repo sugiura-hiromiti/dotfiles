@@ -1,11 +1,7 @@
-# NixOS の Host が、起動をまたいで残すもの。上流の preservation の module で、
-# `/persist` に置く。NixOS 自身の state（`/var/lib/nixos` と machine ID）、
-# 同じ層の base の単位が自分の entry で挙げる state（`state`）、
-# base の単位 `paths` が挙げる primary account の directory、
-# ほかの所有者がこの単位の entry で頼む directory の 4 つ。
-# system の directory はこの file の option で、home の directory は Home の
-# 部分（`home.nix`）で頼む。後者は、この file が primary account の Home から
-# 読む。起動のたびに root を空にするのは、base の単位 `impermanence`。
+# NixOS の Host が、起動をまたいで `/persist` に残すもの。base の単位は、
+# 自分の entry の `state` で挙げる。上の層は、system の directory をこの file の
+# option で、home の directory を `home.nix` の option で頼む。
+# 起動のたびに root を空にするのは、base の単位 `impermanence`。
 { preservation, ... }:
 {
   layers.base.preservation.nixos =
@@ -16,7 +12,7 @@
     }:
     let
       cfg = config.dotfiles.base.preservation;
-      # directory を残す相手の、primary account。
+      # primary account。
       inherit (config.dotfiles.base.identity) account;
       inherit (config.dotfiles.base)
         hardware
@@ -25,9 +21,8 @@
         remote-access
         ;
       home = config.users.users.${account}.home;
-      # primary account の Home が頼む directory。installer の fixture は
-      # Home を埋め込まず、impermanence のテストが埋め込む Home には
-      # 単位がないので、どちらも何も頼まない。
+      # installer の fixture と impermanence のテストの system には、
+      # この単位を持つ Home がない。
       homeDirectories =
         config.home-manager.users.${account}.dotfiles.base.preservation.directories or [ ];
     in
@@ -37,7 +32,7 @@
       options.dotfiles.base.preservation.directories = lib.mkOption {
         type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
         default = [ ];
-        description = "System directories to keep, as items of the upstream `preservation.preserveAt.<path>.directories`.";
+        description = "残す system の directory。上流の `preservation.preserveAt.<path>.directories` の項目。";
       };
 
       config = {

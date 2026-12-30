@@ -1,7 +1,4 @@
-# Firefox を元にした browser の Glide。glide の input から取る。
-# Firefox を元にした browser が共有するもの（firefox の `values`）と、
-# リポジトリの working copy にある設定（`config/`）を使う。
-# browser の Provider と、web page の handler として登録する。
+# Firefox を元にした browser の Glide。
 { config, glide, ... }:
 let
   firefox = config.layers.programs.firefox.values;
@@ -16,9 +13,7 @@ in
     }:
     let
       shared = firefox.shared pkgs;
-      # リポジトリの working copy にある、この Program の設定。2 つ目は、
-      # 同じ場所を home directory からの path で書いたもので、
-      # home.file に渡す。
+      # 設定は、store に写さず、リポジトリの working copy を使う。
       configDirectory = "${config.dotfiles.base.paths.repository}/nix/layers/programs/glide/config";
       homeConfigDirectory = lib.removePrefix "${config.home.homeDirectory}/" configDirectory;
       # Glide の profile。login の情報が入っている。
@@ -76,15 +71,11 @@ in
 
           inherit (shared) policies;
 
-          # Glide は、どの platform でも、profile をここに置く。
-          # 上流は、既定以外の path なら、どれも Glide に渡す。
-          # Linux の既定は ~/.config/glide の中だが、これはリポジトリへの
-          # link（下の xdg.configFile）で、profile には login の情報が
-          # 入っている。`path:.` は、リポジトリの無視される file まで
-          # Nix store に写し、store はどの利用者でも読める。
-          # NixOS では、base の単位 `preservation` が、この directory を
-          # 起動をまたいで残す（上の定義）。上流は、home directory からの
-          # path を取る。
+          # Linux の既定の ~/.config/glide は、リポジトリへの link（下の
+          # xdg.configFile）なので使わない。`path:.` は、リポジトリの無視
+          # される file まで、どの利用者でも読める store に写し、profile の
+          # login の情報も入ってしまう。
+          # 上流は、home directory からの path を取る。
           configPath = lib.removePrefix "${config.home.homeDirectory}/" profilesDirectory;
 
           profiles = {

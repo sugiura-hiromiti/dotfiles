@@ -1,7 +1,4 @@
-# このリポジトリが設定する REAPER。reaper-flake の input にある、
-# 上流の module を使う。この file には、entry と、layout・拡張・
-# preference がある。Lua の型・action・leader key・theme は、
-# この directory のほかの file が足す。
+# DAW の REAPER の、layout・拡張・preference。
 { reaper-flake, ... }:
 {
   layers.programs.reaper.home =
@@ -18,7 +15,7 @@
         packages = lib.mkOption {
           type = lib.types.listOf lib.types.package;
           default = [ ];
-          description = "Packages whose libraries only REAPER finds, such as PipeWire's JACK libraries.";
+          description = "REAPER だけに見せる library の package（PipeWire の JACK など）。";
         };
         theme = lib.mkOption {
           type = lib.types.enum [
@@ -26,7 +23,7 @@
             "reaclassical"
           ];
           default = "smooth6";
-          description = "The theme of REAPER: Smooth 6 (`smooth6.nix`) or ReaClassical (`reaclassical.nix`).";
+          description = "使う theme。";
         };
       };
 

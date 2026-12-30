@@ -1,6 +1,6 @@
-# macOS の既定の app。macOS はこれを、Home Manager が書ける file ではなく、
-# 自分の database に持つので、duti が表から設定する。Feature は、
-# 自分が選んだ既定を足す。app を入れるのは、その app の Program。
+# macOS は、既定の app を、Home Manager が書ける file ではなく、自分の
+# database に持つので、duti で設定する。Feature が、自分の選んだ既定を足す。
+# app を入れるのは、その app の Program。
 {
   layers.base.launch-services.home =
     {
@@ -15,8 +15,7 @@
       settings = "duti/default-apps";
       lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 
-      # duti は app を bundle ID で名指す。bundle ID は、
-      # app 自身が持っている。
+      # duti は、app を bundle ID で名指す。
       setting = app: handled: ''
         id=$(PlistBuddy -c "Print :CFBundleIdentifier" "${app}/Contents/Info.plist")
         echo "$id ${handled}" >>"$out"
@@ -35,11 +34,7 @@
           example = lib.literalExpression ''
             { ".mp4" = "''${pkgs.mpv}/Applications/mpv.app"; }
           '';
-          description = ''
-            The app that opens each file type by default. A file type is a file
-            extension with its dot or a uniform type identifier. home.packages has
-            to install the app.
-          '';
+          description = "file の種類（点の付いた拡張子か、uniform type identifier）ごとの、既定の app。`home.packages` で入れておく。";
         };
         schemes = lib.mkOption {
           type = apps;
@@ -47,10 +42,7 @@
           example = lib.literalExpression ''
             { http = "''${pkgs.firefox}/Applications/Firefox.app"; }
           '';
-          description = ''
-            The app that opens each URL scheme by default. home.packages has to
-            install the app.
-          '';
+          description = "URL scheme ごとの、既定の app。`home.packages` で入れておく。";
         };
       };
 

@@ -4,7 +4,7 @@
 {
   layers.tools.installer.apps.build-installer = pkgs: {
     type = "app";
-    meta.description = "Build installation media from the current versioned dotfiles";
+    meta.description = "NixOS の構成 1 つを入れる ISO を build する";
     program = toString (
       config.layers.tools.installer.values.buildInstaller pkgs {
         # 出力の `installers` にあるもの（`outputs/installers.nix`）。

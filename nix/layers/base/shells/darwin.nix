@@ -13,7 +13,7 @@
       options.dotfiles.base.shells.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to install baseline login shells on Darwin hosts.";
+        description = "login shell を入れるかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

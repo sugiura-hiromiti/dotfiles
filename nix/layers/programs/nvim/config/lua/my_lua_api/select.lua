@@ -15,7 +15,7 @@ m.text_search = function()
 		'select by search',
 	}, { prompt = 'search by' }, function(choice)
 		if choice == nil then
-			logger.info('text_search', 'markdown', 'no candidate selected')
+			logger.info('text_search', 'markdown', '何も選ばれなかった')
 			return
 		end
 		if choice:find 'live grep' then
@@ -34,7 +34,7 @@ m.text_search = function()
 		elseif choice == 'select by search' then
 			require('flash').treesitter_search()
 		else
-			logger.warn('fallback', 'markdown', 'you selected' .. choice .. '\nthere is nothing to match\ndo nothing')
+			logger.warn('fallback', 'markdown', choice .. 'に対応する処理がない')
 		end
 	end)
 end
@@ -59,7 +59,7 @@ m.terminal = function()
 		local conf = {}
 		-- local bufnr = vim.api.nvim_create_buf(true, true)
 		if choice == 'in place' then
-			--do nothing
+			-- 何もしない
 			-- vim.api.nvim_open_win(0, true, {})
 		else
 			conf = { split = 'above', win = 0 }
@@ -117,7 +117,7 @@ m.references = function()
 			elseif choice == 'search history' then
 				tb.search_history()
 			else
-				logger.warn('fallback', 'markdown', choice .. ' does not match any branch')
+				logger.warn('fallback', 'markdown', choice .. 'に対応する処理がない')
 			end
 		end
 	)

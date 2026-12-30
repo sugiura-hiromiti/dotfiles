@@ -60,13 +60,13 @@ in
 
         expect_text() {
           if ! grep -qF -- "$1" "$2"; then
-            printf 'expected %s in %s:\n' "$1" "$2" >&2
+            printf '%s が %s にない：\n' "$1" "$2" >&2
             cat "$2" >&2
             exit 1
           fi
         }
 
-        # A complete evaluation lists every configuration, sorted by name.
+        # 評価がそろえば、すべての構成を、名前の順に並べる。
         if ! run_case complete; then
           cat "$state/stderr" >&2
           exit 1
@@ -85,14 +85,14 @@ in
           expect_text "$argument" "$state/arguments"
         done
 
-        # Any other result fails, names the configuration, and lists nothing.
+        # そうでなければ、構成を名指して失敗し、1 つも並べない。
         expect_failure() {
           if run_case "$1"; then
-            printf 'drv-paths succeeded in the %s case\n' "$1" >&2
+            printf 'drv-paths が、%s の場合に成功した\n' "$1" >&2
             exit 1
           fi
           if [ -s "$state/stdout" ]; then
-            printf 'drv-paths listed configurations in the %s case\n' "$1" >&2
+            printf 'drv-paths が、%s の場合に構成を並べた\n' "$1" >&2
             exit 1
           fi
           shift

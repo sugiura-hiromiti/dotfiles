@@ -1,32 +1,27 @@
-# desktop-integration の FileChooser。session の portal の設定が、
-# その Provider を選ぶ。termfilechooser は、terminal の中の Yazi で file を
-# 選ばせる。
+# termfilechooser は、terminal の中の Yazi で file を選ばせる。
 {
   layers.features.desktop-integration.home =
     { config, lib, ... }:
     let
       cfg = config.dotfiles.features.desktop-integration;
       inherit (cfg.fileChooser) provider;
-      # termfilechooser のために Feature の terminal を要求するのは、
-      # `common` の部分。
+      # Feature の terminal は、`common.nix` で要求している。
       terminal = config.dotfiles.base.providers.terminal.${config.dotfiles.features.terminal.selected};
     in
     {
       options.dotfiles.features.desktop-integration.fileChooser.selected = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         readOnly = true;
-        description = "Effective FileChooser Portal Provider: provider while desktop integration is active, otherwise null.";
+        description = "この Feature が効いている間は `provider`、そうでなければ null。";
       };
 
       config = lib.mkMerge [
         {
           dotfiles.features.desktop-integration = {
-            # desktop-integration が効いていない間は、未定義ではなく
-            # null にする。
             fileChooser.selected = if cfg.active then provider else null;
             requests = lib.mkIf (provider == "termfilechooser") {
-              termfilechooser = "dotfiles.features.desktop-integration.fileChooser.provider selects it";
-              yazi = ''dotfiles.features.desktop-integration.fileChooser.provider = "termfilechooser" chooses files with Yazi'';
+              termfilechooser = "dotfiles.features.desktop-integration.fileChooser.provider で選んでいる";
+              yazi = "dotfiles.features.desktop-integration.fileChooser.provider = termfilechooser が、file を Yazi で選ばせる";
             };
           };
         }

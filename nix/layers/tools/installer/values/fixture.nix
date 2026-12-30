@@ -26,10 +26,7 @@ let
   modules = lib.concatMap (unit: unit.common ++ unit.nixos) (lib.attrValues units);
   report = ./facter.json;
   # flake が、このリポジトリから持つもの。リポジトリの中の path で引く。
-  # これらの単位と、それを読む仕組みと、構成の module と、
-  # installer が構成について読むものがある。ここに file が足りないと、
-  # flake のテストが止まる。1 つずつ別に写すので、ほかの file が変わっても、
-  # flake は変わらない。
+  # 1 つずつ別に写すので、ほかの file が変わっても、flake は変わらない。
   files =
     lib.genAttrs
       (
@@ -101,9 +98,8 @@ in
           version = 7;
         };
         fixtureLockFile = pkgs.writeText "e2e-flake.lock" (builtins.toJSON fixtureLock);
-        # input は、lock した store の path にする。check が pin している
-        # module の source をそのまま使うので、network から別の input の組を
-        # 取らずに済み、pure な flake の評価でも使える。
+        # input は、lock した store の path にする。network から取らずに済み、
+        # pure な評価でも使える。
         fixtureFlake = pkgs.writeText "e2e-flake.nix" ''
           {
             inputs = {
@@ -117,8 +113,7 @@ in
             outputs = inputs@{ self, nixpkgs, ... }:
               let
                 inherit (nixpkgs) lib;
-                # The units that this repository holds, read by the mechanism, as
-                # the configurations read the layers.
+                # このリポジトリの単位を、本物の構成と同じように、仕組みで読む。
                 layers = (lib.evalModules {
                   modules = [ (import ./nix/loader { inherit lib; } { root = ./.; inherit inputs; }) ];
                 }).config.layers;

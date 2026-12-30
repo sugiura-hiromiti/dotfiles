@@ -1,5 +1,4 @@
-# terminal の file manager の Yazi と、その plugin と、設定（`config/`）。
-# Linux では、directory の handler として登録する。
+# terminal の file manager の Yazi。
 {
   layers.programs.yazi.home =
     {
@@ -14,12 +13,12 @@
         default = config.programs.yazi.package;
         defaultText = lib.literalExpression "config.programs.yazi.package";
         readOnly = true;
-        description = "The installed Yazi package.";
+        description = "入れた Yazi の package。";
       };
 
       config = {
-        # desktop entry が Terminal=true なので、xdg-terminal-exec を
-        # 通して、terminal の中で開く。
+        # desktop entry は Terminal=true で、xdg-terminal-exec が、
+        # terminal の中で開く。
         dotfiles.base.providers.handler.yazi.linux = {
           desktopId = "yazi.desktop";
           mimeTypes.directory = [

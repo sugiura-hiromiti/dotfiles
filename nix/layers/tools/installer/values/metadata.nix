@@ -1,9 +1,7 @@
 # installer が、disk を変える前に、これから入れる NixOS の構成について
-# 読むもの。flake は、NixOS の構成のそれぞれについて、これを出力の
-# `installerMetadata` で渡す。installer で入れられない構成では、評価が止まり、
-# 満たしていない条件をすべて挙げる。条件は、すべてここにある。
-# 例外は、動いている installer にしか確かめられないものだけ（`install.nu` の
-# `validate-metadata`）。
+# 読むもの。installer で入れられない構成では、評価が止まり、満たしていない
+# 条件をすべて挙げる。動いている installer にしか確かめられない条件だけは、
+# `install.nu` の `validate-metadata` にある。
 { lib }:
 {
   layers.tools.installer.values.metadata =
@@ -31,6 +29,8 @@
         lib.hasPrefix "/" path
         && lib.all (part: part != "" && part != "." && part != "..") (lib.tail (lib.splitString "/" path));
       inherit (config.hardware.facter) reportPath;
+      # message は、installer が kernel の console に出す。その font には
+      # 日本語の文字がないので、英語で書く。
       requirements = [
         {
           met = isNormalized user.home && user.home != "/root";

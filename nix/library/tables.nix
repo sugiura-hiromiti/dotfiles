@@ -3,9 +3,8 @@
 { lib, ... }:
 {
   library.tables = rec {
-    # 項目が `options` の欄を持つ表の、型。項目はそれぞれ独立しているので、
-    # Host は、ほかを残したまま、1 つの項目だけを `enable = false` で
-    # 止められる。
+    # 項目が `options` の欄を持つ表の、型。Host は、ほかを残したまま、
+    # 1 つの項目だけを `enable = false` で止められる。
     tableOf =
       options:
       lib.types.attrsOf (
@@ -14,7 +13,7 @@
             enable = lib.mkOption {
               type = lib.types.bool;
               default = true;
-              description = "Whether the reader of the table uses this item.";
+              description = "この項目を使うかどうか。";
             };
           }
           // options;
@@ -40,11 +39,11 @@
       in
       {
         assertion = duplicates == { };
-        message = "${path} has the same ${field} in more than one item (${
+        message = "${path} の 2 つ以上の項目が、同じ ${field} を持つ（${
           lib.concatStringsSep "; " (
             lib.mapAttrsToList (value: names: "${value}: ${lib.concatStringsSep ", " names}") duplicates
           )
-        }); set enable = false on all but one of them, or change the ${field}.";
+        }）。1 つだけを残して enable = false にするか、${field} を変える。";
       };
   };
 }

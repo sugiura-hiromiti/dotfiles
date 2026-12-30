@@ -1,5 +1,3 @@
-# Codex と、その設定と、context と、agent が共有する Serena の server。
-# entry で挙げた skill も、それぞれ 3 通りのどれかで入れる。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -25,8 +23,8 @@ in
         ];
       };
 
-      # skill の写し。その `agents/openai.yaml` は、頼まれなくてもこの
-      # skill を使うことを、Codex に許す。
+      # 頼まれなくても Codex が使ってよいと、`agents/openai.yaml` に書いた、
+      # skill の写し。
       implicitSkill =
         name: directory:
         let
@@ -46,8 +44,7 @@ in
           ''}
         '';
 
-      # entry で挙げた skill のために、Codex が入れるもの。skill が名指す
-      # 入れ方で決まる。
+      # option `skills` の 1 つの項目から、Codex に入れるものを作る。
       installedSkill =
         name: skill:
         if skill ? implicit then
@@ -101,7 +98,7 @@ in
         package = lib.mkOption {
           type = lib.types.package;
           default = pkgs.codex;
-          description = "Codex package.";
+          description = "Codex の package。";
         };
 
         context = lib.mkOption {
@@ -111,14 +108,14 @@ in
             if the repository is managed with Jujutsu(jj), prefer using jj over git for version-control operations.
             use serena if possible. if anything is unclear, please make sure to ask for clarification.
           '';
-          description = "AGENTS.md-style context injected into Codex.";
+          description = "どの project でも Codex に渡す指示。`AGENTS.md` と同じ書き方。";
         };
 
         settings = lib.mkOption {
           # 上流の option の型のうち、attribute set の形。
           inherit (pkgs.formats.toml { }) type;
           default = { };
-          description = "Codex settings, merged with the ones that this Program defines.";
+          description = "Codex の設定。この Program の既定値に、key ごとに重ねる。";
         };
 
         skills = lib.mkOption {
@@ -126,57 +123,51 @@ in
             lib.types.attrTag {
               directory = lib.mkOption {
                 type = lib.types.path;
-                description = "The directory of a skill that Codex installs as it is.";
+                description = "そのまま入れる skill の directory。";
               };
               implicit = lib.mkOption {
                 type = lib.types.path;
-                description = ''
-                  The directory of a skill that Codex may use without being asked:
-                  Codex installs a copy whose `agents/openai.yaml` allows it.
-                '';
+                description = "頼まれなくても Codex が使ってよい skill の directory。`agents/openai.yaml` でそれを許した写しを入れる。";
               };
               withInstructions = lib.mkOption {
                 type = lib.types.submodule {
                   options = {
                     directory = lib.mkOption {
                       type = lib.types.path;
-                      description = "The directory of the skill.";
+                      description = "skill の directory。";
                     };
                     instructions = lib.mkOption {
                       type = lib.types.lines;
-                      description = "The instructions, which follow the `SKILL.md` of the skill.";
+                      description = "`SKILL.md` の後ろに足す指示。";
                     };
                   };
                 };
-                description = ''
-                  A skill with instructions of this installation: Codex installs
-                  the `SKILL.md` of the skill alone, followed by them.
-                '';
+                description = "指示を足す skill。入れるのは `SKILL.md` だけ。";
               };
             }
           );
           default = { };
-          description = "The skills that Codex installs, by name, each in one of three ways.";
+          description = "Codex に入れる skill。名前で引く。入れ方は、3 つから選ぶ。";
         };
 
         skillsDirectory = lib.mkOption {
           type = lib.types.nullOr lib.types.path;
           default = null;
-          description = "A directory of skills, to which `~/.agents/skills` links.";
+          description = "skill を並べた directory。`~/.agents/skills` から link する。";
         };
 
         acp = {
           enable = lib.mkOption {
             type = lib.types.bool;
-            # NOTE: codex-acp は、今は archive されている。
+            # codex-acp は、archive された。
             default = false;
-            description = "Whether to install the Codex ACP package.";
+            description = "codex-acp を入れるかどうか。";
           };
           package = lib.mkOption {
             type = lib.types.package;
             default = pkgs.codex-acp;
             defaultText = lib.literalExpression "pkgs.codex-acp";
-            description = "Codex ACP package.";
+            description = "codex-acp の package。";
           };
         };
 
@@ -185,7 +176,7 @@ in
             context = lib.mkOption {
               type = lib.types.str;
               default = "codex";
-              description = "Serena context passed to the Codex MCP server.";
+              description = "Serena に渡す `--context` の値。";
             };
           };
         };

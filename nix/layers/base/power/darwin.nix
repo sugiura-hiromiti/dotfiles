@@ -12,7 +12,7 @@
       options.dotfiles.base.power.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to configure baseline macOS power settings.";
+        description = "macOS の電源を設定するかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

@@ -17,7 +17,7 @@ in
       fixturePostPreflightBarrier = pkgs.writeShellScript "update-test-post-preflight-barrier" ''
         set -eu
         if [ "''${TEST_BLOCK_AFTER_PREFLIGHT:-0}" = 1 ]; then
-          : > "''${TEST_STATE:?TEST_STATE is required}/after-preflight-waiting"
+          : > "''${TEST_STATE:?TEST_STATE が要る}/after-preflight-waiting"
           while [ ! -e "$TEST_STATE/release-after-preflight" ]; do
             ${lib.getExe' pkgs.coreutils "sleep"} 0.05
           done
@@ -159,8 +159,8 @@ in
         identityPath = "identity.json";
       };
       fixtureNixosApp = pkgs.runCommandLocal "update-nixos-fixture-runtime" { } ''
-        # Linux exercises the native detector through libredirect. Darwin simulates
-        # the same NixOS environment without changing the production script.
+        # Linux では、libredirect を使って、script が system を見分ける所も
+        # 試す。Darwin では、script の写しを書き換えて、NixOS に見せかける。
         ${
           if pkgs.stdenv.hostPlatform.isLinux then
             "cp ${fixtureNativeNixosApp} \"$out\""

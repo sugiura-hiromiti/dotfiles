@@ -55,6 +55,8 @@ in
               "getty@tty2".wantedBy = [ "multi-user.target" ];
               NetworkManager-wait-online.enable = false;
               dotfiles-installer = {
+                # kernel の console に出る。その font には日本語の文字が
+                # ないので、英語で書く。
                 description = "Install dotfiles for ${host}";
                 wantedBy = [ "multi-user.target" ];
                 wants = [ "NetworkManager.service" ];

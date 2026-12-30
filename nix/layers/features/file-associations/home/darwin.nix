@@ -1,5 +1,3 @@
-# file-associations の、Darwin のための adapter。macOS の既定の app を決める。
-# それを macOS に渡すのは base。
 { config, ... }:
 let
   inherit (config.layers.features.file-associations.values) automatic;
@@ -15,9 +13,8 @@ in
     let
       cfg = config.dotfiles.features.file-associations;
 
-      # `choices` は、handler の分類ごとに、Program か null を持つ。
-      # その Program の app を、分類に入る file の type か
-      # URL scheme（`kind`）ごとに並べる。
+      # 分類ごとの Program（か null）から、その分類の file の種類か
+      # URL scheme（`kind`）ごとの app を作る。
       entriesOf =
         kind:
         lib.concatMapAttrs (
@@ -31,7 +28,7 @@ in
         );
     in
     {
-      # 同じ type や scheme が何度も挙がるときは、最後のものの app を使う。
+      # 同じ file の種類や scheme では、後のものが勝つ。
       config = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         dotfiles.base.launch-services = lib.genAttrs [ "types" "schemes" ] (
           kind: entriesOf kind (automatic config) // entriesOf kind cfg.handlers

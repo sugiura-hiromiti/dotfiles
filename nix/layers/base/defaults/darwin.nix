@@ -12,7 +12,7 @@
       options.dotfiles.base.defaults.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to configure baseline macOS defaults.";
+        description = "macOS の `defaults` を設定するかどうか。";
       };
 
       config = lib.mkIf cfg.enable {
@@ -49,7 +49,6 @@
             wvous-tr-corner = lib.mkDefault 1;
           };
 
-          # 独自の設定は、好きなように足す。
           # CustomSystemPreferences = {};
           # CustomUserPreferences = {};
           finder = {

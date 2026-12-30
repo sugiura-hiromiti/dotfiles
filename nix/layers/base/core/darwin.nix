@@ -14,13 +14,13 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure baseline nix-darwin system settings.";
+          description = "nix-darwin の基本の設定をするかどうか。";
         };
 
         stateVersion = lib.mkOption {
           type = lib.types.int;
           default = 6;
-          description = "nix-darwin state version for baseline hosts.";
+          description = "system の state version。";
         };
       };
 
@@ -29,11 +29,10 @@
           enable = lib.mkDefault true;
           linux-builder = {
             enable = true;
-            # guest は Virtualization.framework で動き、x86_64-linux のための
-            # Rosetta もそこから受け取る。中の設定は変えず、
-            # cache.nixos.org にある guest をそのまま使う。変えると、
-            # Linux の builder でしか build できない guest になり、
-            # CI の macOS の runner には、その builder がない。
+            # Virtualization.framework で動き、x86_64-linux のための Rosetta も
+            # そこから受け取る。guest の中の設定を変えると、
+            # cache.nixos.org にあるものを使えず、build に Linux の builder が
+            # 要る。CI の macOS の runner には、それがない。
             package = pkgs.darwin.linux-builder-vz;
             systems = lib.unique [
               config.nix.linux-builder.package.nixosConfig.nixpkgs.hostPlatform.system
@@ -45,8 +44,7 @@
               "big-parallel"
               "nixos-test"
             ];
-            # memory を割り当て、data disk を作るのは、
-            # VM を動かす macOS のほうなので、これらを書いても guest は
+            # どちらも、VM を動かす macOS の側の設定なので、guest は
             # 変わらない。
             config.virtualisation.darwin-builder = {
               memorySize = 8 * 1024;

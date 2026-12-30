@@ -102,27 +102,27 @@ let
     what: got: expected:
     lib.assertMsg (
       got == expected
-    ) "${what}: got ${builtins.toJSON got}, expected ${builtins.toJSON expected}";
+    ) "${what}: ${builtins.toJSON got} になった。正しくは ${builtins.toJSON expected}。";
 in
 {
   layers.tools.update.tests.plan =
     # platform の Host を、それぞれの名前と、それぞれの primary account で
     # 引く。
-    assert expect "the names of the Hosts" here.aliases {
+    assert expect "Host の名前" here.aliases {
       account-only = "account-only";
       machine = "machine";
       on-the-network = "machine";
     };
-    assert expect "the Host of each account" here.defaultHosts {
+    assert expect "account ごとの Host" here.defaultHosts {
       primary = "machine";
       user = "account-only";
     };
-    assert expect "the Hosts of the other platform" (lib.attrNames elsewhere.hosts) [ "mac" ];
-    assert expect "a Host with a name of another one"
+    assert expect "ほかの platform の Host" (lib.attrNames elsewhere.hosts) [ "mac" ];
+    assert expect "ほかの Host と同じ名前を持つ Host"
       (builtins.tryEval (plan "here" { account-only = "machine"; }).aliases).success
       false;
     # 何も名指されないときに、script が選ぶもの。
-    assert expect "the defaults of a Host"
+    assert expect "Host の既定"
       (removeAttrs here.hosts.machine [
         "home"
         "system"
@@ -140,8 +140,7 @@ in
           "pending"
         ];
       };
-    assert expect "the defaults of a Host with no system and one session"
-      (removeAttrs here.hosts.account-only [ "home" ])
+    assert expect "system がなく、session が 1 つの Host の既定" (removeAttrs here.hosts.account-only [ "home" ])
       {
         autoSession = {
           gui = "tty";
@@ -152,23 +151,20 @@ in
         deployments = [ ];
         system = null;
       };
-    assert expect "the default deployment of a Host that names none"
-      elsewhere.hosts.mac.defaultDeployment
-      null;
+    assert expect "既定の deployment がない Host" elsewhere.hosts.mac.defaultDeployment null;
     # 構成を、それを見分ける値で引く。
-    assert expect "a Home" (target here.hosts.machine.home.primary.dark.tty) {
+    assert expect "Home の構成" (target here.hosts.machine.home.primary.dark.tty) {
       name = "machine--primary--tty";
       eval = "homeConfigurations.machine--primary--tty.drv.drvPath";
       ready = true;
     };
-    assert expect "a NixOS system that is not ready"
-      (target here.hosts.machine.system.targets.pending.dark.gui)
+    assert expect "まだ評価できない NixOS の system" (target here.hosts.machine.system.targets.pending.dark.gui)
       {
         name = "machine--pending--gui";
         eval = "nixosConfigurations.machine--pending--gui.drv.drvPath";
         ready = false;
       };
-    assert expect "the systems of the Hosts"
+    assert expect "Host の system の class"
       (map (host: host.system.kind) [
         here.hosts.machine
         elsewhere.hosts.mac

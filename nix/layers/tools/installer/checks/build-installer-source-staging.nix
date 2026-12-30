@@ -16,9 +16,8 @@ in
           deployment = "native";
         }
       );
-      # 偽の Host の構成を、app が本物を並べるのと同じ形で並べる。
-      # `test-host` の既定の session・theme・deployment は、
-      # 最初でも最後でもない。だから、app は、並んだ位置では見つけられない。
+      # 偽の Host の構成。`test-host` の既定の session・theme・deployment は、
+      # 並んだ位置では見つけられないように、最初にも最後にも置かない。
       declared =
         host: system: deployments: defaultDeployment:
         map

@@ -1,4 +1,4 @@
-;;; policy.el --- provide policy management entrypoint -*- lexical-binding: t; -*-
+;;; my-project-frame-policy.el --- policyを管理する入口 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;;
@@ -32,7 +32,7 @@
 2. symlink解決済み.
 3. 必ず末尾/."
 	(when (file-remote-p root)
-		(error "Remote project roots are not supported yet: %s" root))
+		(error "Remoteのproject rootには、まだ対応していない: %s" root))
 	(file-name-as-directory
 		(file-truename
 			(expand-file-name root))))

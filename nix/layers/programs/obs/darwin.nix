@@ -1,5 +1,4 @@
-# OBS Studio と、NDI のための plugin の DistroAV。Homebrew の cask と、
-# plugin の tap で入れる。
+# OBS Studio と、NDI のための plugin の DistroAV。
 {
   layers.programs.obs.darwin = {
     dotfiles.base.homebrew = {

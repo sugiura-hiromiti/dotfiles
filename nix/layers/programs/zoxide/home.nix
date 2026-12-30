@@ -1,4 +1,4 @@
-# directory の間を素早く移る zoxide と、Nushell との連携。
+# directory の間を素早く移る zoxide。
 {
   layers.programs.zoxide.home = {
     programs.zoxide = {

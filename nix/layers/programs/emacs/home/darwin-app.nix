@@ -1,6 +1,5 @@
-# Darwin で、動いている Emacs に file を開かせる app。その Emacs は、
-# login のときに launchd の agent が起動する。package の Emacs.app の代わりに
-# 入れる。Darwin の text file の handler として登録する。
+# macOS で、動いている Emacs に file を開かせる app。package の Emacs.app は、
+# 2 つ目の Emacs を起動するので、代わりにこれを入れる。
 {
   layers.programs.emacs.home =
     {
@@ -115,7 +114,7 @@
 
           NSError *error = nil;
           if (![task launchAndReturnError:&error]) {
-            NSLog(@"Failed to launch Emacs client: %@", error);
+            NSLog(@"Emacs の client を起動できない：%@", error);
             return NO;
           }
 
@@ -186,9 +185,6 @@
           };
         }
         (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
-          # この app は、動いている Emacs に file を開かせる。
-          # Emacs の package にある Emacs.app は、2 つ目の Emacs を
-          # 起動するので、代わりにこれを入れる。
           home.packages = [ (lib.hiPrio emacsClientApp) ];
 
           launchd = {

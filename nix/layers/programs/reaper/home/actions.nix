@@ -1,5 +1,3 @@
-# REAPER の独自の action と、key の割り当て。zoom と scroll と、MIDI editor の
-# 表示を切り替える script（`toggle-midi-editor.lua`）。
 { config, ... }:
 let
   inherit (config.layers.programs.reaper.values) helper;

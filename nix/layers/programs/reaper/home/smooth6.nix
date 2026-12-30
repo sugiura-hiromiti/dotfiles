@@ -1,5 +1,3 @@
-# REAPER の theme の Smooth 6。reaper-flake の input から取る。
-# entry の `theme` が "smooth6"（既定）のときに使う。
 { reaper-flake, ... }:
 {
   layers.programs.reaper.home =

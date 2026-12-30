@@ -1,8 +1,7 @@
 local m = {}
 
----comment
 ---@param ts_node TSNode
----@param condition function this function takes one argument ts_node and returns bool
+---@param condition function ts_nodeを受け取り、真偽を返す
 ---@return table
 m.flat_filter_node = function(ts_node, condition)
 	local rslt = {}

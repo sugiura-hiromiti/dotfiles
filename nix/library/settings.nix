@@ -1,7 +1,6 @@
-# Host が 1 つずつ変えられる、Program の設定。Program は、
-# 上流の型の attribute set の形で `settings` を宣言し、
-# 自分の値を `defaults` に通して書き、`settings` を上流の option に渡す。
-# Host が同じ key を書くと、その値が置き換わる。list は、全体が置き換わる。
+# Host が 1 つずつ変えられる、Program の設定。Program は、上流の型の
+# attribute set の形で `settings` を宣言し、自分の値を `defaults` に通して
+# 書く。Host が同じ key を書くと、その値（list なら全体）が置き換わる。
 { lib, ... }:
 {
   library.settings = {

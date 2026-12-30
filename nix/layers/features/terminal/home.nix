@@ -1,7 +1,3 @@
-# Feature の terminal。選ばれた terminal emulator を要求する。
-# session は、起動時と Mod+T でそれを開き、floating の役割の window を
-# 浮かせる。Linux では、Terminal=true の desktop entry も、terminal-exec を
-# 通して、その中で開く。
 {
   layers.features.terminal.home =
     {
@@ -12,9 +8,7 @@
     }:
     let
       cfg = config.dotfiles.features.terminal;
-      # 選ばれた terminal の、Provider の表にある項目。読まれるのは、
-      # この Feature が効いている間だけで、その間、`selected` は Provider を
-      # 名指す。
+      # 読まれるのは、Feature が効き、`selected` が null でない間だけ。
       provider = config.dotfiles.base.providers.terminal.${cfg.selected};
       role = lib.mkOption {
         type = lib.types.submodule {
@@ -31,7 +25,7 @@
         selected = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           readOnly = true;
-          description = "Effective Terminal: provider while the Feature is active, otherwise null.";
+          description = "この Feature が効いている間は `provider`、そうでなければ null。";
         };
         role = {
           tiled = role;
@@ -41,19 +35,14 @@
 
       config.dotfiles = {
         features.terminal = {
-          # この Feature が効いていない間は、未定義ではなく null にする。
           selected = if cfg.active then cfg.provider else null;
           role = {
             tiled.appId = "dotfiles.terminal.tiled";
             floating = { inherit (provider) appId; };
           };
           requests = {
-            ${cfg.provider} = "dotfiles.features.terminal.provider selects it";
-            # GIO は、Yazi のもののような、Terminal=true の
-            # desktop entry を、選ばれた terminal の中で開く。
-            # text console には、そういう desktop entry がなく、
-            # この Program も効かない。
-            terminal-exec = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "desktop entries with Terminal=true open in dotfiles.features.terminal.provider";
+            ${cfg.provider} = "dotfiles.features.terminal.provider で選んでいる";
+            terminal-exec = lib.mkIf pkgs.stdenv.hostPlatform.isLinux "Terminal=true の desktop entry を、dotfiles.features.terminal.provider の中で開く";
           };
         };
 
@@ -61,10 +50,6 @@
           provider.desktopId
         ];
 
-        # session は、起動時と Mod+T で、tile した terminal を開き、
-        # floating の役割の window を浮かせる。どの欄も既定値なので、
-        # Host は、ほかを残したまま、1 つの欄を置き換えたり、
-        # 1 つの項目を止めたりできる。
         base.session =
           let
             command = lib.mkDefault [

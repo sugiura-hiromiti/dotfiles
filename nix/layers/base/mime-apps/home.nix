@@ -1,7 +1,5 @@
-# desktop の既定の app と、desktop file が宣言していない MIME type を開く
-# desktop entry。Feature は、自分が選んだ既定を足し、Program は、
-# 自分の desktop entry の関連付けを足す。app を入れるのは、
-# その app の Program。
+# Feature は、自分が選んだ既定を足し、Program は、自分の desktop entry の
+# 関連付けを足す。app を入れるのは、その app の Program。
 {
   layers.base.mime-apps.home =
     { config, lib, ... }:
@@ -20,16 +18,13 @@
           type = entries;
           default = { };
           example."text/html" = "firefox.desktop";
-          description = "The desktop entries that open each MIME type by default.";
+          description = "MIME type ごとの、既定で開く desktop entry。";
         };
         addedAssociations = lib.mkOption {
           type = entries;
           default = { };
           example."image/png" = "mpv.desktop";
-          description = ''
-            Desktop entries that open each MIME type although their desktop files
-            do not declare it.
-          '';
+          description = "MIME type ごとの、desktop file で宣言していないのに、それを開く desktop entry。";
         };
       };
 

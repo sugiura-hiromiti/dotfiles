@@ -1,5 +1,3 @@
-# どの Home の構成にも共通の、Catppuccin と pointer の cursor。flavor は、
-# この単位の `common`（`dotfiles.base.theme.flavor`）で決まる。
 # 上流の catppuccin の module は、ここで import する。kitty のように、
 # app の theme をこれで決める Program も、その option を書く。
 { catppuccin, ... }:
@@ -21,32 +19,32 @@
         accent = lib.mkOption {
           type = lib.types.str;
           default = "blue";
-          description = "Catppuccin accent for Home Manager integrations.";
+          description = "Catppuccin の accent の色。";
         };
 
         cursorAccent = lib.mkOption {
           type = lib.types.str;
           default = "sky";
-          description = "Catppuccin cursor accent.";
+          description = "cursor の accent の色。";
         };
 
         autoEnable = lib.mkOption {
           type = lib.types.bool;
           default = pkgs.stdenv.hostPlatform.isLinux;
           defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
-          description = "Whether to automatically enable supported Catppuccin integrations.";
+          description = "Catppuccin が対応する app の theme を、自動で有効にするかどうか。";
         };
 
         gtkIconAccent = lib.mkOption {
           type = lib.types.str;
           default = "sapphire";
-          description = "Catppuccin GTK icon accent.";
+          description = "GTK の icon の accent の色。";
         };
 
         yaziAccent = lib.mkOption {
           type = lib.types.str;
           default = "blue";
-          description = "Catppuccin Yazi accent.";
+          description = "Yazi の accent の色。";
         };
       };
 

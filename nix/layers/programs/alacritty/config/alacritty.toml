@@ -1,6 +1,6 @@
 [general]
 import = [
-  # Relative to the directory of this file, which holds the themes.
+  # この file の directory から見た path。
   "catppuccin-macchiato.toml",
   # "newt-dark-normal.toml",
   # "newt-light-normal.toml",

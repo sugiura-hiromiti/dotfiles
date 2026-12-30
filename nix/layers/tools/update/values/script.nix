@@ -1,7 +1,6 @@
-# `update` の script。`source` にある flake と、`planFile` にある
-# plan（`plan.nix`）を使う。system は、自分の Host と deployment を、
-# `identityPath` の file で名乗る。この file を書くのは、
-# base の単位 `identity`。
+# `update` の script。`source` にある flake と、`planFile` にある plan
+# （`plan.nix`）を使う。機器の Host と deployment は、base の単位 `identity`
+# が書く `identityPath` から読む。
 { lib }:
 {
   layers.tools.update.values.script =

@@ -35,7 +35,7 @@ let
     class: identity:
     [
       {
-        _file = "the identity of `${identity.name}`, which the mechanism writes (nix/loader/assembly.nix)";
+        _file = "仕組みが書く、`${identity.name}` の identity（nix/loader/assembly.nix）";
         dotfiles.base.identity = identity;
       }
     ]
@@ -128,7 +128,7 @@ in
   options.configurations = lib.mkOption {
     type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.raw);
     readOnly = true;
-    description = "The configurations that the Hosts declare, by class and name (nix/loader/default.nix 3).";
+    description = "Host が宣言する構成。class と名前で引く（nix/loader/default.nix 3）。";
   };
   config = {
     configurations = lib.genAttrs (lib.attrNames classes) (

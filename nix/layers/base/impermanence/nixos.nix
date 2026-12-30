@@ -1,6 +1,6 @@
-# NixOS の Host の、起動のたびに空になる root。root を mount する前に、
-# initrd が、base の単位 `storage` の layout にある root の subvolume を、
-# 空のものに置き換える。起動をまたいで残すものは、ほかの subvolume にある。
+# 起動のたびに root を空にする。root を mount する前に、initrd が、
+# その subvolume を空のものに置き換える。起動をまたいで残すものは、
+# ほかの subvolume にある。
 { config, ... }:
 let
   inherit (config.layers.base.storage.values) layout;

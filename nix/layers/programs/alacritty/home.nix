@@ -1,5 +1,4 @@
-# terminal emulator の Alacritty と、このリポジトリにある設定（`config/`）。
-# terminal の Provider として登録する。
+# terminal emulator の Alacritty。
 {
   layers.programs.alacritty.home =
     {

@@ -13,29 +13,31 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure baseline hardware and power services.";
+          description = "Bluetooth と電源の service を設定するかどうか。";
         };
 
         report = lib.mkOption {
           type = lib.types.nullOr lib.types.path;
           default = null;
-          description = "The report that nixos-facter made of the machine, from which NixOS takes what its hardware needs. Null leaves NixOS without one.";
+          description = "nixos-facter が作った、機器の報告。NixOS は、機器に要る設定をここから決める。null なら使わない。";
         };
 
-        qemuGuest.enable = lib.mkEnableOption "the guest agent of QEMU, for a deployment that is a virtual machine of QEMU";
+        qemuGuest.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "QEMU の guest agent を動かすかどうか。QEMU の仮想機械である deployment で使う。";
+        };
 
         state.directories = lib.mkOption {
           type = lib.types.listOf (lib.types.either lib.types.str (lib.types.attrsOf lib.types.anything));
           readOnly = true;
-          description = "The state of Bluetooth and of power-profiles-daemon, while each is on, to keep across boots, as items of the upstream `preservation.preserveAt.<path>.directories`. The base unit preservation reads it.";
+          description = "起動をまたいで残す、Bluetooth と power-profiles-daemon の directory。上流の `preservation.preserveAt.<path>.directories` の項目として、base の単位 `preservation` が読む。";
         };
       };
 
       config = lib.mkMerge [
         {
           # service から求めるので、誰が有効にしても、その state が残る。
-          # 既定値ではなく定義にして、2 つ目の定義があれば評価が
-          # 止まるようにする。
           dotfiles.base.hardware.state.directories =
             lib.optionals config.hardware.bluetooth.enable [ "/var/lib/bluetooth" ]
             ++ lib.optionals config.services.power-profiles-daemon.enable [ "/var/lib/power-profiles-daemon" ];

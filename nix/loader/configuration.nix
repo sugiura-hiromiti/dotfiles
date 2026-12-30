@@ -1,6 +1,6 @@
 # 単位の module が、構成の中で守る規則（`default.nix` の 4.1・4.2・4.3）。
-# `layers.nix` が、単位の file が class に渡す module の 1 つ 1 つに掛ける。
-# exception の module には掛からない（4.4）。
+# `layers.nix` が、module の 1 つ 1 つに掛ける。exception の module には
+# 掛からない（4.4）。
 #
 # 単位の module が option を宣言できるのは、単位の entry
 # （`dotfiles.<層>.<名前>`）の中だけ。ほかの場所に宣言すると、構成が止まる。
@@ -17,29 +17,25 @@
 #   `nixpkgs.config` の関数も、何を書くかが見えないので、書けない。Program は、
 #   `nixpkgs` に何も書けない。`pkgs` は、どの Program が効くかより先に決まる。
 #
-# ほかの場所に書くと、file の名前と、代わりに何を書くかを挙げた assertion が
-# 失敗する。module を読むときのエラーにはしない。module が `dotfiles` の下に
-# 書くものは、構成によって変わることがあり、構成は、すべての module を
-# 読むまでできないから。
-# 断られた書き込みは、構成に届かない。届くと、assertion より先に、値の衝突や
-# 評価の循環のエラーが出る。
-# 規則は、`mkIf`・`mkMerge`・`mkOverride`・`mkOrder` の下の名前も読む。
-# 条件は評価しないので、条件が偽の書き込みも数える。
+# ほかの場所に書くと、assertion が失敗する。module を読むときのエラーに
+# しないのは、書くものが構成によって変わることがあり、構成は、すべての module を
+# 読むまでできないから。断った書き込みは、構成に渡さない。渡すと、assertion より
+# 先に、値の衝突や評価の循環のエラーが出る。`mkIf`・`mkMerge`・`mkOverride`・
+# `mkOrder` の下の名前も読むが、条件は評価しないので、条件が偽の書き込みも
+# 数える。
 #
 # Feature と Program の module が、自分の entry の外に書くものには、仕組みが
-# 単位の `active`（`interface.nix`）の条件を掛ける。効いていない単位は、
-# 構成を変えない。だから、file には、この条件を書かない。自分の entry に
-# 書くもの（option の値や要求）には、条件が掛からない。
+# 単位の `active`（`interface.nix`）の条件を掛ける。だから、file には、
+# この条件を書かない。自分の entry に書くもの（option の値や要求）には、
+# 条件が掛からない。
 #
 # 単位の file が書くものは、どれも記録する。ほかの file が書いたものを
 # 消していないかを、`writers.nix` が比べる（4.1・4.2）。
 #
-# ほかの単位から要求される単位の層では、entry のスイッチを仕組みが書く
-# （`interface.nix`）。単位を有効にするのは、Host の選択か、効いている単位の
-# 要求。要求は、要求する単位が、自分の `requests` に書く（4.2）。
-# だから、単位の module は、entry の `requestedBy` と `active` を書けず、
-# ほかの単位の `requests` も書けない。Feature と Program の module は、
-# `enable` も書けない。書くと、専用の assertion が失敗する。
+# 仕組みが Feature と Program の entry に宣言するスイッチ（`interface.nix`）の
+# うち、単位の module が書けるのは、Host では `enable`、Feature と Program では
+# 自分の `requests` だけ。単位を有効にするのは、Host の選択か、効いている単位の
+# 要求（4.2）。
 #
 # 単位の module が受け取るのは、名前で挙げた引数だけ（4.3）。
 #
@@ -52,22 +48,19 @@
 # - input の module が `_module.args` で渡すもの：その input を受け取った
 #   単位だけ。
 #
-# `config` と `options` のほかの場所は、名前だけが残る。`osConfig`（Home を
-# 包む system）のような、受け取れない引数も同じ。読むと、file の名前と、
-# 代わりに何を読むかを挙げたエラーで、構成が止まる。
+# `config` と `options` のほかの場所は、名前だけが残り、読むと構成が止まる。
+# 受け取れない引数（Home を包む system の `osConfig` など）も同じ。
 #
 # 上流の option には、構成をもう 1 つ持つものがある（`specialisation` など。
 # 下の `nested`）。この入れ子の構成は、外の構成の module をすべて持ち、
 # そこに書いた module が加わる。だから、単位がそこに書く module にも、
 # そこから読む値にも、同じ規則を掛ける。
 #
-# 規則は、file が渡す module を、どの形でも読む。関数と、attribute set と、
-# path。path は、module system が付けるのと同じ key と場所で import する。
 # 上流の option に触れない Host と Feature は、module を import することも、
 # 無効にすることもできない（4.2）。
 #
-# file が渡す module の場所は、その file。module system が file から読む
-# module と同じように、`_file` と `key` を、その file にする。
+# file が渡す module は、関数でも、attribute set でも、path でもよい。`_file` と
+# `key` は、module system が file から読むときと同じように、その file にする。
 #
 # 届かない所。次のものは、規則に反していても止まらない。
 #
@@ -226,7 +219,7 @@ let
         if lib.isFunction answer || answer ? each then
           lib.optional (!lib.all named (lib.concatMap open values)) {
             path = here;
-            reason = "but the names that it sets there do not show. Write an attribute set, not a function (nix/loader/default.nix 4.3)";
+            reason = "書く名前が見えない。関数ではなく、attribute set で書く（nix/loader/default.nix 4.3）";
           }
           ++ refused (answer.each or answer) here values
         else
@@ -289,9 +282,9 @@ let
         then
           value
         else
-          throw "${file} reads `${
+          throw "${file} が `${
             lib.showOption (path ++ [ attribute ])
-          }`, but `options` shows a module of a unit only the types of the options. It reads their values in `config` (nix/loader/default.nix 4.3)."
+          }` を読んでいる。単位の module に `options` が見せるのは、option の型だけ。値は `config` で読む（nix/loader/default.nix 4.3）。"
       ) options
     else
       lib.mapAttrs (name: types file (path ++ [ name ])) options;
@@ -344,11 +337,11 @@ let
       if option == "dotfiles" then
         entries here value
       else if option == "_module" then
-        refuse here "but a module gets an argument by naming it (nix/loader/default.nix 4.3)"
+        refuse here "module は、引数を名前で挙げて受け取る（nix/loader/default.nix 4.3）"
       else if upstream then
         value
       else
-        refuse here "but only a Program and base read an upstream option. What a Host or a Feature needs of it, the unit that sets it states in an option of its entry (nix/loader/default.nix 4.2)"
+        refuse here "上流の option を読めるのは、Program と base だけ。Host と Feature に要ることは、それを書く単位が、自分の entry の option で示す（nix/loader/default.nix 4.2）"
     );
   # `path` にある `dotfiles` の値のうち、単位の module が読めるもの。
   entries =
@@ -360,7 +353,7 @@ let
       else
         refuse (path ++ [ other ]) (
           if lib.elem other layers then
-            "but a unit reads only its own layer and the layers below. ${decided} (nix/loader/default.nix 4.2)"
+            "単位が読めるのは、同じ層と下の層だけ。${decided}（nix/loader/default.nix 4.2）"
           else
             unowned
         )
@@ -389,10 +382,9 @@ let
       else
         refuse (path ++ [ part ]) hiddenHome
     );
-  # 単位が読めない場所 `path` を、読んだときの値。file の名前と理由を挙げた
-  # エラー。
-  refuse = path: reason: throw "${file} reads `${lib.showOption path}`, ${reason}.";
-  hiddenHome = "but of a Home in a system, a unit reads only the entries. What it needs of the rest, the unit that sets it in the Home states in an option of its entry (nix/loader/default.nix 4.2)";
+  # 単位が読めない場所 `path` を、読んだときのエラー。
+  refuse = path: reason: throw "${file} が `${lib.showOption path}` を読んでいる。${reason}。";
+  hiddenHome = "system の中の Home のうち、単位が読めるのは entry だけ。ほかに要ることは、それを Home に書く単位が、自分の entry の option で示す（nix/loader/default.nix 4.2）";
 
   # 単位の module が受け取る引数。module system が用意した引数
   # （`arguments`）から選ぶ。`asked` は、module が名前で挙げた引数。
@@ -409,11 +401,11 @@ let
       else if argument == "modulesPath" then
         # `imports` が使う引数なので、下のように、渡した module を探すと循環する。
         throw
-          "${file} asks for `modulesPath`, which it does not get. A Program or base imports an upstream module by the path of its input, which the file takes by name: `nixpkgs + \"/nixos/modules/<module>.nix\"` (nix/loader/default.nix 4.3)."
+          "${file} は `modulesPath` を受け取れない。上流の module は、Program か base が、file の引数で受け取った input の path で import する：`nixpkgs + \"/nixos/modules/<module>.nix\"`（nix/loader/default.nix 4.3）。"
       else if lib.any (gives argument) arguments.options._module.args.definitionsWithLocations then
         arguments.config._module.args.${argument}
       else
-        throw "${file} asks for `${argument}`, which it does not get. A module of a unit gets `config`, `lib`, `options` and `pkgs`, and, in a unit that takes an input, what the modules of the input give with `_module.args`. The inputs themselves are arguments of the file, not of its module (nix/loader/default.nix 4.3)."
+        throw "${file} は `${argument}` を受け取れない。単位の module が受け取れるのは、`config`・`lib`・`options`・`pkgs` と、単位が受け取った input の module が `_module.args` で渡すもの。input そのものは、module ではなく、file の引数で受け取る（nix/loader/default.nix 4.3）。"
     ) asked;
   # `definition`（`_module.args` の定義の 1 つ）が、単位が受け取った input の
   # module のもので、`argument` を渡しているか。module の場所は、
@@ -432,16 +424,16 @@ let
     if option == "dotfiles" then
       permitsLayer
     else if option == "_module" then
-      "but that is the module system's own. What other files read is an option of an entry, or, when no configuration changes it, stands in the `values` of a unit (nix/loader/default.nix 4.1)"
+      "それは module system 自身のもの。ほかの file が読むものは、entry の option に書く。構成によって変わらないものは、単位の `values` に置く（nix/loader/default.nix 4.1）"
     else if !upstream then
-      "but only a Program and base set an upstream option. A Host and a Feature write the entry of the unit that sets it, which declares an option for what they decide (nix/loader/default.nix 4.1 and 4.2)"
+      "上流の option を書けるのは、Program と base だけ。Host と Feature は、それを書く単位の entry に書く。決めることの option は、その単位が宣言する（nix/loader/default.nix 4.1・4.2）"
     else if option == "home-manager" then
-      "but the mechanism gives the Homes in a system their modules: what a unit sets in a Home stands in the `home.nix` of that unit (nix/loader/default.nix 4.2)"
+      "system の中の Home に module を渡すのは、仕組み。Home に書くことは、単位の `home.nix` に置く（nix/loader/default.nix 4.2）"
     else if option == "nixpkgs" then
       if layer == "base" then
         permitsPackages
       else
-        "but that decides the packages of every unit, before the mechanism knows which Programs are active, so only base writes it (nix/loader/default.nix 4.2)"
+        "それは、どの Program が効くかが分かる前に、すべての単位の package を決める。書けるのは base だけ（nix/loader/default.nix 4.2）"
     else
       true;
   # `dotfiles` の、層 `other` の単位 `unit` の entry のうち。
@@ -451,7 +443,7 @@ let
       unowned
     else if !lib.elem other below && (other != layer || entry == null) then
       {
-        each = _: "but a unit sets only the layers below its own. ${decided} (nix/loader/default.nix 4.2)";
+        each = _: "単位が書けるのは、下の層だけ。${decided}（nix/loader/default.nix 4.2）";
       }
     else
       unit:
@@ -465,7 +457,7 @@ let
             if isSwitch option then
               switched
             else
-              "but a unit does not set another of its layer. It states what it knows in an option of its own entry, `${lib.showOption entry}`, which the other unit reads (nix/loader/default.nix 4.2)";
+              "同じ層のほかの単位には書けない。知っていることは、自分の entry `${lib.showOption entry}` の option で示し、相手がそれを読む（nix/loader/default.nix 4.2）";
         }
       else
         option: if isSwitch option then switched else true;
@@ -506,20 +498,20 @@ let
     ++ lib.optional (other != layer || unit != name) "requests";
   switched =
     if entry == null then
-      "but of the switches of a unit, a Host writes only `enable`, which selects it (nix/loader/default.nix 4.2)"
+      "単位のスイッチのうち、Host が書けるのは、単位を選ぶ `enable` だけ（nix/loader/default.nix 4.2）"
     else
-      "but a Host selects a unit, and a unit requests another in its own entry, with the reason: `${
+      "単位を選ぶのは Host。単位は、ほかの単位を、自分の entry で、理由を添えて要求する：`${
         lib.showOption (entry ++ [ "requests" ])
-      }.<name> = \"<reason>\"` (nix/loader/default.nix 4.2)";
-  replaced = "but that changes packages for every unit, and no argument of a file shows it (nix/loader/default.nix 4.3). A file that needs a changed package changes it where it uses it, with `override` or `overrideAttrs`. A repair that upstream will make unnecessary is an exception (4.4)";
+      }.<名前> = \"<理由>\"`（nix/loader/default.nix 4.2）";
+  replaced = "それは、すべての単位の package を変えるのに、どの file の引数にも現れない（nix/loader/default.nix 4.3）。変えた package が要る file は、使う所で、`override` か `overrideAttrs` で変える。上流が直せば要らなくなる修理は、exception に置く（4.4）";
 
   # 上の層が決めることを、単位の側で受け取る形。
   decided =
     if entry == null then
-      "A Host has no entry: it chooses, and passes its facts, in the entries of the layers below"
+      "Host に entry はない。使うものを選ぶのも、事実を渡すのも、下の層の entry に書く"
     else
-      "What a layer above decides, it writes in an option that this unit declares in its entry, `${lib.showOption entry}`";
-  unowned = "but `dotfiles` holds only the entries of the units, `dotfiles.<layer>.<name>` (nix/loader/default.nix 4.1)";
+      "上の層が決めることは、この単位が entry `${lib.showOption entry}` に宣言する option に、上の層が書く";
+  unowned = "`dotfiles` にあるのは、単位の entry `dotfiles.<層>.<名前>` だけ（nix/loader/default.nix 4.1）";
 
   # `module`（attribute set）を止めるもの。1 つにつき、メッセージ 1 つ。
   # entry の外の option の宣言と、Host と Feature では、
@@ -537,15 +529,15 @@ let
       ];
     in
     lib.optional (elsewhere != [ ])
-      "${file} declares ${quote (map lib.showOption elsewhere)}, but ${
+      "${file} が ${quote (map lib.showOption elsewhere)} を宣言している。${
         if entry == null then
-          "a Host declares no option: it chooses what the machine uses, and passes its facts, in the entries of the layers below"
+          "Host は option を宣言しない。使うものを選ぶのも、事実を渡すのも、下の層の entry に書く"
         else
-          "a module of a unit declares options only in the entry of its unit, `${lib.showOption entry}`. An upstream module, which declares its own, goes in the `imports` of a Program or base"
-      } (nix/loader/default.nix 4.1)."
+          "単位の module が option を宣言できるのは、自分の entry `${lib.showOption entry}` の中だけ。自分の option を宣言する上流の module は、Program か base の `imports` に書く"
+      }（nix/loader/default.nix 4.1）。"
     ++
       lib.optional (!upstream && modules != [ ])
-        "${file} has ${quote modules}, but a Host and a Feature do not reach the upstream options, or the modules that declare them. They write the entries of the layers below, and a Program or base imports an upstream module (nix/loader/default.nix 4.2).";
+        "${file} に ${quote modules} がある。Host と Feature は、上流の option にも、それを宣言する module にも触れない。下の層の entry に書き、上流の module は、Program か base が import する（nix/loader/default.nix 4.2）。";
   # `definitions`（単位の module の定義）のうち、自分の entry の外に書くものに、
   # 単位の `active` の条件を掛けたもの。`config` は構成。スイッチのない
   # Host と base では、元のまま。
@@ -593,7 +585,7 @@ let
       ];
       assertions = lib.mapAttrsToList (reason: writes: {
         assertion = false;
-        message = "${file} writes ${quote (map (write: lib.showOption write.path) writes)}, ${reason}.";
+        message = "${file} が ${quote (map (write: lib.showOption write.path) writes)} を書いている。${reason}。";
       }) (lib.groupBy (write: write.reason) (refused permits [ ] definitions));
     };
   restrict =

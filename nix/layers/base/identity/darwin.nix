@@ -1,5 +1,5 @@
-# 動いている system の Host と deployment を、file に書く。
-# `update` の app は、何を rebuild するかを、ここから読む。
+# app の `update` は、動いている system のどの構成を rebuild するかを、
+# この file で決める。
 {
   layers.base.identity.darwin =
     { config, ... }:

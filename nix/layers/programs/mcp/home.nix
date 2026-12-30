@@ -1,5 +1,4 @@
-# coding agent が共有する MCP server。mcp-servers-nix の input から取る。
-# NixOS では、nix-agent も加える。
+# coding agent が共有する MCP server。
 { mcp-servers-nix, ... }:
 {
   layers.programs.mcp.home =
@@ -10,7 +9,7 @@
       ...
     }:
     let
-      # nix-agent は、flake の NixOS の system で動く。
+      # nix-agent が動くのは、この flake の NixOS だけ。
       nixAgentMcpServers = lib.optionalAttrs (lib.elem "nixos" config.dotfiles.base.identity.targets) {
         nix-agent = {
           command = "nix-agent";

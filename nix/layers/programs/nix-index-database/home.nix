@@ -1,5 +1,5 @@
-# nix-index と、nix-index-database の input にある build 済みの database。
-# nixpkgs の command を、入れずに実行する comma も使えるようにする。
+# command から package を探す nix-index の、build 済みの database。それを
+# 使う comma は、nixpkgs の command を、入れずに実行する。
 { nix-index-database, ... }:
 {
   layers.programs.nix-index-database.home = {

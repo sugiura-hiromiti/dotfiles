@@ -12,7 +12,7 @@
       options.dotfiles.base.locale.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to configure baseline locale and timezone settings.";
+        description = "locale と timezone を設定するかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

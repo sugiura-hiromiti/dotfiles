@@ -13,7 +13,7 @@ local function block_pair()
 end
 
 return {
-	-- TODO: configure to manipulate surround comment block
+	-- TODO: 囲んでいるcomment blockを操作できるようにする
 	'kylechui/nvim-surround',
 	version = '*',
 	event = 'VeryLazy',

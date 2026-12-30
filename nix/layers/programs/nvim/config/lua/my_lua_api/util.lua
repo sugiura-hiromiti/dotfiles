@@ -22,12 +22,10 @@ mod.comment_indicators = function(comments)
 
 	for _, idctr in pairs(idctrs) do
 		local cmt_w_optnl_flg = vim.split(idctr, ':', { plain = true, trimempty = true })
-		if #cmt_w_optnl_flg == 0 then -- this case might be unreachable
+		if #cmt_w_optnl_flg == 0 then -- ここには来ないはず
 			return rslt
 		elseif #cmt_w_optnl_flg == 1 then
-			-- #tmp==1 means all format-comment flags are off
-			-- it must be line comment
-
+			-- flagがないので、行コメント
 			if #rslt.doc.line.outer > #cmt_w_optnl_flg[1] then
 				rslt.normal.line = cmt_w_optnl_flg[1]
 			elseif #rslt.doc.line.outer == #cmt_w_optnl_flg[1] then
@@ -71,7 +69,7 @@ mod.comment_indicators = function(comments)
 	if rslt.normal.block.pre == '' then rslt.normal.block.pre = rslt.doc.block.outer.pre end
 	if rslt.doc.line.inner == '' then rslt.doc.line.inner = rslt.doc.line.outer end
 
-	-- format
+	-- 記号と本文の間に空白を入れる
 	rslt.doc.block.inner.pre = rslt.doc.block.inner.pre .. ' '
 	rslt.doc.block.outer.pre = rslt.doc.block.outer.pre .. ' '
 	rslt.doc.line.inner = rslt.doc.line.inner .. ' '

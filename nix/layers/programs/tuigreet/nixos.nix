@@ -1,5 +1,4 @@
-# text の greeter の tuigreet。greetd が動かす。session を起動する
-# command は、tuigreet を選ぶ側が渡す。
+# text の greeter の tuigreet。greetd が動かす。
 {
   layers.programs.tuigreet.nixos =
     {
@@ -17,16 +16,16 @@
           type = lib.types.package;
           default = pkgs.tuigreet;
           defaultText = lib.literalExpression "pkgs.tuigreet";
-          description = "Text greeter package used by greetd.";
+          description = "tuigreet の package。";
         };
         sessionCommand = lib.mkOption {
           type = lib.types.str;
-          description = "Command that starts the session after the login.";
+          description = "login の後に、session を起動する command。";
         };
         user = lib.mkOption {
           type = lib.types.str;
           default = "greeter";
-          description = "User that runs the greeter.";
+          description = "greeter を動かす user。";
         };
       };
 
@@ -34,7 +33,7 @@
         assertions = [
           {
             assertion = config.users.users ? ${cfg.user};
-            message = "dotfiles.programs.tuigreet.user requires an existing users.users account.";
+            message = "dotfiles.programs.tuigreet.user の user（${cfg.user}）が、users.users にない。";
           }
         ];
 

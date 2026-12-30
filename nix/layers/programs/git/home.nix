@@ -1,5 +1,3 @@
-# Git。Home の account を使う本人の名前で使う。どのリポジトリでも無視する
-# file も、ここで決める。
 {
   layers.programs.git.home =
     { config, lib, ... }:
@@ -10,8 +8,7 @@
     {
       programs.git = {
         enable = true;
-        # editor は VISUAL で決まる。VISUAL は、Program の emacs が
-        # 設定する。
+        # editor は VISUAL で決まる。設定するのは、Program の emacs。
         settings = {
           init.defaultBranch = "main";
           pull = {

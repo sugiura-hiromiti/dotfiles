@@ -1,4 +1,4 @@
-# GitHub CLI。Git が GitHub に使う credential helper も兼ねる。
+# GitHub CLI。
 {
   layers.programs.gh.home =
     { config, lib, ... }:
@@ -10,7 +10,7 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure Git to use GitHub CLI as a credential helper.";
+          description = "Git の credential helper に、GitHub CLI を使うかどうか。";
         };
 
         hosts = lib.mkOption {
@@ -19,7 +19,7 @@
             "https://github.com"
             "https://gist.github.com"
           ];
-          description = "GitHub hosts to configure for the GitHub CLI credential helper.";
+          description = "GitHub CLI を credential helper に使う、接続先。";
         };
       };
 

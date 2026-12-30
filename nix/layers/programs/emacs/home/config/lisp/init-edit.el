@@ -1,4 +1,4 @@
-;;; init-edit.el --- Summary -*- lexical-binding: t; -*-
+;;; init-edit.el --- 編集の設定 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
@@ -109,39 +109,37 @@
 	(my/meow-setup) (meow-global-mode 1)
 
 	(defun my/tab-move-left ()
-		"現在のtabを左に移動する。."
+		"現在のtabを左に移動する."
 		(interactive)
 		(tab-move -1))
 
 	(defun my/save-some-buffers-when-meow-insert-exit (&rest _)
-		"Save modified file-visiting buffers without confirmation.
-Runs when leaving Meow insert mode."
+		"Meowのinsert modeを抜けるときに、fileのbufferを確認せずに保存する."
 		(condition-case err
 			(save-some-buffers t)
 			(error
-				(message "save-some-buffers failed: %s" (error-message-string err)))))
+				(message "bufferを保存できない: %s" (error-message-string err)))))
 	(advice-add #'meow-insert-exit
 		:before
 		#'my/save-some-buffers-when-meow-insert-exit)
 	:custom (meow-use-clipboard t))
 
 (defun my/meow-treesit-expand ()
-	"Tree-sitter nodeを選択し、parserがなければPuniへfallbackする。."
+	"Tree-sitter nodeを選択し、parserがなければPuniへfallbackする."
 	(interactive)
 	(if (my/treesit-treewalk-available-p)
 		(meow-bounds-of-thing ?n)
 		(call-interactively #'puni-expand-region)))
 
 (defun my/meow-treesit-contract ()
-	"Tree-sitter選択を1段戻し、選択がなければMeow Grabを使う。."
+	"Tree-sitter選択を1段戻し、選択がなければMeow Grabを使う."
 	(interactive)
 	(if (and (my/treesit-treewalk-available-p) (use-region-p))
 		(call-interactively #'meow-pop-selection)
 		(call-interactively #'meow-grab)))
 
 (defun my/meow-treesit--move (command count)
-	"構造移動COMMAND後、既存のMeow選択を移動先へ同期する。.
-Argument COUNT count."
+	"構造移動COMMANDをCOUNT回行った後、既存のMeow選択を移動先へ同期する."
 	(let ((had-selection (use-region-p))
 			  (has-parser (my/treesit-treewalk-available-p)))
 		(when had-selection
@@ -152,37 +150,33 @@ Argument COUNT count."
 
 ;; TODO: treesitter supportやmodeによって実行関数を変える
 (defun my/meow-treesit-up (&optional count)
-	"構造的に上へ移動し、選択があれば移動先を選択する。.
-Optional argument COUNT count."
+	"構造的に上へCOUNT回移動し、選択があれば移動先を選択する."
 	(interactive "p")
 	(my/meow-treesit--move #'my/treesit-treewalk-up count))
 
 ;; TODO: treesitter supportやmodeによって実行関数を変える
 (defun my/meow-treesit-down (&optional count)
-	"構造的に下へ移動し、選択があれば移動先を選択する。.
-Optional argument COUNT count."
+	"構造的に下へCOUNT回移動し、選択があれば移動先を選択する."
 	(interactive "p")
 	(my/meow-treesit--move #'my/treesit-treewalk-down count))
 
 ;; TODO: treesitter supportやmodeによって実行関数を変える
 (defun my/meow-treesit-in (&optional count)
-	"構造の内側へ移動し、選択があれば移動先を選択する。.
-Optional argument COUNT count."
+	"構造の内側へCOUNT回移動し、選択があれば移動先を選択する."
 	(interactive "p")
 	(my/meow-treesit--move #'my/treesit-treewalk-in count))
 
 ;; TODO: treesitter supportやmodeによって実行関数を変える
 (defun my/meow-treesit-out (&optional count)
-	"構造の外側へ移動し、選択があれば移動先を選択する。.
-Optional argument COUNT count."
+	"構造の外側へCOUNT回移動し、選択があれば移動先を選択する."
 	(interactive "p")
 	(my/meow-treesit--move #'my/treesit-treewalk-out count))
 
-;; NOTE: deprecated
+;; NOTE: 非推奨
 (keymap-global-set "S-<down>" #'forward-paragraph)
 (keymap-global-set "S-<up>" #'backward-paragraph)
 
-;; NOTE: deprecated
+;; NOTE: 非推奨
 (with-eval-after-load 'compile
 	(keymap-set compilation-mode-map "S-<down>" #'next-error)
 	(keymap-set compilation-mode-map "S-<up>" #'previous-error))

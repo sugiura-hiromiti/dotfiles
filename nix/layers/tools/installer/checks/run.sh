@@ -6,8 +6,8 @@ export HOME="$test_root/home"
 export XDG_CONFIG_HOME="$test_root/config"
 mkdir -p "$HOME" "$XDG_CONFIG_HOME"
 
-# On Linux, the build machine has an identity of its own, at the path where a
-# system has it. Darwin runs the same cases without the Linux preload hook.
+# Linux では、build する機器の identity を、本物の system と同じ path に置く。
+# Darwin には、そのための preload hook がない。
 if [ "$INSTALLER_IDENTITY_REDIRECT" = 1 ]; then
   cmp /etc/dotfiles/identity.json "$INSTALLED_IDENTITY"
 fi
@@ -46,7 +46,7 @@ run_build() {
   )
 }
 
-# The number of builds that the app has started.
+# app が始めた build の数。
 builds() {
   if [ -e "$state/count" ]; then
     cat "$state/count"
@@ -55,8 +55,8 @@ builds() {
   fi
 }
 
-# The app builds the installer at `expected` once, prints its path, and leaves
-# no staged source.
+# app は、`expected` の installer を 1 回だけ build し、その path を出し、
+# source の写しを残さない。
 expect_build() {
   expected=$1
   shift
@@ -68,13 +68,13 @@ expect_build() {
   test ! -e "$(cat "$state/stage-path-$number")"
 }
 
-# The app stops with `message`, and builds nothing.
+# app は、`message` を出して止まり、何も build しない。
 expect_refusal() {
   message=$1
   shift
   number=$(builds)
   if run_build "$@" > "$test_root/refusal.log" 2>&1; then
-    printf 'accepted: %s\n' "$*" >&2
+    printf '断るはずの引数を受け付けた：%s\n' "$*" >&2
     exit 1
   fi
   if ! grep -F -e "$message" "$test_root/refusal.log"; then
@@ -84,13 +84,13 @@ expect_refusal() {
   test "$(builds)" = "$number"
 }
 
-# A Host alone means its default deployment, and always its default session and
-# theme.
+# deployment を名指さなければ、その Host の既定になる。session と theme は、
+# いつも既定になる。
 expect_build \
   installers.x86_64-linux.test-host--deployment-parallels--session-default--theme-default \
   --host test-host
 
-# The source has the versioned files as the working copy has them.
+# source には、version 管理されている file が、working copy の中身のまま入る。
 test "$(cat "$state/stage-1/tracked.txt")" = 'modified working-copy bytes'
 test -L "$state/stage-1/tracked-link"
 test "$(readlink "$state/stage-1/tracked-link")" = tracked.txt
@@ -101,7 +101,7 @@ test ! -e "$state/stage-1/.git"
 test ! -e "$state/stage-1/.jj"
 test ! -e "$repository/result"
 
-# The other files do not change the source.
+# ほかの file が変わっても、source は変わらない。
 printf '%s\n' 'ignored two' > "$repository/ignored.txt"
 printf '%s\n' 'unversioned two' > "$repository/unversioned.txt"
 expect_build \
@@ -118,31 +118,31 @@ expect_build \
 expect_build \
   installers.x86_64-linux.test-host--deployment-native--session-last--theme-first \
   --target test-host--deployment-native--session-last--theme-first
-# The platform is that of the Host, not that of the build machine.
+# platform は、build する機器のものではなく、Host のもの。
 expect_build \
   installers.aarch64-linux.arm-host--deployment-native--session-default--theme-default \
   --host arm-host
 
-# The app asks for what it needs. It does not take it from the identity of the
-# build machine, whose Host has installers too.
-expect_refusal '--target or --host is required'
-expect_refusal '--deployment requires --host' --deployment native
+# 引数が足りなければ止まる。build する機器の Host にも installer があるが、
+# その identity から補うことはない。
+expect_refusal '--target か --host が要る'
+expect_refusal '--deployment には --host が要る' --deployment native
 target=test-host--deployment-qemu--session-default--theme-default
-expect_refusal '--target cannot be combined' --target "$target" --host test-host
-expect_refusal '--target cannot be combined' --target "$target" --deployment qemu
-expect_refusal '--host must not be empty' --host ''
-expect_refusal '--target must not be empty' --target ''
-expect_refusal '--deployment must not be empty' --host test-host --deployment ''
+expect_refusal '--target は、--host や --deployment と一緒には使えない' --target "$target" --host test-host
+expect_refusal '--target は、--host や --deployment と一緒には使えない' --target "$target" --deployment qemu
+expect_refusal '--host の値が空' --host ''
+expect_refusal '--target の値が空' --target ''
+expect_refusal '--deployment の値が空' --host test-host --deployment ''
 
-# It builds nothing that no Host declares. `no-default` has no deployment that
-# a person means who names none.
-expect_refusal 'not a declared NixOS target' --target test-host
-expect_refusal 'not a declared installer selection' --host undeclared
-expect_refusal 'not a declared installer selection' --host test-host --deployment undeclared
-expect_refusal 'not a declared installer selection' --host no-default
+# どの Host も宣言していないものは、build しない。`no-default` には、
+# 既定の deployment がない。
+expect_refusal '宣言されていない NixOS の構成' --target test-host
+expect_refusal '宣言されていない installer' --host undeclared
+expect_refusal '宣言されていない installer' --host test-host --deployment undeclared
+expect_refusal '宣言されていない installer' --host no-default
 
-# When the build fails, the app ends with the message and the status of Nix,
-# and leaves no staged source.
+# build が失敗したら、Nix の message と status で終わり、source の写しを
+# 残さない。
 status=0
 (
   export BUILD_INSTALLER_TEST_FAIL=1
@@ -160,9 +160,9 @@ if (
     "$BUILD_INSTALLER_UNSAFE_TEMP_APP" --host test-host
 ) > "$test_root/unsafe.log" 2>&1
 then
-  printf '%s\n' 'checkout-contained stage unexpectedly succeeded' >&2
+  printf '%s\n' 'checkout の中に source の写しを作ったのに、成功した' >&2
   exit 1
 fi
-grep -F 'refusing to stage inside the checkout' "$test_root/unsafe.log"
+grep -F 'checkout の中には、source の写しを作らない' "$test_root/unsafe.log"
 test ! -e "$unsafe_state/count"
 test ! -e "$repository/in-checkout-stage"

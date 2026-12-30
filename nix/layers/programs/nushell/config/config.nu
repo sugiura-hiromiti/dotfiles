@@ -37,7 +37,7 @@ def --wrapped u [...args: string] {
 		| where {|candidate| (($'($candidate)/flake.nix' | path type) == "file") }
 	)
 	if ($flake_roots | is-empty) {
-		error make {msg: "could not find dotfiles flake"}
+		error make {msg: "dotfiles の flake が見つからない"}
 	}
 	let flake_root = $flake_roots | first
 	# TODO: 本当に今も必要か

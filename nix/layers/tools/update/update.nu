@@ -6,18 +6,18 @@ def read-identity [] {
 	let identity = try {
 		open --raw $IDENTITY | from json
 	} catch {
-		error make $"invalid installed identity: ($IDENTITY)"
+		error make $"機器の identity が正しくない：($IDENTITY)"
 	}
 	if not (($identity | describe) | str starts-with "record") {
-		error make $"invalid installed identity: ($IDENTITY) requires host and deployment strings"
+		error make $"機器の identity が正しくない：($IDENTITY) に、host と deployment が要る"
 	}
 	for field in [host deployment] {
 		let value = $identity | key $field
 		if ($value | describe) != "string" {
-			error make $"invalid installed identity: ($IDENTITY) requires a non-empty ($field) string"
+			error make $"機器の identity が正しくない：($IDENTITY) の ($field) には、空でない文字列が要る"
 		}
 		if ($value | str trim) == "" {
-			error make $"invalid installed identity: ($IDENTITY) requires a non-empty ($field) string"
+			error make $"機器の identity が正しくない：($IDENTITY) の ($field) には、空でない文字列が要る"
 		}
 	}
 	$identity
@@ -52,7 +52,7 @@ def main [
 		| compact
 		| get -o 0
   )
-	if $host == null { error make "could not resolve target host" }
+	if $host == null { error make "対象の Host を決められない" }
 	let host_plan = $plan.hosts | key $host
 	let theme = $theme | default ($plan.themeByHour | get (date now | format date "%H"))
 	let mode = if (
@@ -66,7 +66,7 @@ def main [
 		"nixos"
 	} else { null }
 	if $runtime_kind == "nixos" and $system_session != null {
-		error make "--system-session is not supported on NixOS; use --session"
+		error make "NixOS では、--system-session は使えない。--session を使う"
 	}
 	let system_session = $system_session | default $host_plan.defaultSession
 	let effective_system_session = if $runtime_kind == "nixos" {
@@ -93,20 +93,20 @@ def main [
 			$host_plan.defaultDeployment
 		}
 		if $deployment == null {
-			error make $"could not resolve deployment for ($host); supply --deployment"
+			error make $"($host) の deployment を決められない。--deployment で名指す"
 		}
 		if $deployment not-in $host_plan.deployments {
 			if $identity_matches {
-				error make $"installed identity deployment is not declared for ($host): ($deployment)"
+				error make $"機器の identity にある deployment は、($host) に宣言されていない：($deployment)"
 			}
-			error make $"deployment is not declared for ($host): ($deployment)"
+			error make $"($host) に宣言されていない deployment：($deployment)"
 		}
 		let target = $host_plan.system.targets | key $deployment $theme $effective_system_session
 		if $target == null {
-			error make $"system configuration is not defined for ($host)/($deployment): kind=($host_plan.system.kind), theme=($theme), session=($effective_system_session)"
+			error make $"($host)/($deployment) に、この system の構成はない：kind=($host_plan.system.kind)、theme=($theme)、session=($effective_system_session)"
 		}
 		if $host_plan.system.kind == "nixos" and not $target.ready {
-			error make $"deployment requires a Facter report: ($host)/($deployment)"
+			error make $"まだ機器の報告がない deployment：($host)/($deployment)"
 		}
 		$target
 	}
@@ -115,7 +115,7 @@ def main [
 	} else {
 		let target = $host_plan.home | key $account $theme $session
 		if $target == null {
-			error make $"home configuration is not defined for ($host): account=($account), theme=($theme), session=($session)"
+			error make $"($host) に、この Home の構成はない：account=($account)、theme=($theme)、session=($session)"
 		}
 		$target
 	}

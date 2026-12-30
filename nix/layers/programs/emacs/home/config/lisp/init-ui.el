@@ -1,4 +1,4 @@
-;;; init-ui.el --- UI configuration -*- lexical-binding: t; -*-
+;;; init-ui.el --- 見た目の設定 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 
@@ -84,7 +84,7 @@
 	(doom-modeline-check 'auto)
 	:config
 	(doom-modeline-def-segment my-breadcrumbs
-		"Project/Imenu breadcrumbs for doom-modeline."
+		"ProjectとImenuのbreadcrumbを出す."
 		(when (not doom-modeline--limited-width-p)
 			(let* ((proj  (ignore-errors (breadcrumb-project-crumbs)))
 						(imenu (ignore-errors (breadcrumb-imenu-crumbs)))
@@ -95,7 +95,7 @@
 						(mapconcat #'identity items " › ")
 						(doom-modeline-spc))))))
 	(doom-modeline-def-segment my-nyan
-		"Display nyan-mode indicator."
+		"Nyan-modeのindicatorを出す."
 		(when (and (doom-modeline--active)
 					(bound-and-true-p nyan-mode))
 			(concat (doom-modeline-spc) (nyan-create))))

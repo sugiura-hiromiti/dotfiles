@@ -13,7 +13,7 @@
       options.dotfiles.base.fonts.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to install baseline fonts on Darwin hosts.";
+        description = "font を入れるかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

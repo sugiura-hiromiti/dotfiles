@@ -1,6 +1,5 @@
-# agent が system を管理するための MCP server の nix-agent。nix-agent の
-# input から取る。primary account は、このリポジトリの flake の rebuild を、
-# password なしで実行できる。
+# agent が system を管理するための MCP server。primary account は、
+# このリポジトリの flake の rebuild を、password なしで実行できる。
 { nix-agent, ... }:
 {
   layers.programs.nix-agent.nixos =

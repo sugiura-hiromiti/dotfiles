@@ -1,5 +1,4 @@
-# このリポジトリにある Neovim の設定（`config/`）と、その plugin に要る
-# package。
+# editor の Neovim。
 {
   layers.programs.nvim.home =
     {
@@ -16,12 +15,12 @@
         type = lib.types.package;
         default = pkgs.neovim;
         defaultText = lib.literalExpression "pkgs.neovim";
-        description = "The Neovim package to install.";
+        description = "Neovim の package。";
       };
 
       config = {
         dotfiles.programs.nvim.requests.cc =
-          "nvim-treesitter builds the parsers that it installs, and LuaSnip builds jsregexp, with the C compiler";
+          "nvim-treesitter が parser を、LuaSnip が jsregexp を、C compiler で build する";
 
         home = {
           packages = [

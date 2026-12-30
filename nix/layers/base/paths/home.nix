@@ -9,35 +9,29 @@
       cfg = config.dotfiles.base.paths;
     in
     {
-      # `dotfiles.base.paths` は、home の中の配置についての約束。
-      # 上の層はこれらの option を書き換えられ、Program は、directory の規則を
-      # 直接書かずに、これらを読む。home directory・リポジトリ・XDG の
-      # base directory・`downloads`・`mediaDirectory`・`workspaceRoot` は、
-      # NixOS と nix-darwin も読むので、`common.nix` で宣言する。
+      # NixOS と nix-darwin も読む場所は、`common.nix` で宣言する。
       options.dotfiles.base.paths = {
         orgDirectory = lib.mkOption {
           type = lib.types.str;
           default = "${cfg.workspaceRoot}/org";
-          description = "Directory used by Org configuration.";
+          description = "Org の file を置く directory。";
         };
 
         wallpaperDirectory = lib.mkOption {
           type = lib.types.str;
           default = "${cfg.mediaDirectory}/wallpapers";
-          description = "Directory containing local wallpaper assets.";
+          description = "壁紙を置く directory。";
         };
 
         screenshotDirectory = lib.mkOption {
           type = lib.types.str;
           default = "${cfg.mediaDirectory}/screenshots";
-          description = "Directory where screenshot tools save captured images.";
+          description = "screenshot を保存する directory。";
         };
       };
 
       config = {
-        # Home Manager は、これらを自分で `home.homeDirectory` から導き、
-        # session に export する。ここでは、ほかの target も読むこの entry に
-        # 合わせる。
+        # Home Manager が自分で導く値ではなく、ほかの target も読む値を使う。
         xdg = {
           inherit (cfg)
             configHome

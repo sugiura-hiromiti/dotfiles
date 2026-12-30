@@ -1,4 +1,4 @@
-;;; init-lsp.el --- lsp -*- lexical-binding: t; -*-
+;;; init-lsp.el --- LSPの設定 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;;

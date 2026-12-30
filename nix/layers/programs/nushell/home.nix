@@ -1,5 +1,4 @@
-# login shell の Nushell と、その設定（`config/`）と、
-# shell の session variable。
+# login shell の Nushell。
 {
   layers.programs.nushell.home =
     {

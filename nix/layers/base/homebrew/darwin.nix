@@ -1,6 +1,5 @@
-# Homebrew で入れるもの。app が Homebrew にある Program が、その cask と
-# tap を足す。何か 1 つでも挙がっている間は、nix-darwin が Homebrew を
-# 管理する。
+# app が Homebrew にある Program が、その cask と tap を足す。
+# 1 つでも挙がっている間は、nix-darwin が Homebrew を管理する。
 {
   layers.base.homebrew.darwin =
     { config, lib, ... }:
@@ -12,25 +11,25 @@
         brews = lib.mkOption {
           type = lib.types.listOf lib.types.anything;
           default = [ ];
-          description = "Homebrew formulae to install.";
+          description = "入れる formula。";
         };
 
         casks = lib.mkOption {
           type = lib.types.listOf lib.types.anything;
           default = [ ];
-          description = "Homebrew casks to install.";
+          description = "入れる cask。";
         };
 
         taps = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
-          description = "Homebrew taps to configure.";
+          description = "使う tap。";
         };
 
         masApps = lib.mkOption {
           type = lib.types.attrsOf lib.types.int;
           default = { };
-          description = "Mac App Store applications to install.";
+          description = "Mac App Store から入れる app。";
         };
       };
 

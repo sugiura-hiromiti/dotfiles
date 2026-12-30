@@ -9,13 +9,13 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to configure baseline NixOS system settings.";
+          description = "NixOS の基本の設定をするかどうか。";
         };
 
         stateVersion = lib.mkOption {
           type = lib.types.str;
           default = "26.11";
-          description = "NixOS state version for baseline hosts.";
+          description = "system の state version。";
         };
       };
 

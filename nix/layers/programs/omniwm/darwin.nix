@@ -1,5 +1,4 @@
-# macOS の tiling window manager の OmniWM。Homebrew の cask と、
-# その tap で入れる。
+# macOS の tiling window manager の OmniWM。
 {
   layers.programs.omniwm.darwin = {
     dotfiles.base.homebrew = {

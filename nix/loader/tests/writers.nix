@@ -23,7 +23,10 @@ let
         type = types.str;
         default = "upstream";
       };
-      condition = lib.mkEnableOption "a write under a condition";
+      condition = mkOption {
+        type = types.bool;
+        default = false;
+      };
       # merge される値。
       packages = mkOption {
         type = types.listOf types.str;
@@ -168,16 +171,15 @@ let
     };
   };
   writtenTwice =
-    option:
-    "`${option}` is written by `nix/layers/base/b/common.nix`, `nix/layers/programs/p/common.nix`";
+    option: "`${option}` を `nix/layers/base/b/common.nix`・`nix/layers/programs/p/common.nix` が書いている";
   # `by` の優先度 `priority` の定義が、`other` の定義を消す。
   dropped =
     option: priority: by: other:
-    "`${option}` is written by `nix/layers/${by}/common.nix` with the priority ${toString priority}, which drops what `nix/layers/${other}/common.nix` writes";
+    "`${option}` は、`nix/layers/${by}/common.nix` の定義（優先度 ${toString priority}）だけが残り、`nix/layers/${other}/common.nix` の定義が消える";
 in
 # merge されない値は、その部分までたどる。
-assert expect "a value that does not merge" (written { shell = "a"; }) [ "shell" ];
-assert expect "values that merge, and the dotfiles options" (written {
+assert expect "merge されない値" (written { shell = "a"; }) [ "shell" ];
+assert expect "merge される値と、`dotfiles` の option" (written {
   packages = [ "a" ];
   profile = "a";
   module.shell = "a";
@@ -185,7 +187,7 @@ assert expect "values that merge, and the dotfiles options" (written {
   services.web.flags = [ "a" ];
   dotfiles.programs.player.volume = 2;
 }) [ ];
-assert expect "each key of an attribute set"
+assert expect "attribute set の、それぞれの key"
   (written {
     variables = {
       A = "a";
@@ -196,13 +198,13 @@ assert expect "each key of an attribute set"
     "variables.A"
     "variables.B"
   ];
-assert expect "an option of a submodule" (written {
+assert expect "submodule の option" (written {
   services.web = {
     port = 80;
     flags = [ "a" ];
   };
 }) [ "services.web.port" ];
-assert expect "a freeform value, on each side of either"
+assert expect "freeform の値（either のそれぞれの側）"
   (written {
     settings = {
       name = "a";
@@ -213,7 +215,7 @@ assert expect "a freeform value, on each side of either"
     "settings.name"
     "settings.ui.theme"
   ];
-assert expect "a freeform value beside an option that is declared below the same name"
+assert expect "同じ名前の下に宣言された option の横の、freeform の値"
   (written {
     units.web.Service = {
       Restart = "always";
@@ -225,9 +227,9 @@ assert expect "a freeform value beside an option that is declared below the same
     "units.web.Service.Type"
   ];
 assert expect "null" (written { font = null; }) [ "font" ];
-assert expect "a value before its coercion" (written { font = "Monospace"; }) [ "font" ];
-assert expect "a value after its coercion" (written { font.size = 12; }) [ "font.size" ];
-assert expect "each key of anything"
+assert expect "変換する前の値" (written { font = "Monospace"; }) [ "font" ];
+assert expect "変換した後の値" (written { font.size = 12; }) [ "font.size" ];
+assert expect "anything の、それぞれの key"
   (written {
     extra = {
       a.b = 1;
@@ -238,8 +240,8 @@ assert expect "each key of anything"
     "extra.a.b"
     "extra.c"
   ];
-assert expect "each key of attrs" (written { meta.a.b = 1; }) [ "meta.a" ];
-assert expect "each key of dagOf and of the configuration of nixpkgs"
+assert expect "attrs の、それぞれの key" (written { meta.a.b = 1; }) [ "meta.a" ];
+assert expect "dagOf と、nixpkgs の config の、それぞれの key"
   (written {
     activation.a = "a";
     nixpkgs.allowUnfree = true;
@@ -248,7 +250,7 @@ assert expect "each key of dagOf and of the configuration of nixpkgs"
     "activation.a"
     "nixpkgs.allowUnfree"
   ];
-assert expect "the content of mkMerge, mkOrder and mkOverride, and of mkIf if its condition holds"
+assert expect "mkMerge・mkOrder・mkOverride と、条件が真の mkIf の中身"
   (written {
     variables = lib.mkMerge [
       (lib.mkBefore { A = "a"; })
@@ -264,18 +266,18 @@ assert expect "the content of mkMerge, mkOrder and mkOverride, and of mkIf if it
   ];
 
 # 2 つの file が 1 つの値を書くと、優先度がどうでも、assertion が失敗する。
-assert expect "a value with two writers" (reports (
+assert expect "書き手が 2 つの値" (reports (
   base { shell = lib.mkDefault "a"; } // program { shell = "b"; }
 ) [ ]) [ (writtenTwice "shell") ];
-assert expect "a write under a condition that holds" (reports (
+assert expect "条件が真の書き込み" (reports (
   base ({ config, ... }: lib.mkIf config.condition { services.web.port = 80; })
   // program { services.web.port = 80; }
 ) [ { condition = true; } ]) [ (writtenTwice "services.web.port") ];
-assert expect "a write under a condition that does not hold" (reports (
+assert expect "条件が偽の書き込み" (reports (
   base ({ config, ... }: lib.mkIf config.condition { services.web.port = 80; })
   // program { services.web.port = 80; }
 ) [ ]) [ ];
-assert expect "values that merge, and different parts of a value" (reports (
+assert expect "merge される値と、1 つの値の別々の部分" (reports (
   base {
     packages = [ "a" ];
     variables.A = "a";
@@ -289,7 +291,7 @@ assert expect "values that merge, and different parts of a value" (reports (
 ) [ ]) [ ];
 # 優先度で消せるのは、上の層の file が、下の層の file が entry に書いたもの
 # だけ。型が黙って置き換える値（`attrs` の key）は、entry でも、書き手が 1 つ。
-assert expect "values that merge, which another file would drop"
+assert expect "merge される値を、ほかの file が消すとき"
   (reports (
     base {
       packages = lib.mkForce [ "a" ];
@@ -307,7 +309,7 @@ assert expect "values that merge, which another file would drop"
     (dropped "settings" 100 "programs/p" "base/b")
     (dropped "units.web.Service.Environment" 50 "base/b" "programs/p")
   ];
-assert expect "values of an entry, which a layer above and a layer below replace"
+assert expect "entry の値を、上の層と下の層が置き換えるとき"
   (reports (
     base {
       options.dotfiles.base.b = {
@@ -338,12 +340,12 @@ assert expect "values of an entry, which a layer above and a layer below replace
   ) [ ])
   [
     (dropped "dotfiles.base.b.names" 50 "base/b" "features/f")
-    "`dotfiles.base.b.settings.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`"
-    "`dotfiles.base.b.untyped.theme` is written by `nix/layers/features/f/common.nix`, `nix/layers/programs/p/common.nix`"
+    "`dotfiles.base.b.settings.theme` を `nix/layers/features/f/common.nix`・`nix/layers/programs/p/common.nix` が書いている"
+    "`dotfiles.base.b.untyped.theme` を `nix/layers/features/f/common.nix`・`nix/layers/programs/p/common.nix` が書いている"
   ];
 # 入れ子の構成（上流の `specialisation` など）では、外の構成の module と、
 # 入れ子の module の両方を数える。1 つの file が両方で書くのは、1 人の書き手。
-assert expect "the writers of a value in a nested configuration"
+assert expect "入れ子の構成の値の書き手"
   (map
     (
       files:
@@ -370,7 +372,7 @@ assert expect "the writers of a value in a nested configuration"
   ];
 # 単位が import する module と、構成の module と、exception の module
 # （4.4）は、書き手に数えない。
-assert expect "modules that are no writers" (reports (
+assert expect "書き手に数えない module" (reports (
   base {
     imports = [ { shell = lib.mkDefault "a"; } ];
     shell = "b";
@@ -378,7 +380,7 @@ assert expect "modules that are no writers" (reports (
   // {
     "exception/e/exception.nix" = {
       exception.e = {
-        reason = "a fake reason";
+        reason = "偽の理由";
         reviewBy = "20260602";
       };
     };

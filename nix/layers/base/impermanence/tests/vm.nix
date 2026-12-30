@@ -1,7 +1,5 @@
 # base の単位 `storage` の disk を持つ NixOS を VM に入れ、2 回起動して、
-# 何が残るかを確かめる。base の単位 `impermanence` は root を空にし、
-# base の単位 `preservation` は、system の state と、base の単位 `paths` の
-# directory を残す。
+# 残すもの（`preservation`）だけが残ることを確かめる。
 {
   config,
   lib,
@@ -9,8 +7,7 @@
   ...
 }:
 let
-  # テストが動かす単位。テストが state を確かめる service を有効にする単位も、
-  # 構成と同じように入れる。
+  # `hardware` から後ろは、残す state を持つ service を有効にする単位。
   units = lib.attrVals [
     "identity"
     "storage"
@@ -139,10 +136,10 @@ in
         };
       };
       testScript = ''
-        with subtest("provision and install impermanent system"):
+        with subtest("disk を作り、system を入れる"):
             installer.start()
-            # The driver shell handshake has a fixed 300s limit. Wait for the
-            # instrumentation readiness marker first so TCG can finish booting.
+            # test driver が shell を待つのは 300 秒まで。KVM のない遅い VM が
+            # 起動し終えるように、先に console の目印を待つ。
             installer.wait_for_console_text("connecting to host...", timeout=900)
             installer.wait_for_unit("multi-user.target")
             installer.succeed("test -b /dev/vda")
@@ -177,7 +174,7 @@ in
             installer.succeed("sync")
             installer.shutdown()
 
-        with subtest("boot installed impermanent system"):
+        with subtest("入れた system を起動する"):
             target.state_dir = installer.state_dir
             target.start(allow_reboot=True)
             target.wait_for_console_text("connecting to host...|Kernel panic", timeout=900)
@@ -197,7 +194,7 @@ in
             target.succeed('test "$(findmnt -n -o FSROOT /nix)" = /@nix')
             target.succeed('test "$(findmnt -n -o FSROOT /persist)" = /@persist')
 
-        with subtest("persistent services before reboot"):
+        with subtest("再起動の前の service の state"):
             target.wait_for_unit("sshd.service")
             target.wait_for_unit("tailscaled.service")
             target.wait_for_unit("NetworkManager.service")
@@ -210,7 +207,7 @@ in
             target.succeed("tailscale status --json --peers=false >/dev/null")
             target.succeed("echo tailscale-preserved > /var/lib/tailscale/preservation-test")
 
-        with subtest("create disposable and persistent state"):
+        with subtest("消えるものと残るものを作る"):
             target.succeed("mountpoint -q /home/a/dotfiles")
             target.succeed("su - a -c 'echo repository > ~/dotfiles/probe'")
             target.succeed("echo nix-persistent > /nix/impermanence-nix-marker")
@@ -231,7 +228,7 @@ in
                 "/persist/var/lib/nixos/impermanence-preservation-marker"
             )
 
-        with subtest("reboot impermanent system"):
+        with subtest("再起動する"):
             target.succeed("sync")
             target.reboot()
             target.wait_for_console_text("connecting to host...|Kernel panic", timeout=900)
@@ -240,7 +237,7 @@ in
             target.wait_for_unit("home-manager-a.service")
             assert int(target.succeed("cat /persist/var/lib/nixos/impermanence-activation-count").strip()) > activation_count
 
-        with subtest("persistent services after reboot"):
+        with subtest("service の state が残っている"):
             target.wait_for_unit("sshd.service")
             target.wait_for_unit("tailscaled.service")
             target.wait_for_unit("NetworkManager.service")
@@ -251,7 +248,7 @@ in
             target.succeed("grep -qx tailscale-preserved /var/lib/tailscale/preservation-test")
             target.succeed("grep -qx tailscale-preserved /persist/var/lib/tailscale/preservation-test")
 
-        with subtest("verify impermanence contract"):
+        with subtest("残すものだけが残っている"):
             target.succeed("grep -qx repository /home/a/dotfiles/probe")
             target.succeed("grep -qx repository /persist/home/a/dotfiles/probe")
             target.succeed("grep -qx nix-persistent /nix/impermanence-nix-marker")

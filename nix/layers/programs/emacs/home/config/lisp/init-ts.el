@@ -1,4 +1,4 @@
-;;; init-ts.el --- treesitter config -*- lexical-binding: t; -*-
+;;; init-ts.el --- tree-sitterの設定 -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;;

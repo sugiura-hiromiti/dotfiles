@@ -1,6 +1,4 @@
-# Feature の darwin-apps。Darwin の desktop の app。Home の部分は、
-# Nix が入れる app を要求し、nix-darwin の部分は、Homebrew が入れる app を
-# 要求する。
+# Nix が入れる app。
 {
   layers.features.darwin-apps.home =
     { lib, ... }:
@@ -8,6 +6,6 @@
       dotfiles.features.darwin-apps.requests = lib.genAttrs [
         "betterdisplay"
         "ghostty"
-      ] (_: "it is one of the apps of darwin-apps");
+      ] (_: "darwin-apps の app の 1 つ");
     };
 }

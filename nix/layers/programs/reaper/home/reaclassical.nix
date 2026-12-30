@@ -1,5 +1,3 @@
-# REAPER の theme の ReaClassical。reaper-flake の input から取る。
-# entry の `theme` が "reaclassical" のときに使う。
 { reaper-flake, ... }:
 {
   layers.programs.reaper.home =

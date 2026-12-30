@@ -1,4 +1,4 @@
-;;; my-project-frame-controller.el --- implement buffer classification -*- lexical-binding: t; -*-
+;;; my-project-frame-controller.el --- bufferの分類を実装する -*- lexical-binding: t; -*-
 
 ;;; Commentary:
 ;;

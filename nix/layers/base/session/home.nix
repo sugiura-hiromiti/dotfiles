@@ -1,9 +1,8 @@
-# `dotfiles.base.session` は、Feature が GUI の session に足すものを集める。
-# これ自体は Feature ではない。足す側は名前の付いた項目を加え、
-# 1 つの Program が、誰が加えたかを知らずに、有効な項目を名前の順に使う。
-# session を描くのは Niri で、bar は Noctalia。
-# 足す側は、どの欄も `lib.mkDefault` で書く。だから、Host は、普通の優先度で
-# 欄を置き換えられる。`command` は list なので、そうしないと、
+# Feature が GUI の session に足すもの。Niri と、bar の Noctalia が、
+# 有効な項目を名前の順に使う。
+#
+# 足す側は、どの欄も `lib.mkDefault` で書く。Host が、普通の優先度で
+# 置き換えられるようにするため。そうしないと、list の `command` は、
 # つながってしまう。
 { config, ... }:
 let
@@ -15,7 +14,7 @@ in
     let
       command = lib.mkOption {
         type = lib.types.nonEmptyListOf lib.types.str;
-        description = "Program and its arguments, run without a shell.";
+        description = "program とその引数。shell を通さずに実行する。";
       };
     in
     {
@@ -24,88 +23,82 @@ in
           type = tableOf {
             glyph = lib.mkOption {
               type = lib.types.str;
-              description = "Name of the icon in the bar's icon set.";
+              description = "bar の icon の組にある、icon の名前。";
             };
             tooltip = lib.mkOption {
               type = lib.types.str;
-              description = "Text shown while the pointer is over the button.";
+              description = "pointer を重ねている間に出す文字列。";
             };
             inherit command;
           };
           default = { };
-          description = "Buttons of the session's bar, each of which runs a command.";
+          description = "bar に置く、command を実行する button。";
         };
 
         portals = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
           default = { };
           example."org.freedesktop.impl.portal.FileChooser" = "termfilechooser";
-          description = ''
-            The Portal Provider (dotfiles.base.providers.portal) that the GUI session
-            prefers for each portal interface.
-          '';
+          description = "portal の interface ごとに優先する、Portal Provider（`dotfiles.base.providers.portal`）。";
         };
 
         startup = lib.mkOption {
           type = tableOf { inherit command; };
           default = { };
-          description = "Programs the GUI session starts.";
+          description = "session の始めに起動する program。";
         };
 
         binds = lib.mkOption {
           type = tableOf {
             key = lib.mkOption {
               type = lib.types.str;
-              description = "Key in Niri's notation, such as Mod+T.";
+              description = "Niri の書き方の key（`Mod+T` など）。";
             };
             inherit command;
             title = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
               default = null;
-              description = "Title in the hotkey overlay; null keeps the session's default.";
+              description = "hotkey の一覧に出す名前。null なら、session の既定のもの。";
             };
             repeat = lib.mkOption {
               type = lib.types.bool;
               default = true;
-              description = "Whether holding the key repeats the command.";
+              description = "key を押している間、command を繰り返すかどうか。";
             };
             allowWhenLocked = lib.mkOption {
               type = lib.types.bool;
               default = false;
-              description = "Whether the key works while the session is locked.";
+              description = "lock 中にも使えるかどうか。";
             };
           };
           default = { };
-          description = "Keys the GUI session binds to commands. One key takes at most one enabled item.";
+          description = "command を割り当てる key。1 つの key に、有効な項目は 1 つだけ。";
         };
 
         windowRules = lib.mkOption {
           type = tableOf {
             appId = lib.mkOption {
               type = lib.types.str;
-              description = "Application ID the rule matches exactly.";
+              description = "対象の window の application ID。全体が一致するもの。";
             };
             floating = lib.mkOption {
               type = lib.types.nullOr lib.types.bool;
               default = null;
-              description = "Whether matching windows open floating; null leaves it to the session.";
+              description = "floating で開くかどうか。null なら、session に任せる。";
             };
             width = lib.mkOption {
               type = lib.types.nullOr lib.types.float;
               default = null;
-              description = "Default width as a proportion of the output; null leaves it to the session.";
+              description = "開いたときの幅の、output に対する割合。null なら、session に任せる。";
             };
             height = lib.mkOption {
               type = lib.types.nullOr lib.types.float;
               default = null;
-              description = "Default height as a proportion of the output; null leaves it to the session.";
+              description = "開いたときの高さの、output に対する割合。null なら、session に任せる。";
             };
           };
           default = { };
-          description = ''
-            Window rules of the GUI session. Niri applies later rules over earlier
-            ones, so the item name also orders rules that match the same window.
-          '';
+          description = "window の開き方。Niri では後の rule が勝つので、同じ window に当たる rule は、項目の名前の順で決まる。";
         };
       };
 

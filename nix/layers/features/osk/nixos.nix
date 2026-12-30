@@ -1,8 +1,6 @@
-# osk の NixOS の部分。fcitx-virtualkeyboard-adapter の input にある、
-# fcitx5 の virtual keyboard の adapter が、text の入力欄に focus が当たると
-# wvkbd を出し、focus が外れると隠す。USB か Bluetooth で
-# keyboard がつながっている間は、出さない。wvkbd の service には、
-# Program の wvkbd にある command で signal を送る。
+# Fcitx5 の add-on が、text の入力欄に focus が当たると wvkbd を出し、
+# focus が外れると隠す。USB か Bluetooth の keyboard がつながっている間は、
+# 出さない。
 { config, fcitx-virtualkeyboard-adapter, ... }:
 let
   inherit (config.layers.programs.wvkbd.values) signals;
@@ -19,7 +17,7 @@ in
       autoShow = pkgs.writeShellApplication {
         name = "osk-auto-show";
         text = ''
-          # Match properties within one device record; built-in keyboards do not suppress OSK.
+          # 条件は、1 つの機器の記録の中で比べる。内蔵の keyboard は数えない。
           if ${pkgs.systemd}/bin/udevadm info --export-db --subsystem-match=input --no-pager |
             ${pkgs.gawk}/bin/awk '
               BEGIN { RS = "" }
@@ -31,15 +29,14 @@ in
             exit 0
           fi
 
-          # Keep OSK available if the device query fails.
+          # 機器を調べられなかったときも、出す。
           exec ${show}
         '';
       };
       focusAdapter =
         fcitx-virtualkeyboard-adapter.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
           (old: {
-            # 選ばれている input method に関係なく、text の入力欄の focus に
-            # 合わせて、出したり隠したりする。
+            # 選ばれている input method に関係なく、focus に合わせる。
             postPatch = (old.postPatch or "") + ''
               substituteInPlace src/VirtualKeyboardAdapter.hpp \
                 --replace-fail 'EventType::InputContextInputMethodActivated' 'EventType::InputContextFocusIn' \

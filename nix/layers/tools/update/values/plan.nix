@@ -149,14 +149,13 @@
     {
       aliases =
         lib.throwIfNot (lib.allUnique (map (alias: alias.name) aliases))
-          "Two Hosts on `${system}` have one name, so `update` cannot tell them apart: ${
-            lib.concatMapStringsSep ", " (alias: "${alias.name} (${alias.value})") aliases
-          }."
+          "`${system}` の 2 つの Host が同じ名前を持つので、`update` が見分けられない：${
+            lib.concatMapStringsSep "、" (alias: "${alias.name}（${alias.value}）") aliases
+          }。"
           (lib.listToAttrs aliases);
-      # TODO: account から Host を決めるのは、update が選ぶときの
-      # 手がかりとして扱い、まだ、いつも成り立つ約束とはしない。
-      # Host と account の意味が Host の model で正式に決まったら、
-      # あいまいなときの扱いを見直す。
+      # TODO: account から Host を決めるのは、手がかりにすぎない。
+      # Host と account の関係が正式に決まったら、あいまいなときの扱いを
+      # 見直す。
       defaultHosts = lib.listToAttrs (
         lib.mapAttrsToList (host: { primaryAccount, ... }: lib.nameValuePair primaryAccount host) plans
       );

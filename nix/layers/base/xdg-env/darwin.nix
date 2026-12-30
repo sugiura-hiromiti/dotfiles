@@ -1,5 +1,5 @@
-# launchd が起動する app（GUI の app など）に、primary account の XDG の
-# base directory を渡す。値は、base の単位 `paths` の entry から読む。
+# launchd が起動する app（GUI の app など）は、shell の環境変数を
+# 受け取らない。
 {
   layers.base.xdg-env.darwin =
     {
@@ -15,7 +15,7 @@
       options.dotfiles.base.xdg-env.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to export XDG paths to GUI apps through launchd.";
+        description = "launchd が起動する app に、primary account の XDG の base directory を渡すかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

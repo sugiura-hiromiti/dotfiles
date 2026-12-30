@@ -1,6 +1,5 @@
-# この単位の key の割り当てを助ける関数の集まり。`reaperActions` を受け取る
-# 関数で、`reaperActions` は、reaper-flake の input にある上流の module が
-# 注入する引数。
+# key の割り当てを助ける関数。`reaperActions` は、上流の module が注入する
+# 引数。
 { lib, ... }:
 {
   layers.programs.reaper.values.helper =

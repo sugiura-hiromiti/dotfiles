@@ -3,7 +3,7 @@ local mod = {}
 
 ---@param line string
 ---@param cursor number
----comment find switchable case literals
+---`case:`の後に並べた選択肢を、行の中から探す
 mod.inline_constant_find = function(line, cursor)
 	local pattern = 'case: (.+)$'
 	local match = line:match(pattern)

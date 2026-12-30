@@ -1,6 +1,6 @@
 set -eu
 
-state=${TEST_STATE:?TEST_STATE is required}
+state=${TEST_STATE:?TEST_STATE が要る}
 command=${1:-}
 shift || true
 
@@ -38,7 +38,7 @@ case "$command" in
     if [ "${TEST_MUTATE_WORKSPACE:-0}" = 1 ]; then
       printf '%s\n' mutated > "$TEST_WORK_SOURCE/source-marker"
     fi
-    cat "${TEST_METADATA:?TEST_METADATA is required}"
+    cat "${TEST_METADATA:?TEST_METADATA が要る}"
     ;;
   build)
     printf '%s\n' "$@" > "$state/build-args"
@@ -46,10 +46,10 @@ case "$command" in
     if [ "${TEST_BUILD_FAIL:-0}" = 1 ]; then
       exit 72
     fi
-    printf '%s\n' "${TEST_DISKO:?TEST_DISKO is required}"
+    printf '%s\n' "${TEST_DISKO:?TEST_DISKO が要る}"
     ;;
   *)
-    printf 'unexpected nix command: %s\n' "$command" >&2
+    printf 'nix の command が違う：%s\n' "$command" >&2
     exit 64
     ;;
 esac

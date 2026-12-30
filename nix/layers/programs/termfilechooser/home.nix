@@ -1,5 +1,4 @@
 # terminal の中の Yazi で file を選ばせる xdg-desktop-portal-termfilechooser。
-# `values.nix` の wrapper を通して動かす。portal の Provider として登録する。
 { config, ... }:
 let
   inherit (config.layers.programs.termfilechooser.values) wrapper;
@@ -25,23 +24,20 @@ in
           type = lib.types.package;
           default = pkgs.xdg-desktop-portal-termfilechooser;
           defaultText = lib.literalExpression "pkgs.xdg-desktop-portal-termfilechooser";
-          description = "xdg-desktop-portal-termfilechooser package.";
+          description = "xdg-desktop-portal-termfilechooser の package。";
         };
         fileManager.package = lib.mkOption {
           type = lib.types.package;
-          description = "Yazi-compatible package providing bin/yazi with --chooser-file and --cwd-file support.";
+          description = "`bin/yazi` を持つ package。`--chooser-file` と `--cwd-file` を受け付けるもの。";
         };
         terminal = {
           package = lib.mkOption {
             type = lib.types.package;
-            description = "Package of the Terminal, which is added to the wrapper's PATH.";
+            description = "terminal の package。wrapper の `PATH` に入る。";
           };
           command = lib.mkOption {
             type = lib.types.str;
-            description = ''
-              Shell-escaped command that runs the argv appended to it in the
-              Terminal, and exits after it.
-            '';
+            description = "後ろに足された argv を terminal の中で実行し、それが終わると終わる command。shell 用に escape したもの。";
           };
         };
       };

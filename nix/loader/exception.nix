@@ -1,21 +1,17 @@
-# exception（`default.nix` の 4.4）。規則ではないもの（一時的な措置、
-# 試みなど）を、本体と分けて持つ。本体は、exception を読まない。
-# `exception/` の下の `.nix` の file の項目を、`load.nix` と同じ形で受け取り、
-# flake の input も受け取る。
+# exception（`default.nix` の 4.4）。規則ではないもの（一時的な措置、試み
+# など）を、本体と分けて持つ。本体は、exception を読まない。
 #
-# exception は、`exception/<名前>/` という directory。
-# その `exception.nix` は、`exception.<名前>` に、`reason`（理由）と
-# `reviewBy`（見直しの期限、YYYYMMDD）を書く。受け取るのは `lib`。
-# exception のほかの `.nix` は、exception より下の path にある、
-# 層の file として扱う（`layers.nix`）。`layers/` の下の file は、
-# `nix/` の下の同じ path の file と同じように、単位の option を書く。
-# 中身には、本体の規則が掛からない。
+# 1 つの exception は、`nix/exception/<名前>/` という directory。
 #
-# exception が書くものは、誤りと同じように、それを使う評価だけを止める。
-# 止まるのは、`exception.nix` がないとき、それが誤っているとき、`reviewBy` を
-# 過ぎてから flake が変わったとき。変わった日は、`self.lastModifiedDate` の
-# 日。pure な評価には現在時刻がないからで、flake の読み方で、
-# 日がずれることがある。
+# - `exception.nix` は、`exception.<名前>` に、`reason`（理由）と `reviewBy`
+#   （見直しの期限、YYYYMMDD）を書く。受け取るのは `lib`。
+# - `layers/` の下の file は、`nix/` の下の同じ path の file と同じように、
+#   単位の option を書く（`layers.nix`）。中身には、本体の規則が掛からない。
+#
+# `exception.nix` がないか、誤っているか、`reviewBy` を過ぎてから flake が
+# 変わると、exception が書くものは、誤りと同じように、それを使う評価だけを
+# 止める。変わった日は、`self.lastModifiedDate` の日。pure な評価には現在時刻が
+# ないからで、flake の読み方で、ずれることがある。
 #
 # 届かない所。本体の module が、exception の宣言した option を、構成の中で
 # 読んでも、止まらない。exception を外すと、評価が止まる。
@@ -29,24 +25,23 @@ let
   isEntry = path: lib.length (parts path) == 3 && lib.last (parts path) == "exception.nix";
   # entry のある exception。
   entered = map (path: lib.elemAt (parts path) 1) (lib.filter isEntry (lib.attrNames entries));
-  # flake が変わった日（YYYYMMDD）。pure な評価には、現在時刻がない。
+  # flake が変わった日（YYYYMMDD）。
   today = builtins.substring 0 8 inputs.self.lastModifiedDate;
 
-  # exception `name` の file `file` が option に渡す `value`。
-  # exception が止めるときは、エラー。exception と関係のない機器で
-  # 止まることもあるので、エラーには、何が止まったかと、その理由と、
-  # 次にすることを出す。
+  # exception `name` の file `file` が option に渡す `value`。exception が
+  # 止めるときは、エラー。関係のない機器で止まることもあるので、何が
+  # 止まったかと、その理由と、次にすることを出す。
   guard =
     name: file: config: value:
     if !(lib.elem name entered) then
-      throw "${file} is not read: the exception `nix/exception/${name}` has no `exception.nix`, which writes `exception.${name}` with `reason` and `reviewBy` (nix/loader/default.nix 4.4)."
+      throw "${file} は読まれない。`nix/exception/${name}` に、`reason` と `reviewBy` を書く `exception.nix` がない（nix/loader/default.nix 4.4）。"
     else
       let
         exception = config.exception.${name};
       in
       builtins.seq exception.reason (
         if today > exception.reviewBy then
-          throw "${file} is not read: the exception `nix/exception/${name}` was to be reviewed by ${exception.reviewBy}, and the flake changed on ${today}. Its reason: ${exception.reason}\nNext: report it to the user, who decides whether to remove the exception, to move what it does into the rules, or to extend its `reviewBy`. Do not extend it, or make it anew, on your own (nix/loader/default.nix 4.4)."
+          throw "${file} は読まれない。exception `nix/exception/${name}` は、見直しの期限（${exception.reviewBy}）を過ぎた（flake が変わった日は ${today}）。理由：${exception.reason}\n次にすること：利用者に報告する。exception を外すか、規則に移すか、`reviewBy` を延ばすかは、利用者が決める。自分の判断で延ばしたり、作り直したりしない（nix/loader/default.nix 4.4）。"
         else
           value
       );
@@ -88,28 +83,28 @@ in
                 # 書かれていない `option` の、エラー。
                 missing =
                   option: what:
-                  throw "`nix/exception/${name}/exception.nix` writes no `${option}`: ${what}. The user decides by it whether the exception stays (nix/loader/default.nix 4.4).";
+                  throw "`nix/exception/${name}/exception.nix` に `${option}`（${what}）がない。利用者は、それを見て、exception を残すかどうかを決める（nix/loader/default.nix 4.4）。";
               in
               {
                 options = {
                   reason = lib.mkOption {
                     type = lib.types.nonEmptyStr;
-                    default = missing "reason" "why the exception exists";
-                    description = "Why the exception exists.";
+                    default = missing "reason" "exception がある理由";
+                    description = "exception がある理由。";
                   };
                   reviewBy = lib.mkOption {
                     type = lib.types.strMatching "[0-9]{8}" // {
-                      description = "date, as YYYYMMDD";
+                      description = "YYYYMMDD の日付";
                     };
-                    default = missing "reviewBy" "the date, YYYYMMDD, by which to review the exception";
-                    description = "The date, YYYYMMDD, by which to review the exception.";
+                    default = missing "reviewBy" "見直しの期限、YYYYMMDD";
+                    description = "見直しの期限（YYYYMMDD）。";
                   };
                 };
               }
             )
           );
           default = { };
-          description = "The exceptions, by name (nix/loader/default.nix 4.4). The body does not read them.";
+          description = "exception。名前で引く。本体は読まない（nix/loader/default.nix 4.4）。";
         };
       }
     ];

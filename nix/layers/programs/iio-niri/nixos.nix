@@ -1,5 +1,4 @@
-# 加速度 sensor に合わせて Niri の output を回す iio-niri と、polling の要る
-# sensor のための udev rule。
+# 加速度 sensor に合わせて Niri の output を回す iio-niri。
 {
   layers.programs.iio-niri.nixos =
     { config, lib, ... }:
@@ -11,13 +10,13 @@
         monitor = lib.mkOption {
           type = lib.types.nonEmptyStr;
           example = "eDP-1";
-          description = "Output connector to rotate.";
+          description = "回す output の connector。";
         };
         pollingSensorName = lib.mkOption {
           type = lib.types.nullOr (lib.types.strMatching "[A-Za-z0-9_.-]+");
           default = null;
           example = "accel_3d";
-          description = "IIO sensor requiring the polling workaround, or null when unnecessary.";
+          description = "polling でしか読めない IIO の sensor。なければ null。";
         };
       };
 

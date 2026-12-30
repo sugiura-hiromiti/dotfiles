@@ -1,9 +1,8 @@
 # workflow が、偽の構成について何を動かすか。
 { lib, config }:
 let
-  # `configurations` のための workflow。偽の `nixVersionFor` は、
-  # 尋ねられた platform の名前が入った version を返す。Nix を入れる step を
-  # 見れば、どの platform の Nix を入れるかが分かる。
+  # 偽の `nixVersionFor` は、尋ねられた platform の名前を version に入れる。
+  # Nix を入れる step を見れば、どの platform の Nix を入れるかが分かる。
   workflowsFor =
     configurations:
     (config.layers.tools.ci.values.workflows {

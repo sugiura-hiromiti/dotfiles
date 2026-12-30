@@ -6,7 +6,7 @@ c('Make', function(opts)
 	local extra = ''
 	local ft = vim.bo.filetype
 	local path = vim.fn.expand '%:p'
-	if ft == 'rust' then -- langs which have to be compiled
+	if ft == 'rust' then
 		cmd = '!cargo '
 		if args == '' then
 			local file_name = type(path) == 'string' and path or path[1]
@@ -21,7 +21,7 @@ c('Make', function(opts)
 				args = 't '
 			end
 		else
-			args = table.remove(opts.fargs, 1) -- insert 1st argument to `args`
+			args = table.remove(opts.fargs, 1)
 		end
 		table.insert(opts.fargs, 1, '-q')
 		for _, a in ipairs(opts.fargs) do
@@ -66,7 +66,7 @@ c('Make', function(opts)
 	-- 			cmd = 'JavaRunnerRunMain'
 	-- 		end
 	-- 	end
-	elseif ft == 'ruby' or ft == 'swift' or ft == 'lua' or ft == 'python' or ft == 'typescript' then -- langs which has interpreter
+	elseif ft == 'ruby' or ft == 'swift' or ft == 'lua' or ft == 'python' or ft == 'typescript' then
 		local interpreter = ft
 		if interpreter == 'python' then
 			interpreter = interpreter .. '3'
@@ -83,15 +83,14 @@ c('Make', function(opts)
 			args = ''
 		end
 		cmd = '!' .. interpreter .. ' ' .. path .. ' '
-	elseif ft == 'html' then -- markup language
+	elseif ft == 'html' then
 		cmd = '!open ' .. path .. ' '
 	end
 
 	vim.cmd(cmd .. args .. extra)
 	--vim.uv.spawn(cmd .. args .. extra)
 end, { nargs = '*' })
--- The swap files are in the first directory of 'directory', which Neovim puts
--- below XDG_STATE_HOME; the trailing slashes only ask for full-path names.
+-- swap fileは'directory'の先頭のdirectoryにある。末尾の`//`は、file名をfull pathにする指定
 c('RmSwap', function()
 	local swap = vim.split(vim.o.directory, ',', { plain = true })[1]:gsub('/+$', '')
 	vim.cmd('!rip ' .. vim.fn.shellescape(swap, true))

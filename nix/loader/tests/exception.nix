@@ -3,13 +3,12 @@
 # 止めるか（`nix/loader/default.nix` の 4.1・4.3・4.4）。通れば、
 # `true` を返す。
 #
-# `default.nix` と同じく、`kept` は、規則を守る偽の file。規則を破る例は、
-# どれも、file を置き換えるか、加えるか、除く。
+# `kept` は、`default.nix` と同じ。
 #
-# 本体は、exception を読まない。単位の `config` に `exception` がないことは、
-# `layers.nix`（"what a file gets and reads"）が示す。
-# 読むと、attribute がないというエラーで止まる。`builtins.tryEval` は、
-# それを捕まえないので、ここには、読む例を置かない。
+# 本体が exception を読まないこと（単位の `config` に `exception` がない
+# こと）は、`layers.nix`（"file が受け取り、読むもの"）が示す。読むと、
+# attribute がないというエラーで止まる。`builtins.tryEval` は、それを
+# 捕まえないので、ここには、読む例を置かない。
 {
   lib,
   flakeWith,
@@ -53,7 +52,7 @@ let
     # 見直しの期限が、flake の変わった日と同じ exception。まだ効く。
     "exception/e/exception.nix" = {
       exception.e = {
-        reason = "a fake reason";
+        reason = "偽の理由";
         reviewBy = "20260602";
       };
     };
@@ -89,7 +88,7 @@ let
     # 見直しの期限が、もっと後の、もう 1 つの exception。
     "exception/g/exception.nix" = {
       exception.g = {
-        reason = "another fake reason";
+        reason = "別の、偽の理由";
         reviewBy = "20270101";
       };
     };
@@ -119,7 +118,7 @@ let
   # `kept` の、exception `e` の見直しの期限を、flake の変わった日の前の
   # 日にしたもの。
   expired = flake (entered {
-    reason = "a fake reason";
+    reason = "偽の理由";
     reviewBy = "20260601";
   });
   # `kept` の、exception の class の file を、構文エラーのあるものにしたもの。
@@ -133,7 +132,7 @@ in
 # 4.4：exception の file は、`nix/` の下の同じ path が指す、層の option を
 # 書く。class は、file ごとに 1 つの module を持ち、module の場所は、
 # その file。
-assert expect "a class with a file of an exception" (definitions passing.layers.programs.p.home) [
+assert expect "exception の file がある class" (definitions passing.layers.programs.p.home) [
   {
     file = "nix/exception/e/layers/programs/p/home.nix";
     value = [ "exception" ];
@@ -147,7 +146,7 @@ assert expect "a class with a file of an exception" (definitions passing.layers.
 # 単位にも入らないものは、道具を除くすべての層を止め、library は止めない。
 # 単位に入っていても、単位の option をどれも指さない exception の file は、
 # その単位を止める。
-assert expect "the files of exceptions in no unit that stop something else" (lib.filter
+assert expect "どの単位にも入らない exception の file のうち、違うものを止めるもの" (lib.filter
   (
     path:
     let
@@ -172,19 +171,19 @@ assert stops (kept // { "exception/e/layers/programs/p/hom.nix" = { }; }) "progr
 # 本体の規則が掛からない。`lib` と、`config` と、1 つずつ名前で渡される
 # input と、`self` を受け取る。上の層も読める。本体が書く値にも、
 # 優先度を付けて書ける。
-assert expect "what a file of an exception gets and reads" passing.layers.programs.p.values {
+assert expect "exception の file が受け取り、読むもの" passing.layers.programs.p.values {
   body = "body";
   overridden = "exception";
   above = "above";
   changed = "20260602093000";
   value = "upstream";
 };
-assert expect "a unit that only an exception has" passing.layers.programs.t.values {
+assert expect "exception だけにある単位" passing.layers.programs.t.values {
   value = "upstream";
 };
 # 4.4：構成の中で、exception の module は、単位の entry の外にも option を
 # 宣言できる。
-assert expect "what a module of an exception declares"
+assert expect "exception の module が宣言するもの"
   (lib.evalModules { modules = passing.layers.programs.p.common; }).config.other
   "exception";
 # 4.1・4.4：exception の file も、自分の path が指す option だけを書く。
@@ -208,13 +207,13 @@ assert stops (entered {
   reason = " ";
   reviewBy = "20260602";
 }) "programs.p.home";
-assert stops (entered { reason = "a fake reason"; }) "programs.p.home";
+assert stops (entered { reason = "偽の理由"; }) "programs.p.home";
 assert stops (entered {
-  reason = "a fake reason";
+  reason = "偽の理由";
   reviewBy = "2027-01-01";
 }) "programs.p.home";
 assert stops (entered {
-  reason = "a fake reason";
+  reason = "偽の理由";
   reviewBy = "20260602";
   hosts = [ "h" ];
 }) "programs.p.home";
@@ -223,7 +222,7 @@ assert stops (
   // {
     "exception/e/exception.nix" = {
       exception.other = {
-        reason = "a fake reason";
+        reason = "偽の理由";
         reviewBy = "20260602";
       };
     };
@@ -236,7 +235,7 @@ assert stops (
 assert !evaluates expired.layers.programs.p.home;
 assert !evaluates expired.layers.programs.p.values;
 assert !evaluates expired.layers.programs.t.values;
-assert expect "a class with a file of an expired exception is counted"
+assert expect "期限の過ぎた exception の file がある class の、module の数"
   (lib.length expired.layers.programs.p.home)
   2;
 assert evaluates expired.layers.programs.p.nixos;
@@ -245,7 +244,7 @@ assert evaluates expired.layers.features.f.values;
 assert evaluates expired.library.shared;
 # 4.4：exception の誤りは、単位の誤りと同じように、その file が書く option を
 # 読む評価だけを止める。class の module の数は、それでも分かる。
-assert expect "a class file of an exception that does not parse is counted"
+assert expect "構文エラーのある exception の file がある class の、module の数"
   (lib.length broken.layers.programs.p.home)
   2;
 assert evaluates broken.layers.programs.p.values;

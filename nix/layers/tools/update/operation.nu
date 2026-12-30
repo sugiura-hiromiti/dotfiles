@@ -1,12 +1,10 @@
 def fail-evaluation [target: record, result: record] {
 	if not ($result.stderr | is-empty) { print -e $result.stderr }
 	error make {
-		msg: $"candidate evaluation failed for ($target.name): exit code ($result.exit_code)"
+		msg: $"($target.name) の評価が、終了 code ($result.exit_code) で失敗した"
 	}
 }
 def evaluate-candidate [flake_ref: string, targets: list<record>] {
-
-	# This slice preserves local-only behavior; the default policy remains unresolved.
 	mut derivations = []
 	for target in $targets {
 		let result = (
@@ -38,7 +36,7 @@ def operation-lock-path [repository: string] {
 	)
 	if $result.exit_code != 0 {
 		if not ($result.stderr | is-empty) { print -e $result.stderr }
-		error make {msg: "update must run from a Git working tree"}
+		error make {msg: "update は、Git の working tree の中で動かす"}
 	}
 	$result.stdout
 	| str trim
@@ -49,7 +47,7 @@ def acquire-operation-lock [repository: string] {
 	let lock = operation-lock-path $repository
 	let result = run-external $MKDIR $lock | complete
 	if $result.exit_code != 0 {
-		error make {msg: $"dependency update is already running; lock: ($lock)"}
+		error make {msg: $"ほかの update が動いている。lock：($lock)"}
 	}
 	$lock
 }
@@ -67,8 +65,8 @@ def run-operation [repository: string, source: string, targets: list<record>] {
 			let flake_ref = $"path:($flake)"
 			^nix flake update --flake $flake_ref
 
-			# Before the lock file is published, so that a package that does not
-			# build leaves the repository as it was.
+			# リポジトリの lock file を書くより前に build する。build できない
+			# package があっても、リポジトリは変わらない。
 			build-candidate (evaluate-candidate $flake_ref $targets)
 			authorize $targets
 			publish-candidate $flake $repository

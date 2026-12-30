@@ -1,9 +1,9 @@
-# The `nix build` of an installer: it keeps what the app asks for, and the
-# source that the app has staged, which the app removes afterwards.
+# installer の `nix build` の代わり。app が何を頼んだかと、app が後で消す
+# source の写しを、残しておく。
 set -eu
 
-state=${BUILD_INSTALLER_TEST_STATE:?BUILD_INSTALLER_TEST_STATE is required}
-repository=${BUILD_INSTALLER_TEST_REPOSITORY:?BUILD_INSTALLER_TEST_REPOSITORY is required}
+state=${BUILD_INSTALLER_TEST_STATE:?BUILD_INSTALLER_TEST_STATE が要る}
+repository=${BUILD_INSTALLER_TEST_REPOSITORY:?BUILD_INSTALLER_TEST_REPOSITORY が要る}
 
 if [ "$#" -ne 5 ] \
   || [ "$1" != build ] \
@@ -11,7 +11,7 @@ if [ "$#" -ne 5 ] \
   || [ "$4" != --print-out-paths ] \
   || [ "$5" != --no-update-lock-file ]
 then
-  printf 'unexpected nix invocation:' >&2
+  printf 'nix の引数が違う：' >&2
   printf ' %s' "$@" >&2
   printf '\n' >&2
   exit 64
@@ -20,7 +20,7 @@ fi
 case "$2" in
   path:*#*) ;;
   *)
-    printf 'unexpected flake reference: %s\n' "$2" >&2
+    printf 'flake の参照が違う：%s\n' "$2" >&2
     exit 64
     ;;
 esac
@@ -29,7 +29,7 @@ stage=${stage_and_attribute%%#*}
 attribute=${stage_and_attribute#*#}
 case "$stage/" in
   "$repository"/*)
-    printf 'stage was created inside the checkout: %s\n' "$stage" >&2
+    printf 'checkout の中に source の写しを作った：%s\n' "$stage" >&2
     exit 65
     ;;
 esac

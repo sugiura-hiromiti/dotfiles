@@ -1,4 +1,3 @@
-# desktop-integration の browser。session が起動する。
 {
   layers.features.desktop-integration.home =
     { config, lib, ... }:
@@ -10,24 +9,21 @@
       options.dotfiles.features.desktop-integration.browser.selected = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         readOnly = true;
-        description = "Effective Browser: provider while desktop integration is active, otherwise null.";
+        description = "この Feature が効いている間は `provider`、そうでなければ null。";
       };
 
       config = lib.mkMerge [
         {
           dotfiles.features.desktop-integration = {
-            # desktop-integration が効いていない間は、未定義ではなく
-            # null にする。
             browser.selected = if cfg.active then provider else null;
             requests = lib.optionalAttrs (provider != null) {
-              ${provider} = "dotfiles.features.desktop-integration.browser.provider selects it";
+              ${provider} = "dotfiles.features.desktop-integration.browser.provider で選んでいる";
             };
           };
         }
 
-        # session は、選ばれた browser を起動する。
         # Host は、`dotfiles.base.session.startup.browser.enable = false` で、
-        # これだけを止められる。
+        # 起動だけを止められる。
         (lib.mkIf (provider != null) {
           dotfiles.base.session.startup.browser.command = lib.mkDefault [
             "sh"

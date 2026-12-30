@@ -12,7 +12,7 @@
       options.dotfiles.base.remote-access.enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Whether to configure baseline SSH and Tailscale services.";
+        description = "SSH と Tailscale を設定するかどうか。";
       };
 
       config = lib.mkIf cfg.enable {

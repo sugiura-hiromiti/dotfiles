@@ -1,4 +1,4 @@
-# drum synthesizer の Geonkick と、その設定と、preset の folder。
+# drum synthesizer の Geonkick。
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
@@ -20,7 +20,7 @@ in
       options.dotfiles.programs.geonkick.settings = lib.mkOption {
         inherit (format) type;
         default = { };
-        description = "Settings written to geonkick/config.json, merged with the ones that this Program defines.";
+        description = "`geonkick/config.json` の設定。この Program の既定値に、key ごとに重ねる。";
       };
 
       config = {

@@ -104,6 +104,10 @@ m.references = function()
 		{ 'help', 'keymap', 'man page', 'highlight', 'command history', 'search history' },
 		{ prompt = 'reference and history' },
 		function(choice)
+			if choice == nil then
+				logger.info('references', 'markdown', '何も選ばれなかった')
+				return
+			end
 			if choice == 'help' then
 				tb.help_tags()
 			elseif choice == 'keymap' then

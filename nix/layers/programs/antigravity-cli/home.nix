@@ -48,6 +48,7 @@
             mcpServers = lib.optionalAttrs (config.programs.mcp.servers ? serena) {
               serena = antigravitySerenaMcp;
             };
+            inherit (cfg) package settings;
           };
         };
       };

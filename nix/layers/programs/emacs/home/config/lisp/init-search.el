@@ -226,7 +226,7 @@
 	(select-window (split-window-right))
 	(switch-to-buffer buffer))
 
-(defun my/switch-to-buffer-below (buffer)
+(defun my/switch-to-buffer-new-tab (buffer)
 	"BUFFERを新しいtabで開く."
 	(interactive (list (read-buffer "Buffer: " nil t)))
 	(tab-bar-new-tab)

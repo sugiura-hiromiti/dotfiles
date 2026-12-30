@@ -1,6 +1,7 @@
 # このリポジトリでの作業の手順
 
 - リポジトリの検証には `nix flake check --no-update-lock-file` を使う。登録した check が動くように、`--no-build` は付けない。新しい file を足したら、先に `jj status` を動かす。jj が取り込むまで、その file は Nix から見えない。
+- 重い評価や build は、1 つずつ動かす。`x86_64-linux-a` の memory は 15 GiB しかないので、全体の `nix flake check` は利用者が動かす。
 - Linux の CI の範囲は、今のまま（評価と、VM を使わない build）に保つ。
 - コマンドの実行に失敗し、リポジトリの root に `flake.nix` があるときは、Nix の devShell か `direnv exec .` でやり直す。
 - リポジトリが Jujutsu で管理されているときは、Git より Jujutsu（`jj`）を優先する。
@@ -22,6 +23,8 @@
   ```
 - テストや assertion は、それを置き換える構造を足す変更でだけ消す。違反が評価で止まることを 1 回示し、示したものはテストとして残さない。値を写しただけの assertion が値の変更で落ちたら、期待値を直さずに消す。
 - shell script に逃げない。設定と処理は、Nix の option・上流の module・package で宣言する。script は、コマンドを渡すしかない所（portal の `cmd=` など）にだけ置き、`writeShellApplication` で作る。
+- 文章は、すべて日本語で書く。`.nix` の file のコメントだけでなく、ほかの file のコメント、option の説明、message、commit message、PR も。
+- 設計は、変更が少ないからではなく、理想的だからという理由で決める。
 - 構造の目的・役割・規則は、`nix/loader/default.nix` の冒頭のコメントにある。構造を変える前に読む。仕組みが規則をどう守らせるかは、`nix/loader/` のほかの file の冒頭のコメントにある。
 - 構造については、既存のコードとテストより、規則が優先する。既存のコードとテストは、振る舞いの根拠であって、構造の根拠ではない。規則と食い違えば、コードとテストのほうを直す。
 - 調査・試作・レビューで分かったことは、規則を直すために使う。

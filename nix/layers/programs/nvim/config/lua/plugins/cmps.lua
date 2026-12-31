@@ -36,9 +36,6 @@ return {
 				preset = 'none',
 				['<C-h>'] = {
 					function(cmp)
-						-- if snp.expand_or_locally_jumpable() then
-						-- 	log.info('snippet', 'markdown', 'luasnip jump')
-						-- 	snp.jump(1)
 						if cmp.snippet_active() then
 							return cmp.snippet_forward()
 						else

@@ -51,7 +51,6 @@
 						 (":" . execute-extended-command)
 						 (";" . eval-expression)
 						 ("/" . command-palette/body)
-						 ;; ("." . meta-navigation/body)
 						 ("<up>" . my/meow-treesit-up)
 						 ("<down>" . my/meow-treesit-down)
 						 ("<right>" . my/meow-treesit-in)
@@ -90,11 +89,8 @@
 						 ("t" . tab-new)
 						 ("T" . comment-dwim)
 						 ("u" . meow-undo)
-						 ;; ("v" . my/meow-visual)
-						 ;; ("V" . split-window-right)
 						 ("w" . tab-next)
 						 ("x" . meow-line)
-						 ;; ("X" . split-window-below)
 						 ("y" . meow-save)
 						 ("z" . tab-close)
 						 (">" . tab-move)
@@ -177,12 +173,6 @@
 (with-eval-after-load 'compile
 	(keymap-set compilation-mode-map "S-<down>" #'next-error)
 	(keymap-set compilation-mode-map "S-<up>" #'previous-error))
-
-;; motion modeとnormal modeを統合したことによって不要になった
-;; (with-eval-after-load 'meow
-;; 	(add-to-list 'meow-mode-state-list '(help-mode . normal))
-;; 	(add-to-list 'meow-mode-state-list '(messages-buffer-mode . normal))
-;; 	(add-to-list 'meow-mode-state-list '(compilation-mode . normal)))
 
 (use-package tempel
 	:init

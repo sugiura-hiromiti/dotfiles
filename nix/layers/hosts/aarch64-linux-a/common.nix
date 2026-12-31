@@ -7,7 +7,6 @@
       browser.provider = "glide";
       fileChooser.provider = "termfilechooser";
     };
-    # dtm.enable = true;
     file-associations.enable = true;
     game.enable = true;
     media.enable = true;

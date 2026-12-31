@@ -1,7 +1,6 @@
 vim.cmd 'smapclear'
 
 local m = vim.keymap.set
--- local tsb = require 'telescope.builtin'
 local log = require 'my_lua_api.nvim_logger'
 local select = require 'my_lua_api.select'
 
@@ -40,7 +39,6 @@ m('i', '<esc>', function()
 
 	if has_format_ability then vim.lsp.buf.format { async = false } end
 
-	-- if vim.api.nvim_buf_get_option(0, 'modifiable') then
 	if vim.api.nvim_get_option_value('modifiable', {}) then
 		vim.cmd 'wa'
 	else
@@ -92,13 +90,9 @@ m({ 'n', 'x' }, '<end>', '<c-e>')
 m({ 'n', 'x' }, '<home>', '<c-a>')
 
 -- NOTE: Emacs風のキー
--- m('!', '<c-a>', '<home>')
--- m('!', '<c-e>', '<end>')
 m('c', '<c-k>', '<right><c-c>v$hs')
 m('!', '<c-u>', '<c-c>v^s')
 m('!', '<a-d>', '<right><c-c>ves')
--- m('!', '<a-f>', '<c-right>')
--- m('!', '<a-b>', '<c-left>')
 
 -- NOTE: 移動
 m({ 'n', 'v' }, '<up>', '<cmd>Treewalker Up<cr>')
@@ -116,13 +110,9 @@ m({ 'n', 'x' }, '<c-k>', function() vim.diagnostic.jump { count = -1 } end)
 m({ 'n', 'x' }, 'J', '<cmd>Gitsigns next_hunk<cr>')
 m({ 'n', 'x' }, 'K', '<cmd>Gitsigns prev_hunk<cr>')
 
--- m({ 'n', 'i', 'c', 'x' }, '<c-tab>', '<cmd>tabnext<cr>')
--- m({ 'n', 'i', 'c', 'x' }, '<c-s-tab>', '<cmd>tabprevious<cr>')
-
 -- NOTE: 選択画面
 m({ 'n', 'x' }, '/', select.text_search)
 m({ 'n', 'x' }, '?', select.references)
--- m({ 'n', 'x' }, '"', select.terminal)
 m({ 'n', 'x' }, ';', '<cmd>ToggleTerm direction=float<cr>')
 
 -- NOTE: 補完

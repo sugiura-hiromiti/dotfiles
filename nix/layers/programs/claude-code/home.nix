@@ -58,25 +58,15 @@ in
           theme = "auto";
           model = "opus";
           skipDangerousModePermissionPrompt = true;
-          # effortLevel = "max";
-          # modelSettings = {
-          #   "claude-opus-5-5" = {
-          #     effortLevel = "max";
-          #   };
           permissions = {
             defaultMode = "bypassPermissions";
-            deny =
-              let
-                secretFiles = [ ];
-                destructiveCommands = [
-                  "Bash(rm *)"
-                  "Bash(dd *)"
-                  "Bash(mkfs*)"
-                  "Bash(> /dev/*)"
-                ];
-                git = [ "Bash(git *)" ];
-              in
-              secretFiles ++ destructiveCommands ++ git;
+            deny = [
+              "Bash(rm *)"
+              "Bash(dd *)"
+              "Bash(mkfs*)"
+              "Bash(> /dev/*)"
+              "Bash(git *)"
+            ];
           };
         };
 
@@ -84,8 +74,6 @@ in
           claude-code = {
             enable = true;
             enableMcpIntegration = true;
-            # statusLine = pkgs.writeShellScript "dummy";
-            # hooks = { };
             mcpServers = lib.optionalAttrs (config.programs.mcp.servers ? serena) {
               serena = claudeSerenaMcp;
             };

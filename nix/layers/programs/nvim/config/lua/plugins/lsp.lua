@@ -1,12 +1,3 @@
-local on_attach = function(client, bufnr)
-	-- if client.server_capabilities.inlayHintProvider then
-	-- 	vim.lsp.inlay_hint.enable()
-	-- 	vim.notify(vim.lsp.inlay_hint.is_enabled(), vim.log.levels.INFO, {})
-	-- else
-	-- 	vim.notify 'inlay_hint not'
-	-- end
-end
-
 vim.g.rustaceanvim = {
 	tools = { float_win_config = { auto_focus = true } },
 	server = {
@@ -112,31 +103,14 @@ return {
 			'folke/lazydev.nvim',
 		},
 		config = function()
-			vim.lsp.config('*', {
-				on_attach = on_attach,
-			})
-
 			vim.lsp.config('lua_ls', {
 				settings = {
 					Lua = {
 						runtime = { version = 'LuaJIT' },
 						diagnostics = { globals = { 'vim', 'hs' } },
-						workspace = {
-							-- library = vim.api.nvim_get_runtime_file('', true),
-							-- checkThirdParty = 'Apply',
-						},
 						format = { enable = false },
 					},
 				},
-			})
-			vim.lsp.config('markdown_oxide', {
-				-- capabilities = vim.tbl_deep_extend('force', capabilities, {
-				-- 	workspace = {
-				-- 		didChangeWatchedFiles = {
-				-- 			dynamicRegistration = true,
-				-- 		},
-				-- 	},
-				-- }),
 			})
 			vim.lsp.config('sourcekit', {
 				filetypes = { 'swift', 'objective-c', 'objective-cpp' },
@@ -189,7 +163,6 @@ return {
 			} } })
 
 			vim.lsp.enable {
-				-- 'rust_analyzer',
 				'lua_ls',
 				'asm_lsp',
 				'zls',
@@ -204,15 +177,12 @@ return {
 				'dprint',
 				'html',
 				'yamlls',
-				-- 'terraformls',
-				-- 'terraform_lsp',
 				'graphql',
 				'ts_ls',
 				'eslint',
 				'scheme_langserver',
 				'ocamllsp',
 				'nushell',
-				-- 'gh_actions_ls',
 			}
 		end,
 	},
@@ -259,9 +229,6 @@ return {
 						split = 'x',
 					},
 				},
-				hover = {
-					--					open_link = 'o',
-				},
 				lightbulb = { enable = false },
 				beacon = { enable = true },
 			}
@@ -303,5 +270,4 @@ return {
 		config = function() require('telescope').load_extension 'ht' end,
 	},
 	'b0o/schemastore.nvim',
-	-- { 'nanotee/sqls.nvim' },
 }

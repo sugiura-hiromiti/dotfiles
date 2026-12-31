@@ -20,42 +20,14 @@ return {
 				transparent_background = true,
 				term_colors = true,
 				background = { dark = 'frappe' },
-				-- dim_inactive = { enabled = true },
 				styles = {
 					keywords = { 'bold' },
 					properties = { 'italic', 'bold' },
 				},
 			}
-			-- どこでも背景を透明にする
-			-- local groups = {
-			-- 	'Normal',
-			-- 	'NormalNC',
-			-- 	'NormalFloat',
-			-- 	'FloatBorder',
-			-- 	'SignColumn',
-			-- 	'LineNr',
-			-- 	'CursorLineNr',
-			-- 	'CursorLine',
-			-- 	'CursorColumn',
-			-- 	'EndOfBuffer',
-			-- 	'StatusLine',
-			-- 	'StatusLineNC',
-			-- 	'VertSplit',
-			-- 	'WinSeparator',
-			-- 	'TabLine',
-			-- 	'TabLineFill',
-			-- }
-			--
-			-- for _, group in ipairs(groups) do
-			-- 	vim.api.nvim_set_hl(0, group, { bg = 'none' })
-			-- end
 			vim.cmd 'colo catppuccin-nvim'
 		end,
 	},
-	-- {
-	-- 	'f-person/auto-dark-mode.nvim',
-	-- 	opts = {},
-	-- },
 	-- NOTE: LSP
 	{
 		'onsails/lspkind.nvim',
@@ -87,7 +59,6 @@ return {
 				sources = {
 					b.formatting.stylua,
 					b.formatting.ocamlformat,
-					-- b.diagnostics.sqlfluff.with { extra_args = { '--dialect', 'postgres' } },
 					b.formatting.sqlfluff.with { extra_args = { '--dialect', 'postgres' } },
 					-- nufmt_source,
 				},
@@ -96,13 +67,6 @@ return {
 	},
 
 	-- NOTE: 便利な機能
-	-- {
-	-- 	'3rd/image.nvim',
-	-- 	build = false, -- rockをbuildさせない https://github.com/3rd/image.nvim/issues/91#issuecomment-2453430239
-	-- 	opts = {
-	-- 		processor = 'magick_cli',
-	-- 	},
-	-- },
 	{ 'akinsho/toggleterm.nvim', config = true },
 	{ 'mikavilpas/yazi.nvim', event = 'VeryLazy' },
 	{ 'willothy/flatten.nvim', opts = { window = { open = 'tab' } }, lazy = false, priority = 1001 },
@@ -175,7 +139,6 @@ return {
 		'folke/flash.nvim',
 		event = 'VeryLazy',
 		opts = {
-			-- mode = "exact"
 			modes = {
 				search = {
 					enabled = true,

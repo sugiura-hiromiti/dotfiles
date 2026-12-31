@@ -17,7 +17,6 @@
 		 :cargo
 		 (:targetDir t
 			 :buildScripts (:enable t))
-		 ;; :check (:command "clippy")
 		 :checkOnSave t
 		 :completion
 		 (:fullFunctionSignatures (:enable t))
@@ -83,10 +82,6 @@
 	'(:Lua
 		 (:runtime (:version "LuaJIT")
 			 :diagnostics (:globals ["vim" "hs"])
-			 :workspace
-			 ( ;; :library ["/absolute/path/one" "/absolute/path/two"]
-				 ;; :checkThirdParty "Apply"
-				 )
 			 :format (:enable :json-false))
 		 :nixd
 		 (:nixpkgs

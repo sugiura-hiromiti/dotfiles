@@ -28,9 +28,4 @@ builtin_box_drawing = false
 bindings = [
   # applenotes://showNote?identifier=19C0DA4D-7B19-4179-A189-3724532D0CC4
   { key = "Enter", mods = "Shift", chars = "\u001b[13;2u" },
-  # { key = "h", mods = "Control", chars = "\u001b[104;5u" },
-  # { key = "v", mods = "Control", action = "Paste" },
-  # { key = "t", mods = "Super", action = "ReceiveChar" },
-  # { key = "f", mods = "Super", action = "ReceiveChar" },
-  # { key = "w", mods = "Super", action = "ReceiveChar" },
 ]

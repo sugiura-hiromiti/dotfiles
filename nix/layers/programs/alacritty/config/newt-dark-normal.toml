@@ -2,10 +2,6 @@
 background = "0x2f3a42"
 foreground = "0xd9e2e8"
 
-# [colors.cursor]
-# text = "0x2f3a42"
-# cursor = "0x70c4c7"
-
 [colors.selection]
 text = "0xd9e2e8"
 background = "0x4e6b81"

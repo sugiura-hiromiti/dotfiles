@@ -24,7 +24,6 @@ m.text_search = function()
 			tb.live_grep(opt)
 		elseif choice == 'current buffer' then
 			tb.current_buffer_fuzzy_find()
-			-- vim.api.nvim_feedkeys('/', 'n', false)
 		elseif choice == 'grep string under cursor' then
 			tb.grep_string()
 		elseif choice == 'text on screen' then
@@ -57,10 +56,8 @@ m.terminal = function()
 	vim.ui.select({ 'tab', 'vertical', 'horizontal', 'in place' }, { prompt = 'how to open terminal' }, function(choice)
 		local bufnr = 0
 		local conf = {}
-		-- local bufnr = vim.api.nvim_create_buf(true, true)
 		if choice == 'in place' then
 			-- 何もしない
-			-- vim.api.nvim_open_win(0, true, {})
 		else
 			conf = { split = 'above', win = 0 }
 			bufnr = vim.api.nvim_create_buf(true, true)

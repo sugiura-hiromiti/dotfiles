@@ -5,7 +5,6 @@ return {
 		local hl = require('heirline.utils').get_highlight
 		local cond = require 'heirline.conditions'
 		local lsp_symbol = require('lspsaga.symbol.winbar').get_bar
-		--		local gps = require 'nvim-gps'
 
 		local base_hl_color = {
 			bg = '#181825',
@@ -135,7 +134,6 @@ return {
 		local scroll = {
 			static = {
 				sbar = { '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█' },
-				-- sbar = { '🭶', '🭷', '🭸', '🭹', '🭺', '🭻' }
 			},
 			provider = function(self)
 				local curr_line = vim.api.nvim_win_get_cursor(0)[1]
@@ -151,7 +149,6 @@ return {
 		}
 
 		require('heirline').setup {
-			-- tabline = { mode, git, diag, symbol_bar_or_ft, align, tab_pages },
 			statusline = { mode, git, diag, align, tab_pages, ruler, scroll },
 		}
 	end,

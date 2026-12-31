@@ -67,8 +67,6 @@ in
       extensions = [
         firefoxAddons.bitwarden
         firefoxAddons.darkreader
-        # firefoxAddons.ff2mpv
-        # firefoxAddons.org-capture
         firefoxAddons.ublock-origin
       ];
     };

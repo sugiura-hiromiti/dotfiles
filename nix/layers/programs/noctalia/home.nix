@@ -139,15 +139,13 @@ in
                 "workspaces"
               ]
               ++ lib.attrNames buttons;
-              center = [
-              ];
+              # 書かないと、Noctalia の既定の時計が入る。
+              center = [ ];
               end = [
                 "keyboard_layout"
-                # "caffeine"
                 "network"
                 "bluetooth"
                 "volume"
-                # "nightlight"
               ]
               ++ lib.optionals cfg.ddc.enable [
                 "brightness"

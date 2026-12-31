@@ -16,8 +16,6 @@
 	(vertico-scroll-margin 0)
 	(vertico-resize t)
 	(vertico-cycle t)
-	;; (vertico-multiform-commands '((consult-imenu buffer indexed)))
-	;; (vertico-multiform-categories '((file grid) (consult-grep buffer) (embark-keybinding grid)))
 	:config
 	(require 'vertico-multiform)
 	(vertico-multiform-mode 1)
@@ -187,26 +185,18 @@
 	(completion-styles '(orderless flex basic))
 	(completion-category-defaults nil)
 	(completion-category-overrides
-		'((file (styles partial-completion basic))))
-													 ;(completion-pcm-leading-wildcard t)
-	)
+		'((file (styles partial-completion basic)))))
 
 (use-package embark
 	:bind
 	(("S-<return>" . embark-act)
-		;; ("C-;" . embark-dwim)
 		("C-h B" . embark-bindings))
 	:init (setopt prefix-help-command #'embark-prefix-help-command)
 	:config
 	(setq embark-indicators
-		'(;; embark-minimal-indicator
-			 embark-mixed-indicator
+		'(embark-mixed-indicator
 			 embark-highlight-indicator
-			 embark-isearch-highlight-indicator))
-	;; (setq embark-prompter #'embark-completing-read-prompter)
-	;;minibufferを閉じない運用にしたい場合
-	;; (setq embark-quit-after-action nil)
-	)
+			 embark-isearch-highlight-indicator)))
 
 (defun my/embark-dired (target)
 	"TARGETをDiredで開く.  Fileなら、親directoryを開いてTARGETを選ぶ."
@@ -263,8 +253,6 @@
 	(corfu-auto-prefix 1)
 	(corfu-auto-delay 0.01)
 	(corfu-cycle t)
-	;; (corfu-quit-at-boundary nil)
-	;; (corfu-quit-no-match nil)
 	(corfu-popupinfo-delay 0.01)
 	(corfu-popupinfo-max-height 80)
 	(corfu-count 40)
@@ -284,9 +272,7 @@
 (use-package cape
 	:init
 	(add-hook 'completion-at-point-functions #'cape-file)
-	(add-hook 'completion-at-point-functions #'cape-dabbrev)
-													 ;(add-hook 'completion-at-point-functions #'cape-emoji)
-	)
+	(add-hook 'completion-at-point-functions #'cape-dabbrev))
 
 (context-menu-mode t)
 

@@ -59,7 +59,6 @@
                 enable = true;
                 synchronizeOnActivation = true;
                 installNewPackagesWhenSynchronizing = false;
-                repositories = [ ];
               };
             };
             preferences = {

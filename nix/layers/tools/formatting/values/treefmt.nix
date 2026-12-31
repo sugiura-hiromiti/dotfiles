@@ -70,10 +70,6 @@
             enable = true;
             settings = settings.stylua;
           };
-
-          # dprint は、#:schema のような、TOML の schema の指定を書き換える。
-          # taplo は、それを残す。
-          # taplo.enable = true;
         };
       };
     in

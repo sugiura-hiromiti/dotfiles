@@ -30,11 +30,7 @@
         programs.yazi = {
           enable = true;
           enableNushellIntegration = true;
-          plugins = with pkgs.yaziPlugins; {
-            inherit git;
-            inherit chmod;
-            inherit yatline;
-          };
+          plugins = { inherit (pkgs.yaziPlugins) chmod git; };
           settings = builtins.fromTOML (builtins.readFile ./config/yazi.toml);
           keymap = builtins.fromTOML (builtins.readFile ./config/keymap.toml);
           initLua = ./config/init.lua;

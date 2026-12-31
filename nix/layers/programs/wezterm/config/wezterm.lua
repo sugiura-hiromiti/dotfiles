@@ -51,18 +51,6 @@ local function conf_per_os(value)
 	end
 end
 
--- wz.on('opacity', function(window, _)
--- 	local overrides = window:get_config_overrides() or {}
--- 	if not overrides.window_background_opacity then
--- 		overrides.window_background_opacity = 0.55
--- 		overrides.text_background_opacity = 8.0
--- 	else
--- 		overrides.window_background_opacity = nil
--- 		overrides.text_background_opacity = nil
--- 	end
--- 	window:set_config_overrides(overrides)
--- end)
-
 ---@class RGB
 ---@field r integer
 ---@field g integer
@@ -127,20 +115,10 @@ conf.freetype_load_target = 'Light'
 conf.front_end = 'WebGpu'
 conf.hide_tab_bar_if_only_one_tab = true
 conf.keys = {
-	-- { key = 'o', mods = 'CMD|SHIFT', action = act.EmitEvent 'opacity' },
-	-- { key = 'c', mods = 'SHIFT|CMD', action = act.ActivateCopyMode },
 	{ key = 'Tab', mods = 'CTRL', action = act.ActivatePaneDirection 'Prev' },
-	-- { key = 'Tab', mods = 'CTRL', action = act.ActivateTabRelative(1) },
-	-- { key = 'Tab', mods = 'CTRL|SHIFT', action = act.ActivateTabRelative(1) },
 	{ key = 'c', mods = 'CMD', action = act.CopyTo 'Clipboard' },
 	{ key = 'w', mods = 'CMD', action = act.CloseCurrentPane { confirm = false } },
-	-- { key = 'b', mods = 'CMD', action = act.EmitEvent 'bg' },
 	{ key = 'v', mods = 'CMD', action = act.PasteFrom 'Clipboard' },
-	-- { key = 'q', mods = 'CMD', action = act.QuitApplication },
-	-- { key = 'r', mods = 'CMD', action = act.ReloadConfiguration },
-	-- { key = 'f', mods = 'CMD', action = act.Search { CaseSensitiveString = '' } },
-	-- { key = 't', mods = 'CMD', action = act.SpawnTab 'DefaultDomain' },
-	-- { key = 'n', mods = 'CMD', action = act.SpawnTab 'DefaultDomain' },
 	{
 		key = 'd',
 		mods = 'CMD',

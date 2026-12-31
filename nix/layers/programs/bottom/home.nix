@@ -8,7 +8,6 @@
           memory_graph = {
             legend_position = "bottom-left";
             cache_memory = true;
-            #short_gpu_names=true;
           };
           network_graph = {
             legend_position = "bottom-left";

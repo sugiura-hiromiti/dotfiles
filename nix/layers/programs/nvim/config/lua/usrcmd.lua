@@ -56,16 +56,6 @@ c('Make', function(opts)
 		extra = opts.args
 	elseif ft == 'cpp' or ft == 'c' then
 		cmd = '!NEOVIM_CXX_AUTO_RUNNED_FILE=' .. path .. ' make'
-	-- elseif ft == 'java' then
-	-- 	if path:find 'test' ~= nil then
-	-- 		cmd = 'JavaTestRunnerCurrentClass'
-	-- 	else
-	-- 		if args == 's' then
-	-- 			cmd = 'JavaRunnerStopMain'
-	-- 		else
-	-- 			cmd = 'JavaRunnerRunMain'
-	-- 		end
-	-- 	end
 	elseif ft == 'ruby' or ft == 'swift' or ft == 'lua' or ft == 'python' or ft == 'typescript' then
 		local interpreter = ft
 		if interpreter == 'python' then
@@ -88,7 +78,6 @@ c('Make', function(opts)
 	end
 
 	vim.cmd(cmd .. args .. extra)
-	--vim.uv.spawn(cmd .. args .. extra)
 end, { nargs = '*' })
 -- swap fileは'directory'の先頭のdirectoryにある。末尾の`//`は、file名をfull pathにする指定
 c('RmSwap', function()
@@ -104,10 +93,7 @@ a({ 'FileType', 'BufReadPost' }, {
 	group = au_id,
 	callback = function()
 		local ft = vim.bo.ft
-		if ft == 'notify' then
-			vim.bo.modifiable = true -- elseif ft == 'noice' then
-			-- 	vim.bo.ft = 'markdown'
-		end
+		if ft == 'notify' then vim.bo.modifiable = true end
 	end,
 })
 
@@ -180,21 +166,6 @@ a({ 'BufWritePost' }, {
 	callback = marker_comment,
 })
 
--- a('LspAttach', {
--- 	callback = function(args)
--- 		local client = vim.lsp.get_client_by_id(args.data.client_id)
--- 		if client and client.server_capabilities.codeLensProvider then
--- 			vim.lsp.codelens.refresh()
--- 		end
--- 	end,
--- })
-
--- a({ 'BufEnter', 'CursorHold', 'InsertLeave' }, {
--- 	callback = function()
--- 		vim.lsp.codelens.refresh()
--- 	end,
--- })
-
 a('FileType', {
 	group = vim.api.nvim_create_augroup('vim-treesitter-start', {}),
 	callback = function(_) pcall(vim.treesitter.start) end,
@@ -212,12 +183,3 @@ a({ 'BufEnter' }, {
 	group = au_id,
 	callback = function() vim.opt.listchars = { tab = '│ ' } end,
 })
-
--- a({ 'vimenter' }, {
--- 	group = au_id,
--- 	callback = function()
--- 		if vim.fn.expand '%:p' == '' and vim.bo.ft ~= 'lazy' then
--- 			vim.cmd 'terminal'
--- 		end
--- 	end,
--- })

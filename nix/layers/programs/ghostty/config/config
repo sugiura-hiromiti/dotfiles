@@ -1,8 +1,5 @@
 # NOTE: 見た目
 font-family = Maple Mono NF CN
-# font-family-bold = PlemolJP Console NF
-# font-family-italic = PlemolJP Console NF Italic Light
-# font-family-bold-italic = PlemolJP Console NF Italic
 font-size = 15
 adjust-cell-width = -1
 adjust-cell-height = -1
@@ -10,7 +7,6 @@ adjust-cell-height = -1
 theme = dark:Catppuccin Mocha,light:Catppuccin Latte
 unfocused-split-fill = #000000
 
-# cursor-opacity = 0.2
 background-opacity = 1.00
 background-opacity-cells = false
 background-blur = 60
@@ -25,31 +21,17 @@ custom-shader = shaders/cursor.glsl
 # NOTE: keybind
 # global の keybind に sequence は使えない：https://ghostty.org/docs/config/keybind/sequence
 keybind = clear
-# keybind = global:f13=toggle_visibility
 keybind = global:f3=toggle_quick_terminal
 # https://www.leonerd.org.uk/hacks/fixterms/
 keybind = ctrl+tab=csi:9;5u
 # shift+tab を CSI Z で表す terminal に合わせるなら、csi:1;5Z にする。
 keybind = ctrl+shift+tab=csi:9;6u
-# keybind = super+ctrl+f=toggle_fullscreen
 keybind = super+n=new_window
 keybind = super+q=quit
 keybind = super+v=paste_from_clipboard
 keybind = super+c=copy_to_clipboard
-# keybind = super+d=new_split:right
-# keybind = super+shift+d=new_split:down
 keybind = super+w=close_surface
-# keybind = super+left_bracket=goto_split:previous
-# keybind = super+right_bracket=goto_split:next
-# keybind = super+i=inspector:toggle
 keybind = super+p=toggle_command_palette
-# keybind = super+t=new_tab
-# keybind = super+1=goto_tab:1
-# keybind = super+2=goto_tab:2
-# keybind = super+3=goto_tab:3
-# keybind = super+4=goto_tab:4
-# keybind = super+5=goto_tab:5
-# keybind = super+6=goto_tab:6
 
 # NOTE: window
 window-padding-x = 0
@@ -81,7 +63,6 @@ macos-titlebar-style = hidden
 macos-option-as-alt = left
 macos-icon = xray
 macos-non-native-fullscreen = false
-# macos-hidden = always
 macos-shortcuts = allow
 
 bell-features = system

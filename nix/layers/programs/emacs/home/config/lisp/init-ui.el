@@ -15,9 +15,7 @@
 	tab-width 3)
 (setq whitespace-style '(face tabs tab-mark)
 	whitespace-display-mappings
-	'((tab-mark ?\t [?\│ ?\t] [?\t ?\t]))
-	;; flymake-show-diagnostics-at-end-of-line t
-	)
+	'((tab-mark ?\t [?\│ ?\t] [?\t ?\t])))
 (global-whitespace-mode 1)
 
 (global-display-line-numbers-mode 1)

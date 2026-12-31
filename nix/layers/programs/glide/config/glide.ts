@@ -1,5 +1,4 @@
 // みため
-// glide.o.native_tabs = 'autohide';
 
 type Palette = Record<
 	| 'rosewater'
@@ -451,7 +450,6 @@ glide.autocmds.create('UrlEnter', /.*/, async ({ url, },) => {
 },);
 
 // keybind
-// glide.g.mapleader = '';
 
 function clear_keymaps_of(
 	p: (value: glide.Keymap,) => boolean,

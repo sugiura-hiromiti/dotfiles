@@ -32,7 +32,6 @@
             NSTableViewDefaultSizeMode = lib.mkDefault 1;
             _HIHideMenuBar = lib.mkDefault false;
             "com.apple.mouse.tapBehavior" = lib.mkDefault 1;
-            # "com.apple.trackpad.scaling" = 5;
           };
 
           SoftwareUpdate.AutomaticallyInstallMacOSUpdates = lib.mkDefault true;
@@ -49,8 +48,6 @@
             wvous-tr-corner = lib.mkDefault 1;
           };
 
-          # CustomSystemPreferences = {};
-          # CustomUserPreferences = {};
           finder = {
             FXPreferredViewStyle = lib.mkDefault "clmv";
             ShowPathbar = lib.mkDefault true;

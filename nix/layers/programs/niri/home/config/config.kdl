@@ -1,61 +1,25 @@
 // 設定の説明：https://github.com/YaLTeR/niri/wiki/Configuration:-Introduction
 
-// environment {
-//     ELECTRON_OZONE_PLATFORM_HINT "auto"
-// }
-
 input {
     keyboard {
-        xkb {
-        }
         repeat-delay 200
         repeat-rate 80
-        // numlock
     }
 
     @absoluteInputConfig@
 
     touchpad {
-        // off
         tap
-        // dwt
-        // dwtp
-        // drag false
-        // drag-lock
         natural-scroll
         accel-speed 1.0
-        // accel-profile "flat"
-        // scroll-method "two-finger"
-        // disabled-on-external-mouse
         scroll-factor 2.0
     }
 
-    mouse {
-        // off
-        // natural-scroll
-        // accel-speed 1.0
-        // accel-profile "flat"
-        // scroll-method "no-scroll"
-        // scroll-factor 2.0
-    }
-
-    trackpoint {
-        // off
-        // natural-scroll
-        // accel-speed 0.2
-        // accel-profile "flat"
-        // scroll-method "on-button-down"
-        // scroll-button 273
-        // middle-emulation
-    }
-
     warp-mouse-to-focus
-    focus-follows-mouse // max-scroll-amount="0%"
+    focus-follows-mouse
 }
 
 output "Virtual-1" {
-    // off
-    // mode "2160x3840"
     mode "3840x2160"
     scale 1.0
     transform "normal"
@@ -71,27 +35,6 @@ output "Chimei Innolux Corporation 0x1249 Unknown" {
 	scale 1
 }
 
-// output "Virtual-2" {
-//     // off
-//     mode "3840x2160"
-//     scale 1
-//     transform "normal"
-//
-//     // 次の release を待つ。
-//     layout {
-//         default-column-width { proportion 0.5; }
-//         preset-column-widths {
-//             proportion 0.4
-//             proportion 0.5
-//             proportion 0.6
-//             proportion 1.0
-//         }
-//     }
-//
-//     position x=3024 y=0
-// 	 backdrop-color "#ddddf8"
-// }
-
 layout {
    gaps 10
     center-focused-column "never"
@@ -103,8 +46,6 @@ layout {
         proportion 0.5
         proportion 0.66667
         proportion 1.0
-
-        // fixed 1920
     }
 
     preset-window-heights {
@@ -117,32 +58,10 @@ layout {
     default-column-width { proportion 0.33333; }
 
     focus-ring {
-        // off
         width 3
-        // active-color "#7fc8ff"
-        // inactive-color "#505050"
         active-gradient from="#77c5ff" to="#bf6300" angle=85
         inactive-gradient from="#000000" to="#ffffff" angle=15 relative-to="workspace-view"
         urgent-color "#9b0000"
-    }
-
-    border {
-        off
-        width 4
-        active-color "#ffc87f"
-        inactive-color "#505050"
-        urgent-color "#9b0000"
-        // active-gradient from="#ffbb66" to="#ffc880" angle=45 relative-to="workspace-view"
-        // inactive-gradient from="#505050" to="#808080" angle=45 relative-to="workspace-view"
-    }
-
-    shadow {
-        // on
-        // draw-behind-window true
-        softness 30
-        spread 5
-        offset x=0 y=5
-        color "#0007"
     }
 
     tab-indicator {
@@ -152,13 +71,6 @@ layout {
         width 4
         gap -10
     }
-
-    struts {
-        // left 64
-        // right 64
-        // top 64
-        // bottom 64
-    }
 }
 
 @sessionStartup@
@@ -167,25 +79,13 @@ hotkey-overlay {
     skip-at-startup
 }
 
-// cursor {
-//     xcursor-size 60
-// }
-
 // 半透明の window の後ろに、focus ring が塗りつぶされて見えないようにする。
 // 変えたら、app を開き直すまで効かない。
 prefer-no-csd
 
 screenshot-path "~/Downloads/media/screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
-animations {
-    // off
-    // slowdown 3.0
-}
-
-workspace "main" {
-    // 次の release を待つ。
-    /-layout {}
-}
+workspace "main"
 
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
@@ -220,14 +120,6 @@ window-rule {
         inactive-color "#7d0d2d"
     }
 
-    border {
-        inactive-color "#7d0d2d"
-    }
-
-    shadow {
-        color "#7d0d2d70"
-    }
-
     tab-indicator {
         active-color "#f38ba8"
         inactive-color "#7d0d2d"
@@ -240,9 +132,6 @@ window-rule {
     match app-id=r#"^org\.gnome\.World\.Secrets$"#
 
     block-out-from "screen-capture"
-
-    // 画面共有だけから隠すなら、こちら。
-    // block-out-from "screencast"
 }
 
 window-rule {
@@ -296,79 +185,31 @@ binds {
     // Mod は Super（window の中で動かした niri では Alt）。
 
 @sessionBinds@
-    // Mod+M { spawn "kitten" "quick-access-terminal"; }
-
-    // XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05+"; }
-    // XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05-"; }
-    // XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-    // XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
 
     Mod+O repeat=false { toggle-overview; }
 
     Mod+Q { close-window; }
 
-    // Mod+Left  { focus-column-left; }
-    // Mod+Down  { focus-window-or-workspace-down; }
-    // Mod+Up    { focus-window-or-workspace-up; }
-    // Mod+Right { focus-column-right; }
     Mod+H     { focus-column-left; }
     Mod+J     { focus-window-or-workspace-down; }
     Mod+K     { focus-window-or-workspace-up; }
     Mod+L     { focus-column-right; }
 
-    // Mod+Ctrl+Left  { move-column-left; }
-    // Mod+Ctrl+Down  { move-window-down; }
-    // Mod+Ctrl+Up    { move-window-up; }
-    // Mod+Ctrl+Right { move-column-right; }
     Mod+Ctrl+H     { spawn-sh "niri msg action consume-or-expel-window-left; niri msg action move-floating-window -x -50"; }
     Mod+Ctrl+J     { move-window-down-or-to-workspace-down; }
     Mod+Ctrl+K     { move-window-up-or-to-workspace-up; }
     Mod+Ctrl+L     { spawn-sh "niri msg action consume-or-expel-window-right; niri msg action move-floating-window -x +50"; }
 
-    // Mod+Home { focus-column-first; }
-    // Mod+End  { focus-column-last; }
-    // Mod+Ctrl+Home { move-column-to-first; }
-    // Mod+Ctrl+End  { move-column-to-last; }
-
     Mod+Shift+K { focus-monitor-previous; }
     Mod+Shift+J { focus-monitor-next; }
-    // Mod+Shift+Left  { focus-monitor-left; }
-    // Mod+Shift+Down  { focus-monitor-down; }
-    // Mod+Shift+Up    { focus-monitor-up; }
-    // Mod+Shift+Right { focus-monitor-right; }
-    // Mod+Shift+H     { focus-monitor-left; }
-    // Mod+Shift+J     { focus-monitor-down; }
-    // Mod+Shift+K     { focus-monitor-up; }
-    // Mod+Shift+L     { focus-monitor-right; }
 
     Mod+Shift+H { move-column-to-monitor-previous; }
     Mod+Shift+L { move-column-to-monitor-next; }
-    // Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
-    // Mod+Shift+Ctrl+Down  { move-column-to-monitor-down; }
-    // Mod+Shift+Ctrl+Up    { move-column-to-monitor-up; }
-    // Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
-    // Mod+Shift+Ctrl+H     { move-column-to-monitor-left; }
-    // Mod+Shift+Ctrl+J     { move-column-to-monitor-down; }
-    // Mod+Shift+Ctrl+K     { move-column-to-monitor-up; }
-    // Mod+Shift+Ctrl+L     { move-column-to-monitor-right; }
-
-    // Mod+Page_Down      { focus-workspace-down; }
-    // Mod+Page_Up        { focus-workspace-up; }
-    // Mod+U              { focus-workspace-down; }
-    // Mod+I              { focus-workspace-up; }
-    // Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
-    // Mod+Ctrl+Page_Up    { move-column-to-workspace-up; }
-    // Mod+Ctrl+U         { move-column-to-workspace-down; }
-    // Mod+Ctrl+I         { move-column-to-workspace-up; }
 
     Mod+Shift+Ctrl+K { move-workspace-up; }
     Mod+Shift+Ctrl+J { move-workspace-down; }
     Mod+Shift+Ctrl+H { move-workspace-to-monitor-previous; }
     Mod+Shift+Ctrl+L { move-workspace-to-monitor-next; }
-    // Mod+Shift+Page_Down { move-workspace-down; }
-    // Mod+Shift+Page_Up    { move-workspace-up; }
-    // Mod+Shift+U         { move-workspace-down; }
-    // Mod+Shift+I         { move-workspace-up; }
 
     // 1 度に workspace をいくつも越えないように、間を空ける。
     Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
@@ -387,42 +228,10 @@ binds {
     Mod+Ctrl+Shift+WheelScrollDown { move-column-right; }
     Mod+Ctrl+Shift+WheelScrollUp    { move-column-left; }
 
-    // natural-scroll なので、上下を逆に割り当てる。
-    // Mod+TouchpadScrollDown { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.02+"; }
-    // Mod+TouchpadScrollUp    { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.02-"; }
-
-    // Mod+1 { focus-workspace 1; }
-    // Mod+2 { focus-workspace 2; }
-    // Mod+3 { focus-workspace 3; }
-    // Mod+4 { focus-workspace 4; }
-    // Mod+5 { focus-workspace 5; }
-    // Mod+6 { focus-workspace 6; }
-    // Mod+7 { focus-workspace 7; }
-    // Mod+8 { focus-workspace 8; }
-    // Mod+9 { focus-workspace 9; }
-    // Mod+Ctrl+1 { move-column-to-workspace 1; }
-    // Mod+Ctrl+2 { move-column-to-workspace 2; }
-    // Mod+Ctrl+3 { move-column-to-workspace 3; }
-    // Mod+Ctrl+4 { move-column-to-workspace 4; }
-    // Mod+Ctrl+5 { move-column-to-workspace 5; }
-    // Mod+Ctrl+6 { move-column-to-workspace 6; }
-    // Mod+Ctrl+7 { move-column-to-workspace 7; }
-    // Mod+Ctrl+8 { move-column-to-workspace 8; }
-    // Mod+Ctrl+9 { move-column-to-workspace 9; }
-
-    // Mod+Tab { focus-workspace-previous; }
-
-    // Mod+Comma  { consume-window-into-column; }
-    // Mod+Period { expel-window-from-column; }
-
     Mod+R { switch-preset-column-width; }
     Mod+Shift+R { switch-preset-window-height; }
-    // Mod+Ctrl+R { reset-window-height; }
-    // Mod+F { maximize-column; }
     Mod+F { fullscreen-window; }
     Mod+Shift+F { toggle-windowed-fullscreen; }
-
-    // Mod+Ctrl+F { expand-column-to-available-width; }
 
     Mod+Shift+C { center-column; }
     Mod+Ctrl+C { center-visible-columns; }
@@ -432,23 +241,14 @@ binds {
     Mod+Shift+Minus { set-window-height "-5%"; }
     Mod+Shift+Equal { set-window-height "+5%"; }
 
-    // Mod+V        { toggle-window-floating; }
     Mod+Shift+A { toggle-window-floating; }
     Mod+A { switch-focus-between-floating-and-tiling; }
 
     Mod+W { toggle-column-tabbed-display; }
 
-    // Mod+Space        { switch-layout "next"; }
-    // Mod+Shift+Space { switch-layout "prev"; }
-
     Mod+P { screenshot; }
-    // Ctrl+Print { screenshot-screen; }
-    // Alt+Print { screenshot-window; }
-
-    // Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
     Mod+Shift+E { quit; }
-    // Ctrl+Alt+Delete { quit; }
 
     Mod+Shift+P { power-off-monitors; }
 }

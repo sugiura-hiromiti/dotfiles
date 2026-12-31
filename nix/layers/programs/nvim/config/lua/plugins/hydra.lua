@@ -97,7 +97,6 @@ _t_ split new tab _c_ close _x_ exit
 				{ '<up>', '<c-w>+' },
 				{ '<down>', '<c-w>-' },
 				{ '<right>', '<c-w>>' },
-				--{ 't', '<cmd>tab split<cr>' },
 				{
 					't',
 					function() ui.split_win_to_tab() end,
@@ -109,6 +108,5 @@ _t_ split new tab _c_ close _x_ exit
 				},
 			},
 		}
-		--h : jump
 	end,
 }

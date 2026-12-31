@@ -15,18 +15,11 @@ in
       cfg = config.dotfiles.programs.claude-code;
     in
     {
-      options.dotfiles.programs.claude-code = {
-        settings = lib.mkOption {
-          # 上流の option の型。
-          inherit (pkgs.formats.json { }) type;
-          default = { };
-          description = "Claude Code の設定。この Program の既定値に、key ごとに重ねる。";
-        };
-        mcp.serena.context = lib.mkOption {
-          type = lib.types.str;
-          default = "claude-code";
-          description = "Serena に渡す `--context` の値。";
-        };
+      options.dotfiles.programs.claude-code.settings = lib.mkOption {
+        # 上流の option の型。
+        inherit (pkgs.formats.json { }) type;
+        default = { };
+        description = "Claude Code の設定。この Program の既定値に、key ごとに重ねる。";
       };
 
       config = {
@@ -53,7 +46,7 @@ in
           enableMcpIntegration = true;
           mcpServers = serenaWith config.programs.mcp.servers [
             "--context"
-            cfg.mcp.serena.context
+            "claude-code"
             "--project-from-cwd"
           ];
           inherit (cfg) settings;

@@ -10,64 +10,30 @@
       ...
     }:
     let
-      cfg = config.dotfiles.base.theme;
+      inherit (pkgs.stdenv.hostPlatform) isLinux;
     in
     {
       imports = [ catppuccin.homeModules.catppuccin ];
 
-      options.dotfiles.base.theme = {
-        accent = lib.mkOption {
-          type = lib.types.str;
-          default = "blue";
-          description = "Catppuccin の accent の色。";
-        };
-
-        cursorAccent = lib.mkOption {
-          type = lib.types.str;
-          default = "sky";
-          description = "cursor の accent の色。";
-        };
-
-        autoEnable = lib.mkOption {
-          type = lib.types.bool;
-          default = pkgs.stdenv.hostPlatform.isLinux;
-          defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
-          description = "Catppuccin が対応する app の theme を、自動で有効にするかどうか。";
-        };
-
-        gtkIconAccent = lib.mkOption {
-          type = lib.types.str;
-          default = "sapphire";
-          description = "GTK の icon の accent の色。";
-        };
-
-        yaziAccent = lib.mkOption {
-          type = lib.types.str;
-          default = "blue";
-          description = "Yazi の accent の色。";
-        };
+      home.pointerCursor = lib.mkIf isLinux {
+        name = lib.mkDefault "Alice Rolipop";
+        enable = true;
+        size = 45;
       };
+      catppuccin = {
+        enable = true;
+        autoEnable = isLinux;
+        inherit (config.dotfiles.base.theme) flavor;
+        accent = lib.mkDefault "blue";
 
-      config = {
-        home.pointerCursor = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-          name = lib.mkDefault "Alice Rolipop";
-          enable = true;
-          size = 45;
+        cursors = {
+          enable = lib.mkDefault isLinux;
+          accent = lib.mkDefault "sky";
         };
-        catppuccin = {
-          inherit (cfg) autoEnable flavor;
-          enable = true;
-          accent = lib.mkDefault cfg.accent;
 
-          cursors = {
-            enable = lib.mkDefault pkgs.stdenv.hostPlatform.isLinux;
-            accent = lib.mkDefault cfg.cursorAccent;
-          };
-
-          gtk.icon.accent = lib.mkDefault cfg.gtkIconAccent;
-          yazi.accent = lib.mkDefault cfg.yaziAccent;
-          qutebrowser.plainLook = true;
-        };
+        gtk.icon.accent = lib.mkDefault "sapphire";
+        yazi.accent = lib.mkDefault "blue";
+        qutebrowser.plainLook = true;
       };
     };
 }

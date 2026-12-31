@@ -18,47 +18,10 @@
           description = "GUI を自動で起動しない、復旧用の boot entry を作るかどうか。";
         };
 
-        performanceTuning = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "性能を優先する、下の値を使うかどうか。";
-          };
-
-          sysctl = lib.mkOption {
-            type = lib.types.attrsOf lib.types.anything;
-            default = {
-              "vm.swappiness" = 10;
-              "vm.vfs_cache_pressure" = 50;
-              "vm.dirty_background_ratio" = 5;
-              "vm.dirty_ratio" = 20;
-              "kernel.sched_autogroup_enabled" = 0;
-              "fs.inotify.max_user_watches" = 524288;
-              "fs.inotify.max_user_instances" = 8192;
-            };
-            description = "kernel の sysctl の値。";
-          };
-
-          kernelParams = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [
-              "numa_balancing=disable"
-              "transparent_hugepage=never"
-            ];
-            description = "kernel の parameter。";
-          };
-
-          cpuFreqGovernor = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = "performance";
-            description = "CPU の周波数の governor。null なら設定しない。";
-          };
-
-          nvmeScheduler = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = "none";
-            description = "NVMe の I/O scheduler。null なら設定しない。";
-          };
+        performanceTuning.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "kernel と CPU と NVMe を、性能を優先して設定するかどうか。";
         };
       };
 
@@ -103,26 +66,27 @@
           };
         })
 
-        (lib.mkIf cfg.performanceTuning.enable (
-          lib.mkMerge [
-            {
-              boot = {
-                kernel.sysctl = cfg.performanceTuning.sysctl;
-                kernelParams = cfg.performanceTuning.kernelParams;
-              };
-            }
-
-            (lib.mkIf (cfg.performanceTuning.cpuFreqGovernor != null) {
-              powerManagement.cpuFreqGovernor = lib.mkDefault cfg.performanceTuning.cpuFreqGovernor;
-            })
-
-            (lib.mkIf (cfg.performanceTuning.nvmeScheduler != null) {
-              services.udev.extraRules = ''
-                ACTION=="add|change", KERNEL=="nvme*", ATTR{queue/scheduler}="${cfg.performanceTuning.nvmeScheduler}"
-              '';
-            })
-          ]
-        ))
+        (lib.mkIf cfg.performanceTuning.enable {
+          boot = {
+            kernel.sysctl = {
+              "vm.swappiness" = 10;
+              "vm.vfs_cache_pressure" = 50;
+              "vm.dirty_background_ratio" = 5;
+              "vm.dirty_ratio" = 20;
+              "kernel.sched_autogroup_enabled" = 0;
+              "fs.inotify.max_user_watches" = 524288;
+              "fs.inotify.max_user_instances" = 8192;
+            };
+            kernelParams = [
+              "numa_balancing=disable"
+              "transparent_hugepage=never"
+            ];
+          };
+          powerManagement.cpuFreqGovernor = lib.mkDefault "performance";
+          services.udev.extraRules = ''
+            ACTION=="add|change", KERNEL=="nvme*", ATTR{queue/scheduler}="none"
+          '';
+        })
       ];
     };
 }

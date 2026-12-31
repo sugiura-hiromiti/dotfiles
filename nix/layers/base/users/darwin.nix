@@ -17,12 +17,6 @@
             }
           );
         };
-
-        shell = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "user の login shell。null なら、それぞれの home の Nix の profile にある Nushell。";
-        };
       };
 
       config.users = {
@@ -30,9 +24,7 @@
         users = lib.mapAttrs (_: account: {
           inherit (account) uid;
           home = lib.mkDefault account.homeDirectory;
-          shell = lib.mkDefault (
-            if cfg.shell != null then cfg.shell else "${account.homeDirectory}/.nix-profile/bin/nu"
-          );
+          shell = lib.mkDefault "${account.homeDirectory}/.nix-profile/bin/nu";
         }) cfg.accounts;
       };
     };

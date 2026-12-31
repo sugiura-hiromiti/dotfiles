@@ -1,7 +1,6 @@
 # media player の mpv。
 { config, ... }:
 let
-  inherit (config.library.settings) defaults;
   inherit (config.layers.programs.mpv.values) mimeTypes;
 in
 {
@@ -9,108 +8,94 @@ in
     {
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
     let
-      cfg = config.dotfiles.programs.mpv;
       desktopId = "mpv.desktop";
     in
     {
-      options.dotfiles.programs.mpv.settings = lib.mkOption {
-        inherit (options.programs.mpv.config) type;
-        default = { };
-        description = "`mpv.conf` の設定。この Program の既定値に、key ごとに重ねる。";
-      };
-
-      config = {
-        dotfiles = {
-          base = {
-            providers.handler.mpv = {
-              linux = {
-                inherit desktopId mimeTypes;
-              };
-              # macOS は、種類ごとに利用者に確かめることがあるので、
-              # mpv で開く形式だけを挙げる。public.movie のような広い type の
-              # 既定は、おそらく、これらの形式には及ばない。
-              darwin = {
-                app = "${config.programs.mpv.finalPackage}/Applications/mpv.app";
-                types = {
-                  video = [
-                    ".mp4"
-                    ".mov"
-                    ".m4v"
-                  ];
-                  audio = [
-                    ".mp3"
-                    ".m4a"
-                    ".wav"
-                  ];
-                };
-              };
+      dotfiles.base = {
+        providers.handler.mpv = {
+          linux = {
+            inherit desktopId mimeTypes;
+          };
+          # macOS は、種類ごとに利用者に確かめることがあるので、
+          # mpv で開く形式だけを挙げる。public.movie のような広い type の
+          # 既定は、おそらく、これらの形式には及ばない。
+          darwin = {
+            app = "${config.programs.mpv.finalPackage}/Applications/mpv.app";
+            types = {
+              video = [
+                ".mp4"
+                ".mov"
+                ".m4v"
+              ];
+              audio = [
+                ".mp3"
+                ".m4a"
+                ".wav"
+              ];
             };
-
-            # mpv.desktop は、画像を宣言していない。text console には、
-            # これを読む desktop がない。
-            mime-apps.addedAssociations = lib.mkIf (
-              pkgs.stdenv.hostPlatform.isLinux && config.dotfiles.base.identity.runtime.session == "gui"
-            ) (lib.genAttrs mimeTypes.image (_: desktopId));
-          };
-
-          programs.mpv.settings = defaults {
-            ytdl = true;
-            ytdl-format = "best";
-            hwdec = "auto-safe";
-            force-window = "yes";
-            save-position-on-quit = "yes";
-            keepaspect-window = "yes";
-            auto-window-resize = "yes";
-            autofit-larger = "30%x30%";
-            vo = "gpu-next";
-            gpu-api = "auto";
-            scale = "spline36";
-            cscale = "spline36";
-            dscale = "mitchell";
-            deband = "yes";
-            deband-iterations = 1;
-            deband-threshold = 48;
-            deband-range = 16;
-            dither-depth = "auto";
           };
         };
 
-        programs.mpv = {
-          enable = true;
-          config = cfg.settings;
-        };
-
-        # Darwin では試していない。
-        home.checks = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-          # mpv は、知らない option があっても、無視して起動する。だから、
-          # 生成した file を一度読ませて、エラーが出ないことを確かめる。
-          (pkgs.runCommandLocal "mpv-conf-check" { } ''
-            mkdir config
-            cp ${config.xdg.configFile."mpv/mpv.conf".source} config/mpv.conf
-            if ! ${lib.getExe config.programs.mpv.finalPackage} --config-dir="$PWD/config" \
-              --idle=no --vo=null --ao=null --frames=1 av://lavfi:testsrc > mpv.log 2>&1 ||
-              grep -q 'Error parsing option' mpv.log; then
-              cat mpv.log
-              exit 1
-            fi
-            touch "$out"
-          '')
-
-          # 関連付けが名指す desktop entry が、package にあることを確かめる。
-          (pkgs.runCommandLocal "mpv-desktop-entry-check" { } ''
-            entry=${config.programs.mpv.finalPackage}/share/applications/${desktopId}
-            if [ ! -f "$entry" ]; then
-              echo "$entry がない。mpv の関連付けは、${desktopId} を名指している。" >&2
-              exit 1
-            fi
-            touch "$out"
-          '')
-        ];
+        # mpv.desktop は、画像を宣言していない。text console には、
+        # これを読む desktop がない。
+        mime-apps.addedAssociations = lib.mkIf (
+          pkgs.stdenv.hostPlatform.isLinux && config.dotfiles.base.identity.runtime.session == "gui"
+        ) (lib.genAttrs mimeTypes.image (_: desktopId));
       };
+
+      programs.mpv = {
+        enable = true;
+        config = {
+          ytdl = true;
+          ytdl-format = "best";
+          hwdec = "auto-safe";
+          force-window = "yes";
+          save-position-on-quit = "yes";
+          keepaspect-window = "yes";
+          auto-window-resize = "yes";
+          autofit-larger = "30%x30%";
+          vo = "gpu-next";
+          gpu-api = "auto";
+          scale = "spline36";
+          cscale = "spline36";
+          dscale = "mitchell";
+          deband = "yes";
+          deband-iterations = 1;
+          deband-threshold = 48;
+          deband-range = 16;
+          dither-depth = "auto";
+        };
+      };
+
+      # Darwin では試していない。
+      home.checks = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+        # mpv は、知らない option があっても、無視して起動する。だから、
+        # 生成した file を一度読ませて、エラーが出ないことを確かめる。
+        (pkgs.runCommandLocal "mpv-conf-check" { } ''
+          mkdir config
+          cp ${config.xdg.configFile."mpv/mpv.conf".source} config/mpv.conf
+          if ! ${lib.getExe config.programs.mpv.finalPackage} --config-dir="$PWD/config" \
+            --idle=no --vo=null --ao=null --frames=1 av://lavfi:testsrc > mpv.log 2>&1 ||
+            grep -q 'Error parsing option' mpv.log; then
+            cat mpv.log
+            exit 1
+          fi
+          touch "$out"
+        '')
+
+        # 関連付けが名指す desktop entry が、package にあることを確かめる。
+        (pkgs.runCommandLocal "mpv-desktop-entry-check" { } ''
+          entry=${config.programs.mpv.finalPackage}/share/applications/${desktopId}
+          if [ ! -f "$entry" ]; then
+            echo "$entry がない。mpv の関連付けは、${desktopId} を名指している。" >&2
+            exit 1
+          fi
+          touch "$out"
+        '')
+      ];
     };
 }

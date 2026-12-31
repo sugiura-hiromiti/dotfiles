@@ -11,22 +11,10 @@
     in
     {
       options.dotfiles.base.audio = {
-        alsaTuning = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "ALSA の出力に、下の値を使うかどうか。";
-          };
-          periodSize = lib.mkOption {
-            type = lib.types.int;
-            default = 2048;
-            description = "period size。";
-          };
-          headroom = lib.mkOption {
-            type = lib.types.int;
-            default = 8192;
-            description = "headroom。";
-          };
+        alsaTuning.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "ALSA の出力の buffer を大きくするかどうか。";
         };
 
         jack.enable = lib.mkOption {
@@ -35,40 +23,10 @@
           description = "PipeWire を JACK として使わせる `pw-jack` と、JACK の道具（jack2・jack-example-tools）を入れるかどうか。";
         };
 
-        buffer = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = false;
-            description = "PipeWire の clock に、下の値を使うかどうか。";
-          };
-          defaultRate = lib.mkOption {
-            type = lib.types.int;
-            default = 48000;
-            description = "既定の clock rate。";
-          };
-          allowedRates = lib.mkOption {
-            type = lib.types.listOf lib.types.int;
-            default = [
-              44100
-              48000
-            ];
-            description = "許す clock rate。";
-          };
-          quantum = lib.mkOption {
-            type = lib.types.int;
-            default = 512;
-            description = "既定の quantum。";
-          };
-          minQuantum = lib.mkOption {
-            type = lib.types.int;
-            default = 256;
-            description = "quantum の下限。";
-          };
-          maxQuantum = lib.mkOption {
-            type = lib.types.int;
-            default = 1024;
-            description = "quantum の上限。";
-          };
+        buffer.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "PipeWire の clock rate と quantum を決めるかどうか。";
         };
       };
 
@@ -88,8 +46,8 @@
             {
               matches = [ { "node.name" = "~alsa_output.*"; } ];
               actions.update-props = {
-                "api.alsa.period-size" = cfg.alsaTuning.periodSize;
-                "api.alsa.headroom" = cfg.alsaTuning.headroom;
+                "api.alsa.period-size" = 2048;
+                "api.alsa.headroom" = 8192;
               };
             }
           ];
@@ -105,11 +63,14 @@
 
         (lib.mkIf cfg.buffer.enable {
           services.pipewire.extraConfig.pipewire."10-buffer"."context.properties" = {
-            "default.clock.rate" = cfg.buffer.defaultRate;
-            "default.clock.allowed-rates" = cfg.buffer.allowedRates;
-            "default.clock.quantum" = cfg.buffer.quantum;
-            "default.clock.min-quantum" = cfg.buffer.minQuantum;
-            "default.clock.max-quantum" = cfg.buffer.maxQuantum;
+            "default.clock.rate" = 48000;
+            "default.clock.allowed-rates" = [
+              44100
+              48000
+            ];
+            "default.clock.quantum" = 512;
+            "default.clock.min-quantum" = 256;
+            "default.clock.max-quantum" = 1024;
           };
         })
       ];

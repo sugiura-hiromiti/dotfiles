@@ -11,45 +11,22 @@
       cfg = config.dotfiles.programs.tuigreet;
     in
     {
-      options.dotfiles.programs.tuigreet = {
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = pkgs.tuigreet;
-          defaultText = lib.literalExpression "pkgs.tuigreet";
-          description = "tuigreet の package。";
-        };
-        sessionCommand = lib.mkOption {
-          type = lib.types.str;
-          description = "login の後に、session を起動する command。";
-        };
-        user = lib.mkOption {
-          type = lib.types.str;
-          default = "greeter";
-          description = "greeter を動かす user。";
-        };
+      options.dotfiles.programs.tuigreet.sessionCommand = lib.mkOption {
+        type = lib.types.str;
+        description = "login の後に、session を起動する command。";
       };
 
       config = {
-        assertions = [
-          {
-            assertion = config.users.users ? ${cfg.user};
-            message = "dotfiles.programs.tuigreet.user の user（${cfg.user}）が、users.users にない。";
-          }
-        ];
-
-        environment.systemPackages = [ cfg.package ];
+        environment.systemPackages = [ pkgs.tuigreet ];
         services.greetd = {
           enable = true;
           useTextGreeter = true;
-          settings.default_session = {
-            command = lib.escapeShellArgs [
-              (lib.getExe cfg.package)
-              "--remember"
-              "--cmd"
-              cfg.sessionCommand
-            ];
-            inherit (cfg) user;
-          };
+          settings.default_session.command = lib.escapeShellArgs [
+            (lib.getExe pkgs.tuigreet)
+            "--remember"
+            "--cmd"
+            cfg.sessionCommand
+          ];
         };
       };
     };

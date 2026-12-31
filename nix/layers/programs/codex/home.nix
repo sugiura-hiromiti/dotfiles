@@ -1,6 +1,5 @@
 { config, ... }:
 let
-  inherit (config.library.settings) defaults;
   inherit (config.layers.programs.mcp.values) serenaWith;
 in
 {
@@ -48,55 +47,9 @@ in
           )
         else
           skill.directory;
-
-      defaultCodexSettings = {
-        model = "gpt-6.2-astra";
-        model_reasoning_effort = "ultra";
-        hide_agent_reasoning = true;
-        network_access = true;
-        approval_policy = "never";
-        sandbox_mode = "workspace-write";
-        features.web_search_requests = true;
-        sandbox_workspace_write.network_access = true;
-        tui = {
-          notifications = true;
-          status_line = [
-            "model-with-reasoning"
-            "context-remaining"
-            "five-hour-limit"
-            "current-dir"
-          ];
-        };
-        projects = {
-          "${config.dotfiles.base.paths.repository}".trust_level = "trusted";
-          "${config.dotfiles.base.paths.workspaceRoot}/poison_girl".trust_level = "trusted";
-        };
-        mcp_servers = serenaWith config.programs.mcp.servers [
-          "--context"
-          cfg.mcp.serena.context
-          "--project-from-cwd"
-        ];
-      };
     in
     {
       options.dotfiles.programs.codex = {
-        context = lib.mkOption {
-          type = lib.types.lines;
-          default = ''
-            if command execution failed and repository contains flake.nix at root, retry with nix's devshell or execute via `direnv exec`.
-            if the repository is managed with Jujutsu(jj), prefer using jj over git for version-control operations.
-            use serena if possible. if anything is unclear, please make sure to ask for clarification.
-          '';
-          description = "どの project でも Codex に渡す指示。`AGENTS.md` と同じ書き方。";
-        };
-
-        settings = lib.mkOption {
-          # 上流の option の型のうち、attribute set の形。
-          inherit (pkgs.formats.toml { }) type;
-          default = { };
-          description = "Codex の設定。この Program の既定値に、key ごとに重ねる。";
-        };
-
         skills = lib.mkOption {
           type = lib.types.attrsOf (
             lib.types.attrTag {
@@ -134,17 +87,9 @@ in
           default = null;
           description = "skill を並べた directory。`~/.agents/skills` から link する。";
         };
-
-        mcp.serena.context = lib.mkOption {
-          type = lib.types.str;
-          default = "codex";
-          description = "Serena に渡す `--context` の値。";
-        };
       };
 
       config = {
-        dotfiles.programs.codex.settings = defaults defaultCodexSettings;
-
         home.file.".agents/skills" = lib.mkIf (cfg.skillsDirectory != null) {
           source = cfg.skillsDirectory;
         };
@@ -152,8 +97,40 @@ in
         programs.codex = {
           enable = true;
           enableMcpIntegration = true;
-          inherit (cfg) settings context;
           skills = lib.mapAttrs installedSkill cfg.skills;
+          context = ''
+            if command execution failed and repository contains flake.nix at root, retry with nix's devshell or execute via `direnv exec`.
+            if the repository is managed with Jujutsu(jj), prefer using jj over git for version-control operations.
+            use serena if possible. if anything is unclear, please make sure to ask for clarification.
+          '';
+          settings = {
+            model = "gpt-6.2-astra";
+            model_reasoning_effort = "ultra";
+            hide_agent_reasoning = true;
+            network_access = true;
+            approval_policy = "never";
+            sandbox_mode = "workspace-write";
+            features.web_search_requests = true;
+            sandbox_workspace_write.network_access = true;
+            tui = {
+              notifications = true;
+              status_line = [
+                "model-with-reasoning"
+                "context-remaining"
+                "five-hour-limit"
+                "current-dir"
+              ];
+            };
+            projects = {
+              "${config.dotfiles.base.paths.repository}".trust_level = "trusted";
+              "${config.dotfiles.base.paths.workspaceRoot}/poison_girl".trust_level = "trusted";
+            };
+            mcp_servers = serenaWith config.programs.mcp.servers [
+              "--context"
+              "codex"
+              "--project-from-cwd"
+            ];
+          };
         };
       };
     };

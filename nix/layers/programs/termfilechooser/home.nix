@@ -13,19 +13,15 @@ in
     }:
     let
       cfg = config.dotfiles.programs.termfilechooser;
+      package = pkgs.xdg-desktop-portal-termfilechooser;
       termfilechooserWrapper = wrapper pkgs {
-        inherit (cfg) package terminal;
+        inherit package;
+        inherit (cfg) terminal;
         fileManager = cfg.fileManager.package;
       };
     in
     {
       options.dotfiles.programs.termfilechooser = {
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = pkgs.xdg-desktop-portal-termfilechooser;
-          defaultText = lib.literalExpression "pkgs.xdg-desktop-portal-termfilechooser";
-          description = "xdg-desktop-portal-termfilechooser の package。";
-        };
         fileManager.package = lib.mkOption {
           type = lib.types.package;
           description = "`bin/yazi` を持つ package。`--chooser-file` と `--cwd-file` を受け付けるもの。";
@@ -43,7 +39,7 @@ in
       };
 
       config = {
-        dotfiles.base.providers.portal.termfilechooser.package = cfg.package;
+        dotfiles.base.providers.portal.termfilechooser = { inherit package; };
 
         xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
           [filechooser]

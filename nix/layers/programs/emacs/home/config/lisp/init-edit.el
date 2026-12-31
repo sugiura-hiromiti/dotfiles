@@ -187,6 +187,10 @@
 ;; 	(add-to-list 'meow-mode-state-list '(messages-buffer-mode . normal))
 ;; 	(add-to-list 'meow-mode-state-list '(compilation-mode . normal)))
 
+(use-package meow-ghostel
+	:after (ghostel meow)
+	:hook (ghostel-mode . meow-ghostel-mode))
+
 (use-package tempel
 	:init
 	(defun my/tempel-setup-capf ()

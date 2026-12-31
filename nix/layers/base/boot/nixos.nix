@@ -37,11 +37,11 @@
               efi.canTouchEfiVariables = false;
             };
 
-            kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
-            tmp.cleanOnBoot = lib.mkDefault true;
+            kernelPackages = pkgs.linuxPackages_latest;
+            tmp.cleanOnBoot = true;
           };
 
-          zramSwap.enable = lib.mkDefault true;
+          zramSwap.enable = true;
           services.bootvine = {
             enable = true;
             # 既定では、login の console に合わせて、起動画面も kmscon に
@@ -51,7 +51,7 @@
         }
 
         (lib.mkIf (config.dotfiles.base.identity.runtime.session == "tty") {
-          systemd.defaultUnit = lib.mkDefault "multi-user.target";
+          systemd.defaultUnit = "multi-user.target";
         })
 
         (lib.mkIf cfg.noGuiSpecialisation.enable {
@@ -82,7 +82,7 @@
               "transparent_hugepage=never"
             ];
           };
-          powerManagement.cpuFreqGovernor = lib.mkDefault "performance";
+          powerManagement.cpuFreqGovernor = "performance";
           services.udev.extraRules = ''
             ACTION=="add|change", KERNEL=="nvme*", ATTR{queue/scheduler}="none"
           '';

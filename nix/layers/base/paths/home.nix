@@ -39,11 +39,11 @@
         };
 
         home.sessionVariables = {
-          DOTFILES_DOWNLOADS = lib.mkDefault cfg.downloads;
-          DOTFILES_MEDIA_DIR = lib.mkDefault cfg.mediaDirectory;
-          DOTFILES_WORKSPACE_ROOT = lib.mkDefault cfg.workspaceRoot;
-          DOTFILES_ORG_DIRECTORY = lib.mkDefault cfg.orgDirectory;
-          DOTFILES_SCREENSHOT_DIR = lib.mkDefault cfg.screenshotDirectory;
+          DOTFILES_DOWNLOADS = cfg.downloads;
+          DOTFILES_MEDIA_DIR = cfg.mediaDirectory;
+          DOTFILES_WORKSPACE_ROOT = cfg.workspaceRoot;
+          DOTFILES_ORG_DIRECTORY = cfg.orgDirectory;
+          DOTFILES_SCREENSHOT_DIR = cfg.screenshotDirectory;
         };
       };
     };

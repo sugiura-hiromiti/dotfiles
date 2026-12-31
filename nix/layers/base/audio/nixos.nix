@@ -33,12 +33,12 @@
       config = lib.mkMerge [
         {
           services.pipewire = {
-            enable = lib.mkDefault true;
-            alsa.enable = lib.mkDefault true;
-            pulse.enable = lib.mkDefault true;
+            enable = true;
+            alsa.enable = true;
+            pulse.enable = true;
           };
 
-          security.rtkit.enable = lib.mkDefault true;
+          security.rtkit.enable = true;
         }
 
         (lib.mkIf cfg.alsaTuning.enable {

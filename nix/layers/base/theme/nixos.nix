@@ -1,18 +1,18 @@
 { catppuccin, ... }:
 {
   layers.base.theme.nixos =
-    { config, lib, ... }:
+    { config, ... }:
     {
       imports = [ catppuccin.nixosModules.catppuccin ];
 
       catppuccin = {
-        enable = lib.mkDefault true;
-        autoEnable = lib.mkDefault true;
+        enable = true;
+        autoEnable = true;
         inherit (config.dotfiles.base.theme) flavor;
-        cache.enable = lib.mkDefault true;
+        cache.enable = true;
         fcitx5 = {
-          accent = lib.mkDefault "yellow";
-          enableRounded = lib.mkDefault true;
+          accent = "yellow";
+          enableRounded = true;
         };
       };
     };

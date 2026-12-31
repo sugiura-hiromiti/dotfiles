@@ -44,11 +44,11 @@
         }
 
         (lib.mkIf cfg.enable {
-          hardware.bluetooth.enable = lib.mkDefault true;
+          hardware.bluetooth.enable = true;
 
           services = {
-            upower.enable = lib.mkDefault true;
-            power-profiles-daemon.enable = lib.mkDefault true;
+            upower.enable = true;
+            power-profiles-daemon.enable = true;
           };
         })
 

@@ -1,53 +1,51 @@
 {
-  layers.base.defaults.darwin =
-    { lib, ... }:
-    {
-      system.defaults = {
-        NSGlobalDomain = {
-          AppleICUForce24HourTime = lib.mkDefault true;
-          AppleShowAllExtensions = lib.mkDefault true;
-          AppleShowAllFiles = lib.mkDefault true;
-          InitialKeyRepeat = lib.mkDefault 8;
-          KeyRepeat = lib.mkDefault 1;
-          NSAutomaticCapitalizationEnabled = lib.mkDefault false;
-          NSAutomaticDashSubstitutionEnabled = lib.mkDefault false;
-          NSAutomaticPeriodSubstitutionEnabled = lib.mkDefault false;
-          NSAutomaticSpellingCorrectionEnabled = lib.mkDefault false;
-          NSAutomaticWindowAnimationsEnabled = lib.mkDefault false;
-          NSDocumentSaveNewDocumentsToCloud = lib.mkDefault false;
-          NSTableViewDefaultSizeMode = lib.mkDefault 1;
-          _HIHideMenuBar = lib.mkDefault false;
-          "com.apple.mouse.tapBehavior" = lib.mkDefault 1;
-        };
-
-        SoftwareUpdate.AutomaticallyInstallMacOSUpdates = lib.mkDefault true;
-
-        dock = {
-          autohide = lib.mkDefault true;
-          mru-spaces = lib.mkDefault false;
-          orientation = lib.mkDefault "right";
-          static-only = lib.mkDefault true;
-          tilesize = lib.mkDefault 16;
-          wvous-bl-corner = lib.mkDefault 4;
-          wvous-br-corner = lib.mkDefault 2;
-          wvous-tl-corner = lib.mkDefault 1;
-          wvous-tr-corner = lib.mkDefault 1;
-        };
-
-        finder = {
-          FXPreferredViewStyle = lib.mkDefault "clmv";
-          ShowPathbar = lib.mkDefault true;
-        };
-
-        menuExtraClock.Show24Hour = lib.mkDefault true;
-
-        trackpad = {
-          Clicking = lib.mkDefault true;
-          FirstClickThreshold = lib.mkDefault 0;
-          SecondClickThreshold = lib.mkDefault 0;
-        };
-
-        ".GlobalPreferences"."com.apple.mouse.scaling" = lib.mkDefault 2.0;
+  layers.base.defaults.darwin = {
+    system.defaults = {
+      NSGlobalDomain = {
+        AppleICUForce24HourTime = true;
+        AppleShowAllExtensions = true;
+        AppleShowAllFiles = true;
+        InitialKeyRepeat = 8;
+        KeyRepeat = 1;
+        NSAutomaticCapitalizationEnabled = false;
+        NSAutomaticDashSubstitutionEnabled = false;
+        NSAutomaticPeriodSubstitutionEnabled = false;
+        NSAutomaticSpellingCorrectionEnabled = false;
+        NSAutomaticWindowAnimationsEnabled = false;
+        NSDocumentSaveNewDocumentsToCloud = false;
+        NSTableViewDefaultSizeMode = 1;
+        _HIHideMenuBar = false;
+        "com.apple.mouse.tapBehavior" = 1;
       };
+
+      SoftwareUpdate.AutomaticallyInstallMacOSUpdates = true;
+
+      dock = {
+        autohide = true;
+        mru-spaces = false;
+        orientation = "right";
+        static-only = true;
+        tilesize = 16;
+        wvous-bl-corner = 4;
+        wvous-br-corner = 2;
+        wvous-tl-corner = 1;
+        wvous-tr-corner = 1;
+      };
+
+      finder = {
+        FXPreferredViewStyle = "clmv";
+        ShowPathbar = true;
+      };
+
+      menuExtraClock.Show24Hour = true;
+
+      trackpad = {
+        Clicking = true;
+        FirstClickThreshold = 0;
+        SecondClickThreshold = 0;
+      };
+
+      ".GlobalPreferences"."com.apple.mouse.scaling" = 2.0;
     };
+  };
 }

@@ -1,8 +1,6 @@
 {
-  layers.base.locale.nixos =
-    { lib, ... }:
-    {
-      time.timeZone = lib.mkDefault "Asia/Tokyo";
-      i18n.defaultLocale = lib.mkDefault "en_US.UTF-8";
-    };
+  layers.base.locale.nixos = {
+    time.timeZone = "Asia/Tokyo";
+    i18n.defaultLocale = "en_US.UTF-8";
+  };
 }

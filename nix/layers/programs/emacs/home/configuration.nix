@@ -50,19 +50,19 @@
           "`config/lisp/init-ts.el` が入れる grammar を、treesit が C compiler で build する";
 
         home.sessionVariables = {
-          EDITOR = lib.mkDefault emacsEditor;
-          VISUAL = lib.mkDefault emacsEditor;
+          EDITOR = emacsEditor;
+          VISUAL = emacsEditor;
         };
 
         programs.emacs = {
-          enable = lib.mkDefault true;
-          package = lib.mkDefault pkgs.emacs-pgtk;
+          enable = true;
+          package = pkgs.emacs-pgtk;
         };
 
         services.emacs = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
-          enable = lib.mkDefault true;
-          socketActivation.enable = lib.mkDefault true;
-          client.enable = lib.mkDefault true;
+          enable = true;
+          socketActivation.enable = true;
+          client.enable = true;
         };
 
         # Emacs の package は、意図して、起動をまたいで残さない。だから、

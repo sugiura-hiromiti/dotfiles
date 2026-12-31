@@ -32,10 +32,10 @@
         ];
 
         networking = lib.mkIf cfg.enable {
-          hostName = lib.mkDefault cfg.hostName;
+          inherit (cfg) hostName;
 
-          networkmanager.enable = lib.mkDefault true;
-          dhcpcd.enable = lib.mkDefault false;
+          networkmanager.enable = true;
+          dhcpcd.enable = false;
         };
       };
     };

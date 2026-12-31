@@ -39,7 +39,7 @@
       };
       system = {
         stateVersion = 6;
-        primaryUser = lib.mkDefault config.dotfiles.base.identity.account;
+        primaryUser = config.dotfiles.base.identity.account;
       };
     };
 }

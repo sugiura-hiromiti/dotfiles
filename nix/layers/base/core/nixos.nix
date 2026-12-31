@@ -1,26 +1,26 @@
 {
   layers.base.core.nixos =
-    { config, lib, ... }:
+    { config, ... }:
     {
-      nixpkgs.config.allowUnfree = lib.mkDefault true;
+      nixpkgs.config.allowUnfree = true;
 
       system = {
         autoUpgrade = {
-          enable = lib.mkDefault true;
-          allowReboot = lib.mkDefault true;
-          flake = lib.mkDefault "github:sugiura-hiromiti/dotfiles#${config.dotfiles.base.identity.name}";
+          enable = true;
+          allowReboot = true;
+          flake = "github:sugiura-hiromiti/dotfiles#${config.dotfiles.base.identity.name}";
         };
         stateVersion = "26.11";
       };
 
       nix.settings = {
-        auto-optimise-store = lib.mkDefault true;
+        auto-optimise-store = true;
         experimental-features = [
           "nix-command"
           "flakes"
         ];
       };
 
-      programs.nix-ld.enable = lib.mkDefault true;
+      programs.nix-ld.enable = true;
     };
 }

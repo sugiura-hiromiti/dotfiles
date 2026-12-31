@@ -51,10 +51,10 @@
       config = lib.mkIf cfg.enable {
         dotfiles.base.input-method.inputMethods = [ "skk" ];
         i18n.inputMethod = {
-          enable = lib.mkDefault true;
-          type = lib.mkDefault "fcitx5";
+          enable = true;
+          type = "fcitx5";
           fcitx5 = {
-            waylandFrontend = lib.mkDefault true;
+            waylandFrontend = true;
             addons = [
               pkgs.fcitx5-skk
               pkgs.fcitx5-gtk

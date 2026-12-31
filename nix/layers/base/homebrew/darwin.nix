@@ -23,12 +23,12 @@
 
       config = lib.mkIf (cfg.casks != [ ] || cfg.taps != [ ]) {
         homebrew = {
-          enable = lib.mkDefault true;
+          enable = true;
 
           onActivation = {
-            autoUpdate = lib.mkDefault true;
-            upgrade = lib.mkDefault true;
-            cleanup = lib.mkDefault "zap";
+            autoUpdate = true;
+            upgrade = true;
+            cleanup = "zap";
           };
 
           inherit (cfg) casks taps;

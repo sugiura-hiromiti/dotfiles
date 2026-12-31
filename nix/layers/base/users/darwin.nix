@@ -23,8 +23,8 @@
         knownUsers = lib.attrNames cfg.accounts;
         users = lib.mapAttrs (_: account: {
           inherit (account) uid;
-          home = lib.mkDefault account.homeDirectory;
-          shell = lib.mkDefault "${account.homeDirectory}/.nix-profile/bin/nu";
+          home = account.homeDirectory;
+          shell = "${account.homeDirectory}/.nix-profile/bin/nu";
         }) cfg.accounts;
       };
     };

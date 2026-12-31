@@ -42,15 +42,15 @@
 
         services = lib.mkIf cfg.enable {
           openssh = {
-            enable = lib.mkDefault true;
+            enable = true;
             settings = {
-              PasswordAuthentication = lib.mkDefault false;
-              PermitRootLogin = lib.mkDefault "no";
-              KbdInteractiveAuthentication = lib.mkDefault false;
+              PasswordAuthentication = false;
+              PermitRootLogin = "no";
+              KbdInteractiveAuthentication = false;
             };
           };
 
-          tailscale.enable = lib.mkDefault true;
+          tailscale.enable = true;
         };
       };
     };

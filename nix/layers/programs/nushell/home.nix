@@ -13,14 +13,13 @@
         sessionVariables = {
           # NixOS を更新した後も、長く続いている session の SHELL が、
           # /etc/shells にあるもののままになるようにする。
-          SHELL = lib.mkDefault (
+          SHELL =
             if lib.elem "nixos" config.dotfiles.base.identity.targets then
               "/run/current-system/sw/bin/nu"
             else
-              "${pkgs.nushell}/bin/nu"
-          );
-          CLAP_PATH = lib.mkDefault "${config.home.homeDirectory}/.nix-profile/lib/clap";
-          DOTFILES_REPOSITORY = lib.mkDefault config.dotfiles.base.paths.repository;
+              "${pkgs.nushell}/bin/nu";
+          CLAP_PATH = "${config.home.homeDirectory}/.nix-profile/lib/clap";
+          DOTFILES_REPOSITORY = config.dotfiles.base.paths.repository;
         };
         file = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
           "nushell_appsupport_config" = {
@@ -31,7 +30,7 @@
       };
 
       programs.nushell = {
-        enable = lib.mkDefault true;
+        enable = true;
         settings = {
           filesize.unit = "binary";
           error_style = "nested";

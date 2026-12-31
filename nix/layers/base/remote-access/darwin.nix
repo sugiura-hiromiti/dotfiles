@@ -13,8 +13,8 @@
 
       config = lib.mkIf cfg.enable {
         services = {
-          tailscale.enable = lib.mkDefault true;
-          openssh.enable = lib.mkDefault true;
+          tailscale.enable = true;
+          openssh.enable = true;
         };
       };
     };

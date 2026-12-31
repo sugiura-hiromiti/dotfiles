@@ -1,6 +1,6 @@
 {
   layers.base.fonts.nixos =
-    { lib, pkgs, ... }:
+    { pkgs, ... }:
     {
       fonts = {
         packages = with pkgs; [
@@ -8,7 +8,7 @@
           noto-fonts-color-emoji
         ];
 
-        fontDir.enable = lib.mkDefault true;
+        fontDir.enable = true;
 
         fontconfig.defaultFonts = {
           serif = [ "Maple Mono NF CN" ];

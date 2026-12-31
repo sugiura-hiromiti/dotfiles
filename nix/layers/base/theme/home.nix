@@ -16,7 +16,6 @@
       imports = [ catppuccin.homeModules.catppuccin ];
 
       home.pointerCursor = lib.mkIf isLinux {
-        name = lib.mkDefault "Alice Rolipop";
         enable = true;
         size = 45;
       };
@@ -24,15 +23,15 @@
         enable = true;
         autoEnable = isLinux;
         inherit (config.dotfiles.base.theme) flavor;
-        accent = lib.mkDefault "blue";
+        accent = "blue";
 
         cursors = {
-          enable = lib.mkDefault isLinux;
-          accent = lib.mkDefault "sky";
+          enable = isLinux;
+          accent = "sky";
         };
 
-        gtk.icon.accent = lib.mkDefault "sapphire";
-        yazi.accent = lib.mkDefault "blue";
+        gtk.icon.accent = "sapphire";
+        yazi.accent = "blue";
         qutebrowser.plainLook = true;
       };
     };

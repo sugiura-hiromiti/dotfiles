@@ -8,9 +8,9 @@
         default = pkgs.stdenv.hostPlatform.isLinux;
         defaultText = lib.literalExpression "pkgs.stdenv.hostPlatform.isLinux";
         description = ''
-          Linux で、PipeWire を JACK として使うかどうか。base の単位 `audio` の JACK を
-          有効にし、REAPER に PipeWire の JACK の library を渡す。false でも、ほかで
-          有効にした JACK は止めない。
+          Linux で、PipeWire を JACK として使うかどうか。NixOS では base の単位
+          `audio` の JACK を有効にし、Home では REAPER に PipeWire の JACK の library を
+          渡す。false でも、ほかで有効にした JACK は止めない。
         '';
       };
     };

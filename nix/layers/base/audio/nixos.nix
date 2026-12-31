@@ -20,7 +20,7 @@
         jack.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
-          description = "PipeWire を JACK として使わせる `pw-jack` と、JACK の道具（jack2・jack-example-tools）を入れるかどうか。";
+          description = "PipeWire を JACK として使わせる `pw-jack` を入れるかどうか。";
         };
 
         buffer.enable = lib.mkOption {
@@ -54,11 +54,7 @@
         })
 
         (lib.mkIf cfg.jack.enable {
-          environment.systemPackages = [
-            pkgs.jack2
-            pkgs.jack-example-tools
-            pkgs.pipewire.jack
-          ];
+          environment.systemPackages = [ pkgs.pipewire.jack ];
         })
 
         (lib.mkIf cfg.buffer.enable {

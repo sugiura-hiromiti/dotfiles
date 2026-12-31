@@ -37,7 +37,6 @@
             reaper = "dtm の DAW";
             geonkick = lib.mkIf cfg.geonkick.enable "dotfiles.features.dtm.geonkick.enable で選んでいる";
           };
-        base.audio.jack.enable = lib.mkDefault (isLinux && cfg.jack.enable);
         programs.reaper.packages = lib.mkIf (isLinux && cfg.jack.enable) [ pkgs.pipewire.jack ];
       };
     };

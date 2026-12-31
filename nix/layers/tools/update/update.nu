@@ -54,7 +54,8 @@ def main [
   )
 	if $host == null { error make "対象の Host を決められない" }
 	let host_plan = $plan.hosts | key $host
-	let theme = $theme | default ($plan.themeByHour | get (date now | format date "%H"))
+	let hour = date now | into record | get hour
+	let theme = $theme | default (if $hour in 6..17 { "light" } else { "dark" })
 	let mode = if (
 		 (($env.WAYLAND_DISPLAY? | default "") != "")
 		 or (($env.DISPLAY? | default "") != "")

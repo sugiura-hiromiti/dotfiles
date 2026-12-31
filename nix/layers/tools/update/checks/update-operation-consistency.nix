@@ -29,40 +29,32 @@ in
         ID=nixos
         PRETTY_NAME="NixOS"
       '';
-      # 1 日のどの時刻にも、同じ theme を使う。
-      themeByHour = lib.genAttrs (map (lib.fixedWidthNumber 2) (lib.range 0 23)) (_: "dark");
 
-      fixtureOperationApp = pkgs.writeTextFile {
-        name = "dotfiles-operation-test";
-        executable = true;
-        text = ''
-          #!${lib.getExe pkgs.nushell} --no-config-file
-          const SOURCE = "${fixtureSource}"
-          const GIT = "${lib.getExe pkgs.git}"
-          const MKDIR = "${lib.getExe' pkgs.coreutils "mkdir"}"
-          ${builtins.readFile ../operation.nu}
-          let targets = [
-            {
-              name: "home-test"
-              eval: "homeConfigurations.home-test.activationPackage.drvPath"
-              authorize: []
-              switch: ["nix" "run" "nixpkgs#home-manager" "--" "switch" "--flake"]
-            }
-            {
-              name: "home-test-second"
-              eval: "homeConfigurations.home-test-second.activationPackage.drvPath"
-              authorize: []
-              switch: ["nix" "run" "nixpkgs#home-manager" "--" "switch" "--flake"]
-            }
-          ]
-          run-operation (pwd | path expand --strict) $SOURCE $targets
-        '';
-      };
+      fixtureOperationApp = pkgs.writers.writeNu "dotfiles-operation-test" ''
+        const SOURCE = "${fixtureSource}"
+        const GIT = "${lib.getExe pkgs.git}"
+        const MKDIR = "${lib.getExe' pkgs.coreutils "mkdir"}"
+        ${builtins.readFile ../operation.nu}
+        let targets = [
+          {
+            name: "home-test"
+            eval: "homeConfigurations.home-test.activationPackage.drvPath"
+            authorize: []
+            switch: ["nix" "run" "nixpkgs#home-manager" "--" "switch" "--flake"]
+          }
+          {
+            name: "home-test-second"
+            eval: "homeConfigurations.home-test-second.activationPackage.drvPath"
+            authorize: []
+            switch: ["nix" "run" "nixpkgs#home-manager" "--" "switch" "--flake"]
+          }
+        ]
+        run-operation (pwd | path expand --strict) $SOURCE $targets
+      '';
       fixturePlan = pkgs.writeText "update-plan-fixture.json" (
         builtins.toJSON {
           aliases.test = "test";
           defaultHosts.tester = "test";
-          inherit themeByHour;
           hosts.test = {
             deployments = [ ];
             defaultDeployment = null;
@@ -143,7 +135,6 @@ in
             nodefault = "nodefault";
           };
           defaultHosts.tester = "test";
-          inherit themeByHour;
           hosts = {
             test = fixtureSystemHost;
             other = fixtureSystemHost;

@@ -160,11 +160,5 @@
         lib.mapAttrsToList (host: { primaryAccount, ... }: lib.nameValuePair primaryAccount host) plans
       );
       hosts = lib.mapAttrs (_: { plan, ... }: plan) plans;
-      themeByHour = lib.listToAttrs (
-        map (
-          hour:
-          lib.nameValuePair (lib.fixedWidthNumber 2 hour) (if hour >= 6 && hour < 18 then "light" else "dark")
-        ) (lib.range 0 23)
-      );
     };
 }

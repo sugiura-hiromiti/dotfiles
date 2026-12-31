@@ -1,8 +1,5 @@
-# 仕組みが Host から作る構成（`nix/loader/assembly.nix`）を、
-# 偽の file で試す。構成の名前と、構成を見分ける値と、それぞれの構成が受け取る
-# module と、構成を入れる flake の出力と、Host の誤りが止めるもの
-# （`nix/loader/default.nix` の 3・4.3）。通れば、`true` を返す。`kept` は、
-# `default.nix` と同じ。
+# 仕組みが Host から作る構成（`nix/loader/assembly.nix`）を、偽の file で試す。
+# 通れば、`true` を返す。`kept` は、`default.nix` と同じ。
 {
   lib,
   load,
@@ -18,8 +15,8 @@ let
     imports = [ nesting ];
     options.assertions = lib.mkOption { type = lib.types.listOf lib.types.raw; };
   };
-  # input が構成の module から作るものの、偽物。どの関数が、
-  # どの platform のために、module を受け取ったかを残す。
+  # input が構成の module から作るものの、偽物。どの関数が、どの
+  # platform のために作ったかを残す。
   evaluate =
     made: modules:
     (lib.evalModules { modules = [ declarations ] ++ modules; }).config // { inherit made; };
@@ -59,8 +56,8 @@ let
       ];
     }).config;
 
-  # Host か base の単位の module。構成がこの module を持つことを、
-  # base の単位 `b` の entry に書く。
+  # Host か base の単位の module。構成がこの module を持つことを、`b` の
+  # entry に残す。
   says = place: { dotfiles.base.b.seen = [ place ]; };
 
   kept = {
@@ -203,9 +200,7 @@ let
       )
     );
 in
-# 3：仕組みは、Host から構成を作る。Home は account・theme・session の
-# 組ごとに、system は deployment・theme・session の組ごとに 1 つ。
-# theme と session が名前に入るのは、Host がそれを 2 つ以上持つときだけ。
+# 3：theme と session が名前に入るのは、Host がそれを 2 つ以上持つときだけ。
 assert expect "構成の名前" (lib.mapAttrs (_: lib.attrNames) passing) {
   home = [
     "linux--account-a"
@@ -226,10 +221,9 @@ assert expect "構成の名前" (lib.mapAttrs (_: lib.attrNames) passing) {
     "mac--deployment-native--theme-light--session-tty"
   ];
 };
-# 3：仕組みは、Host の既定の account（か deployment）と theme と session の
-# 構成に、印を付ける。deployment が 2 つ以上あるのに、既定を決めていない
-# Host には、既定の deployment がない。どの Host にも共通の既定の session を
-# 持たない Host では、最初の session が既定になる。
+# 3：deployment が 2 つ以上あるのに、既定を決めていない Host には、既定の
+# deployment がない。どの Host にも共通の既定の session を持たない Host では、
+# 最初の session が既定になる。
 assert expect "既定の構成" (defaults passing) {
   home = [
     "linux--account-b"
@@ -246,8 +240,8 @@ assert expect "system の、既定の印" passing.nixos.linux--deployment-ready.
 assert expect "既定の session を持たない Host の、既定の構成" (defaults withoutDefault.configurations).darwin [
   "mac--deployment-native--theme-light"
 ];
-# 3：仕組みは、構成を見分ける値を、`identity` の entry に書く。
-# system に埋め込まれた Home は、その account の Home と同じ値を持つ。
+# 3：system に埋め込まれた Home は、その account の Home と同じ `identity` を
+# 持つ。
 assert expect "system の identity" system.configuration.dotfiles.base.identity {
   name = "linux--deployment-ready";
   host = "linux";
@@ -284,9 +278,8 @@ assert expect "system の中の Home"
     a = passing.home.linux--account-a.identity;
     b = passing.home.linux--account-b.identity;
   };
-# 3・4.5：構成は、自分の Host と、下の層の単位の、class の module と
-# `common` の module を持つ。構成を作るのは class の input で、
-# platform は Host のもの。
+# 3・4.5：構成は、自分の Host と、下の層の単位の、class と `common` の module を
+# 持つ。
 assert expect "NixOS の system の module" (seen system.configuration) [
   "base common"
   "base nixos"
@@ -321,8 +314,7 @@ assert expect "構成を作るもの"
     nixos = [ "NixOS on x86_64-linux" ];
     darwin = [ "nix-darwin on aarch64-darwin" ];
   };
-# NixOS の system は、deployment の報告があれば、評価できる。ほかの構成には、
-# 報告が要らない。
+# deployment の報告が要るのは、NixOS の system だけ。
 assert expect "まだ評価できない構成"
   (lib.mapAttrs (
     _: configurations: lib.attrNames (lib.filterAttrs (_: one: !one.ready) configurations)
@@ -335,7 +327,6 @@ assert expect "まだ評価できない構成"
 assert expect "deployment の報告の path" passing.nixos.linux--deployment-pending.report
   "nix/layers/hosts/linux/deployments/pending/facter.json";
 # 3・4.1：flake の出力には、評価できる構成と、それを build する check が入る。
-# check は、構成の platform に入る。
 assert expect "構成の出力" (lib.mapAttrs (_: lib.attrNames) outputs.flake) {
   homeConfigurations = lib.attrNames passing.home;
   nixosConfigurations = [ "linux--deployment-ready" ];
@@ -348,8 +339,7 @@ assert expect "Linux の、構成の check" (checks "x86_64-linux") [
 ];
 assert expect "構成のない platform の、構成の check" (checks "aarch64-linux") [ ];
 assert expect "Darwin の、構成の check の数" (lib.length (checks "aarch64-darwin")) 8;
-# 4.3：Host の `interface` の誤りは、それをもとに作る、構成の一覧だけを
-# 止める。出力の名前は Host から作らないので、ほかの出力は評価できる。
+# 4.3：Host の `interface` の誤りは、それをもとに作る、構成の一覧だけを止める。
 assert !evaluates (lib.attrNames brokenInterface.configurations.home);
 assert expect "Host に誤りがあるときの、出力の名前" (lib.attrNames brokenInterface.outputs.flake) (
   lib.attrNames outputs.flake
@@ -364,8 +354,7 @@ assert expect "誤りのある Host の system" (lib.attrNames brokenClass.confi
 ];
 assert !evaluates (seen brokenClass.configurations.nixos.linux--deployment-ready.configuration);
 assert evaluates (seen brokenClass.configurations.home.linux--account-a.configuration);
-# 4.1・4.2：Home Manager は、入れ子の構成の assertion を調べない。だから、
-# 仕組みが、Home の assertion に並べる。
+# 4.1・4.2：入れ子の構成の assertion を、Home の assertion に並べる。
 assert expect "Home の、入れ子の構成の assertion" (failed
   (flake (
     kept
@@ -376,9 +365,8 @@ assert expect "Home の、入れ子の構成の assertion" (failed
     }
   )).configurations.home.linux--account-a.configuration
 ) [ "specialisation.n: nix/layers/base/b/home.nix が `dotfiles.hosts.linux` を書いている" ];
-# 4.1・4.3：Host の file のうち、どの構成も読まないものは、黙って捨てられずに、
-# その Host の構成だけを止める。`targets` のどれも読まない class の file と、
-# 単位の option をどれも指さない file がある。
+# 4.1・4.3：Host の file のうち、どの構成も読まないものは、その Host の
+# 構成だけを止める。
 assert expect "どの target も読まない class で止まる Host" (stoppedBy {
   "layers/hosts/linux/darwin.nix" = {
     layers.hosts.linux.darwin = { };

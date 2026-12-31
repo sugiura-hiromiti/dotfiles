@@ -1,20 +1,10 @@
 # 仕組み（`default.nix` の 3）の中心。`.nix` の file を値として受け取り
 # （だから、テストは偽の file を渡せる）、flake 側の module を返す。
 #
-# `entries` は、`nix/` より下の path を名前にして、file ごとに
-# { file, value } を持つ。`file` はメッセージに出す名前、`value` は file を
-# 評価した値。file の行き先は、path で決まる。
-#
-# - `layers/` の下：単位（`layers.nix`）。
-# - `exception/` の下：exception（`exception.nix`）。単位の file に加わる。
-# - `library/<名前>.nix` と `library/<名前>/` の下：`library.<名前>` を書く。
-#   受け取るのは、`lib` と、`library` だけを持つ `config`（4.2）。
-# - `library/tests/<名前>.nix`：library のテスト。`library.tests.<名前>` を
-#   書く。
-# - ほかの所：`layers.nix` が、どの単位にも入らない file として止める（4.1）。
-#
-# file は、それが書く option が使われるときに読む。だから、評価できない file や
-# 規則を破る file は、それを使う評価だけを止める（4.3）。
+# `entries` は、`nix/` より下の path を名前にして、file ごとに、メッセージに
+# 出す名前（`file`）と、file を評価した値（`value`）を持つ。file は、それが書く
+# option が使われるときに読む。だから、評価できない file や規則を破る file は、
+# それを使う評価だけを止める（4.3）。
 #
 # `reports` は、今ある deployment の報告の path（`assembly.nix`）。
 { lib }:

@@ -1,15 +1,5 @@
-# Host が、自分の構成について宣言すること（`default.nix` の 3）。
-# `interface` には、platform と、構成の種類と、構成を見分ける値を書く。
-# `declared` は、そこから決まる構成を並べる。
-#
-# - Home：account・theme・session の組ごとに 1 つ。
-#   名前は `<Host>--account-<account>`。
-# - system（NixOS か nix-darwin）：deployment・theme・session の組ごとに
-#   1 つ。名前は `<Host>--deployment-<deployment>`。
-#
-# Host に theme が 2 つ以上あれば、名前の後ろに `--theme-<theme>` が続き、
-# session が 2 つ以上あれば、`--session-<session>` が続く。flake の出力も同じ
-# 名前で、`update` と installer は、名前で構成を見分ける。
+# Host の構成（`default.nix` の 3）。Host が宣言すること（`interface`）と、
+# そこから決まる構成（`declared`）。
 { lib }:
 {
   # Host の `interface` の option。`systems` は、flake の platform。
@@ -82,14 +72,12 @@
     };
 
   # Host `host` が `interface` で宣言する構成。`targets` ごとの list で返す。
-  # `defaults` は、どの Host にも共通の、既定の theme と session。
-  # どの構成も、次のものを持つ。
+  # Home は account・theme・session の組ごとに、system は deployment・theme・
+  # session の組ごとに 1 つ。`defaults` は、どの Host にも共通の、既定の
+  # theme と session。どの構成も、次のものを持つ。
   #
   # - `identity`：構成を見分ける値。base の単位 `identity` の entry と同じ形。
-  # - `default`：`account`（Home だけ）か `deployment`（system だけ）と、
-  #   `theme` と、`session` のそれぞれが、Host の既定のものかどうか。既定は、
-  #   Host の `primaryAccount` と `defaultDeployment`、`defaults` の theme と
-  #   session（Host がそれを持たなければ、Host の最初のもの）。
+  # - `default`：それぞれの値が、Host の既定のものかどうか。
   # - `homes`（system だけ）：同じ theme と session の Home の `identity`。
   #   account ごとに持つ。
   declared =
@@ -105,8 +93,9 @@
         theme = context.theme == preferred defaults.theme runtime.themes;
         session = context.session == preferred defaults.session runtime.sessions;
       };
-      # `context`（theme と session）の、`part` が指す account か
-      # deployment の構成の `identity`。
+      # `context`（theme と session）の、`part` が指す account か deployment の
+      # 構成の `identity`。flake の出力も、この `name` を使う。`update` と
+      # installer は、名前で構成を見分ける。
       identity =
         part: context:
         {

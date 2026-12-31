@@ -1,27 +1,9 @@
-# 構成の組み立て（`default.nix` の 3）。Host が宣言する構成
-# （`hosts.nix`）のすべてを、単位が渡す module（`modules.nix`）から、
-# class の input（Home Manager・nixpkgs・nix-darwin）で作る。構成を見分ける
-# 値は、base の単位 `identity` の entry に書く。NixOS の system には、
-# その account の Home を埋め込む。中身は、単独の構成になる Home と同じ。
-# Darwin では、Home は単独の構成だけ。
+# 構成の組み立て（`default.nix` の 3）。Host が宣言するすべての
+# 構成（`hosts.nix`）を、単位が渡す module（`modules.nix`）から、class の
+# input で作る。NixOS の system には、その account の Home を埋め込む。中身は、
+# 単独の構成になる Home と同じ。Darwin では、Home は単独の構成だけ。
 #
-# `configurations.<class>.<名前>` は、道具のために、構成を次の形で持つ。
-#
-# - `identity`：構成を見分ける値。構成の `dotfiles.base.identity` と同じ形。
-# - `default`：そのうちのどれが、Host の既定の値か（`hosts.nix`）。
-# - `system`：構成の platform。
-# - `ready`：評価できるかどうか。NixOS の system には、`report` が要る。
-#   deployment の機器について nixos-facter が作る報告で、installer が、
-#   リポジトリのこの path に書く。報告を system に渡すのは Host。
-# - `configuration`：input が module から作ったもの。
-# - `attrPath`：構成を build する derivation が、flake のどこにあるか。
-# - `check`：構成を build する check の名前。
-#
-# flake の出力（`outputs.nix`）には、評価できるものだけを入れる。
-# `homeConfigurations`・`nixosConfigurations`・`darwinConfigurations` と、
-# それぞれの platform の check。
-#
-# `reports` は、今ある報告の path。
+# `reports` は、今ある報告（`entry` の `report`）の path。
 { lib }:
 { inputs, reports }:
 { config, ... }:
@@ -93,7 +75,7 @@ let
   };
 
   # platform が `system` の Host について、`one`（`declared` の項目）が
-  # 宣言する、`class` の構成。
+  # 宣言する、`class` の構成。道具が、この形で読む。
   entry =
     class: system: one:
     let
@@ -105,6 +87,7 @@ let
       {
         inherit identity system;
         inherit (one) default;
+        # 評価できるかどうか。できるものだけを、flake の出力に入れる。
         ready = true;
         configuration = make system one;
         attrPath = [
@@ -115,6 +98,8 @@ let
         check = "build-${class}-${identity.name}";
       }
       // lib.optionalAttrs (class == "nixos") {
+        # nixos-facter が作る、deployment の機器の報告。installer が、この
+        # path に書く。system に渡すのは Host。
         inherit report;
         ready = lib.elem report reports;
       }

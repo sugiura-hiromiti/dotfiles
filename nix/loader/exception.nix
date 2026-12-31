@@ -1,20 +1,13 @@
-# exception（`default.nix` の 4.4）。規則ではないもの（一時的な措置、試み
-# など）を、本体と分けて持つ。本体は、exception を読まない。
+# exception（`default.nix` の 4.4）。1 つの exception は、
+# `nix/exception/<名前>/` という directory。
 #
-# 1 つの exception は、`nix/exception/<名前>/` という directory。
-#
-# - `exception.nix` は、`exception.<名前>` に、`reason`（理由）と `reviewBy`
-#   （見直しの期限、YYYYMMDD）を書く。受け取るのは `lib`。
+# - `exception.nix` は、`exception.<名前>` に、`reason`（理由）と
+#   `reviewBy`（見直しの期限、YYYYMMDD）を書く。受け取るのは `lib`。
 # - `layers/` の下の file は、`nix/` の下の同じ path の file と同じように、
-#   単位の option を書く（`layers.nix`）。中身には、本体の規則が掛からない。
+#   単位の option を書く（`layers.nix`）。
 #
-# `exception.nix` がないか、誤っているか、`reviewBy` を過ぎてから flake が
-# 変わると、exception が書くものは、誤りと同じように、それを使う評価だけを
-# 止める。変わった日は、`self.lastModifiedDate` の日。pure な評価には現在時刻が
-# ないからで、flake の読み方で、ずれることがある。
-#
-# 届かない所。本体の module が、exception の宣言した option を、構成の中で
-# 読んでも、止まらない。exception を外すと、評価が止まる。
+# 本体の module が、exception の宣言した option を、構成の中で読んでも、
+# 止まらない。exception を外すと、評価が止まる。
 { lib }:
 { entries, inputs }:
 let
@@ -25,7 +18,7 @@ let
   isEntry = path: lib.length (parts path) == 3 && lib.last (parts path) == "exception.nix";
   # entry のある exception。
   entered = map (path: lib.elemAt (parts path) 1) (lib.filter isEntry (lib.attrNames entries));
-  # flake が変わった日（YYYYMMDD）。
+  # flake が変わった日（YYYYMMDD）。pure な評価には、現在時刻がない。
   today = builtins.substring 0 8 inputs.self.lastModifiedDate;
 
   # exception `name` の file `file` が option に渡す `value`。exception が

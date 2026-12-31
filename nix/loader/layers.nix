@@ -1,43 +1,16 @@
-# flake 側の層（`default.nix` の 3・4.1・4.2・4.3）。
+# flake 側の層（`default.nix` の 3・4.1・4.2・4.3）。単位の file を、path が指す
+# option（`layers.<層>.<名前>.<option>`）に入れる。それぞれの option の中身は、
+# `description` にある。
 #
-# 単位は、`layers/<層>/<名前>/` という directory。その `<option>.nix` と、
-# `<option>/` の下のすべての `.nix` は、`layers.<層>.<名前>.<option>` を書く。
-#
-# - `values`：どの単位にもある。key ごとに merge される。
-# - class（`home`・`nixos`・`darwin`・`common`）：道具を除く単位にある。
-#   file ごとに 1 つの module を持つ list で、長さは、file を読まなくても
-#   分かる。module は、構成の中で、単位の規則を守る（`configuration.nix`）。
-# - `interface`：Host・Feature・Program にある。仕組みは、ここから、Feature と
-#   Program のスイッチ（`interface.nix`）と、Host の構成（`hosts.nix`）を作る。
-# - `formatter`：道具にある。flake の formatter。
-# - `tests`（どの単位にもある）と、道具の `apps`・`checks`・`devShells`・
-#   `outputs`：`<option>/<項目>.nix` が、自分と同じ名前の項目を 1 つだけ書く。
-#
-# `outputs.nix` は、最後の 2 つから、flake の出力を作る。項目の名前は、file を
-# 読まなくても分かるので、file の誤りは、その file が書く出力だけを止める
-# （4.3）。
-#
-# 仕組みが読まない `.nix` は、黙って捨てずに（4.1）、次のものを止める。
-#
-# - 単位の option をどれも指さない、単位の `.nix`：その単位と、check
-#   `loader-files`（`outputs.nix`）。道具の file は、その道具の出力をだれも
-#   使わなければ、check でしか気付かれない。単位の `interface` は止めない。
-#   仕組みは、すべての Host の `interface` から構成の一覧を作るので、止めると、
-#   ほかの Host の構成まで止まる（4.3）。
-# - どの単位にも入らない `.nix`：道具を除くすべての層。devShell と
-#   formatter は、道具にあるので、止まらない（4.3）。
-#
-# 単位の file が受け取るのは、`lib` と、`config` と、`self` を除く input
-# （1 つずつ名前で受け取る。4.3）。`config` で読めるのは、library と、自分の
-# 単位のすべてと、同じ層のほかの単位と下の層の `values` と class（4.2）。
-# 道具は、リポジトリと構成から出力を作るので、flake の source（`source`）と
-# 出力（`outputs`）も受け取り、構成（`assembly.nix`）も読める。exception の
-# file は、`self` も受け取り、flake 側のすべてを読める（4.4）。
+# 仕組みが読まない `.nix` は、黙って捨てずに止める（4.1）。単位の
+# option をどれも指さないものは、その単位を、どの単位にも入らないものは、道具を
+# 除くすべての層を止める。
 #
 # `entries` は、file の項目の list。`load.nix` の形に、`path` を加えてある。
-# exception の file の項目は、exception が止まるときに、file が書くものを止める
-# 関数 `guard` も持つ（`exception.nix`）。返すのは、層の module と、file が書く
-# flake の出力 `items` と、仕組みが読まない単位の file についての文 `unread`。
+# exception の file の項目は、exception が止まるときに、file が書くものを
+# 止める関数 `guard` も持つ（`exception.nix`）。返すのは、層の module と、
+# file が書く flake の出力 `items` と、仕組みが読まない単位の file についての文
+# `unread`。
 { lib }:
 { entries, inputs }:
 let
@@ -71,7 +44,8 @@ let
   ];
   # `layer` の単位の class。道具は、構成に何も渡さない。
   classesOf = layer: lib.optionals (layer != "tools") classes;
-  # file が、自分と同じ名前の項目を書く option。
+  # file が、自分と同じ名前の項目を書く option。項目の名前は、file を
+  # 読まなくても分かるので、file の誤りは、その項目だけを止める（4.3）。
   itemized = [
     "apps"
     "checks"
@@ -177,10 +151,9 @@ let
       lib.attrValues taken
     );
 
-  # `layer` の単位 `name` の file `file` から見た、flake 側。
-  # library と、自分の単位のすべてと、同じ層のほかの単位と下の層の `values` と
-  # class（4.2）。道具では、構成も。層のうち、読めないものは、名前だけが残り、
-  # 読むと止まる。
+  # `layer` の単位 `name` の file `file` から見た、flake 側（4.2）。道具は、
+  # 構成から出力を作るので、構成も読める。読めないものは、名前だけが残り、読むと
+  # 止まる。
   view =
     file: layer: name: config:
     let
@@ -236,10 +209,9 @@ let
         inherit (inputs.self) outputs;
       };
 
-  # 単位の file の module。class は、module が 1 つの list にするので、
-  # file を読まなくても長さが分かる。構成の中で、本体の module は
-  # `configuration.nix` の規則を守る。exception の module には、
-  # 規則が掛からない（4.4）。
+  # 単位の file の module。class は、module が 1 つの list にするので、file を
+  # 読まなくても長さが分かる。規則（`configuration.nix`）を掛けるのは、本体の
+  # module だけ（4.4）。
   unitModule =
     entry:
     let
@@ -377,7 +349,9 @@ let
     };
 
   # flake 側（`config`）での、`layer` の単位。単位の option をどれも指さない
-  # file があると、`interface` を除く option が止まる（4.1・4.3）。
+  # file があると、`interface` を除く option が止まる。`interface` は、すべての
+  # 構成の一覧を作るのに使うので、止めると、ほかの Host の構成まで
+  # 止まる（4.3）。
   unit =
     config: layer:
     lib.types.submodule (
@@ -419,6 +393,7 @@ in
           lib.mkOption {
             type = lib.types.lazyAttrsOf (unit config layer);
             default = { };
+            # devShell と formatter は道具にあるので、道具は止めない（4.3）。
             apply = lib.throwIf (outside != [ ] && layer != "tools") outsideText;
             description = "層 `${layer}` の単位。名前で引く（nix/loader/default.nix 3）。";
           }

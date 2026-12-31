@@ -1,14 +1,8 @@
-# exception（`nix/loader/exception.nix`）を、偽の file で試す。
-# exception が何を書き、その file が何を受け取り、何が、exception の書くものを
-# 止めるか（`nix/loader/default.nix` の 4.1・4.3・4.4）。通れば、
-# `true` を返す。
+# exception（`nix/loader/exception.nix`）を、偽の file で試す。通れば、`true` を
+# 返す。`kept` は、`default.nix` と同じ。
 #
-# `kept` は、`default.nix` と同じ。
-#
-# 本体が exception を読まないこと（単位の `config` に `exception` がない
-# こと）は、`layers.nix`（"file が受け取り、読むもの"）が示す。読むと、
-# attribute がないというエラーで止まる。`builtins.tryEval` は、それを
-# 捕まえないので、ここには、読む例を置かない。
+# 本体が exception を読めないことは、`layers.nix` の "file が受け取り、読むもの"
+# が示す。読むときのエラーは、`builtins.tryEval` が捕まえない。
 {
   lib,
   flakeWith,
@@ -98,8 +92,7 @@ let
   };
   passing = flake kept;
   # file が `files` のとき、`layers` の `path`（`"programs.p.home"` など）を
-  # 読むと止まるか。`path` は `kept` にあるものに限り、綴りを間違えた path を
-  # 通さない。
+  # 読むと止まるか。綴りを間違えた `path` は通さない。
   stops =
     files: path:
     let
@@ -129,9 +122,7 @@ let
     }
   );
 in
-# 4.4：exception の file は、`nix/` の下の同じ path が指す、層の option を
-# 書く。class は、file ごとに 1 つの module を持ち、module の場所は、
-# その file。
+# 4.4：exception の file は、`nix/` の下の同じ path が指す、層の option を書く。
 assert expect "exception の file がある class" (definitions passing.layers.programs.p.home) [
   {
     file = "nix/exception/e/layers/programs/p/home.nix";
@@ -142,10 +133,9 @@ assert expect "exception の file がある class" (definitions passing.layers.p
     value = [ "body" ];
   }
 ];
-# 4.1：`nix/exception/` の `.nix` のうち、exception の entry でもなく、
-# 単位にも入らないものは、道具を除くすべての層を止め、library は止めない。
-# 単位に入っていても、単位の option をどれも指さない exception の file は、
-# その単位を止める。
+# 4.1：exception の entry でもなく、単位にも入らない `.nix` は、道具を
+# 除くすべての層を止める。単位の option をどれも指さない `.nix` は、その単位を
+# 止める。
 assert expect "どの単位にも入らない exception の file のうち、違うものを止めるもの" (lib.filter
   (
     path:
@@ -167,10 +157,8 @@ assert expect "どの単位にも入らない exception の file のうち、違
   ]
 ) [ ];
 assert stops (kept // { "exception/e/layers/programs/p/hom.nix" = { }; }) "programs.p.nixos";
-# 4.4：書く option のほかは、exception の file の中身に、
-# 本体の規則が掛からない。`lib` と、`config` と、1 つずつ名前で渡される
-# input と、`self` を受け取る。上の層も読める。本体が書く値にも、
-# 優先度を付けて書ける。
+# 4.4：exception の file の中身には、本体の規則が掛からない。`self` を受け取り、
+# 上の層を読み、本体が書く値を置き換えられる。
 assert expect "exception の file が受け取り、読むもの" passing.layers.programs.p.values {
   body = "body";
   overridden = "exception";
@@ -181,8 +169,7 @@ assert expect "exception の file が受け取り、読むもの" passing.layers
 assert expect "exception だけにある単位" passing.layers.programs.t.values {
   value = "upstream";
 };
-# 4.4：構成の中で、exception の module は、単位の entry の外にも option を
-# 宣言できる。
+# 4.4：exception の module は、単位の entry の外にも option を宣言できる。
 assert expect "exception の module が宣言するもの"
   (lib.evalModules { modules = passing.layers.programs.p.common; }).config.other
   "exception";
@@ -195,12 +182,10 @@ assert stops (
     };
   }
 ) "programs.p.values";
-# 4.3：引数と同じ名前の input は、exception の file でも、
-# その引数に隠れてしまう。
+# 4.3：引数と同じ名前の input は、exception の file でも止める。
 assert !evaluates (flakeWith (inputs // { lib = { }; }) kept).layers.programs.t.values;
-# 4.4：exception の entry は、`exception.nix` 1 つだけ。`reason` と `reviewBy`
-# （YYYYMMDD）を書き、ほかのもの（Host など）は書けない。entry がないか、
-# 誤っていれば、exception の書くものが止まる。
+# 4.4：entry（`exception.nix`）がないか、誤っていれば、exception の書くものが
+# 止まる。
 assert stops (removeAttrs kept [ "exception/e/exception.nix" ]) "programs.p.home";
 assert stops (entered { reviewBy = "20260602"; }) "programs.p.home";
 assert stops (entered {
@@ -228,10 +213,8 @@ assert stops (
     };
   }
 ) "programs.p.home";
-# 4.4：`reviewBy` を過ぎると、exception の書くものが、誤りと同じように止まる。
-# ほかは止まらない。exception が書く単位の、ほかの option も、ほかの単位も、
-# library も、ほかの exception も。class の module の数は、止まっていても
-# 分かる。期限の日には、まだ効く（`kept`）。
+# 4.4：`reviewBy` を過ぎると、exception の書くものだけが止まる。期限の日には、
+# まだ効く（`kept`）。
 assert !evaluates expired.layers.programs.p.home;
 assert !evaluates expired.layers.programs.p.values;
 assert !evaluates expired.layers.programs.t.values;
@@ -242,8 +225,7 @@ assert evaluates expired.layers.programs.p.nixos;
 assert evaluates expired.layers.programs.p.darwin;
 assert evaluates expired.layers.features.f.values;
 assert evaluates expired.library.shared;
-# 4.4：exception の誤りは、単位の誤りと同じように、その file が書く option を
-# 読む評価だけを止める。class の module の数は、それでも分かる。
+# 4.4：exception の誤りは、その file が書く option を読む評価だけを止める。
 assert expect "構文エラーのある exception の file がある class の、module の数"
   (lib.length broken.layers.programs.p.home)
   2;

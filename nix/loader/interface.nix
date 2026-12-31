@@ -1,30 +1,10 @@
 # Feature と Program の、`class` の構成でのスイッチと要求。仕組みが、単位の
-# directory の名前と `interface` から、単位の entry（`dotfiles.<層>.<名前>`）に
-# 宣言する（`default.nix` の 4.1・4.2）。
-#
-# - `requests.<名前>`：単位が必要とする、同じ層と下の層の単位。単位が、理由を
-#   書く。
-# - `requestedBy`：この単位を必要とするものと、その理由。仕組みが、効いている
-#   単位の `requests` から写す。
-# - `enable`：選択。Host が書く。書かなければ、要求されている間だけ true。
-# - `active`：読み取り専用。`enable` と同じ値で、GUI の session が要る単位
-#   （`interface.gui`）は、それがなければ false。単位の module が entry の外に
-#   書くものは、true の間だけ効く（`configuration.nix`）。だから、Host が GUI の
-#   単位を選んでも、text console の構成には、その単位のものが生成されない。
-#
-# 次の 4 つは矛盾で、assertion が失敗する。
-#
-# - 要求されている単位を、Host が `false` にする。
-# - Home の構成で、`interface.platforms` にない platform なのに、単位を有効に
-#   する（NixOS と nix-darwin の構成の platform は、class で決まる）。
-# - この構成の、同じ層と下の層のどの単位にもない名前を要求する。
-# - Program が、Feature と同じ名前を持つ。要求は、層を書かずに単位を名指すので、
-#   両方に届いてしまう。Feature は目的で、Program は app で名付ける（3）。
+# entry（`dotfiles.<層>.<名前>`）に宣言する（`default.nix` の 4.1・4.2）。
 #
 # 要求は、Feature や Program のスイッチを読む条件の下に書かない（`active` も
 # 同じ）。仕組みは、単位を要求するものを見つけるために、要求の条件を評価する。
-# だから、要求が循環したときと同じように、評価が止まることがある（4.5）。
-# 条件を付けなくても、仕組みは、効いている単位の要求だけを数える。
+# だから、要求が循環したときと同じように、評価が止まることがある（4.5）。条件を
+# 付けなくても、仕組みは、効いている単位の要求だけを数える。
 #
 # `units` は、すべての単位（flake 側の `layers`）。この構成にない単位を
 # 要求したときに、どこで要求するかを言うのに使う。

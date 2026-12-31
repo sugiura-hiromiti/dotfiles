@@ -1,79 +1,15 @@
-# 単位の module が、構成の中で守る規則（`default.nix` の 4.1・4.2・4.3）。
-# `layers.nix` が、module の 1 つ 1 つに掛ける。exception の module には
-# 掛からない（4.4）。
+# 単位の module に、規則 4.1・4.2・4.3（`default.nix`）を掛ける。exception の
+# module には掛けない。何を断るかは `permits`・`stops`・`view`・`give` に、
+# 理由はそれぞれのエラーにある。
 #
-# 単位の module が option を宣言できるのは、単位の entry
-# （`dotfiles.<層>.<名前>`）の中だけ。ほかの場所に宣言すると、構成が止まる。
-# entry のない Host は、どこに宣言しても止まる（4.1）。
+# 次のものは、規則に反していても止まらない。
 #
-# 書けるのは、自分の entry と、下の層の entry。Program と base は、
-# 上流の option も書ける（4.1・4.2）。上流の option は、`dotfiles` の外の
-# option から、次のものを除いたもの。
-#
-# - `_module`：module system 自身のもの。
-# - `home-manager`：system の中の Home。Home の module は、仕組みが渡す。
-# - `nixpkgs` のうち、package を取り替えるもの（`overlays` など）。どの単位の
-#   `pkgs` も変わるのに、どの file の引数にも現れない（4.3）。
-#   `nixpkgs.config` の関数も、何を書くかが見えないので、書けない。Program は、
-#   `nixpkgs` に何も書けない。`pkgs` は、どの Program が効くかより先に決まる。
-#
-# ほかの場所に書くと、assertion が失敗する。module を読むときのエラーに
-# しないのは、書くものが構成によって変わることがあり、構成は、すべての module を
-# 読むまでできないから。断った書き込みは、構成に渡さない。渡すと、assertion より
-# 先に、値の衝突や評価の循環のエラーが出る。`mkIf`・`mkMerge`・`mkOverride`・
-# `mkOrder` の下の名前も読むが、条件は評価しないので、条件が偽の書き込みも
-# 数える。
-#
-# Feature と Program の module が、自分の entry の外に書くものには、仕組みが
-# 単位の `active`（`interface.nix`）の条件を掛ける。だから、file には、
-# この条件を書かない。自分の entry に書くもの（option の値や要求）には、
-# 条件が掛からない。
-#
-# 単位の file が書くものは、どれも記録する。ほかの file が書いたものを
-# 消していないかを、`writers.nix` が比べる（4.1・4.2）。
-#
-# 仕組みが Feature と Program の entry に宣言するスイッチ（`interface.nix`）の
-# うち、単位の module が書けるのは、Host では `enable`、Feature と Program では
-# 自分の `requests` だけ。単位を有効にするのは、Host の選択か、効いている単位の
-# 要求（4.2）。
-#
-# 単位の module が受け取るのは、名前で挙げた引数だけ（4.3）。
-#
-# - `lib` と `pkgs`。
-# - `config`：読めるのは、同じ層と下の層の entry。Program と base は、
-#   上流の option も読める（4.2）。system の中の Home
-#   （`home-manager.users`）からは、entry だけ。
-# - `options`：同じ場所の option の、型だけを見せる。値を見せると、
-#   `config` の規則を迂回できる。
-# - input の module が `_module.args` で渡すもの：その input を受け取った
-#   単位だけ。
-#
-# `config` と `options` のほかの場所は、名前だけが残り、読むと構成が止まる。
-# 受け取れない引数（Home を包む system の `osConfig` など）も同じ。
-#
-# 上流の option には、構成をもう 1 つ持つものがある（`specialisation` など。
-# 下の `nested`）。この入れ子の構成は、外の構成の module をすべて持ち、
-# そこに書いた module が加わる。だから、単位がそこに書く module にも、
-# そこから読む値にも、同じ規則を掛ける。
-#
-# 上流の option に触れない Host と Feature は、module を import することも、
-# 無効にすることもできない（4.2）。
-#
-# file が渡す module は、関数でも、attribute set でも、path でもよい。`_file` と
-# `key` は、module system が file から読むときと同じように、その file にする。
-#
-# 届かない所。次のものは、規則に反していても止まらない。
-#
-# - Program と base の `imports` の中の module。規則も、`active` の条件も
-#   掛からず、引数がそのまま渡る。上流の module は、上流の option を宣言し、
-#   書き、読むので、それでよい。file がそこに直接書いた module とは、
-#   見分けられない。だから、`imports` には、上流の module だけを書く。
-# - ほかの Program の app を、上流の option で有効にすること。上流の option
-#   には、持ち主の印がない。要求が残らず、持ち主の設定もないまま、app が
-#   入る。app は、持ち主の Program を要求して有効にする（4.2）。持ち主が同じ
-#   option を書いていれば、両方が効く構成では、書き手が 2 つになって止まる
-#   （`writers.nix`）。
-# - 下の `nested` にない option を通る、入れ子の構成。
+# - Program と base の `imports` の中の module。上流の module と見分けられない。
+#   だから、`imports` には、上流の module だけを書く。
+# - ほかの Program の app を、上流の option で有効にすること。上流の
+#   option には、持ち主の印がない。持ち主が同じ option を書いていれば、書き手が
+#   2 つになって止まる（`writers.nix`）。
+# - `nested` にない option を通る、入れ子の構成。
 {
   lib,
   layers,
@@ -91,11 +27,10 @@ let
     else
       lib.concatLists (lib.mapAttrsToList (name: declared (path ++ [ name ])) options);
 
-  # `module`（attribute set）を、それが書く定義（`definitions`）と、
-  # ほかのもの（`rest`）に分けたもの。module system が読むのと同じように
-  # 分ける（nixpkgs の `lib/modules.nix` の `unifyModuleSyntax`）。
-  # `config` か `options` の横に書けないものは、`rest` に残し、
-  # module system に知らせてもらう。
+  # `module`（attribute set）を、それが書く定義と、ほかのものに分けたもの。
+  # 分け方は、nixpkgs の `lib/modules.nix` の `unifyModuleSyntax` と同じ。
+  # `config` か `options` の横に書けないものは `rest` に残り、module system が
+  # 知らせる。
   split =
     module:
     let
@@ -137,10 +72,8 @@ let
             imports = module.require or [ ] ++ module.imports or [ ];
           };
       };
-  # `value`（attribute set の定義）が、`mkIf`・`mkMerge`・`mkOverride`・
-  # `mkOrder` の下に持つ値。条件は問わない。前の 3 つは、module system が
-  # attribute set の中へ送るもの（`pushDownProperties`）。`mkOrder` は、option の
-  # 値に付く。
+  # `value`（定義）が、`mkIf`・`mkMerge`・`mkOverride`・`mkOrder` の下に持つ値。
+  # 条件は問わない。
   open =
     value:
     let
@@ -152,8 +85,7 @@ let
       open value.content
     else
       [ value ];
-  # `value`（定義）の、同じ 4 つの下の値に、`f` を掛けたもの。4 つは、元の
-  # 場所に残る。
+  # `value`（定義）の、同じ 4 つの下の値に、`f` を掛けたもの。
   through =
     f: value:
     let
@@ -245,7 +177,9 @@ let
       )
     );
 
-  # 入れ子の構成を持つ、上流の option。
+  # 入れ子の構成を持つ、上流の option。入れ子の構成は、外の構成の
+  # module をすべて持つ。だから、単位がそこに書く module にも、そこから読む
+  # 値にも、同じ規則を掛ける。
   nested = [
     [
       "specialisation"
@@ -268,7 +202,6 @@ let
   ];
 
   # `path` にある option の木 `options` に、option の型だけを残したもの。
-  # 型のほかの属性を読むと、`file` の名前を挙げたエラーで止まる。
   types =
     file: path: options:
     if lib.isOption options then
@@ -298,7 +231,7 @@ in
   sources,
 }:
 let
-  # 単位の entry。Host にはない。Host が書くのは、下の層の entry。
+  # 単位の entry。Host にはない。
   entry =
     if layer == "hosts" then
       null
@@ -310,9 +243,7 @@ let
       ];
   # 単位の層より下の層。
   below = lib.drop (lib.lists.findFirstIndex (other: other == layer) null layers + 1) layers;
-  # 単位が上流の option に触れてよいか。よければ、単位の module は、
-  # 上流の option を読み書きし、それを宣言する module を import できる
-  # （4.1・4.2）。
+  # 単位が、上流の option に触れてよいか（4.1・4.2）。
   upstream = lib.elem layer [
     "programs"
     "base"
@@ -325,8 +256,7 @@ let
       path ++ [ "home-manager" ]
     )) (view path config)) nested;
   # 単位の module から見た、`path` にある `config` か `options` の値。
-  # 同じ層と下の層の entry が読める。Program と base では、上流の option も。
-  # ほかの場所は、名前だけが残り、読むと止まる。
+  # 読めない場所は、名前だけが残り、読むと止まる。
   view =
     path:
     lib.mapAttrs (
@@ -359,7 +289,6 @@ let
         )
     );
   # `path` にある `home-manager` の値のうち、単位の module が読めるもの。
-  # system の中の Home の entry。
   homes =
     path:
     lib.mapAttrs (
@@ -484,10 +413,8 @@ let
         true
     else
       true;
-  # `other`（ほかの単位から要求される単位の層）の単位 `unit` の entry の
-  # スイッチのうち、この単位の module が書けないもの（`interface.nix`）。
-  # 仕組みが書く `requestedBy` と `active`、ほかの単位の `requests`。
-  # 相手を要求で有効にする Feature と Program では、Host が書く `enable` も。
+  # `other` の単位 `unit` の entry のスイッチ（`interface.nix`）のうち、この
+  # 単位の module が書けないもの。
   mechanisms =
     other: unit:
     [
@@ -514,8 +441,6 @@ let
   unowned = "`dotfiles` にあるのは、単位の entry `dotfiles.<層>.<名前>` だけ（nix/loader/default.nix 4.1）";
 
   # `module`（attribute set）を止めるもの。1 つにつき、メッセージ 1 つ。
-  # entry の外の option の宣言と、Host と Feature では、
-  # import する module と、無効にする module。
   stops =
     module:
     let
@@ -539,8 +464,8 @@ let
       lib.optional (!upstream && modules != [ ])
         "${file} に ${quote modules} がある。Host と Feature は、上流の option にも、それを宣言する module にも触れない。下の層の entry に書き、上流の module は、Program か base が import する（nix/loader/default.nix 4.2）。";
   # `definitions`（単位の module の定義）のうち、自分の entry の外に書くものに、
-  # 単位の `active` の条件を掛けたもの。`config` は構成。スイッチのない
-  # Host と base では、元のまま。
+  # 単位の `active`（`interface.nix`）の条件を掛けたもの。だから、単位の
+  # file には、この条件を書かない。
   whileActive =
     config: definitions:
     if lib.elem layer requested then
@@ -551,9 +476,15 @@ let
     else
       definitions;
   # `config` を構成とする `module`（attribute set）に、規則を掛けたもの。
-  # 断った書き込みを除き、assertion を失敗させる。残りは、記録して、書き手を
-  # 比べるのに使う。`inner` は、入れ子の構成の module かどうか。1 つの file が
-  # いくつも持てるので、key を付けない。
+  #
+  # 断った書き込みは、構成に渡さず、assertion にする。渡すと、assertion より
+  # 先に、値の衝突や評価の循環のエラーが出る。読むときのエラーにしないのは、
+  # 書くものが構成によって変わり、構成は、すべての module を
+  # 読むまでできないから。`mkIf` の条件は評価しないので、条件が偽の書き込みも
+  # 断る。
+  #
+  # `inner` は、入れ子の構成の module かどうか。1 つの file がいくつも
+  # 持てるので、key を付けない。
   keep =
     inner: config: module:
     let
@@ -588,6 +519,9 @@ let
         message = "${file} が ${quote (map (write: lib.showOption write.path) writes)} を書いている。${reason}。";
       }) (lib.groupBy (write: write.reason) (refused permits [ ] definitions));
     };
+  # module は、関数でも、attribute set でも、path でもよい。path なら、
+  # `_file` と `key` は、module system が読むときと同じように、その
+  # file にする。
   restrict =
     inner: module:
     if lib.isFunction module then

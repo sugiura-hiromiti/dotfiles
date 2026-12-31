@@ -1,27 +1,18 @@
-# 構成の中の値の書き手。ほかの file が書いたものを、黙って消す file が
-# ないことを確かめる（`default.nix` の 4.1・4.2）。
+# 構成の中の値の書き手。ほかの file が書いたものを、黙って消す file がないことを
+# 確かめる（`default.nix` の 4.1・4.2）。
 #
-# - 上流の option：merge されない値（真偽値・文字列など）の書き手は、
-#   Program と base の file のうち、1 つだけ。merge される値（list・
-#   attribute set など）は、どの file も書けて、どの定義も残る。
-# - entry の option：上の層の file だけが、下の層の file の定義を、優先度
-#   （`mkDefault`・`mkForce` など）で置き換える。上の層が決めた値は、
-#   下の層から変えられない。同じ優先度の定義は、型のとおりに、
-#   module system が合わせるか、止める。
+# `writes` は、`configuration.nix` が `dotfiles.loader.writes` に
+# 記録した定義を、option の型に沿って、merge されない値までたどる。途中の、
+# merge される所も数える。module system は、option と、attribute set の
+# key ごとに、いちばん強い優先度の定義だけを残し、ほかを黙って捨てるから。条件が
+# 偽の `mkIf` の下は、数えない。だから、選ばれていない Provider は、何も
+# 書かない。知らない型は、1 つの値とみなす。
 #
-# `configuration.nix` が、単位の file の定義を `dotfiles.loader.writes` に
-# 記録し、下の `module` を import する。`writes` は、option の型に沿って、
-# 定義を、merge されない値までたどる。途中の、merge される所も数える。
-# module system は、option と、attribute set の key ごとに、いちばん強い
-# 優先度の定義だけを残し、ほかを黙って捨てるから。条件が偽の `mkIf` の下は、
-# 数えない。だから、選ばれていない Provider は、何も書かない。
+# 入れ子の構成に渡す module は、外の構成ではたどらない。入れ子の構成は、外の
+# 構成の module と記録も持つので、その中で、両方を比べる。
 #
-# ここで知らない型は、1 つの値とみなす。入れ子の構成に渡す module は、
-# 外の構成ではたどらない。入れ子の構成は、外の構成の module と記録も持つので、
-# その構成の中で、両方を比べる（`configuration.nix`）。
-#
-# 届かない所。submodule の値に、module の形（関数など）で書いたものは、
-# 中をたどらない。その中で、ほかの file の値を消しても、止まらない。
+# submodule の値に、module の形（関数など）で書いたものは、中をたどらない。
+# その中で、ほかの file の値を消しても、止まらない。
 { lib }:
 let
   inherit (import ./file.nix { inherit lib; }) quote;

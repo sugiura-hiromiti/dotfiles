@@ -1,11 +1,10 @@
-# 仕組み（`nix/loader/`）を、偽の file で試す。ここで試すのは、library の
-# file と、entry のコピー（`nix/loader/default.nix` の 4.1・4.3）。コピーを
-# 試すには、disk の上の file が要るので、`fixture/` を使う。ほかは、横の
-# file で試す。
+# 仕組み（`nix/loader/`）を、偽の file で試す。ここにあるのは、library の
+# file と、entry のコピー（`nix/loader/default.nix` の 4.1・4.3）の例だけで、
+# ほかは横の file にある。
 #
-# `kept` は、規則を守る偽の file で、評価が通る。規則を破る例は、どれも、
-# file を置き換えるか加えるかして、その規則だけを変える。規則は `throw` で
-# 止める。`builtins.tryEval` は、それを捕まえるが、メッセージは渡さない。
+# `kept` は、規則を守る偽の file。規則を破る例は、どれも、`kept` の file を
+# 置き換えるか加えるかして、その規則だけを変える。止まる理由は確かめない。
+# `builtins.tryEval` は、メッセージを渡さないから。
 { lib, pkgs }:
 let
   load = import ../load.nix { inherit lib; };
@@ -92,10 +91,8 @@ let
         default = { };
       };
     };
-  # `modules`（class の module）が option `seen` に書く定義。
-  # それぞれに file を付け、file の順に並べる。構成がどの順で merge するかは、
-  # module system が決める。構成と同じように、`assertions` を宣言する。
-  # 仕組みが、単位のどの module にも、それを書くから。
+  # `modules`（class の module）が option `seen` に書く定義。file の順に並べる。
+  # `assertions` は、仕組みが、単位のどの module にも書く。
   definitions =
     modules:
     lib.sort (a: b: a.file < b.file) (
@@ -146,8 +143,7 @@ assert stops {
     other = { };
   };
 } "names";
-# 4.3：file が受け取るのは、`lib` と `config` のうち、名前で挙げた引数だけ。
-# ほかの引数は、既定値があっても止まる。
+# 4.3：渡されない引数を名前で挙げると、既定値があっても止まる。
 assert stops {
   "library/names.nix" = { self, ... }: { library.names.seen = self; };
 } "names";
@@ -164,8 +160,7 @@ assert stops {
 assert evaluates broken.library.names;
 assert evaluates broken.library.split;
 assert !evaluates broken.library.thrown;
-# 4.3：library の entry と、単位と、exception は、1 つずつ別のコピーから読む。
-# だから、file に書いた path は、その外に届かない。
+# 4.3：file に書いた path は、entry の外に届かない。
 assert expect "file の entry がいる directory" copied.library.file.here builtins.storeDir;
 assert expect "directory の entry の上" copied.library.directory.parent builtins.storeDir;
 assert expect "単位の directory の上" copied.layers.programs.p.values.parent builtins.storeDir;

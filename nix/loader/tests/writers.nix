@@ -1,8 +1,5 @@
-# 値の書き手（`nix/loader/writers.nix`）を試す。偽の定義を、偽の上流の option に
-# 沿ってたどる。偽の file の module から作った構成では、merge されない 1 つの
-# 上流の値を 2 つの file が書くと、assertion が失敗する。ほかの file が
-# 書いたものを消すときも、entry の値を上の層が書くのでなければ、同じ
-# （`nix/loader/default.nix` の 4.1・4.2）。通れば、`true` を返す。
+# 値の書き手（`nix/loader/writers.nix`）を、偽の上流の option で試す。通れば、
+# `true` を返す。
 {
   lib,
   flakeWith,
@@ -139,9 +136,8 @@ let
       lib.filter (write: !write.merges) (writes (evaluate [ ]).options [ definition ])
     );
 
-  # `modules` と、偽の file `files` の module から作った構成。`files` の
-  # 単位は、Feature の `f` と、Program の `p` と、base の `b`。exception が、
-  # この 3 つに渡すものも入る。
+  # `modules` と、偽の file `files` の module から作った構成。`files` の単位は、
+  # Feature の `f` と、Program の `p` と、base の `b`。
   configure =
     files: modules:
     let
@@ -265,7 +261,7 @@ assert expect "mkMerge・mkOrder・mkOverride と、条件が真の mkIf の中�
     "variables.C"
   ];
 
-# 2 つの file が 1 つの値を書くと、優先度がどうでも、assertion が失敗する。
+# 4.1：2 つの file が 1 つの値を書くと、優先度がどうでも、assertion が失敗する。
 assert expect "書き手が 2 つの値" (reports (
   base { shell = lib.mkDefault "a"; } // program { shell = "b"; }
 ) [ ]) [ (writtenTwice "shell") ];
@@ -289,8 +285,8 @@ assert expect "merge される値と、1 つの値の別々の部分" (reports (
     services.web.port = 80;
   }
 ) [ ]) [ ];
-# 優先度で消せるのは、上の層の file が、下の層の file が entry に書いたもの
-# だけ。型が黙って置き換える値（`attrs` の key）は、entry でも、書き手が 1 つ。
+# 4.2：優先度で消せるのは、下の層の file が entry に書いたものだけ。
+# 型が黙って置き換える値（`attrs` の key）は、entry でも、書き手が 1 つ。
 assert expect "merge される値を、ほかの file が消すとき"
   (reports (
     base {
@@ -343,8 +339,8 @@ assert expect "entry の値を、上の層と下の層が置き換えるとき"
     "`dotfiles.base.b.settings.theme` を `nix/layers/features/f/common.nix`・`nix/layers/programs/p/common.nix` が書いている"
     "`dotfiles.base.b.untyped.theme` を `nix/layers/features/f/common.nix`・`nix/layers/programs/p/common.nix` が書いている"
   ];
-# 入れ子の構成（上流の `specialisation` など）では、外の構成の module と、
-# 入れ子の module の両方を数える。1 つの file が両方で書くのは、1 人の書き手。
+# 入れ子の構成では、外の構成の module と、入れ子の module の両方を数える。1 つの
+# file が両方で書くのは、1 人の書き手。
 assert expect "入れ子の構成の値の書き手"
   (map
     (
@@ -370,8 +366,8 @@ assert expect "入れ子の構成の値の書き手"
     [ ]
     [ (writtenTwice "services.web.port") ]
   ];
-# 単位が import する module と、構成の module と、exception の module
-# （4.4）は、書き手に数えない。
+# 単位が import する module と、構成の module と、exception の module（4.4）は、
+# 書き手に数えない。
 assert expect "書き手に数えない module" (reports (
   base {
     imports = [ { shell = lib.mkDefault "a"; } ];

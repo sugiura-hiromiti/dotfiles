@@ -1,32 +1,10 @@
 # flake の出力（`default.nix` の 3・4.1）。option `outputs` に集め、
-# `flake-parts.nix` が flake-parts に渡す。`apps`・`checks`・`devShells`・
-# `formatter` は、`pkgs` を受け取って中身を返す関数。`flake` は、ここで
-# platform ごとに分けない出力。
+# `flake-parts.nix` が flake-parts に渡す。`flake.nix` に直接書いた出力は、
+# ここを通らないので、規則に反していても止まらない。
 #
-# 道具は、中身を、`apps/<名前>.nix`・`checks/<名前>.nix`・
-# `devShells/<名前>.nix`・`formatter.nix` に書き、ほかの出力を、
-# `outputs/<名前>.nix` に書く。名前は、file を読まなくても、path から分かる
-# （`layers.nix`）。だから、file の誤りも、2 つの file が同じ出力を書いた
-# ことも、その出力だけを止める（4.3）。
-#
-# checks は、テストも持つ（4.5）。テストがあるのは、Linux の checks だけ。
-# 評価するだけのテストは、どの platform でも結果が同じで、ほかのテストは、
-# Linux の program や VM を動かすから。すべての platform で動かす道具の
-# テストは、道具の `checks` に置く。
-#
-# - `library-<名前>`：`library/tests/<名前>.nix` が `library.tests.<名前>` に
-#   書く値。テストが通れば `true` になる。
-# - `<層>-<単位>-<名前>`：単位の `tests/<名前>.nix` が書く、`pkgs` を受け取って
-#   derivation を返す関数。VM のテストの名前は、`-vm` で終える。
-# - `loader`：仕組みのテスト（`tests/`）。
-# - `loader-files`：仕組みが読まない `.nix` が単位にあると、止まる（4.1）。
-# - `non-vm`：VM の要らない check のすべて。CI が使う。
-#
-# `items` は、単位の file が書く出力。`unread` は、仕組みが読まない file に
-# ついての文（どちらも `layers.nix` が返す）。`libraryTests` は、library の
-# テストの名前。
-#
-# 届かない所。`flake.nix` に直接書いた出力は、ここを通らない。
+# `items` は、単位の file が書く出力。`unread` は、仕組みが読まない
+# file についての文（どちらも `layers.nix` が返す）。`libraryTests` は、
+# library のテストの名前。
 { lib }:
 {
   items,
@@ -36,6 +14,9 @@
 let
   inherit (import ./file.nix { inherit lib; }) quote;
 
+  # テストの check は、Linux にだけ置く。評価するだけのテストは、どの
+  # platform でも結果が同じで、ほかのテストは、Linux の program や
+  # VM を動かすから。
   onLinux = given: pkgs: lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (given pkgs);
 
   # `layer` の単位 `name` の option `option` が持つ出力の module。
@@ -109,7 +90,8 @@ in
         options.outputs = {
           apps = ofPlatform "apps" lib.types.raw;
           checks = ofPlatform "checks" lib.types.package // {
-            # `non-vm` は、merge が済んだ checks を持つので、
+            # `non-vm` は、VM の要らない check のすべてで、CI が使う。VM の
+            # テストの名前は、`-vm` で終える。merge が済んだ checks を持つので、
             # その後から加える。横に並べて定義すると、checks をもう
             # 一度評価することになる。
             apply =
@@ -138,6 +120,8 @@ in
           pkgs:
           {
             loader = import ./tests { inherit lib pkgs; };
+            # 道具の file は、その道具の出力をだれも使わなければ、
+            # 読まれなくても、ほかでは気付かれない。
             loader-files = lib.throwIf (unread != [ ]) (lib.concatStringsSep "\n" unread) (
               pkgs.runCommandLocal "loader-files" { } ''touch "$out"''
             );

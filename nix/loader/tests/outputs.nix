@@ -1,8 +1,6 @@
-# 仕組みが集める flake の出力（`nix/loader/outputs.nix`）を、
-# 偽の file で試す。道具が書く出力と、library と単位のテストの check と、
-# file の誤りが止めるもの（`nix/loader/default.nix` の 4.1・4.3・4.5）。
-# 通れば、`true` を返す。`kept` は、`default.nix` と同じ。構成を入れる出力は、
-# `hosts.nix` で試す。
+# 仕組みが集める flake の出力（`nix/loader/outputs.nix`）を、偽の file で試す。
+# 構成を入れる出力は、`hosts.nix` で試す。通れば、`true` を返す。`kept` は、
+# `default.nix` と同じ。
 {
   lib,
   pkgs,
@@ -83,10 +81,8 @@ let
     };
   };
 
-  # `kept` に、失敗するテストを加えたものの checks。library のテストは、
-  # `true` でないものを返すものと、assertion が失敗するもの。単位のテストは、
-  # 関数でないものと、関数が derivation を返さないもの。それに、単位とテストの
-  # 名前をつなぐと、同じ check の名前になる、2 つの単位のテスト。
+  # `kept` に、失敗するテストを加えたものの checks。`a-b` の `c` と `a` の
+  # `b-c` は、check の名前が同じになる。
   failing =
     (outputsWith {
       "library/tests/wrong.nix" = {
@@ -112,8 +108,7 @@ let
     }).checks
       pkgs;
 in
-# 4.1：出力は、それぞれの道具が書くものを持つ。checks は、library と単位の
-# テスト（4.5）と、仕組みのテストも持つ。テストがあるのは、Linux だけ。
+# 4.1・4.5：テストの check があるのは、Linux だけ。
 assert expect "Linux の出力" (names passing pkgs) {
   apps = [
     "app"
@@ -162,9 +157,7 @@ assert evaluates (
   )
 );
 assert expect "platform ごとに分けない出力" passing.flake.output "output";
-# 4.3：道具の file の誤りは、それを読む出力だけを止める。出力の名前は、
-# file を読まなくても分かるので、ほかの出力（devShell や formatter など）は、
-# 評価できる。
+# 4.3：道具の file の誤りは、それを読む出力だけを止める。
 assert expect "構文エラーのある file があるときの出力" (names unparsed pkgs) (names passing pkgs);
 assert evaluates (unparsed.apps pkgs).other;
 assert evaluates (unparsed.devShells pkgs).shell.drvPath;
@@ -174,8 +167,6 @@ assert expect "option を指さない file があるときの出力" (names stra
 assert !evaluates (strayed.apps pkgs).app;
 assert evaluates (strayed.apps pkgs).other;
 # 4.1：単位の option をどれも指さない file は、check `loader-files` も止める。
-# 道具の file は、その道具の出力をだれも使わなければ、ほかの所では
-# 気付かれない。
 assert !evaluates (strayed.checks pkgs).loader-files.drvPath;
 # 4.3：どの単位にも入らない file も、道具を止めない。
 assert evaluates (outside.devShells pkgs).shell.drvPath;
@@ -183,8 +174,8 @@ assert evaluates (outside.formatter pkgs).drvPath;
 # 4.1：2 つの道具が同じ出力を書くと、その出力だけが止まる。
 assert !evaluates (clashing.apps pkgs).app;
 assert evaluates (clashing.apps pkgs).other;
-# 4.5：失敗するテストは、自分の check だけを止める。check の名前が同じになる
-# テストも、その check だけを止める。
+# 4.5：失敗するテストと、check の名前が同じになるテストは、その check だけを
+# 止める。
 assert expect "失敗するテストがあっても評価できる check"
   (lib.filter (name: evaluates failing.${name}.drvPath) [
     "base-b-kept"

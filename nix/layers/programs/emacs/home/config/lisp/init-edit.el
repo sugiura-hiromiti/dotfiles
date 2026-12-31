@@ -174,6 +174,10 @@
 	(keymap-set compilation-mode-map "S-<down>" #'next-error)
 	(keymap-set compilation-mode-map "S-<up>" #'previous-error))
 
+(use-package meow-ghostel
+	:after (ghostel meow)
+	:hook (ghostel-mode . meow-ghostel-mode))
+
 (use-package tempel
 	:init
 	(defun my/tempel-setup-capf ()

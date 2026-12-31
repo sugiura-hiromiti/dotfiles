@@ -17,46 +17,9 @@
 			(project-frame-normalize-project-root (project-root project))
 			'projectless)))
 
-(defun project-frame-managed-frame-p (frame)
-	"FRAMEが通常のgraphical frameの場合はnon-nilを返す."
-	(and (display-graphic-p frame)
-		(null (frame-parameter frame 'parent-frame))
-		(not (frame-parameter frame 'tooltip))))
 
-(defun project-frame-managed-frames ()
-	"My-project-frameの管理対象である可視フレームの全リストを返す."
-	(seq-filter #'project-frame-managed-frame-p (frame-list)))
 
-(defun project-frame-create-frame (buffer)
-	"BUFFERのスコープに対応するフレームが存在しない場合新たにframeを作成する."
-	(let* ((buffer (get-buffer buffer))
-				(scope (project-frame-buffer-scope buffer)))
-		(when (project-frame-for-scope scope)
-			(error "Scope %Sのframeは、すでにある" scope))
-		(with-current-buffer buffer
-			(make-frame
-				`((project-frame-scope
-					  . ,(unless (eq scope 'projectless)
-							  scope)))))))
 
-(defun project-frame-for-buffer (buffer)
-	"BUFFERの所属するべきフレームを返す.必要に応じて作成までする."
-	(let* ((buffer (get-buffer buffer))
-				(scope (project-frame-buffer-scope buffer)))
-		(or (project-frame-for-scope scope)
-			(project-frame-create-frame buffer))))
-
-(defun project-frame-display-buffer (buffer _alist)
-	"BUFFERを対応するframeで表示する."
-	(let* ((buffer (get-buffer buffer))
-				(frame (project-frame-for-buffer buffer))
-				(window (or (get-buffer-window buffer frame)
-							  (let ((selected (frame-selected-window frame)))
-								  (if (window-minibuffer-p selected)
-									  (car (window-list frame 'nomini))
-									  selected)))))
-		(set-window-buffer window buffer)
-		window))
 
 
 
@@ -102,20 +65,7 @@
 					(push (cons frame window) invalid))))
 		(nreverse invalid)))
 
-(defun project-frame-close-window (window)
-	"WINDOW, tab, frameを閉じる."
-	(pcase (window-deletable-p window)
-		('t
-			(delete-window window)
-			t)
-		('tab
-			(with-selected-frame (window-frame window)
-				(tab-bar-close-tab))
-			(not (window-live-p window)))
-		('frame
-			(delete-frame (window-frame window))
-			t)
-		(_ nil)))
+
 
 (defun project-frame-reconcile-window (&optional window)
 	"WINDOWのバッファが現在のframeに合わない場合は別フレームに移動し元のwindowは削除する."

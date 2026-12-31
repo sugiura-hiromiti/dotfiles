@@ -12,14 +12,16 @@
 ;; 同期させない場合：実装がより楽
 ;; 同期させる場合：project.elを利用する他のpackageとも歩調があう
 
-;; TODO: デフォルトポリシーを作る
-(defcustom my-project-frame-policies '(my-project-frame-policy-default)
+(defcustom my-project-frame-policies '(my-project-frame-policy-project-el)
 	"Policy関数のhook.各関数はBUFFERを受け取りscopeを返す."
 	:type 'hook
 	:group 'my-project-frame)
 
-(defun my-project-frame-policy-default (buffer)
-	"Project.elの判定をそのまま使うデフォルトpolicy.  BUFFERのscopeを返す."
+(defun my-project-frame-policy-personal-data (buffer)
+	"BUFFERが日常的な作業を目的としたものであれば'my-project-frame-personal'、そうでなければnil.")
+
+(defun my-project-frame-policy-project-el (buffer)
+	"Project.elの判定をそのまま使うpolicy.  BUFFERのscopeを返す."
 	(with-current-buffer buffer
 		(if-let* ((root (project-current nil)))
 			(my-project-frame-normalize-project-root root)
@@ -36,6 +38,8 @@
 	(file-name-as-directory
 		(file-truename
 			(expand-file-name root))))
+
+
 
 ;; TODO: project判定以外にも,emacsでよくある
 ;; "せっかく綺麗に揃えたwindow layoutがhelpやcompileで破壊される"

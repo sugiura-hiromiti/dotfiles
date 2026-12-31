@@ -20,7 +20,7 @@
   nix run --no-update-lock-file \
     "git+file://$PWD?rev=$(jj log --no-graph -r <revision> -T commit_id)#drv-paths" >/dev/null
   ```
-- テストや assertion は、それを置き換える構造を足す変更でだけ消す。違反が評価で止まることを 1 回示し、示したものはテストとして残さない。値を写しただけの assertion が値の変更で落ちたら、期待値を直さずに消す。
+- テストや assertion は、それを置き換える構造を足すときか、同じことをほかが守っていると示せるときにだけ消す。違反が評価で止まることを 1 回示し、示したものはテストとして残さない。値を写しただけの assertion が値の変更で落ちたら、期待値を直さずに消す。
 - shell script に逃げない。設定と処理は、Nix の option・上流の module・package で宣言する。script は、コマンドを渡すしかない所（portal の `cmd=` など）にだけ置き、`writeShellApplication` で作る。
 - 文章は、やむを得ない場合でない限りすべて日本語で書く。
 - 設計は、変更が少ないからではなく、理想的だからという理由で決める。

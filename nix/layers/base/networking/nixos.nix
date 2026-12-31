@@ -40,8 +40,6 @@
           dhcpcd = {
             enable = lib.mkDefault false;
           };
-
-          firewall.allowedTCPPorts = [ 22 ];
         };
       };
     };

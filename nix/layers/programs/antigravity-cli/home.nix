@@ -11,10 +11,7 @@
       serenaMcp = config.programs.mcp.servers.serena;
       antigravitySerenaMcp = {
         inherit (serenaMcp) command;
-        args = serenaMcp.args ++ [
-          "start-mcp-server"
-          "--context=${cfg.mcp.serena.context}"
-        ];
+        args = serenaMcp.args ++ [ "--context=${cfg.mcp.serena.context}" ];
       };
     in
     {

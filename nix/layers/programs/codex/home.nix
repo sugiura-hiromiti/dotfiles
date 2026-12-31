@@ -1,6 +1,7 @@
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
+  inherit (config.layers.programs.mcp.values) serenaWith;
 in
 {
   layers.programs.codex.home =
@@ -12,16 +13,6 @@ in
     }:
     let
       cfg = config.dotfiles.programs.codex;
-
-      serenaMcp = config.programs.mcp.servers.serena;
-      codexSerenaMcp = {
-        inherit (serenaMcp) command;
-        args = serenaMcp.args ++ [
-          "--context"
-          cfg.mcp.serena.context
-          "--project-from-cwd"
-        ];
-      };
 
       # 頼まれなくても Codex が使ってよいと、`agents/openai.yaml` に書いた、
       # skill の写し。
@@ -88,9 +79,11 @@ in
             trust_level = "trusted";
           };
         };
-        mcp_servers = lib.optionalAttrs (config.programs.mcp.servers ? serena) {
-          serena = codexSerenaMcp;
-        };
+        mcp_servers = serenaWith config.programs.mcp.servers [
+          "--context"
+          cfg.mcp.serena.context
+          "--project-from-cwd"
+        ];
       };
     in
     {
@@ -196,9 +189,8 @@ in
           codex = {
             enable = true;
             enableMcpIntegration = true;
-            inherit (cfg) package settings;
+            inherit (cfg) package settings context;
             skills = lib.mapAttrs installedSkill cfg.skills;
-            inherit (cfg) context;
           };
         };
       };

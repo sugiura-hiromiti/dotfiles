@@ -1,6 +1,7 @@
 { config, ... }:
 let
   inherit (config.library.settings) defaults;
+  inherit (config.layers.programs.mcp.values) serenaWith;
 in
 {
   layers.programs.claude-code.home =
@@ -12,17 +13,6 @@ in
     }:
     let
       cfg = config.dotfiles.programs.claude-code;
-
-      serenaMcp = config.programs.mcp.servers.serena;
-      claudeSerenaMcp = {
-        inherit (serenaMcp) command;
-        type = "stdio";
-        args = serenaMcp.args ++ [
-          "--context"
-          cfg.mcp.serena.context
-          "--project-from-cwd"
-        ];
-      };
     in
     {
       options.dotfiles.programs.claude-code = {
@@ -74,9 +64,11 @@ in
           claude-code = {
             enable = true;
             enableMcpIntegration = true;
-            mcpServers = lib.optionalAttrs (config.programs.mcp.servers ? serena) {
-              serena = claudeSerenaMcp;
-            };
+            mcpServers = serenaWith config.programs.mcp.servers [
+              "--context"
+              cfg.mcp.serena.context
+              "--project-from-cwd"
+            ];
             inherit (cfg) package settings;
           };
         };

@@ -90,9 +90,15 @@
 			(project-frame-managed-frame-p frame)
 			(not (project-frame-compatible-p frame buffer)))))
 
+(defun project-frame-managed-frame-p (frame)
+	"FRAMEが通常のgraphical frameの場合はnon-nilを返す."
+	(and (display-graphic-p frame)
+		(null (frame-parameter frame 'parent-frame))
+		(not (frame-parameter frame 'tooltip))))
 
-
-
+(defun project-frame-managed-frames ()
+	"My-project-frameの管理対象である可視フレームの全リストを返す."
+	(seq-filter #'project-frame-managed-frame-p (frame-list)))
 
 
 

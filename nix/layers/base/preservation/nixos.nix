@@ -53,6 +53,8 @@
               );
             };
             directories = [
+              # initrd で動く activation と、起動した後の system の、両方が使う。
+              # 上流は、`inInitrd` の項目を、initrd でしか mount しない。
               {
                 directory = "/var/lib/nixos";
                 inInitrd = true;

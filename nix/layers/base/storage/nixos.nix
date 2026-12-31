@@ -7,7 +7,6 @@ in
 {
   layers.base.storage.nixos = {
     imports = [ disko.nixosModules.disko ];
-    disko.enableConfig = true;
     disko.devices.disk.main = {
       type = "disk";
       device = layout.installerDisk;

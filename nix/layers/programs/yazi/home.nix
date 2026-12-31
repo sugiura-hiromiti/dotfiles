@@ -29,7 +29,6 @@
 
         programs.yazi = {
           enable = true;
-          enableNushellIntegration = true;
           plugins = { inherit (pkgs.yaziPlugins) chmod git; };
           settings = builtins.fromTOML (builtins.readFile ./config/yazi.toml);
           keymap = builtins.fromTOML (builtins.readFile ./config/keymap.toml);

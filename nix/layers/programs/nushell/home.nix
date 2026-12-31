@@ -9,7 +9,6 @@
     }:
     {
       home = {
-        shell.enableNushellIntegration = lib.mkDefault true;
         # TODO: nushellの責務だけではないので新たにfeatureが必要か？
         sessionVariables = {
           # NixOS を更新した後も、長く続いている session の SHELL が、
@@ -34,8 +33,6 @@
       programs = {
         nushell = {
           enable = lib.mkDefault true;
-          loadSessionVariables = true;
-
           settings = {
             filesize = {
               unit = "binary";

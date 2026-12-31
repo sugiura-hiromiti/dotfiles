@@ -17,7 +17,6 @@
 
       config = lib.mkIf cfg.enable {
         security.pam.services.sudo_local = {
-          enable = lib.mkDefault true;
           touchIdAuth = lib.mkDefault true;
           watchIdAuth = lib.mkDefault true;
         };

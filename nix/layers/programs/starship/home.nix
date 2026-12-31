@@ -15,7 +15,6 @@
           ];
         };
       };
-      enableNushellIntegration = true;
     };
   };
 }

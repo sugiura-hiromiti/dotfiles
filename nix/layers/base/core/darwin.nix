@@ -26,7 +26,6 @@
 
       config = lib.mkIf cfg.enable {
         nix = {
-          enable = lib.mkDefault true;
           linux-builder = {
             enable = true;
             # Virtualization.framework で動き、x86_64-linux のための Rosetta も

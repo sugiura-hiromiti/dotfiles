@@ -53,7 +53,6 @@
           services = {
             upower.enable = lib.mkDefault true;
             power-profiles-daemon.enable = lib.mkDefault true;
-            xserver.enable = lib.mkDefault false;
           };
         })
 

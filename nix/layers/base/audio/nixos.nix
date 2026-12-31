@@ -83,10 +83,7 @@
           {
             services.pipewire = {
               enable = lib.mkDefault true;
-              alsa = {
-                enable = lib.mkDefault true;
-                support32Bit = lib.mkDefault false;
-              };
+              alsa.enable = lib.mkDefault true;
               pulse.enable = lib.mkDefault true;
             };
 

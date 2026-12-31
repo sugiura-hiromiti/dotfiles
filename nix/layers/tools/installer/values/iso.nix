@@ -52,7 +52,9 @@ in
             services.getty.autologinUser = lib.mkForce "root";
             systemd.services = {
               "getty@tty1".enable = false;
+              # install が失敗したときに、調べるための terminal。
               "getty@tty2".wantedBy = [ "multi-user.target" ];
+              # Wi-Fi は installer が尋ねるので、先に接続を待たない。
               NetworkManager-wait-online.enable = false;
               dotfiles-installer = {
                 # kernel の console に出る。その font には日本語の文字が
@@ -69,6 +71,7 @@ in
                   # install できる。
                   ExecStartPre = "-${lib.getExe' pkgs.networkmanager "nm-online"} --wait-for-startup --quiet --timeout 30";
                   ExecStart = toString installer;
+                  # password などの file を、ほかの利用者に読ませない。
                   UMask = "0077";
                   StandardInput = "tty-force";
                   StandardOutput = "tty";

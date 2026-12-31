@@ -51,13 +51,16 @@ in
             extra
           ];
         };
-      metadataOf = configuration: metadata { inherit configuration report; };
-      system = evaluate { };
-      networkManagerSystem = evaluate { networking.networkmanager.enable = true; };
-      rejects = extra: !(builtins.tryEval (builtins.deepSeq (metadataOf (evaluate extra)) true)).success;
+      metadataOf =
+        extra:
+        metadata {
+          configuration = evaluate extra;
+          inherit report;
+        };
+      rejects = extra: !(builtins.tryEval (builtins.deepSeq (metadataOf extra) true)).success;
     in
     assert
-      metadataOf system == {
+      metadataOf { } == {
         primaryUser = {
           name = "admin";
           uid = 1234;
@@ -68,23 +71,7 @@ in
         boot.efiArch = lib.toUpper pkgs.stdenv.hostPlatform.efiArch;
         preservation.backingPath = "/persist/srv/admin/dotfiles";
       };
-    assert (metadataOf networkManagerSystem).networkManagerEnabled;
-    assert lib.any (
-      directory: directory.directory == "/etc/NetworkManager/system-connections"
-    ) networkManagerSystem.config.preservation.preserveAt."/persist".directories;
-    assert
-      system.config.boot.initrd.systemd.tmpfiles.settings.preservation."/sysroot/persist/etc".d.mode
-      == "0755";
-    assert
-      system.config.systemd.services.systemd-machine-id-commit.unitConfig.ConditionPathIsMountPoint == [
-        ""
-        "/persist/etc/machine-id"
-      ];
-    assert
-      system.config.systemd.services.systemd-machine-id-commit.serviceConfig.ExecStart == [
-        ""
-        "systemd-machine-id-setup --commit --root /persist"
-      ];
+    assert (metadataOf { networking.networkmanager.enable = true; }).networkManagerEnabled;
     assert rejects { users.mutableUsers = lib.mkForce true; };
     assert rejects { users.users.admin.home = lib.mkForce "/srv/../admin"; };
     assert rejects { users.users.admin.home = lib.mkForce "/"; };

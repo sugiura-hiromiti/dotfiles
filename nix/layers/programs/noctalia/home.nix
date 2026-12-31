@@ -49,12 +49,6 @@ in
           description = "Noctalia の設定。この Program の既定値に、key ごとに重ねる。";
         };
 
-        package = lib.mkOption {
-          type = lib.types.nullOr lib.types.package;
-          default = null;
-          description = "Noctalia の package。null なら、上流の module の既定のもの。";
-        };
-
         ddc.enable = lib.mkOption {
           type = lib.types.bool;
           default = false;
@@ -212,9 +206,6 @@ in
         programs.noctalia = {
           enable = true;
           inherit (cfg) settings;
-        }
-        // lib.optionalAttrs (cfg.package != null) {
-          inherit (cfg) package;
         };
 
         home.packages = lib.optional cfg.ddc.enable pkgs.ddcutil;

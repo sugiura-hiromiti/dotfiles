@@ -1,11 +1,5 @@
 {
-  layers.features.session-gui.home =
-    { config, ... }:
-    let
-      cfg = config.dotfiles.features.session-gui;
-    in
-    {
-      dotfiles.features.session-gui.requests.${cfg.session} =
-        "dotfiles.features.session-gui.session で選んでいる";
-    };
+  layers.features.session-gui.home = {
+    dotfiles.features.session-gui.requests.niri = "session-gui の session";
+  };
 }

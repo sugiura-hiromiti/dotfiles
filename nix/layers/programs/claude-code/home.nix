@@ -16,12 +16,6 @@ in
     in
     {
       options.dotfiles.programs.claude-code = {
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = pkgs.claude-code;
-          defaultText = lib.literalExpression "pkgs.claude-code";
-          description = "Claude Code の package。";
-        };
         settings = lib.mkOption {
           # 上流の option の型。
           inherit (pkgs.formats.json { }) type;
@@ -62,7 +56,7 @@ in
             cfg.mcp.serena.context
             "--project-from-cwd"
           ];
-          inherit (cfg) package settings;
+          inherit (cfg) settings;
         };
       };
     };

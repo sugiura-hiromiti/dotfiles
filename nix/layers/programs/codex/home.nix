@@ -80,12 +80,6 @@ in
     in
     {
       options.dotfiles.programs.codex = {
-        package = lib.mkOption {
-          type = lib.types.package;
-          default = pkgs.codex;
-          description = "Codex の package。";
-        };
-
         context = lib.mkOption {
           type = lib.types.lines;
           default = ''
@@ -141,21 +135,6 @@ in
           description = "skill を並べた directory。`~/.agents/skills` から link する。";
         };
 
-        acp = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            # codex-acp は、archive された。
-            default = false;
-            description = "codex-acp を入れるかどうか。";
-          };
-          package = lib.mkOption {
-            type = lib.types.package;
-            default = pkgs.codex-acp;
-            defaultText = lib.literalExpression "pkgs.codex-acp";
-            description = "codex-acp の package。";
-          };
-        };
-
         mcp.serena.context = lib.mkOption {
           type = lib.types.str;
           default = "codex";
@@ -166,17 +145,14 @@ in
       config = {
         dotfiles.programs.codex.settings = defaults defaultCodexSettings;
 
-        home = {
-          file.".agents/skills" = lib.mkIf (cfg.skillsDirectory != null) {
-            source = cfg.skillsDirectory;
-          };
-          packages = lib.optional cfg.acp.enable cfg.acp.package;
+        home.file.".agents/skills" = lib.mkIf (cfg.skillsDirectory != null) {
+          source = cfg.skillsDirectory;
         };
 
         programs.codex = {
           enable = true;
           enableMcpIntegration = true;
-          inherit (cfg) package settings context;
+          inherit (cfg) settings context;
           skills = lib.mapAttrs installedSkill cfg.skills;
         };
       };

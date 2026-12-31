@@ -3,7 +3,7 @@
     { config, lib, ... }:
     let
       cfg = config.dotfiles.features.session-gui;
-      inherit (config.dotfiles.programs.${cfg.session}) session;
+      inherit (config.dotfiles.programs.niri) session;
       greeter = backend: cfg.greeter.enable && cfg.greeter.backend == backend;
     in
     {
@@ -29,7 +29,7 @@
       config = lib.mkMerge [
         {
           dotfiles.features.session-gui.requests = {
-            ${cfg.session} = "dotfiles.features.session-gui.session で選んでいる";
+            niri = "session-gui の session";
             tuigreet = lib.mkIf (greeter "tuigreet") "dotfiles.features.session-gui.greeter.backend で選んでいる";
             noctalia-greeter = lib.mkIf (greeter "noctalia") "dotfiles.features.session-gui.greeter.backend で選んでいる";
           };

@@ -1,10 +1,6 @@
 {
   layers.base.locale.nixos =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.locale;
     in

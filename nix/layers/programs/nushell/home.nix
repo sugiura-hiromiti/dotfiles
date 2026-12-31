@@ -30,41 +30,33 @@
         };
       };
 
-      programs = {
-        nushell = {
-          enable = lib.mkDefault true;
-          settings = {
-            filesize = {
-              unit = "binary";
-            };
-            error_style = "nested";
-            # NOTE: エラーデータをパイプして扱いたい場合はcompleteコマンドも使える
-            display_errors = {
-              exit_code = true;
-              termination_signal = true;
-            };
-            use_kitty_protocol = true;
-            show_banner = false;
-            history = {
-              file_format = "sqlite";
-            };
-            completions = {
-              algorithm = "fuzzy";
-            };
-            footer_mode = "always";
+      programs.nushell = {
+        enable = lib.mkDefault true;
+        settings = {
+          filesize.unit = "binary";
+          error_style = "nested";
+          # NOTE: エラーデータをパイプして扱いたい場合はcompleteコマンドも使える
+          display_errors = {
+            exit_code = true;
+            termination_signal = true;
           };
-          # Home Managerのdirenv hook(mkAfter)より後ろに置く
-          extraConfig = lib.mkOrder 2000 ''
-            # devshellの小文字`shell`(stdenvのbash)は、nushellでは`SHELL`と同じ変数として
-            # 扱われ、direnv hookの後に子プロセスへSHELL=bashが渡る。毎プロンプト戻す
-            $env.config.hooks.pre_prompt = (
-              $env.config.hooks.pre_prompt? | default [] | append {||
-                $env.SHELL = ${builtins.toJSON config.home.sessionVariables.SHELL}
-              }
-            )
-          '';
-          configFile.source = ./config/config.nu;
+          use_kitty_protocol = true;
+          show_banner = false;
+          history.file_format = "sqlite";
+          completions.algorithm = "fuzzy";
+          footer_mode = "always";
         };
+        # Home Managerのdirenv hook(mkAfter)より後ろに置く
+        extraConfig = lib.mkOrder 2000 ''
+          # devshellの小文字`shell`(stdenvのbash)は、nushellでは`SHELL`と同じ変数として
+          # 扱われ、direnv hookの後に子プロセスへSHELL=bashが渡る。毎プロンプト戻す
+          $env.config.hooks.pre_prompt = (
+            $env.config.hooks.pre_prompt? | default [] | append {||
+              $env.SHELL = ${builtins.toJSON config.home.sessionVariables.SHELL}
+            }
+          )
+        '';
+        configFile.source = ./config/config.nu;
       };
     };
 }

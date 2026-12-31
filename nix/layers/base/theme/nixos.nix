@@ -1,11 +1,7 @@
 { catppuccin, ... }:
 {
   layers.base.theme.nixos =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.theme;
     in
@@ -23,9 +19,7 @@
           enable = lib.mkDefault true;
           autoEnable = lib.mkDefault true;
           inherit (cfg) flavor;
-          cache = {
-            enable = lib.mkDefault true;
-          };
+          cache.enable = lib.mkDefault true;
           fcitx5 = {
             accent = lib.mkDefault "yellow";
             enableRounded = lib.mkDefault true;

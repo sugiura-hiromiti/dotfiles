@@ -12,13 +12,9 @@
     in
     {
       config = lib.mkIf (cfg.theme == "reaclassical") {
-        programs = {
-          reaper = {
-            theme = {
-              packages = [ reaper-flake.packages.${pkgs.stdenv.hostPlatform.system}.reaclassical-theme ];
-              active = "ReaClassical WaveColors Light.ReaperThemeZip";
-            };
-          };
+        programs.reaper.theme = {
+          packages = [ reaper-flake.packages.${pkgs.stdenv.hostPlatform.system}.reaclassical-theme ];
+          active = "ReaClassical WaveColors Light.ReaperThemeZip";
         };
       };
     };

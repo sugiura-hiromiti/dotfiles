@@ -1,10 +1,7 @@
 # terminal emulator の Ghostty。
 {
   layers.programs.ghostty.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       # pkgs.ghostty は Linux 専用。pkgs.ghostty-bin は、上流が配る app。
       home.packages = [

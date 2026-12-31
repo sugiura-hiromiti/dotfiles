@@ -1,10 +1,7 @@
 # polyphonic synthesizer の Helm。
 {
   layers.programs.helm.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       home.packages = [ pkgs.helm ];
     };

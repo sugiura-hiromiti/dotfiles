@@ -34,12 +34,8 @@
         networking = lib.mkIf cfg.enable {
           hostName = lib.mkDefault cfg.hostName;
 
-          networkmanager = {
-            enable = lib.mkDefault true;
-          };
-          dhcpcd = {
-            enable = lib.mkDefault false;
-          };
+          networkmanager.enable = lib.mkDefault true;
+          dhcpcd.enable = lib.mkDefault false;
         };
       };
     };

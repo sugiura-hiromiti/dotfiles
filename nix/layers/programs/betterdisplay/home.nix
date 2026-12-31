@@ -1,10 +1,7 @@
 # macOS の display を管理する BetterDisplay。
 {
   layers.programs.betterdisplay.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       home.packages = [ pkgs.betterdisplay ];
     };

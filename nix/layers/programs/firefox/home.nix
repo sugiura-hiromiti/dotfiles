@@ -16,23 +16,21 @@ in
       firefoxAddons = values.addons pkgs;
     in
     {
-      options.dotfiles.programs.firefox = {
-        addons = {
-          force = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "ここに挙げていない add-on を消すかどうか。";
-          };
+      options.dotfiles.programs.firefox.addons = {
+        force = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "ここに挙げていない add-on を消すかどうか。";
+        };
 
-          packages = lib.mkOption {
-            type = lib.types.listOf lib.types.package;
-            default = shared.extensions ++ [
-              firefoxAddons.firefox-color
-              firefoxAddons.vimium-c
-              firefoxAddons.org-capture
-            ];
-            description = "既定の profile に入れる add-on。";
-          };
+        packages = lib.mkOption {
+          type = lib.types.listOf lib.types.package;
+          default = shared.extensions ++ [
+            firefoxAddons.firefox-color
+            firefoxAddons.vimium-c
+            firefoxAddons.org-capture
+          ];
+          description = "既定の profile に入れる add-on。";
         };
       };
 
@@ -54,12 +52,10 @@ in
         programs.firefox = {
           enable = true;
           inherit (shared) policies;
-          profiles = {
-            dflt = {
-              isDefault = true;
-              extensions = { inherit (cfg.addons) force packages; };
-              inherit (shared) settings;
-            };
+          profiles.dflt = {
+            isDefault = true;
+            extensions = { inherit (cfg.addons) force packages; };
+            inherit (shared) settings;
           };
         };
       };

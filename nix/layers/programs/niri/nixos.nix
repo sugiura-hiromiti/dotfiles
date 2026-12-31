@@ -19,11 +19,9 @@
         };
       };
 
-      config = {
-        programs.niri = {
-          enable = true;
-          useNautilus = false;
-        };
+      config.programs.niri = {
+        enable = true;
+        useNautilus = false;
       };
     };
 }

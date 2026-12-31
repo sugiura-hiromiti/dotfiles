@@ -29,11 +29,9 @@
             # pluginの依存たち
             pkgs.gnumake
           ];
-          sessionVariables = {
-            LIBSQLITE = "${pkgs.sqlite.out}/lib/${
-              if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"
-            }";
-          };
+          sessionVariables.LIBSQLITE = "${pkgs.sqlite.out}/lib/${
+            if pkgs.stdenv.hostPlatform.isDarwin then "libsqlite3.dylib" else "libsqlite3.so"
+          }";
         };
         xdg.configFile = {
           "nvim/init.lua".source = ./config/init.lua;

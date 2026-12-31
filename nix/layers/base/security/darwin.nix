@@ -1,10 +1,6 @@
 {
   layers.base.security.darwin =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.security;
     in

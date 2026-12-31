@@ -8,47 +8,30 @@
       pkgs,
       ...
     }:
-    let
-      # nix-agent が動くのは、この flake の NixOS だけ。
-      nixAgentMcpServers = lib.optionalAttrs (lib.elem "nixos" config.dotfiles.base.identity.targets) {
-        nix-agent = {
-          command = "nix-agent";
-        };
-      };
-    in
     {
       imports = [ mcp-servers-nix.homeManagerModules.default ];
 
-      programs = {
-        mcp = {
-          enable = true;
-          servers = nixAgentMcpServers;
+      programs.mcp = {
+        enable = true;
+        # nix-agent が動くのは、この flake の NixOS だけ。
+        servers = lib.optionalAttrs (lib.elem "nixos" config.dotfiles.base.identity.targets) {
+          nix-agent.command = "nix-agent";
         };
       };
 
-      mcp-servers = {
-        programs = {
-          nixos = {
-            enable = true;
-          };
-          context7 = {
-            enable = true;
-          };
-          serena = {
-            enable = true;
-          };
-          github = {
-            enable = true;
-            passwordCommand = {
-              GITHUB_PERSONAL_ACCESS_TOKEN = [
-                (lib.getExe pkgs.gh)
-                "auth"
-                "token"
-                "--hostname"
-                "github.com"
-              ];
-            };
-          };
+      mcp-servers.programs = {
+        nixos.enable = true;
+        context7.enable = true;
+        serena.enable = true;
+        github = {
+          enable = true;
+          passwordCommand.GITHUB_PERSONAL_ACCESS_TOKEN = [
+            (lib.getExe pkgs.gh)
+            "auth"
+            "token"
+            "--hostname"
+            "github.com"
+          ];
         };
       };
     };

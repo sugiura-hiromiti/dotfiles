@@ -23,15 +23,13 @@
         };
       };
 
-      config = {
-        programs.gh = {
-          enable = true;
-          inherit (cfg) gitCredentialHelper;
-          settings = {
-            git_protocol = "ssh";
-            prompt = "enabled";
-            color_labels = "enabled";
-          };
+      config.programs.gh = {
+        enable = true;
+        inherit (cfg) gitCredentialHelper;
+        settings = {
+          git_protocol = "ssh";
+          prompt = "enabled";
+          color_labels = "enabled";
         };
       };
     };

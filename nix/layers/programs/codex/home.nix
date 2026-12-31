@@ -56,12 +56,8 @@ in
         network_access = true;
         approval_policy = "never";
         sandbox_mode = "workspace-write";
-        features = {
-          web_search_requests = true;
-        };
-        sandbox_workspace_write = {
-          network_access = true;
-        };
+        features.web_search_requests = true;
+        sandbox_workspace_write.network_access = true;
         tui = {
           notifications = true;
           status_line = [
@@ -72,12 +68,8 @@ in
           ];
         };
         projects = {
-          "${config.dotfiles.base.paths.repository}" = {
-            trust_level = "trusted";
-          };
-          "${config.dotfiles.base.paths.workspaceRoot}/poison_girl" = {
-            trust_level = "trusted";
-          };
+          "${config.dotfiles.base.paths.repository}".trust_level = "trusted";
+          "${config.dotfiles.base.paths.workspaceRoot}/poison_girl".trust_level = "trusted";
         };
         mcp_servers = serenaWith config.programs.mcp.servers [
           "--context"
@@ -164,14 +156,10 @@ in
           };
         };
 
-        mcp = {
-          serena = {
-            context = lib.mkOption {
-              type = lib.types.str;
-              default = "codex";
-              description = "Serena に渡す `--context` の値。";
-            };
-          };
+        mcp.serena.context = lib.mkOption {
+          type = lib.types.str;
+          default = "codex";
+          description = "Serena に渡す `--context` の値。";
         };
       };
 
@@ -185,13 +173,11 @@ in
           packages = lib.optional cfg.acp.enable cfg.acp.package;
         };
 
-        programs = {
-          codex = {
-            enable = true;
-            enableMcpIntegration = true;
-            inherit (cfg) package settings context;
-            skills = lib.mapAttrs installedSkill cfg.skills;
-          };
+        programs.codex = {
+          enable = true;
+          enableMcpIntegration = true;
+          inherit (cfg) package settings context;
+          skills = lib.mapAttrs installedSkill cfg.skills;
         };
       };
     };

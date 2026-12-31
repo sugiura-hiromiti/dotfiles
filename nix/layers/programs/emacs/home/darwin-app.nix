@@ -187,20 +187,16 @@
         (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
           home.packages = [ (lib.hiPrio emacsClientApp) ];
 
-          launchd = {
-            agents = {
-              emacs-app-daemon = {
-                enable = true;
-                config = {
-                  Label = "org.nix-community.home.emacs-app-daemon";
-                  ProgramArguments = [
-                    emacsAppExecutable
-                    "--init-directory=${emacsInitDirectory}"
-                    "--fg-daemon"
-                  ];
-                  RunAtLoad = true;
-                };
-              };
+          launchd.agents.emacs-app-daemon = {
+            enable = true;
+            config = {
+              Label = "org.nix-community.home.emacs-app-daemon";
+              ProgramArguments = [
+                emacsAppExecutable
+                "--init-directory=${emacsInitDirectory}"
+                "--fg-daemon"
+              ];
+              RunAtLoad = true;
             };
           };
         })

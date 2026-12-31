@@ -86,12 +86,10 @@ in
       '';
     in
     {
-      options.dotfiles.programs.niri = {
-        absoluteInputOutput = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "touchscreen と tablet の入力を当てる output。null なら、niri に任せる。";
-        };
+      options.dotfiles.programs.niri.absoluteInputOutput = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "touchscreen と tablet の入力を当てる output。null なら、niri に任せる。";
       };
 
       config = {

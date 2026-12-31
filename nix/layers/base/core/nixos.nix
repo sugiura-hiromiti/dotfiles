@@ -20,11 +20,7 @@
       };
 
       config = lib.mkIf cfg.enable {
-        nixpkgs = {
-          config = {
-            allowUnfree = lib.mkDefault true;
-          };
-        };
+        nixpkgs.config.allowUnfree = lib.mkDefault true;
 
         system = {
           autoUpgrade = {
@@ -35,21 +31,15 @@
           inherit (cfg) stateVersion;
         };
 
-        nix = {
-          settings = {
-            auto-optimise-store = lib.mkDefault true;
-            experimental-features = [
-              "nix-command"
-              "flakes"
-            ];
-          };
+        nix.settings = {
+          auto-optimise-store = lib.mkDefault true;
+          experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
         };
 
-        programs = {
-          nix-ld = {
-            enable = lib.mkDefault true;
-          };
-        };
+        programs.nix-ld.enable = lib.mkDefault true;
       };
     };
 }

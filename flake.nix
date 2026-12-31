@@ -3,104 +3,56 @@
   inputs = {
     fcitx-virtualkeyboard-adapter = {
       url = "github:horriblename/fcitx-virtualkeyboard-adapter";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-hazkey = {
       url = "github:aster-void/nix-hazkey";
       inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-        home-manager = {
-          follows = "home-manager";
-        };
+        nixpkgs.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
       };
     };
     glide = {
       url = "github:glide-browser/glide.nix";
       inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-        home-manager = {
-          follows = "home-manager";
-        };
+        nixpkgs.follows = "nixpkgs";
+        home-manager.follows = "home-manager";
       };
     };
     disko = {
       url = "github:nix-community/disko";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
-    preservation = {
-      url = "github:nix-community/preservation";
-    };
-    nixpkgs = {
-      url = "github:NixOS/nixpkgs/nixos-unstable";
-    };
+    preservation.url = "github:nix-community/preservation";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager = {
       url = "github:nix-community/home-manager/master";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin/master";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     reaper-flake = {
       url = "github:9Prestidigitator/reaper-flake";
       inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-        flake-parts = {
-          follows = "flake-parts";
-        };
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
       };
     };
-    catppuccin = {
-      url = "github:catppuccin/nix";
-    };
+    catppuccin.url = "github:catppuccin/nix";
     nur = {
       url = "github:nix-community/NUR";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
-    flake-parts = {
-      url = "github:hercules-ci/flake-parts";
-    };
+    flake-parts.url = "github:hercules-ci/flake-parts";
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     i-have-adhd = {
       url = "github:ayghri/i-have-adhd?ref=main";
@@ -117,21 +69,13 @@
     actions-nix = {
       url = "github:nialov/actions.nix";
       inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-        flake-parts = {
-          follows = "flake-parts";
-        };
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
       };
     };
     mcp-servers-nix = {
       url = "github:natsukium/mcp-servers-nix";
-      inputs = {
-        nixpkgs = {
-          follows = "nixpkgs";
-        };
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-agent = {
       # これより後の revision には、package のテストがまだ使う CI の

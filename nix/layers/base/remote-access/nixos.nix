@@ -1,10 +1,6 @@
 {
   layers.base.remote-access.nixos =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.remote-access;
     in

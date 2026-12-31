@@ -11,41 +11,33 @@
       wezterm = lib.getExe config.dotfiles.base.providers.terminal.wezterm.package;
     in
     {
-      dotfiles.base.providers = {
-        terminal = {
-          wezterm = {
-            package = pkgs.wezterm;
-            appId = "org.wezfurlong.wezterm";
-            desktopId = "org.wezfurlong.wezterm.desktop";
-            mkCommand =
-              {
-                appId ? null,
-                wait ? false,
-                ...
-              }:
-              lib.escapeShellArgs (
-                [
-                  wezterm
-                  "start"
-                ]
-                ++ lib.optional wait "--always-new-process"
-                ++ lib.optionals (appId != null) [
-                  "--class"
-                  appId
-                ]
-              );
-          };
-        };
+      dotfiles.base.providers.terminal.wezterm = {
+        package = pkgs.wezterm;
+        appId = "org.wezfurlong.wezterm";
+        desktopId = "org.wezfurlong.wezterm.desktop";
+        mkCommand =
+          {
+            appId ? null,
+            wait ? false,
+            ...
+          }:
+          lib.escapeShellArgs (
+            [
+              wezterm
+              "start"
+            ]
+            ++ lib.optional wait "--always-new-process"
+            ++ lib.optionals (appId != null) [
+              "--class"
+              appId
+            ]
+          );
       };
 
       home.packages = [ config.dotfiles.base.providers.terminal.wezterm.package ];
-      xdg = {
-        configFile = {
-          "wezterm" = {
-            source = ./config;
-            recursive = true;
-          };
-        };
+      xdg.configFile."wezterm" = {
+        source = ./config;
+        recursive = true;
       };
     };
 }

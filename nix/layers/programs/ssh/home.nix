@@ -25,12 +25,10 @@
         };
       };
 
-      config = {
-        programs.ssh = {
-          enable = true;
-          enableDefaultConfig = false;
-          inherit (cfg) includes settings;
-        };
+      config.programs.ssh = {
+        enable = true;
+        enableDefaultConfig = false;
+        inherit (cfg) includes settings;
       };
     };
 }

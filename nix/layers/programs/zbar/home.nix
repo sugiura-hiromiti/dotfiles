@@ -1,10 +1,7 @@
 # bar code と QR code を読み取る ZBar。
 {
   layers.programs.zbar.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       home.packages = [ pkgs.zbar ];
     };

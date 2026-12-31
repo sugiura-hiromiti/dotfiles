@@ -49,12 +49,10 @@
       };
 
       config = {
-        home = {
-          pointerCursor = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-            name = lib.mkDefault "Alice Rolipop";
-            enable = true;
-            size = 45;
-          };
+        home.pointerCursor = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+          name = lib.mkDefault "Alice Rolipop";
+          enable = true;
+          size = 45;
         };
         catppuccin = {
           inherit (cfg) autoEnable flavor;
@@ -68,9 +66,7 @@
 
           gtk.icon.accent = lib.mkDefault cfg.gtkIconAccent;
           yazi.accent = lib.mkDefault cfg.yaziAccent;
-          qutebrowser = {
-            plainLook = true;
-          };
+          qutebrowser.plainLook = true;
         };
       };
     };

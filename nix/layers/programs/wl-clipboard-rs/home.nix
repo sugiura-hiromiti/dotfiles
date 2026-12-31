@@ -2,10 +2,7 @@
 # command は、`wl-copy` と `wl-paste`。
 {
   layers.programs.wl-clipboard-rs.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       home.packages = [ pkgs.wl-clipboard-rs ];
     };

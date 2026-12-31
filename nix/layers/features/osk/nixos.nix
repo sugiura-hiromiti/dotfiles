@@ -7,11 +7,7 @@ let
 in
 {
   layers.features.osk.nixos =
-    {
-      lib,
-      pkgs,
-      ...
-    }:
+    { lib, pkgs, ... }:
     let
       inherit (signals pkgs) show hide;
       autoShow = pkgs.writeShellApplication {

@@ -1,11 +1,7 @@
 { catppuccin, ... }:
 {
   layers.base.theme.darwin =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.theme;
     in
@@ -26,9 +22,7 @@
           # Linux の構成を評価すると、Linux 用の theme が、
           # import-from-derivation で build される。cache があれば、
           # Mac は、それを build せずに評価できる。
-          cache = {
-            enable = lib.mkDefault true;
-          };
+          cache.enable = lib.mkDefault true;
         };
       };
     };

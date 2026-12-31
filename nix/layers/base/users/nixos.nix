@@ -77,12 +77,10 @@
             ) "/persist/etc/dotfiles/password-${name}.hash";
           }) cfg.accounts;
         };
-        environment = {
-          shells = [
-            cfg.shell
-            "${cfg.shell}${cfg.shell.shellPath}"
-          ];
-        };
+        environment.shells = [
+          cfg.shell
+          "${cfg.shell}${cfg.shell.shellPath}"
+        ];
       };
     };
 }

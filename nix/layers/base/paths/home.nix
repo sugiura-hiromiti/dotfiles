@@ -1,10 +1,6 @@
 {
   layers.base.paths.home =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.paths;
     in

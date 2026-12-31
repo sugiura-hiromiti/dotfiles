@@ -28,23 +28,17 @@ in
           default = { };
           description = "Claude Code の設定。この Program の既定値に、key ごとに重ねる。";
         };
-        mcp = {
-          serena = {
-            context = lib.mkOption {
-              type = lib.types.str;
-              default = "claude-code";
-              description = "Serena に渡す `--context` の値。";
-            };
-          };
+        mcp.serena.context = lib.mkOption {
+          type = lib.types.str;
+          default = "claude-code";
+          description = "Serena に渡す `--context` の値。";
         };
       };
 
       config = {
         dotfiles.programs.claude-code.settings = defaults {
           autoCompactWindow = 300000;
-          env = {
-            CLAUDE_CODE_EFFORT_LEVEL = "max";
-          };
+          env.CLAUDE_CODE_EFFORT_LEVEL = "max";
           theme = "auto";
           model = "opus";
           skipDangerousModePermissionPrompt = true;
@@ -60,17 +54,15 @@ in
           };
         };
 
-        programs = {
-          claude-code = {
-            enable = true;
-            enableMcpIntegration = true;
-            mcpServers = serenaWith config.programs.mcp.servers [
-              "--context"
-              cfg.mcp.serena.context
-              "--project-from-cwd"
-            ];
-            inherit (cfg) package settings;
-          };
+        programs.claude-code = {
+          enable = true;
+          enableMcpIntegration = true;
+          mcpServers = serenaWith config.programs.mcp.servers [
+            "--context"
+            cfg.mcp.serena.context
+            "--project-from-cwd"
+          ];
+          inherit (cfg) package settings;
         };
       };
     };

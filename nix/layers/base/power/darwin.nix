@@ -1,10 +1,6 @@
 {
   layers.base.power.darwin =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.power;
     in

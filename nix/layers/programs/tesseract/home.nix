@@ -1,10 +1,7 @@
 # 光学文字認識（OCR）の engine の Tesseract。
 {
   layers.programs.tesseract.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       home.packages = [ pkgs.tesseract ];
     };

@@ -13,11 +13,9 @@
         description = "使う terminal の desktop file ID（優先する順）。空なら、xdg-terminal-exec が自分で探す。";
       };
 
-      config = {
-        xdg.terminal-exec = {
-          enable = true;
-          settings = lib.mkIf (cfg.desktopIds != [ ]) { default = cfg.desktopIds; };
-        };
+      config.xdg.terminal-exec = {
+        enable = true;
+        settings = lib.mkIf (cfg.desktopIds != [ ]) { default = cfg.desktopIds; };
       };
     };
 }

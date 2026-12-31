@@ -65,9 +65,7 @@ in
       config = {
         dotfiles.programs.noctalia.settings = defaults {
           shell = {
-            greeter_sync = {
-              auto_sync = true;
-            };
+            greeter_sync.auto_sync = true;
             avatar_path = "${config.dotfiles.base.paths.mediaDirectory}/avatar.png";
             launcher = {
               show_app_actions = true;
@@ -78,18 +76,10 @@ in
               show_session_button = false;
               show_app_origin_indicator = true;
               providers = {
-                session = {
-                  global = true;
-                };
-                wallpaper = {
-                  global = true;
-                };
-                windows = {
-                  global = false;
-                };
-                emoji = {
-                  global = false;
-                };
+                session.global = true;
+                wallpaper.global = true;
+                windows.global = false;
+                emoji.global = false;
               };
             };
             settings_show_advanced = true;
@@ -110,53 +100,51 @@ in
             tint_intensity = 0.2;
           };
 
-          bar = {
-            main = {
-              position = "top";
+          bar.main = {
+            position = "top";
 
-              # bar の入れ物は、透明にする。
-              background_opacity = 0.0;
-              border_width = 0.0;
-              shadow = false;
-              layer = "overlay";
-              font_weight = 200;
+            # bar の入れ物は、透明にする。
+            background_opacity = 0.0;
+            border_width = 0.0;
+            shadow = false;
+            layer = "overlay";
+            font_weight = 200;
 
-              # widget の 1 つずつに、不透明な背景を付ける。
-              capsule = true;
-              capsule_thickness = 0.8;
-              capsule_radius = 6;
+            # widget の 1 つずつに、不透明な背景を付ける。
+            capsule = true;
+            capsule_thickness = 0.8;
+            capsule_radius = 6;
 
-              margin_edge = 0;
-              margin_ends = 0;
-              widget_spacing = 5;
-              thickness = 25;
+            margin_edge = 0;
+            margin_ends = 0;
+            widget_spacing = 5;
+            thickness = 25;
 
-              auto_hide = false;
-              smart_auto_hide = true;
-              reserve_space = false;
-              start = [
-                "launcher"
-                "workspaces"
-              ]
-              ++ lib.attrNames buttons;
-              # 書かないと、Noctalia の既定の時計が入る。
-              center = [ ];
-              end = [
-                "keyboard_layout"
-                "network"
-                "bluetooth"
-                "volume"
-              ]
-              ++ lib.optionals cfg.ddc.enable [
-                "brightness"
-              ]
-              ++ [
-                "battery"
-                "notification"
-                "clock"
-                "privacy"
-              ];
-            };
+            auto_hide = false;
+            smart_auto_hide = true;
+            reserve_space = false;
+            start = [
+              "launcher"
+              "workspaces"
+            ]
+            ++ lib.attrNames buttons;
+            # 書かないと、Noctalia の既定の時計が入る。
+            center = [ ];
+            end = [
+              "keyboard_layout"
+              "network"
+              "bluetooth"
+              "volume"
+            ]
+            ++ lib.optionals cfg.ddc.enable [
+              "brightness"
+            ]
+            ++ [
+              "battery"
+              "notification"
+              "clock"
+              "privacy"
+            ];
           };
 
           widget =
@@ -166,20 +154,14 @@ in
               actions.left = "exec ${lib.escapeShellArgs button.command}";
             }) buttons
             // {
-              clock = {
-                format = "{:%-m/%-d %a %H:%M}";
-              };
+              clock.format = "{:%-m/%-d %a %H:%M}";
 
-              keyboard_layout = {
-                hide_when_single_layout = true;
-              };
+              keyboard_layout.hide_when_single_layout = true;
               network = {
                 show_label = false;
                 peek = true;
               };
-              privacy = {
-                hide_inactive = true;
-              };
+              privacy.hide_inactive = true;
               media = {
                 artist_first = true;
                 hide_when_no_media = true;
@@ -201,13 +183,9 @@ in
             layer = "overlay";
           };
 
-          audio = {
-            enable_sounds = true;
-          };
+          audio.enable_sounds = true;
 
-          brightness = {
-            enable_ddcutil = cfg.ddc.enable;
-          };
+          brightness.enable_ddcutil = cfg.ddc.enable;
 
           wallpaper = {
             enabled = true;

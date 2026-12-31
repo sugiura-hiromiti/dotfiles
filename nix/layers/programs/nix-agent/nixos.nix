@@ -3,11 +3,7 @@
 { nix-agent, ... }:
 {
   layers.programs.nix-agent.nixos =
-    {
-      config,
-      pkgs,
-      ...
-    }:
+    { config, pkgs, ... }:
     {
       imports = [ nix-agent.nixosModules.default ];
 

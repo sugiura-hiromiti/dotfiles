@@ -1,10 +1,6 @@
 {
   layers.base.hardware.nixos =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.hardware;
     in

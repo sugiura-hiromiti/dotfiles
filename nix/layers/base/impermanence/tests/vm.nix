@@ -49,38 +49,18 @@ in
               printf '%s\n' "$((previous + 1))" > /var/lib/nixos/impermanence-activation-count
             '';
             services.tailscale.disableUpstreamLogging = true;
-            home-manager = {
-              users = {
-                a = {
-                  home = {
-                    stateVersion = "26.05";
-                    file = {
-                      ".config/impermanence-reconstruction-probe" = {
-                        text = "reconstructed\n";
-                      };
-                    };
-                  };
-                };
-              };
+            home-manager.users.a.home = {
+              stateVersion = "26.05";
+              file.".config/impermanence-reconstruction-probe".text = "reconstructed\n";
             };
-            users = {
-              users = {
-                a = {
-                  isNormalUser = true;
-                  uid = 1000;
-                };
-              };
+            users.users.a = {
+              isNormalUser = true;
+              uid = 1000;
             };
-            boot = {
-              loader = {
-                systemd-boot = {
-                  enable = true;
-                };
-                efi.canTouchEfiVariables = false;
-                grub = {
-                  enable = false;
-                };
-              };
+            boot.loader = {
+              systemd-boot.enable = true;
+              efi.canTouchEfiVariables = false;
+              grub.enable = false;
             };
             dotfiles.base = {
               identity = {
@@ -103,36 +83,24 @@ in
       name = "dotfiles.impermanence-vm";
       requiredFeatures.kvm = false;
       nodes = {
-        target = {
-          virtualisation = {
-            fileSystems = {
-              "/" = {
-                device = "/dev/disk/by-partlabel/unused-test-root";
-                fsType = "ext4";
-              };
-            };
-            diskImage = "./target.qcow2";
-            useBootLoader = true;
-            useEFIBoot = true;
-            useDefaultFilesystems = false;
-            efi = {
-              keepVariables = false;
-            };
+        target.virtualisation = {
+          fileSystems."/" = {
+            device = "/dev/disk/by-partlabel/unused-test-root";
+            fsType = "ext4";
           };
+          diskImage = "./target.qcow2";
+          useBootLoader = true;
+          useEFIBoot = true;
+          useDefaultFilesystems = false;
+          efi.keepVariables = false;
         };
-        installer = {
-          virtualisation = {
-            diskImage = "./target.qcow2";
-            diskSize = 4096;
-            additionalPaths = [ targetTopLevel ];
-            rootDevice = "/dev/vdb";
-            emptyDiskImages = [ 1024 ];
-            fileSystems = {
-              "/" = {
-                autoFormat = true;
-              };
-            };
-          };
+        installer.virtualisation = {
+          diskImage = "./target.qcow2";
+          diskSize = 4096;
+          additionalPaths = [ targetTopLevel ];
+          rootDevice = "/dev/vdb";
+          emptyDiskImages = [ 1024 ];
+          fileSystems."/".autoFormat = true;
         };
       };
       testScript = ''

@@ -20,19 +20,17 @@
         };
       };
 
-      config = {
-        services = {
-          iio-niri = {
-            enable = true;
-            extraArgs = [
-              "--monitor"
-              cfg.monitor
-            ];
-          };
-          udev.extraRules = lib.mkIf (cfg.pollingSensorName != null) ''
-            SUBSYSTEM=="iio", KERNEL=="iio:device*", ATTR{name}=="${cfg.pollingSensorName}", ENV{IIO_SENSOR_PROXY_TYPE}="iio-poll-accel"
-          '';
+      config.services = {
+        iio-niri = {
+          enable = true;
+          extraArgs = [
+            "--monitor"
+            cfg.monitor
+          ];
         };
+        udev.extraRules = lib.mkIf (cfg.pollingSensorName != null) ''
+          SUBSYSTEM=="iio", KERNEL=="iio:device*", ATTR{name}=="${cfg.pollingSensorName}", ENV{IIO_SENSOR_PROXY_TYPE}="iio-poll-accel"
+        '';
       };
     };
 }

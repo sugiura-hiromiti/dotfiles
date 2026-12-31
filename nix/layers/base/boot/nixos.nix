@@ -71,9 +71,7 @@
       config = lib.mkIf cfg.enable (
         lib.mkMerge [
           {
-            fileSystems."/" = {
-              options = [ "noatime" ];
-            };
+            fileSystems."/".options = [ "noatime" ];
 
             boot = {
               # installer が当てにする設定。installer は systemd-boot の
@@ -84,19 +82,15 @@
               };
 
               kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
-              tmp = {
-                cleanOnBoot = lib.mkDefault true;
-              };
+              tmp.cleanOnBoot = lib.mkDefault true;
             };
 
             zramSwap.enable = lib.mkDefault true;
-            services = {
-              bootvine = {
-                enable = true;
-                # 既定では、login の console に合わせて、起動画面も kmscon に
-                # なる。initrd が 22 MB 増え、512 MB の `/boot` を圧迫する。
-                kmscon.enable = false;
-              };
+            services.bootvine = {
+              enable = true;
+              # 既定では、login の console に合わせて、起動画面も kmscon に
+              # なる。initrd が 22 MB 増え、512 MB の `/boot` を圧迫する。
+              kmscon.enable = false;
             };
           }
 

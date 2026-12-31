@@ -1,10 +1,7 @@
 # GIF animation の encoder の gifski。
 {
   layers.programs.gifski.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       home.packages = [ pkgs.gifski ];
     };

@@ -1,13 +1,5 @@
 {
   layers.base.logging.nixos = {
-    services = {
-      journald = {
-        settings = {
-          Journal = {
-            Storage = "volatile";
-          };
-        };
-      };
-    };
+    services.journald.settings.Journal.Storage = "volatile";
   };
 }

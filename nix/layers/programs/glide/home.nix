@@ -25,11 +25,7 @@ in
       dotfiles.base.preservation.directories = [ profilesDirectory ];
 
       dotfiles.base.providers = {
-        browser = {
-          glide = {
-            command = lib.escapeShellArg (lib.getExe config.programs.glide-browser.finalPackage);
-          };
-        };
+        browser.glide.command = lib.escapeShellArg (lib.getExe config.programs.glide-browser.finalPackage);
         handler.glide = {
           linux = {
             desktopId = "glide.desktop";
@@ -42,65 +38,51 @@ in
         };
       };
 
-      home = {
-        file = {
-          "${homeConfigDirectory}/tsconfig.json".text = builtins.toJSON {
-            include = [ "glide.ts" ];
-            compilerOptions = {
-              target = "ESNext";
-              module = "ESNext";
-              moduleDetection = "force";
-              lib = [
-                "DOM"
-                "DOM.Iterable"
-                "DOM.AsyncIterable"
-                "ESNext"
-              ];
-              types = [ "./glide.d.ts" ];
-              strict = true;
-              noEmit = true;
-              skipLibCheck = true;
-              erasableSyntaxOnly = true;
-            };
-          };
+      home.file."${homeConfigDirectory}/tsconfig.json".text = builtins.toJSON {
+        include = [ "glide.ts" ];
+        compilerOptions = {
+          target = "ESNext";
+          module = "ESNext";
+          moduleDetection = "force";
+          lib = [
+            "DOM"
+            "DOM.Iterable"
+            "DOM.AsyncIterable"
+            "ESNext"
+          ];
+          types = [ "./glide.d.ts" ];
+          strict = true;
+          noEmit = true;
+          skipLibCheck = true;
+          erasableSyntaxOnly = true;
         };
       };
-      programs = {
-        glide-browser = {
-          enable = true;
+      programs.glide-browser = {
+        enable = true;
 
-          inherit (shared) policies;
+        inherit (shared) policies;
 
-          # Linux の既定の ~/.config/glide は、リポジトリへの link（下の
-          # xdg.configFile）なので使わない。`path:.` は、リポジトリの無視
-          # される file まで、どの利用者でも読める store に写し、profile の
-          # login の情報も入ってしまう。
-          # 上流は、home directory からの path を取る。
-          configPath = lib.removePrefix "${config.home.homeDirectory}/" profilesDirectory;
+        # Linux の既定の ~/.config/glide は、リポジトリへの link（下の
+        # xdg.configFile）なので使わない。`path:.` は、リポジトリの無視
+        # される file まで、どの利用者でも読める store に写し、profile の
+        # login の情報も入ってしまう。
+        # 上流は、home directory からの path を取る。
+        configPath = lib.removePrefix "${config.home.homeDirectory}/" profilesDirectory;
 
-          profiles = {
-            dflt = {
-              isDefault = true;
+        profiles.dflt = {
+          isDefault = true;
 
-              settings = shared.settings // {
-                "dotfiles.glide.theme" = config.dotfiles.base.identity.runtime.theme;
-              };
+          settings = shared.settings // {
+            "dotfiles.glide.theme" = config.dotfiles.base.identity.runtime.theme;
+          };
 
-              extensions = {
-                force = true;
-                packages = shared.extensions;
-              };
-            };
+          extensions = {
+            force = true;
+            packages = shared.extensions;
           };
         };
       };
 
-      xdg = {
-        configFile = {
-          "glide" = {
-            source = config.lib.file.mkOutOfStoreSymlink configDirectory;
-          };
-        };
-      };
+      xdg.configFile."glide".source = config.lib.file.mkOutOfStoreSymlink configDirectory;
     };
 }

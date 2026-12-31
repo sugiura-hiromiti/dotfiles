@@ -27,115 +27,88 @@
         };
       };
 
-      config = {
-        programs = {
-          reaper = {
-            inherit (config.dotfiles.programs.reaper) packages;
-            layout = {
-              docks = {
-                bottom = {
-                  id = 3;
-                  position = "bottom";
-                  size = 1000;
-                };
-              };
-            };
-            ini = {
-              sections = {
-                midiedit = {
-                  window_w = 1100;
-                  window_h = 1100;
-                  window_x = 100;
-                  window_y = 100;
-                };
-              };
-            };
+      config.programs.reaper = {
+        inherit (config.dotfiles.programs.reaper) packages;
+        layout.docks.bottom = {
+          id = 3;
+          position = "bottom";
+          size = 1000;
+        };
+        ini.sections.midiedit = {
+          window_w = 1100;
+          window_h = 1100;
+          window_x = 100;
+          window_y = 100;
+        };
+        enable = true;
+        extensions = {
+          sws.enable = true;
+          reapack = {
             enable = true;
-            extensions = {
-              sws = {
-                enable = true;
-              };
-              reapack = {
-                enable = true;
-                synchronizeOnActivation = true;
-                installNewPackagesWhenSynchronizing = false;
-              };
+            synchronizeOnActivation = true;
+            installNewPackagesWhenSynchronizing = false;
+          };
+        };
+        preferences = {
+          plugIns = {
+            autoDockNewFxChainWindows = true;
+            onlyAllowOneFxChainWindowAtATime = {
+              enable = true;
+              openTrackFxWindowOnTrackSelectionChange = true;
+              onlyIfAnyFxWindowIsOpen = true;
             };
-            preferences = {
-              plugIns = {
-                autoDockNewFxChainWindows = true;
-                onlyAllowOneFxChainWindowAtATime = {
+          };
+          appearance.zoomScrollOffset.horizontalZoomCenter =
+            reaperAppearance.zoomScrollOffset.zoomCenter.horizontal.editCursor;
+          editingBehavior.midiEditor = {
+            oneMidiEditorPer = "project";
+            behaviorForOpenItemsInBuiltInMidiEditor = "openAllMidiInTheProject";
+            makeAllMidiItemsEditableByDefaultIfTheyAreVisibleInTheEditor = false;
+            whenUsingOneMidiEditorPerProject = {
+              selectionIsLinkedToVisibility = true;
+              closeEditorWhenTheActiveItemIsDeletedInTheArrangeView = false;
+              activeMidiItemFollowsSelectionChangesInArrangeView = {
+                enable = true;
+                type = "mediaItem";
+              };
+              selectionIsLinkedToEditability = true;
+            };
+          };
+          project = {
+            backups = {
+              autoSave = {
+                autoSaveUnsavedProjectsToTemporaryFile = true;
+                autoSaveInterval = {
+                  minutes = 5;
+                  mode = "whenNotRecording";
+                };
+                autoSaveToTimestampedFileInProjectDirectory = {
                   enable = true;
-                  openTrackFxWindowOnTrackSelectionChange = true;
-                  onlyIfAnyFxWindowIsOpen = true;
-                };
-              };
-              appearance = {
-                zoomScrollOffset = {
-                  horizontalZoomCenter = reaperAppearance.zoomScrollOffset.zoomCenter.horizontal.editCursor;
-                };
-              };
-              editingBehavior = {
-                midiEditor = {
-                  oneMidiEditorPer = "project";
-                  behaviorForOpenItemsInBuiltInMidiEditor = "openAllMidiInTheProject";
-                  makeAllMidiItemsEditableByDefaultIfTheyAreVisibleInTheEditor = false;
-                  whenUsingOneMidiEditorPerProject = {
-                    selectionIsLinkedToVisibility = true;
-                    closeEditorWhenTheActiveItemIsDeletedInTheArrangeView = false;
-                    activeMidiItemFollowsSelectionChangesInArrangeView = {
-                      enable = true;
-                      type = "mediaItem";
-                    };
-                    selectionIsLinkedToEditability = true;
+                  saveAutoSavedProjectBackupsToAutoSavesProjectSubdirectory = true;
+                  limitAutoSavedBackupsToMostRecent = {
+                    enable = true;
+                    count = 30;
+                    unit = "copies";
                   };
                 };
               };
-              project = {
-                backups = {
-                  autoSave = {
-                    autoSaveUnsavedProjectsToTemporaryFile = true;
-                    autoSaveInterval = {
-                      minutes = 5;
-                      mode = "whenNotRecording";
-                    };
-                    autoSaveToTimestampedFileInProjectDirectory = {
-                      enable = true;
-                      saveAutoSavedProjectBackupsToAutoSavesProjectSubdirectory = true;
-                      limitAutoSavedBackupsToMostRecent = {
-                        enable = true;
-                        count = 30;
-                        unit = "copies";
-                      };
-                    };
-                  };
-                  whenSaving = {
-                    preservePreviouslySavedVersionsOfProjectAsProjectTimestampRppBak = {
-                      enable = true;
-                      saveTimestampedBackupsToBackupsProjectSubdirectory = true;
-                      limitBackupsToMostRecent = {
-                        enable = true;
-                        count = 30;
-                        unit = "copies";
-                      };
-                    };
-                  };
-                };
-                promptToSaveOnNewProject = true;
-                projectSaving = {
-                  saveFileReferencesWithRelativePathnames = true;
-                };
-              };
-              general = {
-                paths = {
-                  defaultProjectSavePath = "${config.dotfiles.base.paths.workspaceRoot}/reaper";
-                };
-
-                startupSettings = {
-                  showSplashScreenOnStartup = false;
+              whenSaving.preservePreviouslySavedVersionsOfProjectAsProjectTimestampRppBak = {
+                enable = true;
+                saveTimestampedBackupsToBackupsProjectSubdirectory = true;
+                limitBackupsToMostRecent = {
+                  enable = true;
+                  count = 30;
+                  unit = "copies";
                 };
               };
             };
+            promptToSaveOnNewProject = true;
+            projectSaving.saveFileReferencesWithRelativePathnames = true;
+          };
+          general = {
+            paths.defaultProjectSavePath = "${config.dotfiles.base.paths.workspaceRoot}/reaper";
+
+            startupSettings.showSplashScreenOnStartup = false;
           };
         };
       };

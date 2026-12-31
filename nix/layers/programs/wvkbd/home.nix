@@ -5,10 +5,7 @@ let
 in
 {
   layers.programs.wvkbd.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     {
       home.packages = [
         pkgs.wvkbd

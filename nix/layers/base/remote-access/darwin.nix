@@ -1,10 +1,6 @@
 {
   layers.base.remote-access.darwin =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.remote-access;
     in

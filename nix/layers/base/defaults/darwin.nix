@@ -1,10 +1,6 @@
 {
   layers.base.defaults.darwin =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.defaults;
     in

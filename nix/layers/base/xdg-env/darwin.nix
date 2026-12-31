@@ -2,11 +2,7 @@
 # 受け取らない。
 {
   layers.base.xdg-env.darwin =
-    {
-      config,
-      lib,
-      ...
-    }:
+    { config, lib, ... }:
     let
       cfg = config.dotfiles.base.xdg-env;
       inherit (config.dotfiles.base) paths;

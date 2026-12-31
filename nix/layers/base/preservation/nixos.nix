@@ -5,11 +5,7 @@
 { preservation, ... }:
 {
   layers.base.preservation.nixos =
-    {
-      lib,
-      config,
-      ...
-    }:
+    { lib, config, ... }:
     let
       cfg = config.dotfiles.base.preservation;
       # primary account。
@@ -44,43 +40,39 @@
         };
         preservation = {
           enable = true;
-          preserveAt = {
-            "/persist" = {
-              users = {
-                ${account} = {
-                  # 上流は、これらを home directory につなげる。
-                  directories = map (lib.removePrefix "${home}/") (
-                    homeDirectories
-                    ++ [
-                      paths.repository
-                      paths.workspaceRoot
-                      paths.mediaDirectory
-                    ]
-                  );
-                };
-              };
-              directories = [
-                {
-                  directory = "/var/lib/nixos";
-                  inInitrd = true;
-                }
-                "/var/lib/nixos"
-              ]
-              ++ hardware.state.directories
-              ++ networking.state.directories
-              ++ remote-access.state.directories
-              ++ cfg.directories;
-              files = [
-                {
-                  file = "/etc/machine-id";
-                  inInitrd = true;
-                  how = "symlink";
-                  createLinkTarget = true;
-                  configureParent = true;
-                }
-              ]
-              ++ remote-access.state.files;
+          preserveAt."/persist" = {
+            users.${account} = {
+              # 上流は、これらを home directory につなげる。
+              directories = map (lib.removePrefix "${home}/") (
+                homeDirectories
+                ++ [
+                  paths.repository
+                  paths.workspaceRoot
+                  paths.mediaDirectory
+                ]
+              );
             };
+            directories = [
+              {
+                directory = "/var/lib/nixos";
+                inInitrd = true;
+              }
+              "/var/lib/nixos"
+            ]
+            ++ hardware.state.directories
+            ++ networking.state.directories
+            ++ remote-access.state.directories
+            ++ cfg.directories;
+            files = [
+              {
+                file = "/etc/machine-id";
+                inInitrd = true;
+                how = "symlink";
+                createLinkTarget = true;
+                configureParent = true;
+              }
+            ]
+            ++ remote-access.state.files;
           };
         };
         # 最初の起動では、systemd が、symlink の先に一時的な machine ID を

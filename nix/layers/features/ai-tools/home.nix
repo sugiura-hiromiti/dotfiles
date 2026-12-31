@@ -24,12 +24,10 @@
           default = true;
           description = "Codex を要求するかどうか。";
         };
-        antigravity-cli = {
-          enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Antigravity CLI を要求するかどうか。";
-          };
+        antigravity-cli.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Antigravity CLI を要求するかどうか。";
         };
       };
 

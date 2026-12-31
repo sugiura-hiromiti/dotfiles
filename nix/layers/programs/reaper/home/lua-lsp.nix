@@ -2,10 +2,7 @@
 # language server が使う。
 {
   layers.programs.reaper.home =
-    {
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     let
       rev = "7e5c7b443e02995aad6d78ce10a3d307d6c010b6";
       baseUrl =

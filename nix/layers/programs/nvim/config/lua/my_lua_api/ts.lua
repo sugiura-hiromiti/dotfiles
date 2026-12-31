@@ -39,9 +39,7 @@ m.get_comment_positions = function(buf_nr)
 	local ts_tree = ts_parser:parse(true)[1]
 	local buf_ts_node = ts_tree:root()
 
-	local my_ts_api = require 'my_lua_api.ts'
-
-	local comment_nodes = my_ts_api.flat_filter_node(buf_ts_node, function(given_node)
+	local comment_nodes = m.flat_filter_node(buf_ts_node, function(given_node)
 		local is_comment = given_node:type():find 'comment'
 		return is_comment ~= nil
 	end)

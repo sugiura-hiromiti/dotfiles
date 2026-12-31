@@ -64,10 +64,6 @@
                        ".")))))
 		 :action ,#'find-file))
 
-(add-to-list
-	'consult-buffer-sources 'my/consult-buffer-source-project-files
-	'append)
-
 (use-package consult-dir
 	:after consult
 	:preface
@@ -223,7 +219,6 @@
 	(switch-to-buffer buffer))
 
 (with-eval-after-load 'embark
-	(keymap-unset embark-file-map "d")
 	(keymap-unset embark-file-map "D")
 	(keymap-set embark-file-map "d" #'my/embark-dired)
 	(keymap-set embark-buffer-map "2" #' my/switch-to-buffer-below)

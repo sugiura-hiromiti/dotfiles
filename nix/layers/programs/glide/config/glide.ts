@@ -134,10 +134,6 @@ glide.prefs.set('browser.uidensity', 1,);
 glide.styles.add(
 	`
   :root {
-    --glide-hint-background: ${palette.blue};
-    --glide-hint-color: ${palette.surface0};
-    --glide-hint-border: 1px solid ${palette.text};
-
     --glide-cmdl-bg: ${palette.base};
     --glide-cmdl-fg: ${palette.mauve};
 
@@ -527,27 +523,23 @@ interface CommandInfo {
 	name: string;
 	description?: string;
 	label_key: string;
-	buffer?: boolean;
-	retain_key_display?: boolean;
 }
 
 function register_command_with_keybind(
 	info: CommandInfo,
 	process_body: glide.ExcmdCallback | glide.ExcmdContentCallback,
-	modes: GlideMode | GlideMode[],
 ) {
 	if (info.description === undefined) { info.description = info.name; }
 	const cmd_info = glide.excmds.create(info, process_body,);
-	glide.keymaps.set(modes, `${info.label_key}`, cmd_info.name as glide.ExcmdString, info,);
+	glide.keymaps.set('normal', `${info.label_key}`, cmd_info.name as glide.ExcmdString, info,);
 }
 
 function slash_command_family(
 	info: CommandInfo,
 	process_body: glide.ExcmdCallback | glide.ExcmdContentCallback,
-	modes: GlideMode | GlideMode[],
 ) {
 	info.label_key = `/${info.label_key}`;
-	register_command_with_keybind(info, process_body, modes,);
+	register_command_with_keybind(info, process_body,);
 }
 
 slash_command_family(
@@ -613,12 +605,11 @@ slash_command_family(
 			options,
 		},);
 	},
-	'normal',
 );
 
 slash_command_family({ name: 'browser_chrome部分のhint', label_key: 'f', }, () => {
 	glide.hints.show({ location: 'browser-ui', },);
-}, 'normal',);
+},);
 
 slash_command_family({ name: 'bookmark', label_key: 'b', }, async () => {
 	const tree = await browser.bookmarks.getTree();
@@ -644,7 +635,7 @@ slash_command_family({ name: 'bookmark', label_key: 'b', }, async () => {
 			},
 		}),),
 	},);
-}, 'normal',);
+},);
 
 async function org_capture(url: string, title: string, body: string,) {
 	const query = Object
@@ -672,7 +663,7 @@ slash_command_family({ name: 'org_capture', label_key: 'c', }, async ({ tab_id, 
 	title ||= tab.title || url;
 
 	await org_capture(url, title, body,);
-}, 'normal',);
+},);
 
 async function send_to_mpv(url: string,) {
 	try {
@@ -694,7 +685,7 @@ slash_command_family({ name: 'mpv', label_key: 'm', }, async ({ tab_id, },) => {
 	}
 
 	await send_to_mpv(tab.url,);
-}, 'normal',);
+},);
 
 slash_command_family({ name: 'フレーム選択', label_key: 'n', }, async ({ tab_id, },) => {
 	const SCROLL_ATTR = 'data-glide-scrollable';
@@ -762,7 +753,7 @@ slash_command_family({ name: 'フレーム選択', label_key: 'n', }, async ({ t
 			},);
 		},
 	},);
-}, 'normal',);
+},);
 
 register_command_with_keybind({ name: 'actions_for_selection', label_key: 'F', }, () => {
 	glide.hints.show({
@@ -919,4 +910,4 @@ register_command_with_keybind({ name: 'actions_for_selection', label_key: 'F', }
 			}, 50,);
 		},
 	},);
-}, 'normal',);
+},);

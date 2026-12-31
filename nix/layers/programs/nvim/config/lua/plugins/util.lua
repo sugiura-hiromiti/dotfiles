@@ -40,27 +40,13 @@ return {
 	{
 		'nvimtools/none-ls.nvim',
 		config = function()
-			local h = require 'null-ls.helpers'
 			local null_ls = require 'null-ls'
-			local nufmt_source = {
-				name = 'nufmt',
-				filetypes = { 'nu' },
-				method = null_ls.methods.FORMATTING,
-				generator = h.generator_factory {
-					command = 'nufmt',
-					args = { '$FILENAME' },
-					on_output = function(_) end,
-				},
-			}
-
 			local b = null_ls.builtins
-			-- null_ls.register { nufmt_source }
 			null_ls.setup {
 				sources = {
 					b.formatting.stylua,
 					b.formatting.ocamlformat,
 					b.formatting.sqlfluff.with { extra_args = { '--dialect', 'postgres' } },
-					-- nufmt_source,
 				},
 			}
 		end,

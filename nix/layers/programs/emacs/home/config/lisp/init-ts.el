@@ -15,33 +15,15 @@
 		 lua-ts-mode
 		 yaml-ts-mode))
 
-(add-to-list
-	'treesit-language-source-alist
-	'(nix "https://github.com/nix-community/tree-sitter-nix"))
-
-(add-to-list
-	'treesit-language-source-alist
-	'(nu "https://github.com/nushell/tree-sitter-nu"))
-
-(add-to-list
-	'treesit-language-source-alist
-	'(kdl "https://github.com/tree-sitter-grammars/tree-sitter-kdl"))
-
-(add-to-list
-	'treesit-language-source-alist
-	'(haskell "https://github.com/tree-sitter/tree-sitter-haskell"))
-
-(dolist (language '(nix nu kdl haskell))
-	(treesit-ensure-installed language))
+(dolist (source
+			'((nix "https://github.com/nix-community/tree-sitter-nix")
+				 (nu "https://github.com/nushell/tree-sitter-nu")
+				 (kdl "https://github.com/tree-sitter-grammars/tree-sitter-kdl")
+				 (haskell "https://github.com/tree-sitter/tree-sitter-haskell")))
+	(add-to-list 'treesit-language-source-alist source)
+	(treesit-ensure-installed (car source)))
 
 ;;; Code:
-
-(declare-function treesit-available-p "treesit")
-(declare-function treesit-language-available-p "treesit")
-(defvar major-mode-remap-alist)
-(defvar treesit-font-lock-level)
-(defvar warning-suppress-log-types nil)
-(defvar warning-suppress-types nil)
 
 (use-package md-ts-mode
 	:config

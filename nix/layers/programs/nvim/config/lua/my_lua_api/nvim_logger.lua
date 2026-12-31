@@ -24,9 +24,4 @@ m.info = function(title, filetype, body) notify_with_level(vim.log.levels.INFO, 
 ---@param body string
 m.warn = function(title, filetype, body) notify_with_level(vim.log.levels.WARN, title, filetype, body) end
 
----@param title string
----@param filetype string
----@param body string
-m.error = function(title, filetype, body) notify_with_level(vim.log.levels.ERROR, title, filetype, body) end
-
 return m

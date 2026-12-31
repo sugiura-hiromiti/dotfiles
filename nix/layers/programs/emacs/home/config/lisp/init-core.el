@@ -39,8 +39,7 @@
 (when-let* ((nu (executable-find "nu")))
 	(setq explicit-shell-file-name nu))
 
-(when (fboundp 'editorconfig-mode)
-	(editorconfig-mode 1))
+(editorconfig-mode 1)
 (setq reb-re-syntax 'string)
 
 ;; 履歴
@@ -69,10 +68,6 @@
 
 (my/ensure-external-package 'compat)
 (require 'compat)
-
-(unless (package-installed-p 'use-package)
-	(package-refresh-contents)
-	(package-install 'use-package))
 
 (require 'use-package)
 ;; packageの版は固定しない。更新コストを受け入れられないため。

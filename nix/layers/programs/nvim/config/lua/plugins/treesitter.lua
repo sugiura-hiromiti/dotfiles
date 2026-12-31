@@ -15,7 +15,6 @@ return {
 				'diff',
 				'gitcommit',
 				'gitignore',
-				'json',
 				'kdl',
 				'lua',
 				'markdown',

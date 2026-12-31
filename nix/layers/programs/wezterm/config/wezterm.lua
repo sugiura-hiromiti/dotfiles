@@ -99,7 +99,7 @@ local function mix_color_code(base, texture, ratio)
 end
 
 local nullable_background = wz.color.get_builtin_schemes()[scheme_for_appearance(get_appearance())].background
-local background_color = nullable_background and nullable_background or '#ffffff'
+local background_color = nullable_background or '#ffffff'
 
 local conf = wz.config_builder()
 conf.animation_fps = 60

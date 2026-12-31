@@ -8,7 +8,6 @@
 (prefer-coding-system 'utf-8-unix)
 
 (setopt inhibit-startup-screen t
-	inhibit-startup-message t
 	inhibit-scratch-message nil
 	display-line-numbers-type t
 	indent-tabs-mode t
@@ -53,7 +52,6 @@
 	(enable-theme 'batppuccin-latte))
 
 (use-package auto-dark
-	:ensure t
 	:after batppuccin
 	:custom
 	;; auto-dark-themes は基本的に (dark light)
@@ -103,7 +101,6 @@
 	(doom-modeline-set-modeline 'my-main t))
 
 (use-package vc-jj
-	:ensure t
 	:demand t)
 
 (use-package breadcrumb
@@ -111,7 +108,6 @@
 	(breadcrumb-mode -1))
 
 (use-package ligature
-	:ensure t
 	:config
 	;; Maple Mono NF CN の calt をかなり広く拾う版
 	(ligature-set-ligatures
@@ -168,7 +164,6 @@
 (setq isearch-lazy-count t)
 
 (use-package nyan-mode
-	:init
 	:config
 	(nyan-mode 1)
 	(nyan-start-animation))

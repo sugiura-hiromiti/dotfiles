@@ -34,7 +34,8 @@
 	(setq
 		xref-show-xrefs-function #'consult-xref
 		xref-show-definitions-function #'consult-xref
-		consult-narrow-key "<"))
+		consult-narrow-key "<"
+		consult-preview-key '(:debounce 0.3 any)))
 
 (defvar my/consult-buffer-source-project-files
 	`(:name

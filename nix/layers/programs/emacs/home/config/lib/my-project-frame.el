@@ -17,12 +17,6 @@
 			(project-frame-normalize-project-root (project-root project))
 			'projectless)))
 
-
-
-
-
-
-
 (defvar project-frame--display-log nil)
 
 (defun project-frame--probe-display (buffer &rest _action)
@@ -64,8 +58,6 @@
 							  frame (window-buffer window))
 					(push (cons frame window) invalid))))
 		(nreverse invalid)))
-
-
 
 (defun project-frame-reconcile-window (&optional window)
 	"WINDOWのバッファが現在のframeに合わない場合は別フレームに移動し元のwindowは削除する."

@@ -71,7 +71,7 @@
 			#'my/auto-dark-on-first-gui-frame)))
 
 (use-package doom-modeline
-	:after nyan-mode
+	:after (nyan-mode meow)
 	:init
 	(doom-modeline-mode 1)
 	:custom
@@ -95,8 +95,12 @@
 		(when (and (doom-modeline--active)
 					(bound-and-true-p nyan-mode))
 			(concat (doom-modeline-spc) (nyan-create))))
+	(doom-modeline-def-segment my-meow
+		"Meowのstateをだす."
+		(when (bound-and-true-p meow-mode)
+			(meow-indicator)))
 	(doom-modeline-def-modeline 'my-main
-		'(bar my-breadcrumbs my-nyan)
+		'(bar my-meow my-breadcrumbs my-nyan)
 		'(major-mode vcs check))
 	(doom-modeline-set-modeline 'my-main t))
 

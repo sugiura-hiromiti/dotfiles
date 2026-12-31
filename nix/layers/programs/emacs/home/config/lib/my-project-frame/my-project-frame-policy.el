@@ -17,7 +17,12 @@
 	:type 'hook
 	:group 'my-project-frame)
 
-(defun my-project-frame-policy-personal-data (buffer)
+(defcustom my-project-frame-policies-personal-chore-p
+	"PersonalChoreかどうかを判定する関数群."
+	:type 'hook
+	:group 'my-project-frame)
+
+(defun my-project-frame-policy-personal-chore (buffer)
 	"BUFFERが日常的な作業を目的としたものであれば'my-project-frame-personal'、そうでなければnil.")
 
 (defun my-project-frame-policy-project-el (buffer)

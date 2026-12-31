@@ -10,12 +10,9 @@ in
       # SKK は、Hazkey（`nixos.nix`）と並べて使う。
       libskk.enable = true;
       niri.absoluteInputOutput = display;
-      noctalia = {
-        ddc.enable = true;
-        settings.bar.main.monitor.${display} = {
-          auto_hide = false;
-          smart_auto_hide = false;
-        };
+      noctalia.settings.bar.main.monitor.${display} = {
+        auto_hide = false;
+        smart_auto_hide = false;
       };
       ssh = { inherit (person.ssh) includes settings; };
     };

@@ -27,26 +27,22 @@
       };
     in
     {
-      dotfiles = {
-        features.noctalia-shell.requests.noctalia = "noctalia-shell が動かす shell";
-
-        base.session = {
-          startup.noctalia.command = lib.mkDefault [ "noctalia" ];
-          binds = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {
-            noctalia-launcher = panel "Mod+Space" "launcher";
-            noctalia-clipboard = panel "Mod+C" "clipboard";
-            noctalia-session = panel "Mod+Escape" "session";
-            noctalia-notification-clear = {
-              key = "Mod+N";
-              command = message [ "notification-clear-active" ];
-            };
-            noctalia-volume-up = control "XF86AudioRaiseVolume" "volume-up";
-            noctalia-volume-down = control "XF86AudioLowerVolume" "volume-down";
-            noctalia-mic-volume-up = control "Shift+XF86AudioRaiseVolume" "mic-volume-up";
-            noctalia-mic-volume-down = control "Shift+XF86AudioLowerVolume" "mic-volume-down";
-            noctalia-brightness-up = control "XF86MonBrightnessUp" "brightness-up";
-            noctalia-brightness-down = control "XF86MonBrightnessDown" "brightness-down";
+      dotfiles.base.session = {
+        startup.noctalia.command = lib.mkDefault [ "noctalia" ];
+        binds = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {
+          noctalia-launcher = panel "Mod+Space" "launcher";
+          noctalia-clipboard = panel "Mod+C" "clipboard";
+          noctalia-session = panel "Mod+Escape" "session";
+          noctalia-notification-clear = {
+            key = "Mod+N";
+            command = message [ "notification-clear-active" ];
           };
+          noctalia-volume-up = control "XF86AudioRaiseVolume" "volume-up";
+          noctalia-volume-down = control "XF86AudioLowerVolume" "volume-down";
+          noctalia-mic-volume-up = control "Shift+XF86AudioRaiseVolume" "mic-volume-up";
+          noctalia-mic-volume-down = control "Shift+XF86AudioLowerVolume" "mic-volume-down";
+          noctalia-brightness-up = control "XF86MonBrightnessUp" "brightness-up";
+          noctalia-brightness-down = control "XF86MonBrightnessDown" "brightness-down";
         };
       };
     };

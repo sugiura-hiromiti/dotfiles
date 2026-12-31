@@ -7,7 +7,6 @@ in
     features.media.graphics.krita.enable = true;
     programs = {
       libskk.enable = true;
-      noctalia.ddc.enable = true;
       ssh = { inherit (person.ssh) includes settings; };
     };
     base.users.accounts.a.person = { inherit (person) name email; };

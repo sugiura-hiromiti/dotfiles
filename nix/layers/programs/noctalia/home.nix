@@ -41,19 +41,11 @@ in
       };
     in
     {
-      options.dotfiles.programs.noctalia = {
-        settings = lib.mkOption {
-          # 上流の option の型のうち、attribute set の形。
-          inherit (pkgs.formats.toml { }) type;
-          default = { };
-          description = "Noctalia の設定。この Program の既定値に、key ごとに重ねる。";
-        };
-
-        ddc.enable = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
-          description = "画面の明るさを、ddcutil を使って DDC で変えられるようにするかどうか。";
-        };
+      options.dotfiles.programs.noctalia.settings = lib.mkOption {
+        # 上流の option の型のうち、attribute set の形。
+        inherit (pkgs.formats.toml { }) type;
+        default = { };
+        description = "Noctalia の設定。この Program の既定値に、key ごとに重ねる。";
       };
 
       config = {

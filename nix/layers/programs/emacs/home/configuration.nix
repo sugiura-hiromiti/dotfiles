@@ -9,35 +9,6 @@
     }:
     let
       paths = config.dotfiles.base.paths;
-      emacsLispFiles = lib.attrNames (
-        lib.filterAttrs (
-          name: type:
-          !builtins.elem name [
-            "init-paths.el"
-          ]
-          && type == "regular"
-          && lib.hasSuffix ".el" name
-        ) (builtins.readDir ./config/lisp)
-      );
-      emacsLispConfigFiles = lib.listToAttrs (
-        map (name: {
-          name = "emacs/lisp/${name}";
-          value.source = ./config/lisp + "/${name}";
-        }) emacsLispFiles
-      );
-      emacsLibFiles = lib.attrNames (
-        lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".el" name) (
-          builtins.readDir ./config/lib
-        )
-      );
-      emacsLispLibFiles = lib.listToAttrs (
-        map (name: {
-          name = "emacs/lib/${name}";
-          value = {
-            source = ./config/lib + "/${name}";
-          };
-        }) emacsLibFiles
-      );
       emacsPathsConfig = ''
         ;;; -*- lexical-binding: t; -*-
         ;; Home Managerがdotfiles.base.pathsから作る。
@@ -52,13 +23,11 @@
 
         (provide 'init-paths)
       '';
-      emacsPackage = pkgs.emacs-pgtk;
-      configuredEmacsPackage = config.programs.emacs.package;
       emacsEditor = lib.getExe (
         pkgs.writeShellApplication {
           name = "emacs-editor";
           text = ''
-            exec ${configuredEmacsPackage}/bin/emacsclient "''${@:---create-frame}"
+            exec ${config.programs.emacs.package}/bin/emacsclient "''${@:---create-frame}"
           '';
         }
       );
@@ -87,7 +56,7 @@
 
         programs.emacs = {
           enable = lib.mkDefault true;
-          package = lib.mkDefault emacsPackage;
+          package = lib.mkDefault pkgs.emacs-pgtk;
         };
 
         services.emacs = lib.mkIf (!pkgs.stdenv.hostPlatform.isDarwin) {
@@ -117,10 +86,16 @@
         xdg.configFile = {
           "emacs/init.el".source = ./config/init.el;
           "emacs/early-init.el".source = ./config/early-init.el;
+          "emacs/lisp" = {
+            source = ./config/lisp;
+            recursive = true;
+          };
           "emacs/lisp/init-paths.el".text = emacsPathsConfig;
-        }
-        // emacsLispConfigFiles
-        // emacsLispLibFiles;
+          "emacs/lib" = {
+            source = ./config/lib;
+            recursive = true;
+          };
+        };
       };
     };
 }

@@ -22,7 +22,7 @@
         cli.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "command line の app（viu・ImageMagick・Tesseract・ZBar・FFmpeg・gifski・yt-dlp）を要求するかどうか。";
+          description = "command line の app（viu・ImageMagick・ZBar・FFmpeg・gifski・yt-dlp）を要求するかどうか。";
         };
       };
 
@@ -30,7 +30,6 @@
         lib.genAttrs [
           "viu"
           "imagemagick"
-          "tesseract"
           "zbar"
           "ffmpeg"
           "gifski"

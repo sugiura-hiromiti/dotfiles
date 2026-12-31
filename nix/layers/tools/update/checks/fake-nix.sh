@@ -10,32 +10,22 @@ done
 
 if [ "$1" = flake ] && [ "$2" = update ]; then
   flake=
-  output=
   previous=
   for argument in "$@"; do
     if [ "$previous" = --flake ]; then flake=$argument; fi
-    if [ "$previous" = --output-lock-file ]; then output=$argument; fi
     previous=$argument
   done
   flake=${flake#path:}
-  if [ -z "$output" ]; then output="$flake/flake.lock"; fi
-  printf '%s\n' "${TEST_CANDIDATE:?TEST_CANDIDATE が要る}" > "$output"
+  printf '%s\n' "${TEST_CANDIDATE:?TEST_CANDIDATE が要る}" > "$flake/flake.lock"
   printf '%s\n' "$TEST_CANDIDATE" >> "$state/generated"
   exit 0
 fi
 
 if [ "$1" = eval ]; then
-  reference=
-  previous=
-  for argument in "$@"; do
-    if [ "$previous" = --reference-lock-file ]; then reference=$argument; fi
-    previous=$argument
-  done
   flake=${last%%#*}
   flake=${flake#path:}
   target=${last#*#}
-  if [ -n "$reference" ]; then lock=$reference; else lock="$flake/flake.lock"; fi
-  printf '%s %s\n' "$(cat "$flake/source-marker")" "$(cat "$lock")" >> "$state/preflight"
+  printf '%s %s\n' "$(cat "$flake/source-marker")" "$(cat "$flake/flake.lock")" >> "$state/preflight"
   printf '%s\n' "$target" >> "$state/preflight-targets"
   if [ "${TEST_FAIL_PREFLIGHT:-0}" = 1 ] || \
      [ "${TEST_FAIL_PREFLIGHT_TARGET:-}" = "$target" ]

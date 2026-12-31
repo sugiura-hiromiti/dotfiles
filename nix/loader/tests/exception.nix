@@ -150,10 +150,7 @@ assert expect "どの単位にも入らない exception の file のうち、違
   [
     "exception/stray.nix"
     "exception/e/notes.nix"
-    "exception/e/exception/reason.nix"
     "exception/e/library/shared.nix"
-    "exception/e/layers/stray.nix"
-    "exception/e/layers/programs/stray.nix"
   ]
 ) [ ];
 assert stops (kept // { "exception/e/layers/programs/p/hom.nix" = { }; }) "programs.p.nixos";

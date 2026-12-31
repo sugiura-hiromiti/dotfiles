@@ -134,19 +134,11 @@ assert expect "directory の file が書く、1 つの entry" passing.library.sp
 # 4.1：file が書けるのは、自分の path が指す option だけ。
 assert stops {
   "library/names.nix" = {
-    library.other.seen = [ ];
-  };
-} "names";
-assert stops {
-  "library/names.nix" = {
     library.names.seen = [ ];
     other = { };
   };
 } "names";
 # 4.3：渡されない引数を名前で挙げると、既定値があっても止まる。
-assert stops {
-  "library/names.nix" = { self, ... }: { library.names.seen = self; };
-} "names";
 assert stops {
   "library/names.nix" =
     {

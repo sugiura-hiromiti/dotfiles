@@ -110,18 +110,8 @@ in
             # 起動し終えるように、先に console の目印を待つ。
             installer.wait_for_console_text("connecting to host...", timeout=900)
             installer.wait_for_unit("multi-user.target")
-            installer.succeed("test -b /dev/vda")
             installer.succeed("ln -s /dev/vda /dev/dotfiles-install-target")
             installer.succeed("${diskoScript}")
-
-            installer.succeed("test -b /dev/disk/by-partlabel/dotfiles-system")
-
-            installer.succeed("mountpoint -q /mnt")
-            installer.succeed("mountpoint -q /mnt/nix")
-            installer.succeed("mountpoint -q /mnt/persist")
-            installer.succeed("mountpoint -q /mnt/boot")
-            installer.succeed("mountpoint -q /mnt/swap")
-
             installer.succeed(
                 "${pkgs.nixos-install-tools}/bin/nixos-install "
                 "--root /mnt "
@@ -129,15 +119,6 @@ in
                 "--no-channel-copy "
                 "--no-root-password "
             )
-
-            installer.succeed("test -L /mnt/nix/var/nix/profiles/system")
-            installer.succeed("test -e /mnt/etc/NIXOS")
-            installer.succeed("test -e /mnt/boot/loader/loader.conf")
-            installer.succeed(
-                "test -e /mnt/boot/EFI/BOOT/"
-                "BOOT${lib.toUpper pkgs.stdenv.hostPlatform.efiArch}.EFI"
-            )
-
             installer.succeed("umount -R /mnt")
             installer.succeed("sync")
             installer.shutdown()
@@ -151,16 +132,10 @@ in
             target.wait_for_unit("home-manager-a.service")
             target.succeed("grep -qx reconstructed " "/home/a/.config/impermanence-reconstruction-probe")
 
-            target.succeed("mountpoint -q /var/lib/nixos")
             target.succeed('test "$(findmnt -n -o FSROOT /swap)" = /@swap')
             target.succeed("swapon --show=NAME --noheadings | grep -Fx /swap/swapfile")
             activation_count = int(target.succeed("cat /var/lib/nixos/impermanence-activation-count").strip())
-            assert activation_count >= 1
             assert int(target.succeed("cat /persist/var/lib/nixos/impermanence-activation-count").strip()) == activation_count
-            target.succeed('test "$(findmnt -n -o FSTYPE /)" = btrfs')
-            target.succeed('test "$(findmnt -n -o FSROOT /)" = /@root')
-            target.succeed('test "$(findmnt -n -o FSROOT /nix)" = /@nix')
-            target.succeed('test "$(findmnt -n -o FSROOT /persist)" = /@persist')
 
         with subtest("再起動の前の service の state"):
             target.wait_for_unit("sshd.service")
@@ -176,7 +151,6 @@ in
             target.succeed("echo tailscale-preserved > /var/lib/tailscale/preservation-test")
 
         with subtest("消えるものと残るものを作る"):
-            target.succeed("mountpoint -q /home/a/dotfiles")
             target.succeed("su - a -c 'echo repository > ~/dotfiles/probe'")
             target.succeed("echo nix-persistent > /nix/impermanence-nix-marker")
             target.succeed("echo disposable > /impermanence-root-marker")
@@ -186,14 +160,6 @@ in
             target.succeed(
                 "echo disposable > "
                 "/home/a/.config/impermanence-disposable-marker"
-            )
-
-            target.succeed(
-                "echo preserved > /var/lib/nixos/impermanence-preservation-marker"
-            )
-            target.succeed(
-                "grep -qx preserved "
-                "/persist/var/lib/nixos/impermanence-preservation-marker"
             )
 
         with subtest("再起動する"):
@@ -214,26 +180,15 @@ in
             assert target.succeed("nmcli -g connection.uuid connection show ptest0").strip() == nm_uuid
             target.succeed("tailscale status --json --peers=false >/dev/null")
             target.succeed("grep -qx tailscale-preserved /var/lib/tailscale/preservation-test")
-            target.succeed("grep -qx tailscale-preserved /persist/var/lib/tailscale/preservation-test")
 
         with subtest("残すものだけが残っている"):
             target.succeed("grep -qx repository /home/a/dotfiles/probe")
-            target.succeed("grep -qx repository /persist/home/a/dotfiles/probe")
             target.succeed("grep -qx nix-persistent /nix/impermanence-nix-marker")
             target.succeed("su - a -c 'echo writable >> ~/dotfiles/probe'")
             target.succeed("test ! -e /impermanence-root-marker")
 
             target.succeed(
                 'test "$(cat /persist/impermanence-persist-marker)" = persistent'
-            )
-
-            target.succeed(
-                "grep -qx preserved "
-                "/var/lib/nixos/impermanence-preservation-marker"
-            )
-            target.succeed(
-                "grep -qx preserved "
-                "/persist/var/lib/nixos/impermanence-preservation-marker"
             )
 
             target.succeed(

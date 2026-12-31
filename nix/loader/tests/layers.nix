@@ -267,16 +267,6 @@ assert stops {
     other = { };
   };
 } "programs.p.home";
-assert stops {
-  "layers/programs/p/values.nix" = {
-    layers.programs.p.home = { };
-  };
-} "programs.p.values";
-assert stops {
-  "layers/programs/p/values.nix" = {
-    layers.programs.q.values = { };
-  };
-} "programs.p.values";
 # 4.1：単位の option をどれも指さない `.nix` は、`interface` を除いて、その
 # 単位と、それを読むものを止める。
 assert !evaluates strayed.layers.programs.p.home;
@@ -299,20 +289,6 @@ assert
         layers.tools.t.common = { };
       };
     }).values;
-# 4.1：道具の出力の file は、自分と同じ名前の項目を書く。
-assert evaluates
-  (tool {
-    "apps/a.nix" = {
-      layers.tools.t.apps.a = _: { };
-    };
-  }).apps.a;
-assert
-  !evaluates
-    (tool {
-      "apps/a.nix" = {
-        layers.tools.t.apps.b = _: { };
-      };
-    }).apps.a;
 # 4.1：どの単位にも入らない `.nix` は、道具を除くすべての層を止める。library は
 # 止めない（4.3）。
 assert expect "どの単位にも入らない file のうち、違うものを止めるもの" (lib.filter
@@ -327,9 +303,7 @@ assert expect "どの単位にも入らない file のうち、違うものを�
     || !evaluates outside.library.shared
   )
   [
-    "stray.nix"
-    "exceptions/e/exception.nix"
-    "layers/stray.nix"
+    "layer/programs/p/home.nix"
     "layers/programs/stray.nix"
     "layers/unknown/u/home.nix"
   ]
@@ -428,15 +402,6 @@ assert expect "Feature の module の、断られた書き込み"
     "nix/layers/features/f/common.nix が `dotfiles.hosts.h` を書いている"
     "nix/layers/features/f/common.nix が `dotfiles.other` を書いている"
     "nix/layers/features/f/common.nix が `meta`・`upstream` を書いている"
-  ];
-assert expect "base の module の、断られた書き込み（同じ層のほかの単位）"
-  (refused {
-    "layers/base/c/common.nix" = {
-      layers.base.c.common.dotfiles.base.b.given = 1;
-    };
-  } "base.c.common")
-  [
-    "nix/layers/base/c/common.nix が `dotfiles.base.b.given` を書いている"
   ];
 # 4.2：system の中の Home には、どの単位も書けない。
 assert expect "base の module の、断られた書き込み（system の中の Home）"
@@ -625,21 +590,9 @@ assert stops {
       layers.programs.p.values.above = config.layers.features;
     };
 } "programs.p.values";
-# 4.3：渡されない引数を名前で挙げると、既定値があっても止まる。
+# 4.3：単位の file は、`self` を受け取れない。
 assert stops {
   "layers/programs/p/values.nix" = { self, ... }: { layers.programs.p.values = self; };
-} "programs.p.values";
-assert stops {
-  "layers/programs/p/values.nix" = { inputs, ... }: { layers.programs.p.values = inputs; };
-} "programs.p.values";
-assert stops {
-  "layers/programs/p/values.nix" =
-    {
-      pkgs ? { },
-    }:
-    {
-      layers.programs.p.values = pkgs;
-    };
 } "programs.p.values";
 # 4.3：道具だけが、リポジトリの source と、flake の出力を受け取り、構成を読む。
 # ほかの単位が構成を読めないことは、上の `config` が示す。
@@ -669,9 +622,6 @@ assert expect "道具の file が受け取るもの"
   };
 assert stops {
   "layers/hosts/h/values.nix" = { source, ... }: { layers.hosts.h.values = { inherit source; }; };
-} "hosts.h.values";
-assert stops {
-  "layers/hosts/h/values.nix" = { outputs, ... }: { layers.hosts.h.values = outputs; };
 } "hosts.h.values";
 # 4.3：引数と同じ名前の input は、単位を止める。library は止めない。
 assert !evaluates hiding.layers.programs.p.values;

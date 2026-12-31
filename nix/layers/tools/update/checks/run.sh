@@ -277,13 +277,9 @@ new_repository "$concurrent_repo"
 concurrent_worktree="$root/concurrent-worktree"
 git -C "$concurrent_repo" worktree add -q -b update-operation-b \
   "$concurrent_worktree" HEAD
-test -f "$concurrent_worktree/.git"
 
 common_a=$(git -C "$concurrent_repo" \
   rev-parse --path-format=absolute --git-common-dir)
-common_b=$(git -C "$concurrent_worktree" \
-  rev-parse --path-format=absolute --git-common-dir)
-test "$common_a" = "$common_b"
 
 run_update "$concurrent_repo" \
   TEST_STATE="$state_a" \

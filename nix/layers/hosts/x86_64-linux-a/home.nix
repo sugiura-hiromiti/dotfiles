@@ -5,17 +5,17 @@ let
 in
 {
   layers.hosts.x86_64-linux-a.home.dotfiles = {
-    features = {
-      media.graphics.krita.enable = true;
-      noctalia-shell.ddc.enable = true;
-    };
+    features.media.graphics.krita.enable = true;
     programs = {
       # SKK は、Hazkey（`nixos.nix`）と並べて使う。
       libskk.enable = true;
       niri.absoluteInputOutput = display;
-      noctalia.settings.bar.main.monitor.${display} = {
-        auto_hide = false;
-        smart_auto_hide = false;
+      noctalia = {
+        ddc.enable = true;
+        settings.bar.main.monitor.${display} = {
+          auto_hide = false;
+          smart_auto_hide = false;
+        };
       };
       ssh = { inherit (person.ssh) includes settings; };
     };

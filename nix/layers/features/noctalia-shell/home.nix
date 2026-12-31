@@ -1,8 +1,7 @@
 {
   layers.features.noctalia-shell.home =
-    { config, lib, ... }:
+    { lib, ... }:
     let
-      cfg = config.dotfiles.features.noctalia-shell;
       # 動いている shell に、IPC で届く command。
       message =
         arguments:
@@ -28,16 +27,8 @@
       };
     in
     {
-      options.dotfiles.features.noctalia-shell.ddc.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "画面の明るさを、DDC で変えられるようにするかどうか。";
-      };
-
-      config.dotfiles = {
+      dotfiles = {
         features.noctalia-shell.requests.noctalia = "noctalia-shell が動かす shell";
-
-        programs.noctalia.ddc.enable = lib.mkDefault cfg.ddc.enable;
 
         base.session = {
           startup.noctalia.command = lib.mkDefault [ "noctalia" ];

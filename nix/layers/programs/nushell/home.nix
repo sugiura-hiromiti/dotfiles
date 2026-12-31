@@ -53,18 +53,16 @@
             };
             footer_mode = "always";
           };
-          extraConfig = lib.mkMerge [
-            # Home Managerのdirenv hook(mkAfter)より後ろに置く
-            (lib.mkOrder 2000 ''
-              # devshellの小文字`shell`(stdenvのbash)は、nushellでは`SHELL`と同じ変数として
-              # 扱われ、direnv hookの後に子プロセスへSHELL=bashが渡る。毎プロンプト戻す
-              $env.config.hooks.pre_prompt = (
-                $env.config.hooks.pre_prompt? | default [] | append {||
-                  $env.SHELL = ${builtins.toJSON config.home.sessionVariables.SHELL}
-                }
-              )
-            '')
-          ];
+          # Home Managerのdirenv hook(mkAfter)より後ろに置く
+          extraConfig = lib.mkOrder 2000 ''
+            # devshellの小文字`shell`(stdenvのbash)は、nushellでは`SHELL`と同じ変数として
+            # 扱われ、direnv hookの後に子プロセスへSHELL=bashが渡る。毎プロンプト戻す
+            $env.config.hooks.pre_prompt = (
+              $env.config.hooks.pre_prompt? | default [] | append {||
+                $env.SHELL = ${builtins.toJSON config.home.sessionVariables.SHELL}
+              }
+            )
+          '';
           configFile.source = ./config/config.nu;
         };
       };

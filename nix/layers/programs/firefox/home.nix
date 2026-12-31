@@ -31,26 +31,6 @@ in
               firefoxAddons.vimium-c
               firefoxAddons.org-capture
             ];
-            defaultText = lib.literalExpression ''
-              with (import nur { nurpkgs = pkgs; inherit pkgs; }).repos.rycee.firefox-addons; [
-                firefox-color
-                bitwarden
-                darkreader
-                org-capture
-                vimium-c
-                ublock-origin
-              ]
-            '';
-            example = lib.literalExpression ''
-              with (import nur { nurpkgs = pkgs; inherit pkgs; }).repos.rycee.firefox-addons; [
-                firefox-color
-                bitwarden
-                darkreader
-                org-capture
-                vimium-c
-                ublock-origin
-              ]
-            '';
             description = "既定の profile に入れる add-on。";
           };
         };
@@ -77,10 +57,8 @@ in
           profiles = {
             dflt = {
               isDefault = true;
-              extensions.force = cfg.addons.force;
-              extensions.packages = cfg.addons.packages;
-              settings = shared.settings // {
-              };
+              extensions = { inherit (cfg.addons) force packages; };
+              inherit (shared) settings;
             };
           };
         };

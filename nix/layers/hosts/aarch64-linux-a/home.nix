@@ -4,12 +4,10 @@ let
 in
 {
   layers.hosts.aarch64-linux-a.home.dotfiles = {
-    features = {
-      media.graphics.krita.enable = true;
-      noctalia-shell.ddc.enable = true;
-    };
+    features.media.graphics.krita.enable = true;
     programs = {
       libskk.enable = true;
+      noctalia.ddc.enable = true;
       ssh = { inherit (person.ssh) includes settings; };
     };
     base.users.accounts.a.person = { inherit (person) name email; };

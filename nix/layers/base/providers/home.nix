@@ -26,8 +26,8 @@
       byCategory = description: {
         type = lib.types.attrsOf (lib.types.listOf lib.types.str);
         description = ''
-          ${description}。`dotfiles.features.file-associations.handlers` の分類
-          （`video`・`audio`・`image`・`browser`・`directory`・`textEditor`）で引く。
+          ${description}。分類（`video`・`audio`・`image`・`browser`・`directory`・
+          `textEditor`）で引く。
         '';
       };
     in
@@ -49,8 +49,8 @@
         handler =
           table
             ''
-              既定の app にできる Program（Handler）。Program の名前で引き、
-              `dotfiles.features.file-associations.handlers` で選ぶ。
+              既定の app にできる Program（Handler）。Program の名前で引く。
+              どれを既定にするかは、Feature の file-associations が決める。
             ''
             {
               linux = registration "Linux で既定になる desktop entry。null なら、Linux では既定にならない。" {

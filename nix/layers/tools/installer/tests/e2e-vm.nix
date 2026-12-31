@@ -32,14 +32,7 @@ in
         fi
         exec ${lib.getExe' pkgs.util-linux "umount"} "$@"
       '';
-      observedUtilLinux = pkgs.symlinkJoin {
-        name = "installer-e2e-util-linux";
-        paths = [
-          observedUmount
-          pkgs.util-linux
-        ];
-      };
-      observedInstaller = script (pkgs // { util-linux = observedUtilLinux; }) {
+      observedInstaller = script pkgs {
         inherit
           source
           facterRelativePath
@@ -48,6 +41,7 @@ in
           target
           primaryAccount
           ;
+        toolOverrides.UMOUNT = lib.getExe observedUmount;
       };
       isoSystem = iso {
         inherit

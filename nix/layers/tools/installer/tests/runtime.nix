@@ -226,28 +226,26 @@
         source = fixtureSource;
         facterRelativePath = "nix/layers/hosts/test-host/deployments/qemu/facter.json";
         efiArch = "X64";
-        toolOverrides = {
-          nix = lib.getExe fakeNix;
-          nixStore = lib.getExe fakeNixStore;
-          facter = lib.getExe fakeFacter;
-          mkpasswd = lib.getExe fakeMkpasswd;
-          nmcli = lib.getExe fakeNmcli;
-          cp = lib.getExe fakeCp;
-          ln = lib.getExe fakeLn;
-          mv = lib.getExe fakeMv;
-          lsblk = lib.getExe fakeLsblk;
-          mountpoint = lib.getExe fakeMountpoint;
-          chown = lib.getExe fakeChown;
-          nixosInstall = lib.getExe fakeNixosInstall;
-          sync = lib.getExe fakeSync;
-          umount = lib.getExe fakeUmount;
-          poweroff = lib.getExe fakePoweroff;
+        toolOverrides = lib.mapAttrs (_: lib.getExe) {
+          NIX = fakeNix;
+          NIX_STORE = fakeNixStore;
+          FACTER = fakeFacter;
+          MKPASSWD = fakeMkpasswd;
+          NMCLI = fakeNmcli;
+          CP = fakeCp;
+          LN = fakeLn;
+          MV = fakeMv;
+          LSBLK = fakeLsblk;
+          MOUNTPOINT = fakeMountpoint;
+          CHOWN = fakeChown;
+          NIXOS_INSTALL = fakeNixosInstall;
+          SYNC = fakeSync;
+          UMOUNT = fakeUmount;
+          POWEROFF = fakePoweroff;
         };
-        paths = {
-          runtimeRoot = testRoot + "/run";
-          targetAlias = testRoot + "/dev/dotfiles-install-target";
-          mountRoot = testRoot + "/mnt";
-        };
+        runtimeRoot = testRoot + "/run";
+        targetAlias = testRoot + "/dev/dotfiles-install-target";
+        mountRoot = testRoot + "/mnt";
       };
     in
     pkgs.runCommandLocal "installer-runtime-check"

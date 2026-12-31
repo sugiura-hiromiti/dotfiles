@@ -14,95 +14,70 @@
       facterRelativePath,
       efiArch,
       toolOverrides ? { },
-      paths ? { },
+      runtimeRoot ? "/run/dotfiles-installer",
+      # base の単位 `storage` が layout を決める disk。
+      targetAlias ? config.layers.base.storage.values.layout.installerDisk,
+      mountRoot ? "/mnt",
     }:
     let
-      defaults = {
-        nix = lib.getExe pkgs.nix;
-        nixStore = lib.getExe' pkgs.nix "nix-store";
-        facter = lib.getExe pkgs.nixos-facter;
-        mkpasswd = lib.getExe pkgs.mkpasswd;
-        nmcli = lib.getExe' pkgs.networkmanager "nmcli";
-        rm = lib.getExe' pkgs.coreutils "rm";
-        mkdir = lib.getExe' pkgs.coreutils "mkdir";
-        cp = lib.getExe' pkgs.coreutils "cp";
-        chmod = lib.getExe' pkgs.coreutils "chmod";
-        chown = lib.getExe' pkgs.coreutils "chown";
-        install = lib.getExe' pkgs.coreutils "install";
-        mv = lib.getExe' pkgs.coreutils "mv";
-        ln = lib.getExe' pkgs.coreutils "ln";
-        readlink = lib.getExe' pkgs.coreutils "readlink";
-        lsblk = lib.getExe' pkgs.util-linux "lsblk";
-        mountpoint = lib.getExe' pkgs.util-linux "mountpoint";
-        umount = lib.getExe' pkgs.util-linux "umount";
-        nixosInstall = lib.getExe' pkgs.nixos-install-tools "nixos-install";
-        sync = lib.getExe' pkgs.coreutils "sync";
-        poweroff = lib.getExe' pkgs.systemd "poweroff";
-      };
-      tools = defaults // toolOverrides;
-      runtimePaths = {
-        runtimeRoot = "/run/dotfiles-installer";
-        # base の単位 `storage` が layout を決める disk。
-        targetAlias = config.layers.base.storage.values.layout.installerDisk;
-        mountRoot = "/mnt";
+      tools = {
+        NIX = lib.getExe pkgs.nix;
+        NIX_STORE = lib.getExe' pkgs.nix "nix-store";
+        FACTER = lib.getExe pkgs.nixos-facter;
+        MKPASSWD = lib.getExe pkgs.mkpasswd;
+        NMCLI = lib.getExe' pkgs.networkmanager "nmcli";
+        RM = lib.getExe' pkgs.coreutils "rm";
+        MKDIR = lib.getExe' pkgs.coreutils "mkdir";
+        CP = lib.getExe' pkgs.coreutils "cp";
+        CHMOD = lib.getExe' pkgs.coreutils "chmod";
+        CHOWN = lib.getExe' pkgs.coreutils "chown";
+        INSTALL = lib.getExe' pkgs.coreutils "install";
+        MV = lib.getExe' pkgs.coreutils "mv";
+        LN = lib.getExe' pkgs.coreutils "ln";
+        READLINK = lib.getExe' pkgs.coreutils "readlink";
+        LSBLK = lib.getExe' pkgs.util-linux "lsblk";
+        MOUNTPOINT = lib.getExe' pkgs.util-linux "mountpoint";
+        UMOUNT = lib.getExe' pkgs.util-linux "umount";
+        NIXOS_INSTALL = lib.getExe' pkgs.nixos-install-tools "nixos-install";
+        SYNC = lib.getExe' pkgs.coreutils "sync";
+        POWEROFF = lib.getExe' pkgs.systemd "poweroff";
       }
-      // paths;
+      // toolOverrides;
+      constants = tools // {
+        HOST = host;
+        TARGET = target;
+        PRIMARY_ACCOUNT = primaryAccount;
+        BASE_SOURCE = toString source;
+        FACTER_RELATIVE_PATH = facterRelativePath;
+        EFI_ARCH = efiArch;
+
+        RUNTIME_ROOT = runtimeRoot;
+        WORK_SOURCE = runtimeRoot + "/source";
+        PASSWORD_HASH = runtimeRoot + "/password.hash";
+        WIFI_PROFILE = runtimeRoot + "/wifi.nmconnection";
+        POST_SOURCE_ROOT = runtimeRoot + "/post-facter-source";
+        TARGET_ALIAS = targetAlias;
+        MOUNT_ROOT = mountRoot;
+      };
     in
     pkgs.writeTextFile {
       name = "dotfiles-installer-${host}";
       executable = true;
       text = ''
         #!${lib.getExe pkgs.nushell} --no-config-file
-        const HOST = ${builtins.toJSON host}
-        const TARGET = ${builtins.toJSON target}
-        const PRIMARY_ACCOUNT = ${builtins.toJSON primaryAccount}
-        const BASE_SOURCE = ${builtins.toJSON (toString source)}
-        const FACTER_RELATIVE_PATH = ${builtins.toJSON facterRelativePath}
-        const EFI_ARCH = ${builtins.toJSON efiArch}
-
-        const RUNTIME_ROOT = ${builtins.toJSON runtimePaths.runtimeRoot}
-        const WORK_SOURCE = ${builtins.toJSON (runtimePaths.runtimeRoot + "/source")}
-        const PASSWORD_HASH = ${builtins.toJSON (runtimePaths.runtimeRoot + "/password.hash")}
-        const WIFI_PROFILE = ${builtins.toJSON (runtimePaths.runtimeRoot + "/wifi.nmconnection")}
-        const POST_SOURCE_ROOT = ${builtins.toJSON (runtimePaths.runtimeRoot + "/post-facter-source")}
-        const TARGET_ALIAS = ${builtins.toJSON runtimePaths.targetAlias}
-        const MOUNT_ROOT = ${builtins.toJSON runtimePaths.mountRoot}
-
-        const NIX = ${builtins.toJSON tools.nix}
-        const NIX_STORE = ${builtins.toJSON tools.nixStore}
-        const FACTER = ${builtins.toJSON tools.facter}
-        const MKPASSWD = ${builtins.toJSON tools.mkpasswd}
-        const NMCLI = ${builtins.toJSON tools.nmcli}
-        const RM = ${builtins.toJSON tools.rm}
-        const MKDIR = ${builtins.toJSON tools.mkdir}
-        const CP = ${builtins.toJSON tools.cp}
-        const CHMOD = ${builtins.toJSON tools.chmod}
-        const CHOWN = ${builtins.toJSON tools.chown}
-        const INSTALL = ${builtins.toJSON tools.install}
-        const MV = ${builtins.toJSON tools.mv}
-        const LN = ${builtins.toJSON tools.ln}
-        const READLINK = ${builtins.toJSON tools.readlink}
-        const LSBLK = ${builtins.toJSON tools.lsblk}
-        const MOUNTPOINT = ${builtins.toJSON tools.mountpoint}
-        const UMOUNT = ${builtins.toJSON tools.umount}
-        const NIXOS_INSTALL = ${builtins.toJSON tools.nixosInstall}
-        const SYNC = ${builtins.toJSON tools.sync}
-        const POWEROFF = ${builtins.toJSON tools.poweroff}
-
+        ${lib.concatLines (
+          lib.mapAttrsToList (name: value: "const ${name} = ${builtins.toJSON value}") constants
+        )}
         ${builtins.readFile ../install.nu}
       '';
       checkPhase = ''
-        ${lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (name: tool: ''
-            if ! test -x ${lib.escapeShellArg tool}; then
-              echo ${lib.escapeShellArg "installer が動かす '${name}' を実行できない：${tool}"} >&2
-              exit 1
-            fi
-          '') tools
-        )}
-        INSTALLER_SCRIPT="$target" \
-        ${lib.getExe pkgs.nushell} --no-config-file --commands \
-          'if not (nu-check --debug $env.INSTALLER_SCRIPT) { exit 1 }'
+        for tool in ${lib.escapeShellArgs (lib.attrValues tools)}; do
+          if ! test -x "$tool"; then
+            echo "installer が動かす program を実行できない：$tool" >&2
+            exit 1
+          fi
+        done
+        ${lib.getExe pkgs.nushell} --no-config-file --commands "nu-check --debug '$target'"
       '';
     };
 }

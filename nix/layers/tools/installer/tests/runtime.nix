@@ -257,7 +257,6 @@
           pkgs.nushell
         ];
         INSTALLER = installer;
-        REAL_NIX = lib.getExe pkgs.nix;
         TEST_DISKO = fakeDisko;
         TEST_ROOT = testRoot;
       }

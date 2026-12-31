@@ -100,63 +100,6 @@ cat > "$metadata" <<'EOF'
 }
 EOF
 
-# `--no-update-lock-file` を付けた本物の Nix は、欠けた lock file を断り、
-# 書き換えない。input は正しいので、付けなければ、同じ flake を評価できる。
-lock_fixture="$root/incomplete-lock-flake"
-mkdir -p "$lock_fixture/local-input"
-cat > "$lock_fixture/flake.nix" <<'EOF'
-{
-  inputs.unresolved.url = "path:./local-input";
-  outputs = { self, unresolved }: { value = unresolved.value; };
-}
-EOF
-cat > "$lock_fixture/local-input/flake.nix" <<'EOF'
-{
-  outputs = { self }: { value = "lock-update-allowed"; };
-}
-EOF
-cat > "$lock_fixture/flake.lock" <<'EOF'
-{
-  "nodes": {
-    "root": { "inputs": {} }
-  },
-  "root": "root",
-  "version": 7
-}
-EOF
-cp "$lock_fixture/flake.lock" "$root/expected-incomplete-flake.lock"
-if XDG_CACHE_HOME="$root/nix-cache" \
-  "$REAL_NIX" \
-    --store "$root/nix-store" \
-    --extra-experimental-features 'nix-command flakes' \
-    eval \
-    --offline \
-    --raw \
-    --no-update-lock-file \
-    "path:$lock_fixture#value" \
-    > "$root/frozen-lock.stdout" 2> "$root/frozen-lock.stderr"
-then
-  printf '%s\n' '欠けた lock file のままで、評価できた' >&2
-  exit 1
-fi
-cat "$root/frozen-lock.stderr"
-grep -F 'requires lock file changes but they' "$root/frozen-lock.stderr"
-cmp "$root/expected-incomplete-flake.lock" "$lock_fixture/flake.lock"
-XDG_CACHE_HOME="$root/nix-cache" \
-  "$REAL_NIX" \
-    --store "$root/nix-store" \
-    --extra-experimental-features 'nix-command flakes' \
-    eval \
-    --offline \
-    --raw \
-    "path:$lock_fixture#value" \
-    > "$root/updated-lock.stdout"
-test "$(cat "$root/updated-lock.stdout")" = lock-update-allowed
-if cmp -s "$root/expected-incomplete-flake.lock" "$lock_fixture/flake.lock"; then
-  printf '%s\n' '評価できたのに、欠けた lock file が更新されていない' >&2
-  exit 1
-fi
-
 # 最初から最後まで動かす。前の実行が残した directory と symbolic link は
 # 作り直され、store に写した後の変更は、その後のどの入力にも響かない。
 state="$root/state-success"

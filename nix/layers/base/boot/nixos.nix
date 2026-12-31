@@ -11,12 +11,6 @@
     in
     {
       options.dotfiles.base.boot = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "起動と kernel を設定するかどうか。";
-        };
-
         noGuiSpecialisation.enable = lib.mkOption {
           type = lib.types.bool;
           default = config.dotfiles.base.identity.runtime.session == "gui";
@@ -68,69 +62,67 @@
         };
       };
 
-      config = lib.mkIf cfg.enable (
-        lib.mkMerge [
-          {
-            fileSystems."/".options = [ "noatime" ];
+      config = lib.mkMerge [
+        {
+          fileSystems."/".options = [ "noatime" ];
 
-            boot = {
-              # installer が当てにする設定。installer は systemd-boot の
-              # fallback の loader を入れ、機器の EFI variable には触れない。
-              loader = {
-                systemd-boot.enable = true;
-                efi.canTouchEfiVariables = false;
+          boot = {
+            # installer が当てにする設定。installer は systemd-boot の
+            # fallback の loader を入れ、機器の EFI variable には触れない。
+            loader = {
+              systemd-boot.enable = true;
+              efi.canTouchEfiVariables = false;
+            };
+
+            kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
+            tmp.cleanOnBoot = lib.mkDefault true;
+          };
+
+          zramSwap.enable = lib.mkDefault true;
+          services.bootvine = {
+            enable = true;
+            # 既定では、login の console に合わせて、起動画面も kmscon に
+            # なる。initrd が 22 MB 増え、512 MB の `/boot` を圧迫する。
+            kmscon.enable = false;
+          };
+        }
+
+        (lib.mkIf (config.dotfiles.base.identity.runtime.session == "tty") {
+          systemd.defaultUnit = lib.mkDefault "multi-user.target";
+        })
+
+        (lib.mkIf cfg.noGuiSpecialisation.enable {
+          specialisation.no-gui.configuration = {
+            system.nixos.tags = [ "no-gui" ];
+            # GUI の自動起動だけを止める。ほかは、同じ世代のまま使える。
+            systemd.defaultUnit = lib.mkForce "multi-user.target";
+            # greetd は autovt@tty1 を mask し、既定の tty1 の want を消す。
+            # 復旧用の prompt のために、本来の template の instance を
+            # 要求する。
+            systemd.targets.getty.wants = [ "${config.dotfiles.base.console.loginTemplate}@tty1.service" ];
+          };
+        })
+
+        (lib.mkIf cfg.performanceTuning.enable (
+          lib.mkMerge [
+            {
+              boot = {
+                kernel.sysctl = cfg.performanceTuning.sysctl;
+                kernelParams = cfg.performanceTuning.kernelParams;
               };
+            }
 
-              kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
-              tmp.cleanOnBoot = lib.mkDefault true;
-            };
+            (lib.mkIf (cfg.performanceTuning.cpuFreqGovernor != null) {
+              powerManagement.cpuFreqGovernor = lib.mkDefault cfg.performanceTuning.cpuFreqGovernor;
+            })
 
-            zramSwap.enable = lib.mkDefault true;
-            services.bootvine = {
-              enable = true;
-              # 既定では、login の console に合わせて、起動画面も kmscon に
-              # なる。initrd が 22 MB 増え、512 MB の `/boot` を圧迫する。
-              kmscon.enable = false;
-            };
-          }
-
-          (lib.mkIf (config.dotfiles.base.identity.runtime.session == "tty") {
-            systemd.defaultUnit = lib.mkDefault "multi-user.target";
-          })
-
-          (lib.mkIf cfg.noGuiSpecialisation.enable {
-            specialisation.no-gui.configuration = {
-              system.nixos.tags = [ "no-gui" ];
-              # GUI の自動起動だけを止める。ほかは、同じ世代のまま使える。
-              systemd.defaultUnit = lib.mkForce "multi-user.target";
-              # greetd は autovt@tty1 を mask し、既定の tty1 の want を消す。
-              # 復旧用の prompt のために、本来の template の instance を
-              # 要求する。
-              systemd.targets.getty.wants = [ "${config.dotfiles.base.console.loginTemplate}@tty1.service" ];
-            };
-          })
-
-          (lib.mkIf cfg.performanceTuning.enable (
-            lib.mkMerge [
-              {
-                boot = {
-                  kernel.sysctl = cfg.performanceTuning.sysctl;
-                  kernelParams = cfg.performanceTuning.kernelParams;
-                };
-              }
-
-              (lib.mkIf (cfg.performanceTuning.cpuFreqGovernor != null) {
-                powerManagement.cpuFreqGovernor = lib.mkDefault cfg.performanceTuning.cpuFreqGovernor;
-              })
-
-              (lib.mkIf (cfg.performanceTuning.nvmeScheduler != null) {
-                services.udev.extraRules = ''
-                  ACTION=="add|change", KERNEL=="nvme*", ATTR{queue/scheduler}="${cfg.performanceTuning.nvmeScheduler}"
-                '';
-              })
-            ]
-          ))
-        ]
-      );
+            (lib.mkIf (cfg.performanceTuning.nvmeScheduler != null) {
+              services.udev.extraRules = ''
+                ACTION=="add|change", KERNEL=="nvme*", ATTR{queue/scheduler}="${cfg.performanceTuning.nvmeScheduler}"
+              '';
+            })
+          ]
+        ))
+      ];
     };
 }

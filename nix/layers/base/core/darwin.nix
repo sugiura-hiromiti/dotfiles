@@ -10,21 +10,13 @@
       cfg = config.dotfiles.base.core;
     in
     {
-      options.dotfiles.base.core = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "nix-darwin の基本の設定をするかどうか。";
-        };
-
-        stateVersion = lib.mkOption {
-          type = lib.types.int;
-          default = 6;
-          description = "system の state version。";
-        };
+      options.dotfiles.base.core.stateVersion = lib.mkOption {
+        type = lib.types.int;
+        default = 6;
+        description = "system の state version。";
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         nix = {
           linux-builder = {
             enable = true;

@@ -11,12 +11,6 @@
     in
     {
       options.dotfiles.base.audio = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "PipeWire を設定するかどうか。";
-        };
-
         alsaTuning = {
           enable = lib.mkOption {
             type = lib.types.bool;
@@ -78,48 +72,46 @@
         };
       };
 
-      config = lib.mkIf cfg.enable (
-        lib.mkMerge [
-          {
-            services.pipewire = {
-              enable = lib.mkDefault true;
-              alsa.enable = lib.mkDefault true;
-              pulse.enable = lib.mkDefault true;
-            };
+      config = lib.mkMerge [
+        {
+          services.pipewire = {
+            enable = lib.mkDefault true;
+            alsa.enable = lib.mkDefault true;
+            pulse.enable = lib.mkDefault true;
+          };
 
-            security.rtkit.enable = lib.mkDefault true;
-          }
+          security.rtkit.enable = lib.mkDefault true;
+        }
 
-          (lib.mkIf cfg.alsaTuning.enable {
-            services.pipewire.wireplumber.extraConfig."50-alsa-config"."monitor.alsa.rules" = [
-              {
-                matches = [ { "node.name" = "~alsa_output.*"; } ];
-                actions.update-props = {
-                  "api.alsa.period-size" = cfg.alsaTuning.periodSize;
-                  "api.alsa.headroom" = cfg.alsaTuning.headroom;
-                };
-              }
-            ];
-          })
+        (lib.mkIf cfg.alsaTuning.enable {
+          services.pipewire.wireplumber.extraConfig."50-alsa-config"."monitor.alsa.rules" = [
+            {
+              matches = [ { "node.name" = "~alsa_output.*"; } ];
+              actions.update-props = {
+                "api.alsa.period-size" = cfg.alsaTuning.periodSize;
+                "api.alsa.headroom" = cfg.alsaTuning.headroom;
+              };
+            }
+          ];
+        })
 
-          (lib.mkIf cfg.jack.enable {
-            environment.systemPackages = [
-              pkgs.jack2
-              pkgs.jack-example-tools
-              pkgs.pipewire.jack
-            ];
-          })
+        (lib.mkIf cfg.jack.enable {
+          environment.systemPackages = [
+            pkgs.jack2
+            pkgs.jack-example-tools
+            pkgs.pipewire.jack
+          ];
+        })
 
-          (lib.mkIf cfg.buffer.enable {
-            services.pipewire.extraConfig.pipewire."10-buffer"."context.properties" = {
-              "default.clock.rate" = cfg.buffer.defaultRate;
-              "default.clock.allowed-rates" = cfg.buffer.allowedRates;
-              "default.clock.quantum" = cfg.buffer.quantum;
-              "default.clock.min-quantum" = cfg.buffer.minQuantum;
-              "default.clock.max-quantum" = cfg.buffer.maxQuantum;
-            };
-          })
-        ]
-      );
+        (lib.mkIf cfg.buffer.enable {
+          services.pipewire.extraConfig.pipewire."10-buffer"."context.properties" = {
+            "default.clock.rate" = cfg.buffer.defaultRate;
+            "default.clock.allowed-rates" = cfg.buffer.allowedRates;
+            "default.clock.quantum" = cfg.buffer.quantum;
+            "default.clock.min-quantum" = cfg.buffer.minQuantum;
+            "default.clock.max-quantum" = cfg.buffer.maxQuantum;
+          };
+        })
+      ];
     };
 }

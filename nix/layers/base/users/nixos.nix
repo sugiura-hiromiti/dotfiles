@@ -11,12 +11,6 @@
     in
     {
       options.dotfiles.base.users = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "account のそれぞれについて、NixOS の user を作るかどうか。";
-        };
-
         # NixOS の user が、`common.nix` の option のほかに持つもの。
         accounts = lib.mkOption {
           type = lib.types.attrsOf (
@@ -61,7 +55,7 @@
         };
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         users = {
           mutableUsers = false;
           users = lib.mapAttrs (name: account: {

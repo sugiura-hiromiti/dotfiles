@@ -5,21 +5,13 @@
       cfg = config.dotfiles.base.core;
     in
     {
-      options.dotfiles.base.core = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Home Manager の基本の設定をするかどうか。";
-        };
-
-        stateVersion = lib.mkOption {
-          type = lib.types.str;
-          default = "26.11";
-          description = "Home の state version。";
-        };
+      options.dotfiles.base.core.stateVersion = lib.mkOption {
+        type = lib.types.str;
+        default = "26.11";
+        description = "Home の state version。";
       };
 
-      config = lib.mkIf cfg.enable {
+      config = {
         nixpkgs.config.allowUnfree = true;
 
         home = {

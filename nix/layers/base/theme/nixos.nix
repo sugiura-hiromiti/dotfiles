@@ -2,28 +2,17 @@
 {
   layers.base.theme.nixos =
     { config, lib, ... }:
-    let
-      cfg = config.dotfiles.base.theme;
-    in
     {
       imports = [ catppuccin.nixosModules.catppuccin ];
 
-      options.dotfiles.base.theme.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "system に Catppuccin の theme を使うかどうか。";
-      };
-
-      config = lib.mkIf cfg.enable {
-        catppuccin = {
-          enable = lib.mkDefault true;
-          autoEnable = lib.mkDefault true;
-          inherit (cfg) flavor;
-          cache.enable = lib.mkDefault true;
-          fcitx5 = {
-            accent = lib.mkDefault "yellow";
-            enableRounded = lib.mkDefault true;
-          };
+      catppuccin = {
+        enable = lib.mkDefault true;
+        autoEnable = lib.mkDefault true;
+        inherit (config.dotfiles.base.theme) flavor;
+        cache.enable = lib.mkDefault true;
+        fcitx5 = {
+          accent = lib.mkDefault "yellow";
+          enableRounded = lib.mkDefault true;
         };
       };
     };

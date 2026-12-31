@@ -21,17 +21,11 @@
         textWrap = "maintain";
         emphasisKind = "asterisks";
       };
-      yaml = {
-        quotes = "preferSingle";
-        formatComments = true;
-        indentWidth = 2;
-      };
       plugins = pkgs.dprint-plugins.getPluginList (
         plugins: with plugins; [
           dprint-plugin-json
           dprint-plugin-markdown
           dprint-plugin-typescript
-          g-plane-pretty_yaml
         ]
       );
     };

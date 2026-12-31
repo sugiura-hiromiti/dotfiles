@@ -22,28 +22,22 @@
       configuration = {
         projectRootFile = ".git/config";
 
-        settings = {
-          global.excludes = [
-            # 書くのは actions.nix だけ。
-            ".github/workflows/**"
-          ];
-          formatter = {
-            tombi = {
-              command = lib.getExe pkgs.tombi;
-              options = [
-                "format"
-                "--offline"
-              ];
-              includes = [ "*.toml" ];
-            };
-            nufmt = {
-              command = lib.getExe pkgs.nufmt;
-              options = [
-                "--config"
-                "${nufmtConfig}"
-              ];
-              includes = [ "*.nu" ];
-            };
+        settings.formatter = {
+          tombi = {
+            command = lib.getExe pkgs.tombi;
+            options = [
+              "format"
+              "--offline"
+            ];
+            includes = [ "*.toml" ];
+          };
+          nufmt = {
+            command = lib.getExe pkgs.nufmt;
+            options = [
+              "--config"
+              "${nufmtConfig}"
+            ];
+            includes = [ "*.nu" ];
           };
         };
 
@@ -54,8 +48,6 @@
               "*.json"
               "*.jsonc"
               "*.md"
-              "*.yaml"
-              "*.yml"
               "*.ts"
             ];
             settings = settings.dprint;

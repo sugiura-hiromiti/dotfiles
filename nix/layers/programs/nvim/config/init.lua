@@ -49,6 +49,7 @@ if not vim.loop.fs_stat(lazypath) then
 end
 
 vim.opt.rtp:prepend(lazypath)
+-- pluginの版は固定しない。更新コストを受け入れられないため。
 require('lazy').setup 'plugins'
 require 'usrcmd'
 require 'keymap'

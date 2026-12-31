@@ -75,6 +75,7 @@
 	(package-install 'use-package))
 
 (require 'use-package)
+;; packageの版は固定しない。更新コストを受け入れられないため。
 (setq use-package-always-ensure t)
 
 (use-package

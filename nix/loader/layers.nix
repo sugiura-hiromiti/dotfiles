@@ -151,9 +151,10 @@ let
       lib.attrValues taken
     );
 
-  # `layer` の単位 `name` の file `file` から見た、flake 側（4.2）。道具は、
-  # 構成から出力を作るので、構成も読める。読めないものは、名前だけが残り、読むと
-  # 止まる。
+  # `layer` の単位 `name` の file `file` から見た、flake 側（4.2）。class の
+  # module も読めるのは、道具の出力やテストが、自分で組み立てる評価に
+  # 入れるから。道具は、構成から出力を作るので、構成も読める。読めないものは、
+  # 名前だけが残り、読むと止まる。
   view =
     file: layer: name: config:
     let

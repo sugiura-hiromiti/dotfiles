@@ -18,7 +18,8 @@ let
   isEntry = path: lib.length (parts path) == 3 && lib.last (parts path) == "exception.nix";
   # entry のある exception。
   entered = map (path: lib.elemAt (parts path) 1) (lib.filter isEntry (lib.attrNames entries));
-  # flake が変わった日（YYYYMMDD）。pure な評価には、現在時刻がない。
+  # flake が変わった日（YYYYMMDD）。pure な評価には、現在時刻がない。flake の
+  # 読み方で日付がずれることは、許す。
   today = builtins.substring 0 8 inputs.self.lastModifiedDate;
 
   # exception `name` の file `file` が option に渡す `value`。exception が
@@ -79,6 +80,8 @@ in
                   throw "`nix/exception/${name}/exception.nix` に `${option}`（${what}）がない。利用者は、それを見て、exception を残すかどうかを決める（nix/loader/default.nix 4.4）。";
               in
               {
+                # target や Host の欄は持たせない。持たせると、構成を分ける
+                # しくみが、もう 1 つできる。
                 options = {
                   reason = lib.mkOption {
                     type = lib.types.nonEmptyStr;

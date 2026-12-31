@@ -202,6 +202,7 @@ let
   ];
 
   # `path` にある option の木 `options` に、option の型だけを残したもの。
+  # 値を残すと、`config` に掛けた読む向きの規則（4.2）を迂回できる。
   types =
     file: path: options:
     if lib.isOption options then

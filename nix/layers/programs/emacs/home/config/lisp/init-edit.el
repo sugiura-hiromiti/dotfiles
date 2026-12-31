@@ -154,19 +154,16 @@
 	(interactive "p")
 	(my/meow-treesit--move #'my/treesit-treewalk-up count))
 
-;; TODO: treesitter supportやmodeによって実行関数を変える
 (defun my/meow-treesit-down (&optional count)
 	"構造的に下へCOUNT回移動し、選択があれば移動先を選択する."
 	(interactive "p")
 	(my/meow-treesit--move #'my/treesit-treewalk-down count))
 
-;; TODO: treesitter supportやmodeによって実行関数を変える
 (defun my/meow-treesit-in (&optional count)
 	"構造の内側へCOUNT回移動し、選択があれば移動先を選択する."
 	(interactive "p")
 	(my/meow-treesit--move #'my/treesit-treewalk-in count))
 
-;; TODO: treesitter supportやmodeによって実行関数を変える
 (defun my/meow-treesit-out (&optional count)
 	"構造の外側へCOUNT回移動し、選択があれば移動先を選択する."
 	(interactive "p")

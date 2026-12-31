@@ -1,17 +1,13 @@
 # mpv で開く MIME type。
 #
-# `video` と `audio` は、mpv 0.42.0 の mpv.desktop が宣言する、video/* と
-# audio/* の type。application/ogg のような application/* は、どちらにも
-# 入らないので除く。比べる仕組みはないので、mpv の宣言が変わったら、
+# `video` と `audio` は、mpv 0.42.0 の mpv.desktop が宣言する video/* と
+# audio/* に、shared-mime-info が mpv の再生する file に付ける名前を 6 つ
+# 足したもの：video/matroska・video/matroska-3d・audio/matroska・
+# audio/x-m4b・audio/x-opus+ogg・audio/x-speex+ogg。xdg-open は、別名と
+# 親の type をたどらない。比べる仕組みはないので、mpv の宣言が変わったら、
 # 手で直す。
 #
-# それに、mpv.desktop が宣言していない 6 つを足してある。video/matroska
-# （.mkv）、video/matroska-3d（.mk3d）、audio/matroska（.mka）、audio/x-m4b
-# （.m4b）、audio/x-opus+ogg（.opus）、audio/x-speex+ogg（.spx）で、
-# shared-mime-info が、mpv の再生する file に付ける名前。GIO は、別名と
-# 親の type もたどるが、xdg-open は、そのままの名前しか引かない。
-#
-# `image` は、mpv が表示できると確かめたもの。mpv.desktop が宣言して
+# `image` は、mpv が表示できると確かめたもの。mpv.desktop は宣言して
 # いないので、`home.nix` が mimeapps.list に足す。
 {
   layers.programs.mpv.values.mimeTypes = {

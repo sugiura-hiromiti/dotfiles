@@ -160,8 +160,6 @@
 
 (add-hook 'eglot-managed-mode-hook #'my/eglot-setup-format-on-save)
 
-;; NOTE: eldocの表示をmd-ts-modeに流したいが現状内部関数をhackする必要がある為、eglot-markdown-renderersの導入を待つ
-
 (use-package apheleia
 	:config
 	(apheleia-global-mode +1)

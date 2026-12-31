@@ -1,5 +1,10 @@
 {
   layers.hosts.x86_64-linux-a.common.dotfiles = {
+    programs = {
+      kdeconnect = {
+        enable = true;
+      };
+    };
     features = {
       ai-tools.enable = true;
       auto-rotation.enable = true;
@@ -21,6 +26,5 @@
         provider = "kitty";
       };
     };
-    programs.noctalia.ddc.enable = true;
   };
 }

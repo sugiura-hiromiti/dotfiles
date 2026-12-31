@@ -1,5 +1,5 @@
 {
-  layers.features.noctalia-shell.interface = {
+  layers.features.desktop-shell.interface = {
     gui = true;
     platforms = [ "linux" ];
   };

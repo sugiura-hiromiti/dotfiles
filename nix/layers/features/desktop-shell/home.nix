@@ -1,5 +1,5 @@
 {
-  layers.features.noctalia-shell.home =
+  layers.features.desktop-shell.home =
     { lib, ... }:
     let
       # 動いている shell に、IPC で届く command。
@@ -28,21 +28,21 @@
     in
     {
       dotfiles.base.session = {
-        startup.noctalia.command = lib.mkDefault [ "noctalia" ];
+        startup.desktop-shell.command = lib.mkDefault [ "noctalia" ];
         binds = lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) {
-          noctalia-launcher = panel "Mod+Space" "launcher";
-          noctalia-clipboard = panel "Mod+C" "clipboard";
-          noctalia-session = panel "Mod+Escape" "session";
-          noctalia-notification-clear = {
+          desktop-shell-launcher = panel "Mod+Space" "launcher";
+          desktop-shell-clipboard = panel "Mod+C" "clipboard";
+          desktop-shell-session = panel "Mod+Escape" "session";
+          desktop-shell-notification-clear = {
             key = "Mod+N";
             command = message [ "notification-clear-active" ];
           };
-          noctalia-volume-up = control "XF86AudioRaiseVolume" "volume-up";
-          noctalia-volume-down = control "XF86AudioLowerVolume" "volume-down";
-          noctalia-mic-volume-up = control "Shift+XF86AudioRaiseVolume" "mic-volume-up";
-          noctalia-mic-volume-down = control "Shift+XF86AudioLowerVolume" "mic-volume-down";
-          noctalia-brightness-up = control "XF86MonBrightnessUp" "brightness-up";
-          noctalia-brightness-down = control "XF86MonBrightnessDown" "brightness-down";
+          desktop-shell-volume-up = control "XF86AudioRaiseVolume" "volume-up";
+          desktop-shell-volume-down = control "XF86AudioLowerVolume" "volume-down";
+          desktop-shell-mic-volume-up = control "Shift+XF86AudioRaiseVolume" "mic-volume-up";
+          desktop-shell-mic-volume-down = control "Shift+XF86AudioLowerVolume" "mic-volume-down";
+          desktop-shell-brightness-up = control "XF86MonBrightnessUp" "brightness-up";
+          desktop-shell-brightness-down = control "XF86MonBrightnessDown" "brightness-down";
         };
       };
     };

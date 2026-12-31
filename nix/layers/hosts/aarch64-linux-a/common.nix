@@ -8,10 +8,10 @@
         browser.provider = "glide";
         fileChooser.provider = "termfilechooser";
       };
+      desktop-shell.enable = true;
       file-associations.enable = true;
       game.enable = true;
       media.enable = true;
-      noctalia-shell.enable = true;
       session-gui.enable = true;
       terminal = {
         enable = true;

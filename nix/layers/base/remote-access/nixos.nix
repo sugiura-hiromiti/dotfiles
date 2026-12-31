@@ -9,7 +9,7 @@
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "SSH と Tailscale を設定するかどうか。";
+          description = "SSH と Tailscale を有効にするかどうか。";
         };
 
         state = {
@@ -40,9 +40,9 @@
           );
         };
 
-        services = lib.mkIf cfg.enable {
+        services = {
           openssh = {
-            enable = true;
+            inherit (cfg) enable;
             settings = {
               PasswordAuthentication = false;
               PermitRootLogin = "no";
@@ -50,7 +50,7 @@
             };
           };
 
-          tailscale.enable = true;
+          tailscale.enable = cfg.enable;
         };
       };
     };

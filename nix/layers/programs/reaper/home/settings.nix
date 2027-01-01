@@ -5,6 +5,7 @@
     {
       config,
       lib,
+      pkgs,
       reaperAppearance,
       ...
     }:
@@ -12,10 +13,10 @@
       imports = [ reaper-flake.homeModules.reaper ];
 
       options.dotfiles.programs.reaper = {
-        packages = lib.mkOption {
-          type = lib.types.listOf lib.types.package;
-          default = [ ];
-          description = "REAPER だけに見せる library の package（PipeWire の JACK など）。";
+        jack.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "REAPER に、PipeWire の JACK の library を見せるかどうか。Linux だけで使える。";
         };
         theme = lib.mkOption {
           type = lib.types.enum [
@@ -28,7 +29,7 @@
       };
 
       config.programs.reaper = {
-        inherit (config.dotfiles.programs.reaper) packages;
+        packages = lib.optional config.dotfiles.programs.reaper.jack.enable pkgs.pipewire.jack;
         layout.docks.bottom = {
           id = 3;
           position = "bottom";

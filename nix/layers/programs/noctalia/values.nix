@@ -1,7 +1,7 @@
 # Noctalia を起動する command と、動いている Noctalia に IPC で届く command。
 # Feature の desktop-shell が読む。
 {
-  layers.programs.noctalia.values.commands =
+  commands =
     let
       message =
         arguments:

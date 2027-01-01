@@ -1,15 +1,10 @@
 {
-  layers.hosts.x86_64-linux-a.interface = {
-    system = "x86_64-linux";
-    targets = [
-      "home"
-      "nixos"
-    ];
-    accounts = [ "a" ];
-    deployments = [ "native" ];
-    runtime.themes = [
-      "dark"
-      "light"
-    ];
-  };
+  system = "x86_64-linux";
+  hostName = "thinkpad-x12";
+  targets = [
+    "home"
+    "nixos"
+  ];
+  accounts = [ "a" ];
+  deployments = [ "native" ];
 }

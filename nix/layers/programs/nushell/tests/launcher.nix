@@ -1,9 +1,9 @@
 # このリポジトリの update を起動する、`config/config.nu` の `u` を、失敗する
 # 偽の `nix` で動かす。update が自分で書くより前に、その起動が lock file を
 # 書いてはならない。
+{ pkgs, ... }:
 {
-  layers.programs.nushell.tests.launcher =
-    pkgs:
+  checks.nushell-launcher =
     let
       nix = pkgs.writeShellScriptBin "nix" ''
         set -eu

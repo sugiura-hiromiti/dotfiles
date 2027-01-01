@@ -1,0 +1,15 @@
+id: only-host-prioritizes
+language: nix
+severity: error
+message: 値の優先度を変えてよいのは、Host だけ。ほかの file の値を、黙って消してしまう。
+files: [nix/layers/base/**, nix/layers/features/**, nix/layers/programs/**]
+ignores: ["**/tests/**"]
+rule:
+  kind: identifier
+  regex: ^mk(Default|Force|Override|OptionDefault|ImageMediaOverride|VMOverride)$
+  # `specialisation` の中は、元の構成の値を替えるためのもの。
+  not:
+    inside:
+      stopBy: end
+      kind: binding
+      has: { field: attrpath, regex: ^specialisation\b }

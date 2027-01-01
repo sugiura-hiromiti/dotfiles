@@ -1,8 +1,5 @@
 # VCV Rack を元にした modular synthesizer の Cardinal。
+{ pkgs, ... }:
 {
-  layers.programs.cardinal.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.cardinal ];
-    };
+  home.packages = [ pkgs.cardinal ];
 }

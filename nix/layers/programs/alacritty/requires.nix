@@ -1,0 +1,6 @@
+{
+  programs = [
+    "plemoljp"
+    "terminal-exec"
+  ];
+}

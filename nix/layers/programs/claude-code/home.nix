@@ -1,56 +1,41 @@
-{ config, ... }:
+{
+  config,
+  layers,
+  library,
+  ...
+}:
 let
-  inherit (config.library.settings) defaults;
-  inherit (config.layers.programs.mcp.values) serenaWith;
+  inherit (library.settings) defaults;
+  inherit (layers.programs.mcp.values) serenaWith;
+  cfg = config.dotfiles.programs.claude-code;
 in
 {
-  layers.programs.claude-code.home =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    let
-      cfg = config.dotfiles.programs.claude-code;
-    in
-    {
-      options.dotfiles.programs.claude-code.settings = lib.mkOption {
-        # 上流の option の型。
-        inherit (pkgs.formats.json { }) type;
-        default = { };
-        description = "Claude Code の設定。この Program の既定値に、key ごとに重ねる。";
-      };
-
-      config = {
-        dotfiles.programs.claude-code.settings = defaults {
-          autoCompactWindow = 300000;
-          env.CLAUDE_CODE_EFFORT_LEVEL = "max";
-          theme = "auto";
-          model = "opus";
-          skipDangerousModePermissionPrompt = true;
-          permissions = {
-            defaultMode = "bypassPermissions";
-            deny = [
-              "Bash(rm *)"
-              "Bash(dd *)"
-              "Bash(mkfs*)"
-              "Bash(> /dev/*)"
-              "Bash(git *)"
-            ];
-          };
-        };
-
-        programs.claude-code = {
-          enable = true;
-          enableMcpIntegration = true;
-          mcpServers = serenaWith config.programs.mcp.servers [
-            "--context"
-            "claude-code"
-            "--project-from-cwd"
-          ];
-          inherit (cfg) settings;
-        };
-      };
+  dotfiles.programs.claude-code.settings = defaults {
+    autoCompactWindow = 300000;
+    env.CLAUDE_CODE_EFFORT_LEVEL = "max";
+    theme = "auto";
+    model = "opus";
+    skipDangerousModePermissionPrompt = true;
+    permissions = {
+      defaultMode = "bypassPermissions";
+      deny = [
+        "Bash(rm *)"
+        "Bash(dd *)"
+        "Bash(mkfs*)"
+        "Bash(> /dev/*)"
+        "Bash(git *)"
+      ];
     };
+  };
+
+  programs.claude-code = {
+    enable = true;
+    enableMcpIntegration = true;
+    mcpServers = serenaWith config.programs.mcp.servers [
+      "--context"
+      "claude-code"
+      "--project-from-cwd"
+    ];
+    inherit (cfg) settings;
+  };
 }

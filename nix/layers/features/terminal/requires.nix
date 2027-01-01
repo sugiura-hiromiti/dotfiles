@@ -1,0 +1,6 @@
+{
+  programs = [
+    "niri"
+    "terminal-exec"
+  ];
+}

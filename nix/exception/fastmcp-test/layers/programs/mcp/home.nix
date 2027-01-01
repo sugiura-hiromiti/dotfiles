@@ -1,5 +1,5 @@
 {
-  layers.programs.mcp.home.nixpkgs.overlays = [
+  nixpkgs.overlays = [
     (_: prev: {
       pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
         (_: python: {

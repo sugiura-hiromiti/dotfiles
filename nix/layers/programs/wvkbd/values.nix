@@ -1,6 +1,6 @@
-# wvkbd の service に signal を送る command。Feature の osk も読む。
+# wvkbd の service に signal を送る command。
 {
-  layers.programs.wvkbd.values.signals =
+  signals =
     pkgs:
     let
       signal =

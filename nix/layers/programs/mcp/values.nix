@@ -2,7 +2,7 @@
 # Serena がなければ、空。
 { lib, ... }:
 {
-  layers.programs.mcp.values.serenaWith =
+  serenaWith =
     servers: args:
     lib.optionalAttrs (servers ? serena) {
       serena = {

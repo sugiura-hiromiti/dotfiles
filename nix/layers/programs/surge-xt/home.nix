@@ -1,8 +1,5 @@
 # hybrid synthesizer の Surge XT。
+{ pkgs, ... }:
 {
-  layers.programs.surge-xt.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.surge-xt ];
-    };
+  home.packages = [ pkgs.surge-xt ];
 }

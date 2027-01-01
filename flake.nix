@@ -45,7 +45,10 @@
       url = "github:nix-community/NUR";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -86,23 +89,41 @@
 
   outputs =
     inputs@{ flake-parts, nixpkgs, ... }:
-    flake-parts.lib.mkFlake { inherit inputs; } {
-      # flake が出力を持つ system。Host からは作らず、決まった list にする。
-      # Host から作ると、Host の誤りで、devShell と formatter まで止まる
-      # （`nix/loader/default.nix` の 4.3）。
-      systems = [
-        "aarch64-darwin"
-        "aarch64-linux"
-        "x86_64-linux"
-      ];
-      # 仕組み（`nix/loader/default.nix` の 3）。`nix/library/`・
-      # `nix/layers/`・`nix/exception/` を読み、flake の出力を作る。
-      imports = [
-        (import ./nix/loader { inherit (nixpkgs) lib; } {
-          root = ./.;
-          inherit inputs;
-        })
-        ./nix/loader/flake-parts.nix
-      ];
-    };
+    flake-parts.lib.mkFlake
+      {
+        inherit inputs;
+        # どの module も、input を名前で受け取る。
+        specialArgs = removeAttrs inputs [ "self" ];
+      }
+      {
+        # Host からは作らない。Host の誤りで、下の 2 つまで止まるから。
+        systems = [
+          "aarch64-darwin"
+          "aarch64-linux"
+          "x86_64-linux"
+        ];
+        # `nix fmt` と `nix develop` は、`maintenance` だけで動く。
+        imports = [
+          flake-parts.flakeModules.partitions
+          ./nix/tools/maintenance
+        ];
+        # 単位を読む出力は、分けて評価する。
+        partitions.configurations.module.imports = [
+          ./nix/loader
+          ./nix/tools/ci
+          ./nix/tools/drv-paths
+          ./nix/tools/installer
+          ./nix/tools/update
+        ];
+        partitionedAttrs = nixpkgs.lib.genAttrs [
+          "apps"
+          "checks"
+          "ciJobs"
+          "darwinConfigurations"
+          "homeConfigurations"
+          "installerMetadata"
+          "installers"
+          "nixosConfigurations"
+        ] (_: "configurations");
+      };
 }

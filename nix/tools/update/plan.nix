@@ -1,0 +1,151 @@
+# `update` の plan。script が、platform `system` で、何から選ぶかを
+# 書いたもの。仕組み（`nix/loader/default.nix`）の `configurations` と、
+# それぞれの Host の network での名前（`networkNames`）から作る。
+{
+  lib,
+  system,
+  configurations,
+  networkNames,
+}:
+let
+  # script が、class ごとに、どう構成に切り替えるか。先に権限を求める
+  # command と、構成を最後の引数に取る command を持つ。
+  policies = {
+    home = {
+      authorize = [ ];
+      switch = [
+        "nix"
+        "run"
+        "nixpkgs#home-manager"
+        "--"
+        "switch"
+        "--flake"
+      ];
+    };
+    nixos = {
+      authorize = [
+        "sudo"
+        "-v"
+      ];
+      switch = [
+        "sudo"
+        "nixos-rebuild"
+        "switch"
+        "--flake"
+      ];
+    };
+    darwin = {
+      authorize = [
+        "sudo"
+        "-v"
+      ];
+      switch = [
+        "sudo"
+        "-H"
+        "nix"
+        "--extra-experimental-features"
+        "nix-command flakes"
+        "run"
+        "nix-darwin"
+        "--"
+        "switch"
+        "--flake"
+      ];
+    };
+  };
+
+  onSystem = lib.mapAttrs (_: lib.filterAttrs (_: one: one.system == system)) configurations;
+  hosts = lib.unique (
+    lib.concatMap (ones: map (one: one.identity.host) (lib.attrValues ones)) (lib.attrValues onSystem)
+  );
+
+  # `ones`（1 つの Host の、`class` の構成）の target。`part`（account か
+  # deployment）、theme の順に引く。
+  targets =
+    class: part: ones:
+    lib.foldl' lib.recursiveUpdate { } (
+      lib.mapAttrsToList (
+        name:
+        {
+          identity,
+          attrPath,
+          ready,
+          ...
+        }:
+        lib.setAttrByPath
+          [
+            identity.${part}
+            identity.theme
+          ]
+          (
+            policies.${class}
+            // {
+              inherit name ready;
+              eval = lib.concatMapStringsSep "." lib.strings.escapeNixIdentifier (attrPath ++ [ "drvPath" ]);
+            }
+          )
+      ) ones
+    );
+
+  # script が `host` について必要とするものと、その primary account。
+  hostPlan =
+    host:
+    let
+      own = lib.mapAttrs (_: lib.filterAttrs (_: one: one.identity.host == host)) onSystem;
+      # system があるなら、その class。
+      kind = lib.findFirst (class: own.${class} != { }) null [
+        "nixos"
+        "darwin"
+      ];
+      homes = lib.attrValues own.home;
+      systems = lib.optionals (kind != null) (lib.attrValues own.${kind});
+      # `ones` のうち、`mark` の値が Host の既定である、最初のもの。
+      marked = mark: ones: lib.findFirst (one: one.default.${mark}) null ones;
+      defaultSystem = marked "deployment" systems;
+    in
+    {
+      # system の account は、その Host の primary account。
+      primaryAccount =
+        (if systems == [ ] then marked "account" homes else lib.head systems).identity.account;
+      plan = {
+        deployments = lib.unique (map (one: one.identity.deployment) systems);
+        defaultDeployment = if defaultSystem == null then null else defaultSystem.identity.deployment;
+        home = targets "home" "account" own.home;
+        system =
+          if kind == null then
+            null
+          else
+            {
+              inherit kind;
+              targets = targets kind "deployment" own.${kind};
+            };
+      };
+    };
+  plans = lib.genAttrs hosts hostPlan;
+
+  # 人が Host を呼ぶときの名前。Host 自身の名前と、network での名前。
+  aliases = lib.concatMap (
+    host:
+    map (alias: lib.nameValuePair alias host) (
+      lib.unique [
+        host
+        networkNames.${host}
+      ]
+    )
+  ) hosts;
+in
+{
+  aliases =
+    lib.throwIfNot (lib.allUnique (map (alias: alias.name) aliases))
+      "`${system}` の 2 つの Host が同じ名前を持つので、`update` が見分けられない：${
+        lib.concatMapStringsSep "、" (alias: "${alias.name}（${alias.value}）") aliases
+      }。"
+      (lib.listToAttrs aliases);
+  # TODO: account から Host を決めるのは、手がかりにすぎない。
+  # Host と account の関係が正式に決まったら、あいまいなときの扱いを
+  # 見直す。
+  defaultHosts = lib.listToAttrs (
+    lib.mapAttrsToList (host: { primaryAccount, ... }: lib.nameValuePair primaryAccount host) plans
+  );
+  hosts = lib.mapAttrs (_: { plan, ... }: plan) plans;
+}

@@ -1,9 +1,13 @@
 # wrapper（`values.nix`）を、上流の Yazi の wrapper と、偽の terminal と、
 # 偽の Yazi で動かす。path には、空白・引用符・`$` の入ったものを使う。
-{ config, lib, ... }:
 {
-  layers.programs.termfilechooser.tests.wrapper =
-    pkgs:
+  lib,
+  pkgs,
+  layers,
+  ...
+}:
+{
+  checks.termfilechooser-wrapper =
     let
       # 上流の wrapper。shebang だけを、sandbox で動くものに替える。
       chooserPackage = pkgs.runCommandLocal "termfilechooser-test-package" { } ''
@@ -43,7 +47,7 @@
           fi
         '';
       };
-      wrapper = config.layers.programs.termfilechooser.values.wrapper pkgs {
+      wrapper = layers.programs.termfilechooser.values.wrapper pkgs {
         package = chooserPackage;
         fileManager = fileManagerPackage;
         terminal = {

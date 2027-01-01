@@ -1,8 +1,5 @@
 # terminal に画像を表示する viu。
+{ pkgs, ... }:
 {
-  layers.programs.viu.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.viu ];
-    };
+  home.packages = [ pkgs.viu ];
 }

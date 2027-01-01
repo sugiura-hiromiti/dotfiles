@@ -1,0 +1,198 @@
+# disko の layout の disk を持つ NixOS を VM に入れ、2 回起動して、
+# 残すもの（`preservation`）だけが残ることを確かめる。
+{
+  lib,
+  pkgs,
+  layers,
+  home-manager,
+  ...
+}:
+let
+  # `openssh` と `tailscale` は、残す state を持つ service。
+  units = lib.attrVals [
+    "disko"
+    "impermanence"
+    "openssh"
+    "preservation"
+    "tailscale"
+  ] layers.programs;
+in
+{
+  checks.impermanence-vm =
+    let
+      targetSystem = lib.nixosSystem {
+        system = pkgs.stdenv.hostPlatform.system;
+        modules =
+          lib.concatMap (unit: unit.options ++ unit.nixos) units
+          ++ layers.base.nixos.networking
+          ++ [
+            {
+              _module.args.identity = {
+                account = "a";
+                hostName = "target";
+              };
+            }
+            # 起動で空になった home directory は、Home Manager が書き直す。
+            home-manager.nixosModules.home-manager
+
+            ({ modulesPath, ... }: {
+              imports = [
+                (modulesPath + "/profiles/minimal.nix")
+                (modulesPath + "/profiles/qemu-guest.nix")
+                (modulesPath + "/testing/test-instrumentation.nix")
+              ];
+            })
+
+            {
+              disko.devices.disk.main.content.partitions.system.content.subvolumes."@swap".swap.swapfile.size =
+                lib.mkForce "256M";
+            }
+
+            {
+              system.activationScripts.impermanenceActivationProbe = ''
+                mkdir -p /var/lib/nixos
+                previous=$(cat /var/lib/nixos/impermanence-activation-count 2>/dev/null || echo 0)
+                printf '%s\n' "$((previous + 1))" > /var/lib/nixos/impermanence-activation-count
+              '';
+              services.tailscale.disableUpstreamLogging = true;
+              home-manager.users.a.home = {
+                stateVersion = "26.05";
+                file.".config/impermanence-reconstruction-probe".text = "reconstructed\n";
+              };
+              users.users.a = {
+                isNormalUser = true;
+                uid = 1000;
+              };
+              boot.loader = {
+                systemd-boot.enable = true;
+                efi.canTouchEfiVariables = false;
+                grub.enable = false;
+              };
+            }
+          ];
+      };
+      diskoScript = targetSystem.config.system.build.diskoScript;
+      targetTopLevel = targetSystem.config.system.build.toplevel;
+    in
+    pkgs.testers.runNixOSTest {
+      name = "dotfiles.impermanence-vm";
+      requiredFeatures.kvm = false;
+      nodes = {
+        target.virtualisation = {
+          fileSystems."/" = {
+            device = "/dev/disk/by-partlabel/unused-test-root";
+            fsType = "ext4";
+          };
+          diskImage = "./target.qcow2";
+          useBootLoader = true;
+          useEFIBoot = true;
+          useDefaultFilesystems = false;
+          efi.keepVariables = false;
+        };
+        installer.virtualisation = {
+          diskImage = "./target.qcow2";
+          diskSize = 4096;
+          additionalPaths = [ targetTopLevel ];
+          rootDevice = "/dev/vdb";
+          emptyDiskImages = [ 1024 ];
+          fileSystems."/".autoFormat = true;
+        };
+      };
+      testScript = ''
+        with subtest("disk を作り、system を入れる"):
+            installer.start()
+            # test driver が shell を待つのは 300 秒まで。KVM のない遅い VM が
+            # 起動し終えるように、先に console の目印を待つ。
+            installer.wait_for_console_text("connecting to host...", timeout=900)
+            installer.wait_for_unit("multi-user.target")
+            installer.succeed("ln -s /dev/vda /dev/dotfiles-install-target")
+            installer.succeed("${diskoScript}")
+            installer.succeed(
+                "${pkgs.nixos-install-tools}/bin/nixos-install "
+                "--root /mnt "
+                "--system ${targetTopLevel} "
+                "--no-channel-copy "
+                "--no-root-password "
+            )
+            installer.succeed("umount -R /mnt")
+            installer.succeed("sync")
+            installer.shutdown()
+
+        with subtest("入れた system を起動する"):
+            target.state_dir = installer.state_dir
+            target.start(allow_reboot=True)
+            target.wait_for_console_text("connecting to host...|Kernel panic", timeout=900)
+            assert "Kernel panic" not in target.get_console_log(), target.get_console_log()[-20000:]
+            target.wait_for_unit("multi-user.target")
+            target.wait_for_unit("home-manager-a.service")
+            target.succeed("grep -qx reconstructed " "/home/a/.config/impermanence-reconstruction-probe")
+
+            target.succeed('test "$(findmnt -n -o FSROOT /swap)" = /@swap')
+            target.succeed("swapon --show=NAME --noheadings | grep -Fx /swap/swapfile")
+            activation_count = int(target.succeed("cat /var/lib/nixos/impermanence-activation-count").strip())
+            assert int(target.succeed("cat /persist/var/lib/nixos/impermanence-activation-count").strip()) == activation_count
+
+        with subtest("再起動の前の service の state"):
+            target.wait_for_unit("sshd.service")
+            target.wait_for_unit("tailscaled.service")
+            target.wait_for_unit("NetworkManager.service")
+            machine_id = target.succeed("cat /etc/machine-id").strip()
+            assert len(machine_id) == 32 and all(c in "0123456789abcdef" for c in machine_id)
+            target.succeed("su - a -c 'test -r /etc/machine-id'")
+            ssh_key = target.succeed("ssh-keygen -y -f /etc/ssh/ssh_host_ed25519_key").strip()
+            target.succeed("nmcli connection add type dummy ifname ptest0 con-name ptest0")
+            nm_uuid = target.succeed("nmcli -g connection.uuid connection show ptest0").strip()
+            target.succeed("tailscale status --json --peers=false >/dev/null")
+            target.succeed("echo tailscale-preserved > /var/lib/tailscale/preservation-test")
+
+        with subtest("消えるものと残るものを作る"):
+            target.succeed("su - a -c 'echo repository > ~/dotfiles/probe'")
+            target.succeed("echo nix-persistent > /nix/impermanence-nix-marker")
+            target.succeed("echo disposable > /impermanence-root-marker")
+            target.succeed(
+                "echo persistent > /persist/impermanence-persist-marker"
+            )
+            target.succeed(
+                "echo disposable > "
+                "/home/a/.config/impermanence-disposable-marker"
+            )
+
+        with subtest("再起動する"):
+            target.succeed("sync")
+            target.reboot()
+            target.wait_for_console_text("connecting to host...|Kernel panic", timeout=900)
+            assert "Kernel panic" not in target.get_console_log(), target.get_console_log()[-20000:]
+            target.wait_for_unit("multi-user.target")
+            target.wait_for_unit("home-manager-a.service")
+            assert int(target.succeed("cat /persist/var/lib/nixos/impermanence-activation-count").strip()) > activation_count
+
+        with subtest("service の state が残っている"):
+            target.wait_for_unit("sshd.service")
+            target.wait_for_unit("tailscaled.service")
+            target.wait_for_unit("NetworkManager.service")
+            assert target.succeed("cat /etc/machine-id").strip() == machine_id
+            assert target.succeed("ssh-keygen -y -f /etc/ssh/ssh_host_ed25519_key").strip() == ssh_key
+            assert target.succeed("nmcli -g connection.uuid connection show ptest0").strip() == nm_uuid
+            target.succeed("tailscale status --json --peers=false >/dev/null")
+            target.succeed("grep -qx tailscale-preserved /var/lib/tailscale/preservation-test")
+
+        with subtest("残すものだけが残っている"):
+            target.succeed("grep -qx repository /home/a/dotfiles/probe")
+            target.succeed("grep -qx nix-persistent /nix/impermanence-nix-marker")
+            target.succeed("su - a -c 'echo writable >> ~/dotfiles/probe'")
+            target.succeed("test ! -e /impermanence-root-marker")
+
+            target.succeed(
+                'test "$(cat /persist/impermanence-persist-marker)" = persistent'
+            )
+
+            target.succeed(
+                "test ! -e /home/a/.config/impermanence-disposable-marker"
+            )
+            target.succeed(
+                "grep -qx reconstructed "
+                "/home/a/.config/impermanence-reconstruction-probe"
+            )
+      '';
+    };
+}

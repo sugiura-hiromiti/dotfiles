@@ -1,8 +1,5 @@
 # Yamaha DX7 を手本にした FM synthesizer の Dexed。
+{ pkgs, ... }:
 {
-  layers.programs.dexed.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.dexed ];
-    };
+  home.packages = [ pkgs.dexed ];
 }

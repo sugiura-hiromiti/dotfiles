@@ -1,0 +1,9 @@
+id: inputs-stay-out-of-pkgs
+language: nix
+severity: error
+message: overlay で `pkgs` を変えない。input のものは、引数から使う。上流の package を直す一時的な措置は、exception に置く。
+files: [nix/layers/**]
+rule:
+  kind: attrpath
+  regex: (^|\.)overlays$
+  inside: { kind: binding }

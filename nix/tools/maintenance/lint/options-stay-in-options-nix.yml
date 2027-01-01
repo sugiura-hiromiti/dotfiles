@@ -1,0 +1,15 @@
+id: options-stay-in-options-nix
+language: nix
+severity: error
+message: option は、Program の `options.nix` でだけ宣言する。
+files: [nix/layers/**]
+ignores: ["**/tests/**"]
+rule:
+  kind: attrpath
+  regex: ^options\b
+  inside:
+    kind: binding
+    inside:
+      stopBy: end
+      kind: binding
+      has: { field: attrpath, regex: ^imports$ }

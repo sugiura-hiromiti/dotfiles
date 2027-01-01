@@ -1,0 +1,2 @@
+# `ast-grep scan` の設定。check の `ast-grep` が、これで動く。
+ruleDirs: [nix/tools/maintenance/lint]

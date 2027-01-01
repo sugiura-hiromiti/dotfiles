@@ -1,8 +1,8 @@
 # xdg-desktop-portal-termfilechooser が、file を選ばせるために動かす command。
-# 上流の Yazi の wrapper を、terminal の中で動かす。引数は、`home.nix` の
-# 同じ名前の option の値。
+# 上流の Yazi の wrapper を、terminal の中で動かす。`package` は上流の package で、
+# ほかの引数は、`options.nix` の同じ名前の option の値。
 {
-  layers.programs.termfilechooser.values.wrapper =
+  wrapper =
     pkgs:
     {
       package,

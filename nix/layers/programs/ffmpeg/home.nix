@@ -1,8 +1,5 @@
 # audio と video を変換し、録音・録画する FFmpeg。
+{ pkgs, ... }:
 {
-  layers.programs.ffmpeg.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.ffmpeg ];
-    };
+  home.packages = [ pkgs.ffmpeg ];
 }

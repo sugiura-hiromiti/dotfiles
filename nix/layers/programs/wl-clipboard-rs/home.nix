@@ -1,9 +1,6 @@
 # Wayland の clipboard を command line から使う wl-clipboard-rs。
 # command は、`wl-copy` と `wl-paste`。
+{ lib, pkgs, ... }:
 {
-  layers.programs.wl-clipboard-rs.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.wl-clipboard-rs ];
-    };
+  home.packages = lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.wl-clipboard-rs;
 }

@@ -1,0 +1,10 @@
+id: os-installs-no-app
+language: nix
+severity: error
+message: OS の設定から、app と service を入れない。Program にして、`requires` で選ぶ。
+files: [nix/layers/base/**, nix/layers/hosts/**]
+ignores: ["**/fonts.nix"]
+rule:
+  kind: attrpath
+  regex: (^|\.)(packages$|inputMethod\b)
+  inside: { kind: binding }

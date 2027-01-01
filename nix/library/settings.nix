@@ -3,9 +3,7 @@
 # 書く。Host が同じ key を書くと、その値（list なら全体）が置き換わる。
 { lib, ... }:
 {
-  library.settings = {
-    # attribute set でない値のそれぞれに、mkDefault の優先度を付ける。
-    # derivation は、値として扱う。
-    defaults = lib.mapAttrsRecursiveCond (value: !lib.isDerivation value) (_: lib.mkDefault);
-  };
+  # attribute set でない値のそれぞれに、mkDefault の優先度を付ける。
+  # derivation は、値として扱う。
+  defaults = lib.mapAttrsRecursiveCond (value: !lib.isDerivation value) (_: lib.mkDefault);
 }

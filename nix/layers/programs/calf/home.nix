@@ -1,8 +1,5 @@
 # audio plugin 集の Calf。
+{ pkgs, ... }:
 {
-  layers.programs.calf.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.calf ];
-    };
+  home.packages = [ pkgs.calf ];
 }

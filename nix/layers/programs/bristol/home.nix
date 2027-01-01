@@ -1,8 +1,5 @@
 # 往年の synthesizer の emulator の Bristol。
+{ pkgs, ... }:
 {
-  layers.programs.bristol.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.bristol ];
-    };
+  home.packages = [ pkgs.bristol ];
 }

@@ -1,6 +1,4 @@
 # directory ごとに環境変数を切り替える direnv。
 {
-  layers.programs.direnv.home = {
-    programs.direnv.enable = true;
-  };
+  programs.direnv.enable = true;
 }

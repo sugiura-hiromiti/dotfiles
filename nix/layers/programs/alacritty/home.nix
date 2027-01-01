@@ -1,40 +1,37 @@
 # terminal emulator の Alacritty。
 {
-  layers.programs.alacritty.home =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    let
-      alacritty = lib.getExe config.dotfiles.base.providers.terminal.alacritty.package;
-    in
-    {
-      dotfiles.base.providers.terminal.alacritty = {
-        package = pkgs.alacritty;
-        appId = "Alacritty";
-        desktopId = "Alacritty.desktop";
-        mkCommand =
-          {
-            appId ? null,
-            withCommand ? false,
-            ...
-          }:
-          lib.escapeShellArgs (
-            [ alacritty ]
-            ++ lib.optionals (appId != null) [
-              "--class"
-              appId
-            ]
-            ++ lib.optional withCommand "-e"
-          );
-      };
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  alacritty = lib.getExe config.dotfiles.programs.terminal-exec.package;
+in
+{
+  dotfiles.programs.terminal-exec = {
+    package = pkgs.alacritty;
+    appId = "Alacritty";
+    desktopId = "Alacritty.desktop";
+    mkCommand =
+      {
+        appId ? null,
+        withCommand ? false,
+        ...
+      }:
+      lib.escapeShellArgs (
+        [ alacritty ]
+        ++ lib.optionals (appId != null) [
+          "--class"
+          appId
+        ]
+        ++ lib.optional withCommand "-e"
+      );
+  };
 
-      home.packages = [ config.dotfiles.base.providers.terminal.alacritty.package ];
-      xdg.configFile."alacritty" = {
-        source = ./config;
-        recursive = true;
-      };
-    };
+  home.packages = [ config.dotfiles.programs.terminal-exec.package ];
+  xdg.configFile."alacritty" = {
+    source = ./config;
+    recursive = true;
+  };
 }

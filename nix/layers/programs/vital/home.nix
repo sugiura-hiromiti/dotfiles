@@ -1,8 +1,5 @@
 # wavetable synthesizer の Vital。
+{ pkgs, ... }:
 {
-  layers.programs.vital.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.vital ];
-    };
+  home.packages = [ pkgs.vital ];
 }

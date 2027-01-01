@@ -1,38 +1,28 @@
 # coding agent が共有する MCP server。
-{ mcp-servers-nix, ... }:
 {
-  layers.programs.mcp.home =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    {
-      imports = [ mcp-servers-nix.homeManagerModules.default ];
+  lib,
+  pkgs,
+  mcp-servers-nix,
+  ...
+}:
+{
+  imports = [ mcp-servers-nix.homeManagerModules.default ];
 
-      programs.mcp = {
-        enable = true;
-        # nix-agent が動くのは、この flake の NixOS だけ。
-        servers = lib.optionalAttrs (lib.elem "nixos" config.dotfiles.base.identity.targets) {
-          nix-agent.command = "nix-agent";
-        };
-      };
+  programs.mcp.enable = true;
 
-      mcp-servers.programs = {
-        nixos.enable = true;
-        context7.enable = true;
-        serena.enable = true;
-        github = {
-          enable = true;
-          passwordCommand.GITHUB_PERSONAL_ACCESS_TOKEN = [
-            (lib.getExe pkgs.gh)
-            "auth"
-            "token"
-            "--hostname"
-            "github.com"
-          ];
-        };
-      };
+  mcp-servers.programs = {
+    nixos.enable = true;
+    context7.enable = true;
+    serena.enable = true;
+    github = {
+      enable = true;
+      passwordCommand.GITHUB_PERSONAL_ACCESS_TOKEN = [
+        (lib.getExe pkgs.gh)
+        "auth"
+        "token"
+        "--hostname"
+        "github.com"
+      ];
     };
+  };
 }

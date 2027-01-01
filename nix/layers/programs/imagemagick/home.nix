@@ -1,8 +1,5 @@
 # command line で画像を編集し、変換する ImageMagick。
+{ pkgs, ... }:
 {
-  layers.programs.imagemagick.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.imagemagick ];
-    };
+  home.packages = [ pkgs.imagemagick ];
 }

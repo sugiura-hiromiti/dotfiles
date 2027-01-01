@@ -2,7 +2,7 @@
 # 引数。
 { lib, ... }:
 {
-  layers.programs.reaper.values.helper =
+  helper =
     reaperActions:
     let
       arrowKeyCodes = {

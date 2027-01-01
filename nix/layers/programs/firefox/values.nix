@@ -10,9 +10,9 @@ let
     }).repos.rycee.firefox-addons;
 in
 {
-  layers.programs.firefox.values.addons = addons;
+  inherit addons;
 
-  layers.programs.firefox.values.shared =
+  shared =
     pkgs:
     let
       firefoxAddons = addons pkgs;

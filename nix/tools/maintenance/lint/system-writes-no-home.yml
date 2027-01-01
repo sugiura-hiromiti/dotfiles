@@ -1,0 +1,13 @@
+id: system-writes-no-home
+language: nix
+severity: error
+message: NixOS と nix-darwin の file から、Home の中身を書かない。単独の Home に届かない。Program の `home.nix` に書く。
+files:
+  - nix/layers/**/nixos.nix
+  - nix/layers/**/nixos/**
+  - nix/layers/**/darwin.nix
+  - nix/layers/**/darwin/**
+rule:
+  kind: attrpath
+  regex: ^home-manager\b
+  inside: { kind: binding }

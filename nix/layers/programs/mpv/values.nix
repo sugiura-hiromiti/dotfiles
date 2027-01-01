@@ -10,7 +10,7 @@
 # `image` は、mpv が表示できると確かめたもの。mpv.desktop は宣言して
 # いないので、`home.nix` が mimeapps.list に足す。
 {
-  layers.programs.mpv.values.mimeTypes = {
+  mimeTypes = {
     video = [
       "video/mpeg"
       "video/x-mpeg2"

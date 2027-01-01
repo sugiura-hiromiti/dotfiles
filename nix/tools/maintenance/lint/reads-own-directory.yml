@@ -1,0 +1,9 @@
+id: reads-own-directory
+language: nix
+severity: error
+message: 自分の directory の外の file を読まない。単位の間と、単位の中で共有する値は、`values.nix` に置く。
+files: [nix/layers/**]
+ignores: ["**/tests/**"]
+rule:
+  kind: path_expression
+  regex: (^|/)\.\.(/|$)

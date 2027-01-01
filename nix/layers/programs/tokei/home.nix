@@ -1,8 +1,5 @@
 # コードの行数を数える tokei。
+{ pkgs, ... }:
 {
-  layers.programs.tokei.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.tokei ];
-    };
+  home.packages = [ pkgs.tokei ];
 }

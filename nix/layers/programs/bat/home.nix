@@ -1,8 +1,5 @@
 # cat に、構文の highlight と Git との連携を加えた bat。
+{ pkgs, ... }:
 {
-  layers.programs.bat.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.bat ];
-    };
+  home.packages = [ pkgs.bat ];
 }

@@ -1,8 +1,5 @@
 # audio plugin 集の LSP Plugins。
+{ pkgs, ... }:
 {
-  layers.programs.lsp-plugins.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.lsp-plugins ];
-    };
+  home.packages = [ pkgs.lsp-plugins ];
 }

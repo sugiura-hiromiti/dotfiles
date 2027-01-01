@@ -1,8 +1,5 @@
 # C compiler。Linux では GCC、Darwin では Clang。
+{ pkgs, ... }:
 {
-  layers.programs.cc.home =
-    { pkgs, ... }:
-    {
-      home.packages = [ pkgs.stdenv.cc ];
-    };
+  home.packages = [ pkgs.stdenv.cc ];
 }

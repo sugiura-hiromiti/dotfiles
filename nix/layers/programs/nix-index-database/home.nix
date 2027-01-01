@@ -2,9 +2,7 @@
 # 使う comma は、nixpkgs の command を、入れずに実行する。
 { nix-index-database, ... }:
 {
-  layers.programs.nix-index-database.home = {
-    imports = [ nix-index-database.homeModules.default ];
+  imports = [ nix-index-database.homeModules.default ];
 
-    programs.nix-index-database.comma.enable = true;
-  };
+  programs.nix-index-database.comma.enable = true;
 }

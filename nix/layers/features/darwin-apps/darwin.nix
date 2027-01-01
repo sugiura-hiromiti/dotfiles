@@ -8,7 +8,6 @@
         "homerow"
         "krita"
         "obs"
-        "omniwm"
         "raycast"
       ] (_: "darwin-apps の app の 1 つ");
     };

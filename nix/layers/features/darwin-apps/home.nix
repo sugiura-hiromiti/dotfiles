@@ -6,6 +6,7 @@
       dotfiles.features.darwin-apps.requests = lib.genAttrs [
         "betterdisplay"
         "ghostty"
+        "omniwm"
       ] (_: "darwin-apps の app の 1 つ");
     };
 }

@@ -10,13 +10,6 @@
 (require 'project)
 (require 'seq)
 
-(defun project-frame-directory-scope (directory)
-	"DIRECTORYに対するプロジェクトスコープを判定して返す."
-	(let ((default-directory directory))
-		(if-let* ((project (project-current nil)))
-			(project-frame-normalize-project-root (project-root project))
-			'projectless)))
-
 (defvar project-frame--display-log nil)
 
 (defun project-frame--probe-display (buffer &rest _action)
@@ -80,7 +73,7 @@
 	"Scopeの一致しない全てのwindowを適切なframeに移動する."
 	(interactive)
 	(unless project-frame--reconciling
-		(let ((project-frame-reconciling t))
+		(let ((project-frame--reconciling t))
 			(dolist (entry (project-frame-invalid-windows))
 				(let ((window (cdr entry)))
 					(when (window-live-p window)

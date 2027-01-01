@@ -17,13 +17,19 @@
 	:type 'hook
 	:group 'my-project-frame)
 
-(defcustom my-project-frame-policies-personal-chore-p
+(defcustom my-project-frame-policies-temporal-p '()
 	"PersonalChoreかどうかを判定する関数群."
 	:type 'hook
 	:group 'my-project-frame)
 
-(defun my-project-frame-policy-personal-chore (buffer)
-	"BUFFERが日常的な作業を目的としたものであれば'my-project-frame-personal'、そうでなければnil.")
+(defun my-project-frame-policy-temporal (buffer)
+	"BUFFERが一次的な作業領域であれば'my-project-frame-temporal'、そうでなければnil."
+	(let ((buffer (get-buffer buffer)))
+		(when (buffer-live-p buffer)
+			(with-current-buffer buffer
+				(or (run-hook-with-args-until-success
+						 'my-project-frame-policies-temporal-p buffer)
+					nil)))))
 
 (defun my-project-frame-policy-project-el (buffer)
 	"Project.elの判定をそのまま使うpolicy.  BUFFERのscopeを返す."
@@ -43,8 +49,6 @@
 	(file-name-as-directory
 		(file-truename
 			(expand-file-name root))))
-
-
 
 ;; TODO: project判定以外にも,emacsでよくある
 ;; "せっかく綺麗に揃えたwindow layoutがhelpやcompileで破壊される"

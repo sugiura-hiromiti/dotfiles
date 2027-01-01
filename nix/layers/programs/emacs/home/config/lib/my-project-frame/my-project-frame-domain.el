@@ -5,11 +5,27 @@
 
 ;;; Code:
 
-(defun project-frame-frame-scope (&optional frame)
-	"FRAMEがどのプロジェクトに属するかを判定する."
+(require 'my-project-frame-policy)
+
+(defun my-project-frame-frame-scope (&optional frame)
+	"FRAMEがどのスコープに属するかを判定する."
 	(or (frame-parameter (or frame (selected-frame))
 			 'project-frame-scope)
 		'projectless))
+
+(defun my-project-frame-apply-policies (buffer)
+	"BUFFERに対してポリシーを適用する."
+	(let ((buffer (get-buffer buffer)))
+		(when (buffer-live-p buffer)
+			(with-current-buffer buffer
+				(or (run-hook-with-args-until-success
+						 'my-project-frame-policies buffer)
+					'projectless)))))
+
+(defun my-project-frame-buffer-scope (&optional buffer)
+	"BUFFERがどのスコープに属するかを判定する."
+	(let ((buffer (or buffer (current-buffer))))
+		(my-project-frame-apply-policies buffer)))
 
 (defun project-frame-compatible-p (frame buffer)
 	"FRAMEとBUFFERが同じprojectに属するかを判定する."
@@ -99,9 +115,6 @@
 (defun project-frame-managed-frames ()
 	"My-project-frameの管理対象である可視フレームの全リストを返す."
 	(seq-filter #'project-frame-managed-frame-p (frame-list)))
-
-
-
 
 (provide 'my-project-frame-domain)
 

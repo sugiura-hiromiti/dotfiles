@@ -148,7 +148,7 @@ assert stops {
       library.names.seen = pkgs;
     };
 } "names";
-# 4.3：評価できない file は、それを使う評価だけを止める。
+# 4.3：評価できない file は、それを読む評価だけを止める。
 assert evaluates broken.library.names;
 assert evaluates broken.library.split;
 assert !evaluates broken.library.thrown;

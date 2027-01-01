@@ -4,7 +4,7 @@
 # `entries` は、`nix/` より下の path を名前にして、file ごとに、メッセージに
 # 出す名前（`file`）と、file を評価した値（`value`）を持つ。file は、それが書く
 # option が使われるときに読む。だから、評価できない file や規則を破る file は、
-# それを使う評価だけを止める（4.3）。
+# それを読む評価だけを止める（4.3）。
 #
 # `reports` は、今ある deployment の報告の path（`assembly.nix`）。
 { lib }:

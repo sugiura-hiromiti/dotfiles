@@ -189,6 +189,37 @@ let
   # 評価できない class の file。
   brokenInterface = flake (kept // { "layers/hosts/mac/interface.nix" = throw "評価できない file"; });
   brokenClass = flake (kept // { "layers/hosts/linux/nixos.nix" = throw "評価できない file"; });
+  # `files` の Host `linux` が、class `choosing` の file で Feature `f` を選び、
+  # `f` が、class `requesting` の file で、class `given` の module を持つ
+  # Program `p` を要求するときの、system の失敗する assertion。
+  requested =
+    {
+      choosing ? "common",
+      requesting,
+      given ? [
+        "home"
+        "nixos"
+      ],
+      files ? kept,
+    }:
+    failed
+      (flake (
+        files
+        // {
+          "layers/hosts/linux/${choosing}.nix" = {
+            layers.hosts.linux.${choosing}.dotfiles.features.f.enable = true;
+          };
+          "layers/features/f/${requesting}.nix" = {
+            layers.features.f.${requesting}.dotfiles.features.f.requests.p = "偽の理由";
+          };
+        }
+        // lib.listToAttrs (
+          map (
+            class: lib.nameValuePair "layers/programs/p/${class}.nix" { layers.programs.p.${class} = { }; }
+          ) given
+        )
+      )).configurations.nixos.linux--deployment-ready.configuration;
+
   # `kept` に `files` を加えると、Home の構成が止まる Host。
   stoppedBy =
     files:
@@ -365,6 +396,65 @@ assert expect "Home の、入れ子の構成の assertion" (failed
     }
   )).configurations.home.linux--account-a.configuration
 ) [ "specialisation.n: nix/layers/base/b/home.nix が `dotfiles.hosts.linux` を書いている" ];
+# 4.2：system と、その中の Home の、両方に module を持つ単位が、片方でだけ
+# 効くと、止まる。要求が片方の class にだけ届いたときも、Host が片方の class の
+# file でだけ選んだときも、同じ。
+assert expect "要求を書いた class ごとの、片方でだけ効く単位"
+  (lib.genAttrs [ "common" "home" "nixos" ] (requesting: requested { inherit requesting; }))
+  {
+    common = [ ];
+    home = [
+      "dotfiles.programs.p は、system と、その中の Home の、片方でしか効いていない（Home の a・b だけ）"
+    ];
+    nixos = [
+      "dotfiles.programs.p は、system と、その中の Home の、片方でしか効いていない（system だけ）"
+    ];
+  };
+assert expect "Host が Home の file でだけ選んだ、片方でだけ効く単位"
+  (requested {
+    choosing = "home";
+    requesting = "common";
+  })
+  [
+    "dotfiles.features.f は、system と、その中の Home の、片方でしか効いていない（Home の a・b だけ）"
+    "dotfiles.programs.p は、system と、その中の Home の、片方でしか効いていない（Home の a・b だけ）"
+  ];
+# 片方にだけ module を持つ単位は、片方でだけ効いてよい。
+assert expect "片方の class にだけ module を持つ単位"
+  (lib.genAttrs [ "home" "nixos" ] (
+    class:
+    requested {
+      choosing = class;
+      requesting = class;
+      given = [ class ];
+    }
+  ))
+  {
+    home = [ ];
+    nixos = [ ];
+  };
+# system の単位は、どれかの account の Home が使えばよい。
+assert expect "1 つの account だけが使う単位" (requested {
+  requesting = "nixos";
+  files = kept // {
+    "layers/hosts/linux/home.nix" = {
+      layers.hosts.linux.home =
+        { config, ... }:
+        {
+          dotfiles.programs.p.enable = config.dotfiles.base.identity.account == "a";
+        };
+    };
+  };
+}) [ ];
+# Home のない Host の system には、比べる相手がない。
+assert expect "Home のない Host の単位" (requested {
+  requesting = "nixos";
+  files = removeAttrs kept [ "layers/hosts/linux/home.nix" ] // {
+    "layers/hosts/linux/interface.nix" = lib.recursiveUpdate kept."layers/hosts/linux/interface.nix" {
+      layers.hosts.linux.interface.targets = [ "nixos" ];
+    };
+  };
+}) [ ];
 # 4.1・4.3：Host の file のうち、どの構成も読まないものは、その Host の
 # 構成だけを止める。
 assert expect "どの target も読まない class で止まる Host" (stoppedBy {

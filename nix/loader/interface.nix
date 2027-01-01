@@ -6,8 +6,14 @@
 # だから、要求が循環したときと同じように、評価が止まることがある（4.5）。条件を
 # 付けなくても、仕組みは、効いている単位の要求だけを数える。
 #
+# NixOS の system は、Home を埋め込む（`assembly.nix`）。両方に module を持つ
+# 単位は、両方で効くか、どちらでも効かない。要求か `enable` を片方の class の
+# file にだけ書くと、もう片方の module が黙って抜けるので、止める。Darwin の
+# system は Home を埋め込まないので、そこでは調べられない。
+#
 # `units` は、すべての単位（flake 側の `layers`）。この構成にない単位を
-# 要求したときに、どこで要求するかを言うのに使う。
+# 要求したときに、どこで要求するかを言うのと、単位がどの class に module を
+# 持つかを調べるのに使う。
 { lib }:
 {
   layer,
@@ -34,6 +40,12 @@ let
   position = lib.lists.findFirstIndex (other: other == layer) null requested;
   below = lib.drop position requested;
   above = lib.take (position + 1) requested;
+  # 単位が、NixOS の system と、その中の Home の、両方に module を渡すか。
+  paired =
+    let
+      unit = units.${layer}.${name};
+    in
+    class == "nixos" && (unit.common != [ ] || (unit.home != [ ] && unit.nixos != [ ]));
   # 単位が要求できるもの。"Feature・Program" か "Program"。
   targets = lib.concatMapStringsSep "・" (other: kinds.${other}) below;
   # この構成のどの単位も受けない要求 `unit` の、受けない理由。
@@ -151,6 +163,20 @@ in
             assertion = false;
             message = "${path} が `${unit}` を要求している。${absent unit}（nix/loader/default.nix 4.2）。";
           }) unknown
+          ++ lib.optional paired (
+            let
+              homes = config.home-manager.users;
+              # 単位が効いている Home。
+              using = lib.attrNames (lib.filterAttrs (_: home: home.dotfiles.${layer}.${name}.active) homes);
+            in
+            {
+              # Home のない Host では、system だけで効く。
+              assertion = homes == { } || cfg.active == (using != [ ]);
+              message = "${path} は、system と、その中の Home の、片方でしか効いていない（${
+                if cfg.active then "system" else "Home の ${lib.concatStringsSep "・" using}"
+              } だけ）。片方の class の file にだけ書いた要求か `enable` を、両方に届く `common.nix` に移す（nix/loader/interface.nix）。";
+            }
+          )
           ++ lib.optional (class == "home" && interface.platforms != null) {
             assertion = !cfg.enable || lib.elem pkgs.stdenv.hostPlatform.parsed.kernel.name interface.platforms;
             message = "${path} は ${

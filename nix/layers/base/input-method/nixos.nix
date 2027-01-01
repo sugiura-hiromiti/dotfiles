@@ -15,7 +15,7 @@
           type = lib.types.bool;
           default = config.dotfiles.base.identity.runtime.session == "gui";
           defaultText = lib.literalExpression ''config.dotfiles.base.identity.runtime.session == "gui"'';
-          description = "Fcitx5 と SKK を設定するかどうか。";
+          description = "Fcitx5 を設定するかどうか。";
         };
 
         addons = lib.mkOption {
@@ -43,23 +43,19 @@
           default = [ ];
           description = ''
             Fcitx5 の既定の group で、keyboard の後に並べる input method。
-            先頭が既定になる。SKK より前に置くには、`lib.mkBefore` で足す。
+            先頭が既定になり、1 つもなければ keyboard が既定になる。ほかより
+            前に置くには、`lib.mkBefore` で足す。
           '';
         };
       };
 
       config = lib.mkIf cfg.enable {
-        dotfiles.base.input-method.inputMethods = [ "skk" ];
         i18n.inputMethod = {
           enable = true;
           type = "fcitx5";
           fcitx5 = {
             waylandFrontend = true;
-            addons = [
-              pkgs.fcitx5-skk
-              pkgs.fcitx5-gtk
-            ]
-            ++ lib.mapAttrsToList (_: addon: addon.package) cfg.addons;
+            addons = [ pkgs.fcitx5-gtk ] ++ lib.mapAttrsToList (_: addon: addon.package) cfg.addons;
             # Fcitx5 の既定と違う値だけを書く。
             settings = {
               addons = lib.mapAttrs (_: addon: { inherit (addon) globalSection; }) cfg.addons // {
@@ -86,11 +82,6 @@
                     NextCandidate."0" = "Down";
                   };
                 };
-                skk.globalSection = {
-                  Rule = "custom";
-                  PageSize = 10;
-                  NTriggersToShowCandWin = 0;
-                };
               };
               inputMethod = {
                 GroupOrder = {
@@ -99,7 +90,7 @@
                 "Groups/0" = {
                   Name = "Default";
                   "Default Layout" = "us";
-                  DefaultIM = builtins.head cfg.inputMethods;
+                  DefaultIM = lib.head (cfg.inputMethods ++ [ "keyboard-us" ]);
                 };
                 "Groups/0/Items/0" = {
                   Name = "keyboard-us";

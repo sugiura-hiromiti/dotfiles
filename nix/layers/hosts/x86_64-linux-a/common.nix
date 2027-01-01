@@ -1,6 +1,8 @@
 {
   layers.hosts.x86_64-linux-a.common.dotfiles = {
     programs = {
+      # SKK は、Hazkey（`nixos.nix`）と並べて使う。
+      fcitx5-skk.enable = true;
       kdeconnect = {
         enable = true;
       };

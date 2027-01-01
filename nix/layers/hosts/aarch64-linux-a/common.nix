@@ -1,6 +1,7 @@
 {
   layers.hosts.aarch64-linux-a.common.dotfiles = {
     programs = {
+      fcitx5-skk.enable = true;
       kdeconnect = {
         enable = true;
       };

@@ -453,38 +453,40 @@ const palette: Record<Color, string> = JSON.parse(
 	String(glide.prefs.get('dotfiles.glide.palette',),),
 );
 
-void browser.theme.update({
-	colors: {
-		// タブの帯
-		frame: palette.mantle,
-		frame_inactive: palette.crust,
-		tab_selected: palette.base,
-		tab_text: palette.mauve,
-		tab_background_text: palette.blue,
-		tab_loading: palette.yellow,
+// `browser` は、設定を読み込んでいる間は使えない。
+glide.autocmds.create('ConfigLoaded', () =>
+	browser.theme.update({
+		colors: {
+			// タブの帯
+			frame: palette.mantle,
+			frame_inactive: palette.crust,
+			tab_selected: palette.base,
+			tab_text: palette.mauve,
+			tab_background_text: palette.blue,
+			tab_loading: palette.yellow,
 
-		toolbar: palette.mantle,
-		toolbar_text: palette.mauve,
-		icons: palette.blue,
-		icons_attention: palette.peach,
+			toolbar: palette.mantle,
+			toolbar_text: palette.mauve,
+			icons: palette.blue,
+			icons_attention: palette.peach,
 
-		// アドレスバー
-		toolbar_field: palette.base,
-		toolbar_field_text: palette.mauve,
-		toolbar_field_focus: palette.base,
-		toolbar_field_text_focus: palette.mauve,
-		toolbar_field_highlight: palette.surface0,
-		toolbar_field_highlight_text: palette.text,
+			// アドレスバー
+			toolbar_field: palette.base,
+			toolbar_field_text: palette.mauve,
+			toolbar_field_focus: palette.base,
+			toolbar_field_text_focus: palette.mauve,
+			toolbar_field_highlight: palette.surface0,
+			toolbar_field_highlight_text: palette.text,
 
-		button_background_hover: palette.surface0,
-		button_background_active: palette.surface1,
+			button_background_hover: palette.surface0,
+			button_background_active: palette.surface1,
 
-		popup: palette.base,
-		popup_text: palette.text,
-		popup_highlight: palette.surface0,
-		popup_highlight_text: palette.mauve,
-	},
-},);
+			popup: palette.base,
+			popup_text: palette.text,
+			popup_highlight: palette.surface0,
+			popup_highlight_text: palette.mauve,
+		},
+	},),);
 
 glide.o.hint_size = '13px';
 glide.prefs.set('browser.nova.enabled', true,);

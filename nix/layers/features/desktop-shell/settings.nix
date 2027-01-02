@@ -2,24 +2,24 @@
 let
   inherit (layers.programs.noctalia.values) commands;
   # 押すたびに開いたり閉じたりするので、押し続けても繰り返さない。
-  panel = command: {
-    inherit command;
-    repeat = false;
+  panel = spawn: {
+    _props.repeat = false;
+    inherit spawn;
   };
   # 音量と明るさの key は、lock 画面でも使える。
-  control = command: {
-    inherit command;
-    allowWhenLocked = true;
+  control = spawn: {
+    _props.allow-when-locked = true;
+    inherit spawn;
   };
 in
 {
-  programs.niri = {
-    startup.desktop-shell.command = commands.start;
+  programs.niri.settings = {
+    _children = [ { spawn-at-startup = commands.start; } ];
     binds = {
       "Mod+Space" = panel commands.toggleLauncher;
       "Mod+C" = panel commands.toggleClipboard;
       "Mod+Escape" = panel commands.toggleSession;
-      "Mod+N".command = commands.clearActiveNotifications;
+      "Mod+N".spawn = commands.clearActiveNotifications;
       "XF86AudioRaiseVolume" = control commands.volumeUp;
       "XF86AudioLowerVolume" = control commands.volumeDown;
       "Shift+XF86AudioRaiseVolume" = control commands.micVolumeUp;

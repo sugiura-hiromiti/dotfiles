@@ -10,10 +10,8 @@
 }:
 let
   inherit (library.settings) defaults;
-  inherit (library) tables;
   cfg = config.dotfiles.programs.noctalia;
   directories = library.directories.under config.home.homeDirectory;
-  buttons = tables.enabled cfg.barButtons;
   avatarPath = cfg.settings.shell.avatar_path;
   syncAvatar = pkgs.writeShellApplication {
     name = "noctalia-sync-avatar";
@@ -39,93 +37,90 @@ let
   };
 in
 {
-  dotfiles.programs.noctalia.settings = defaults {
-    shell = {
-      greeter_sync.auto_sync = true;
-      avatar_path = "${directories.media}/avatar.png";
-      launcher = {
-        show_app_actions = true;
-        width = 1000;
-        search_position = "top";
-        default_view = "all";
-        show_settings_button = false;
-        show_session_button = false;
-        show_app_origin_indicator = true;
-        providers = {
-          session.global = true;
-          wallpaper.global = true;
-          windows.global = false;
-          emoji.global = false;
-        };
-      };
-      settings_show_advanced = true;
-      clipboard_enabled = true;
-      clipboard_auto_paste = "auto";
-      panel = {
-        transparency_mode = "glass";
-        launcher_placement = "floating";
-        clipboard_placement = "floating";
-        wallpaper_placement = "floating";
-        session_placement = "floating";
-      };
-    };
-
-    backdrop = {
-      enabled = true;
-      blur_intensity = 0.5;
-      tint_intensity = 0.2;
-    };
-
-    bar.main = {
-      position = "top";
-
-      # bar の入れ物は、透明にする。
-      background_opacity = 0.0;
-      border_width = 0.0;
-      shadow = false;
-      layer = "overlay";
-      font_weight = 200;
-
-      # widget の 1 つずつに、不透明な背景を付ける。
-      capsule = true;
-      capsule_thickness = 0.8;
-      capsule_radius = 6;
-
-      margin_edge = 0;
-      margin_ends = 0;
-      widget_spacing = 5;
-      thickness = 25;
-
-      auto_hide = false;
-      smart_auto_hide = true;
-      reserve_space = false;
-      start = [
+  dotfiles.programs.noctalia.settings = lib.mkMerge [
+    # 既定値で書くと、Feature が button を足したときに、この 2 つが消える。
+    {
+      bar.main.start = lib.mkBefore [
         "launcher"
         "workspaces"
-      ]
-      ++ lib.attrNames buttons;
-      # 書かないと、Noctalia の既定の時計が入る。
-      center = [ ];
-      end = [
-        "keyboard_layout"
-        "network"
-        "bluetooth"
-        "volume"
-        "brightness"
-        "battery"
-        "notification"
-        "clock"
-        "privacy"
       ];
-    };
+    }
+    (defaults {
+      shell = {
+        greeter_sync.auto_sync = true;
+        avatar_path = "${directories.media}/avatar.png";
+        launcher = {
+          show_app_actions = true;
+          width = 1000;
+          search_position = "top";
+          default_view = "all";
+          show_settings_button = false;
+          show_session_button = false;
+          show_app_origin_indicator = true;
+          providers = {
+            session.global = true;
+            wallpaper.global = true;
+            windows.global = false;
+            emoji.global = false;
+          };
+        };
+        settings_show_advanced = true;
+        clipboard_enabled = true;
+        clipboard_auto_paste = "auto";
+        panel = {
+          transparency_mode = "glass";
+          launcher_placement = "floating";
+          clipboard_placement = "floating";
+          wallpaper_placement = "floating";
+          session_placement = "floating";
+        };
+      };
 
-    widget =
-      lib.mapAttrs (_: button: {
-        type = "custom_button";
-        inherit (button) glyph tooltip;
-        actions.left = "exec ${lib.escapeShellArgs button.command}";
-      }) buttons
-      // {
+      backdrop = {
+        enabled = true;
+        blur_intensity = 0.5;
+        tint_intensity = 0.2;
+      };
+
+      bar.main = {
+        position = "top";
+
+        # bar の入れ物は、透明にする。
+        background_opacity = 0.0;
+        border_width = 0.0;
+        shadow = false;
+        layer = "overlay";
+        font_weight = 200;
+
+        # widget の 1 つずつに、不透明な背景を付ける。
+        capsule = true;
+        capsule_thickness = 0.8;
+        capsule_radius = 6;
+
+        margin_edge = 0;
+        margin_ends = 0;
+        widget_spacing = 5;
+        thickness = 25;
+
+        auto_hide = false;
+        smart_auto_hide = true;
+        reserve_space = false;
+        # 書かないと、Noctalia の既定の時計が入る。
+        center = [ ];
+        end = [
+          "keyboard_layout"
+          "network"
+          "bluetooth"
+          "volume"
+          "brightness"
+          "battery"
+          "notification"
+          "clock"
+          "privacy"
+        ];
+      };
+
+      widget = {
         clock.format = "{:%-m/%-d %a %H:%M}";
 
         keyboard_layout.hide_when_single_layout = true;
@@ -144,42 +139,43 @@ in
         };
       };
 
-    theme = {
-      mode = identity.theme;
-      source = "builtin";
-      builtin = "Catppuccin";
-    };
+      theme = {
+        mode = identity.theme;
+        source = "builtin";
+        builtin = "Catppuccin";
+      };
 
-    notification = {
-      background_opacity = 0.7;
-      layer = "overlay";
-    };
+      notification = {
+        background_opacity = 0.7;
+        layer = "overlay";
+      };
 
-    audio.enable_sounds = true;
+      audio.enable_sounds = true;
 
-    brightness.enable_ddcutil = true;
+      brightness.enable_ddcutil = true;
 
-    wallpaper = {
-      enabled = true;
-      directory = "${directories.wallpapers}/";
-      automation = {
+      wallpaper = {
         enabled = true;
-        interval_seconds = 60;
-        order = "random";
-        recursive = true;
+        directory = "${directories.wallpapers}/";
+        automation = {
+          enabled = true;
+          interval_seconds = 60;
+          order = "random";
+          recursive = true;
+        };
       };
-    };
 
-    calendar = {
-      enabled = true;
-      # 最小は 5。
-      refresh_minutes = 5;
-      account.my_google = {
-        type = "google";
-        name = "google";
+      calendar = {
+        enabled = true;
+        # 最小は 5。
+        refresh_minutes = 5;
+        account.my_google = {
+          type = "google";
+          name = "google";
+        };
       };
-    };
-  };
+    })
+  ];
 
   programs.noctalia = {
     enable = true;

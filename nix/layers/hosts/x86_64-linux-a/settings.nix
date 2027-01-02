@@ -11,7 +11,11 @@ in
       monitor = display;
       pollingSensorName = "accel_3d";
     };
-    niri.absoluteInputOutput = display;
+    # touchscreen と tablet の入力は、内蔵の display に当てる。
+    niri.settings.input = {
+      touch.map-to-output = display;
+      tablet.map-to-output = display;
+    };
     noctalia.settings.bar.main.monitor.${display} = {
       auto_hide = false;
       smart_auto_hide = false;

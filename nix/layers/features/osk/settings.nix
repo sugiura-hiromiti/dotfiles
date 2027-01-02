@@ -2,10 +2,14 @@
 { config, ... }:
 {
   programs = {
-    noctalia.barButtons.osk = {
-      glyph = "keyboard";
-      tooltip = "画面の keyboard を出す・隠す";
-      command = [ config.programs.wvkbd.toggle ];
+    noctalia.settings = {
+      bar.main.start = [ "osk" ];
+      widget.osk = {
+        type = "custom_button";
+        glyph = "keyboard";
+        tooltip = "画面の keyboard を出す・隠す";
+        actions.left = "exec ${config.programs.wvkbd.toggle}";
+      };
     };
     fcitx-virtualkeyboard-adapter = {
       activateCommand = config.programs.wvkbd.onFocus;

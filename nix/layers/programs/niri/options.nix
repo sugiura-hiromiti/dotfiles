@@ -1,70 +1,18 @@
-# GUI の session に足すもの。有効な項目を、名前の順に使う。Host が項目の値を
-# 替えるときは、`lib.mkForce` で書く。
-{ lib, library, ... }:
-let
-  inherit (library.tables) tableOf command;
-in
+{ lib, ... }:
 {
-  absoluteInputOutput = lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    description = "touchscreen と tablet の入力を当てる output。null なら、niri に任せる。";
-  };
-
-  startup = lib.mkOption {
-    type = tableOf { inherit command; };
-    default = { };
-    description = "session の始めに起動する program。";
-  };
-
-  # 1 つの key に 2 つ割り当てると、Niri は設定の全体を拒むので、key で引く。
-  binds = lib.mkOption {
-    type = tableOf {
-      inherit command;
-      title = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "hotkey の一覧に出す名前。null なら、session の既定のもの。";
-      };
-      repeat = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = "key を押している間、command を繰り返すかどうか。";
-      };
-      allowWhenLocked = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "lock 中にも使えるかどうか。";
+  settings = lib.mkOption {
+    # 上流の型は、2 か所に書いた list をつなぐ。同じ key に書いた 2 つの command が、
+    # 黙って 1 つになるので、つなぐのは `_children` だけにする。
+    type = lib.types.submodule {
+      freeformType = lib.types.attrsOf lib.types.anything;
+      options._children = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+        description = "1 つずつが別の node になるもの（`spawn-at-startup`・`window-rule` など）。";
       };
     };
     default = { };
-    description = "key に割り当てる command。Niri の書き方の key（`Mod+T` など）で引く。";
-  };
-
-  windowRules = lib.mkOption {
-    type = tableOf {
-      appId = lib.mkOption {
-        type = lib.types.str;
-        description = "対象の window の application ID。全体が一致するもの。";
-      };
-      floating = lib.mkOption {
-        type = lib.types.nullOr lib.types.bool;
-        default = null;
-        description = "floating で開くかどうか。null なら、session に任せる。";
-      };
-      width = lib.mkOption {
-        type = lib.types.nullOr lib.types.float;
-        default = null;
-        description = "開いたときの幅の、output に対する割合。null なら、session に任せる。";
-      };
-      height = lib.mkOption {
-        type = lib.types.nullOr lib.types.float;
-        default = null;
-        description = "開いたときの高さの、output に対する割合。null なら、session に任せる。";
-      };
-    };
-    default = { };
-    description = "window の開き方。Niri では後の rule が勝つので、同じ window に当たる rule は、項目の名前の順で決まる。";
+    description = "Niri の設定。Home Manager の `wayland.windowManager.niri.settings` と同じ形で書く。";
   };
 
   portals = lib.mkOption {

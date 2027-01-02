@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   terminal = config.programs.terminal-exec;
   command = [
@@ -8,17 +8,21 @@ let
   ];
 in
 {
-  programs.niri = {
-    startup.terminal = { inherit command; };
+  programs.niri.settings = {
+    _children = [
+      { spawn-at-startup = command; }
+      {
+        window-rule = {
+          match._props.app-id = "^${lib.escapeRegex terminal.appId}$";
+          open-floating = true;
+          default-column-width.proportion = 0.8;
+          default-window-height.proportion = 0.6;
+        };
+      }
+    ];
     binds."Mod+T" = {
-      title = "Open a Terminal";
-      inherit command;
-    };
-    windowRules.terminal-floating = {
-      inherit (terminal) appId;
-      floating = true;
-      width = 0.8;
-      height = 0.6;
+      _props.hotkey-overlay-title = "Open a Terminal";
+      spawn = command;
     };
   };
 }

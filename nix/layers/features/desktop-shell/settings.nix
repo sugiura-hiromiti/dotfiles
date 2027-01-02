@@ -14,7 +14,30 @@ let
 in
 {
   programs.niri.settings = {
-    _children = [ { spawn-at-startup = commands.start; } ];
+    _children = [
+      { spawn-at-startup = commands.start; }
+      {
+        layer-rule = {
+          match._props.namespace = "^noctalia-backdrop";
+          place-within-backdrop = true;
+        };
+      }
+      {
+        layer-rule = {
+          match._props.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$";
+          background-effect.blur = true;
+        };
+      }
+      {
+        layer-rule = {
+          match._props.namespace = "^noctalia-bar-.+$";
+          background-effect = {
+            blur = false;
+            xray = false;
+          };
+        };
+      }
+    ];
     binds = {
       "Mod+Space" = panel commands.toggleLauncher;
       "Mod+C" = panel commands.toggleClipboard;

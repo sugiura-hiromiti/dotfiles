@@ -101,28 +101,11 @@ in
 
     # 後の rule が勝つので、Feature が足す rule より先に置く。
     _children = lib.mkBefore [
-      {
-        output = {
-          _args = [ "Virtual-1" ];
-          mode = "3840x2160";
-          scale = 1.0;
-          transform = "normal";
-          position._props = {
-            x = 0;
-            y = 0;
-          };
-          backdrop-color = "#1f1e33";
-        };
-      }
+      # 外付けの monitor は、どの機器にもつなぐので、ここに書く。機器に付いている
+      # 画面は、Host が書く。
       {
         output = {
           _args = [ "Shenzhen KTC Technology Group M27P6 0000000000000" ];
-          scale = 1;
-        };
-      }
-      {
-        output = {
-          _args = [ "Chimei Innolux Corporation 0x1249 Unknown" ];
           scale = 1;
         };
       }
@@ -137,22 +120,6 @@ in
             xray = true;
             blur = true;
           };
-        };
-      }
-      # browser の小窓は、左下に浮かせて、透けさせず、focus も取らせない。Glide は
-      # focus を自分で求めるので、`open-focused` だけでは止まらない。
-      {
-        window-rule = {
-          match._props.title = "^Picture-in-Picture$";
-          open-floating = true;
-          open-focused = false;
-          on-xdg-activate = "ignore";
-          default-floating-position._props = {
-            x = 0;
-            y = 0;
-            relative-to = "bottom-left";
-          };
-          opacity = 1.0;
         };
       }
       # 画面共有中の window は、赤くする。
@@ -175,28 +142,6 @@ in
         window-rule = {
           geometry-corner-radius = 15;
           clip-to-geometry = true;
-        };
-      }
-
-      {
-        layer-rule = {
-          match._props.namespace = "^noctalia-backdrop";
-          place-within-backdrop = true;
-        };
-      }
-      {
-        layer-rule = {
-          match._props.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$";
-          background-effect.blur = true;
-        };
-      }
-      {
-        layer-rule = {
-          match._props.namespace = "^noctalia-bar-.+$";
-          background-effect = {
-            blur = false;
-            xray = false;
-          };
         };
       }
     ];

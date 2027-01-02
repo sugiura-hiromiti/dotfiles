@@ -37,9 +37,5 @@
 - TODO のコメントが 9 つ残っていて、「TODO のコメントで残さない」という規則に反する。Nix の file に 3 つ（`programs/kitty/home.nix`・`programs/nushell/home.nix`・`tools/update/plan.nix`）、app の設定に 6 つ（Emacs 3・Neovim 2・nushell 1）。直すか、やめるか。app の設定のものは、自分用の覚え書きに見えるので、規則のほうを「Nix の file では」と言い直す手もある。
 - `programs/nushell/home.nix` の `CLAP_PATH` は、DAW の plugin を探す path で、nushell の設定ではない。REAPER には、reaper-flake が Nix の profile の path を渡す。ほかの DAW で使っていなければ、消せる。
 - `flake.nix` の nix-agent は、後の revision で package のテストが落ちるので、古い revision に固定してある。一時的な措置なのに、期限がない。固定をやめ、落ちるテストを exception `nix-agent-timeouts` の `disabledTests` に足せば、期限が付く。
-- 使っていないもの 2 つを残すか：REAPER の theme `reaclassical`（選べるが、選んでいない）、`features/ai-tools/skills/`（中身は `.keep` だけ）。
-- Niri の設定（`programs/niri/home/configuration.nix`）に、規則ではほかの単位が書くものが残っている。Feature と Host から書けるようになったので、移せる。
-  - Noctalia の layer の見た目（`layer-rule` 3 つ）は、Feature `desktop-shell` へ。
-  - browser の小窓の開き方（`window-rule` 1 つ）は、Feature `browser` へ。
-  - 画面ごとの設定（`output` 3 つ）は、その画面をつなぐ Host へ。内蔵の画面（Chimei Innolux）は `x86_64-linux-a`、`Virtual-1` は仮想機械の `aarch64-linux-a` のもの。KTC の monitor をつなぐ機器は、利用者に聞く。
+- 使っていないもの 3 つを残すか：REAPER の theme `reaclassical`（選べるが、選んでいない）、`features/ai-tools/skills/`（中身は `.keep` だけ）、password manager を画面の取り込みに映さない Niri の rule（指している KeePassXC と GNOME の Secrets は、どこでも入れていない）。
 - `hosts/aarch64-linux-a/deployments/qemu/facter.json` は、仮想化を `parallels` と報告していて、Parallels の報告の写しに見える。このため、QEMU の deployment にも、Parallels 用の設定が入る。QEMU の上で取り直せば直る。

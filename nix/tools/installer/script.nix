@@ -15,7 +15,6 @@
   targetAlias,
   toolOverrides ? { },
   runtimeRoot ? "/run/dotfiles-installer",
-  mountRoot ? "/mnt",
 }:
 let
   tools = {
@@ -55,7 +54,7 @@ let
     WIFI_PROFILE = runtimeRoot + "/wifi.nmconnection";
     POST_SOURCE_ROOT = runtimeRoot + "/post-facter-source";
     TARGET_ALIAS = targetAlias;
-    MOUNT_ROOT = mountRoot;
+    MOUNT_ROOT = "/mnt";
   };
 in
 pkgs.writeTextFile {

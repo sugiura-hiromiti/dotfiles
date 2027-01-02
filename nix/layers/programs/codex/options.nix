@@ -31,10 +31,4 @@
     default = { };
     description = "Codex に入れる skill。名前で引く。入れ方は、3 つから選ぶ。";
   };
-
-  skillsDirectory = lib.mkOption {
-    type = lib.types.nullOr lib.types.path;
-    default = null;
-    description = "skill を並べた directory。`~/.agents/skills` から link する。";
-  };
 }

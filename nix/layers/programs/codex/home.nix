@@ -47,10 +47,6 @@ let
       skill.directory;
 in
 {
-  home.file.".agents/skills" = lib.mkIf (cfg.skillsDirectory != null) {
-    source = cfg.skillsDirectory;
-  };
-
   programs.codex = {
     enable = true;
     enableMcpIntegration = true;

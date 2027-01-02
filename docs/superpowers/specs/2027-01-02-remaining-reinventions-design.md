@@ -30,6 +30,7 @@
 - CI の workflow を、Nix から作ること（`tools/ci`）。作られた YAML には、同じ手順が job の数だけ並ぶが、人が書くのは Nix の側の 1 か所だけ。手で書くと、その繰り返しと、Nix の版を nixpkgs に揃えること（c4dd7b69）を、自分で保つことになる。
 - Codex の skill を渡す option（`programs/codex/options.nix`）。どの skill を入れるかは Feature が決め、Feature は上流の option を書けないので、渡す option は要る。
 - `programs/duti`・`programs/xdg-env/darwin.nix`・`programs/impermanence/root-device.sh`。上流を使わない理由は、それぞれの file に書いてある。
+- REAPER の theme `reaclassical`（選べるが、選んでいない）と、password manager を画面の取り込みに映さない Niri の rule（指している KeePassXC と GNOME の Secrets は、どこでも入れていない）。いまは使っていないが、消さないと利用者が決めた（2027-01-02）。
 
 ## 利用者に聞くこと
 
@@ -37,5 +38,4 @@
 - TODO のコメントが 9 つ残っていて、「TODO のコメントで残さない」という規則に反する。Nix の file に 3 つ（`programs/kitty/home.nix`・`programs/nushell/home.nix`・`tools/update/plan.nix`）、app の設定に 6 つ（Emacs 3・Neovim 2・nushell 1）。直すか、やめるか。app の設定のものは、自分用の覚え書きに見えるので、規則のほうを「Nix の file では」と言い直す手もある。
 - `programs/nushell/home.nix` の `CLAP_PATH` は、DAW の plugin を探す path で、nushell の設定ではない。REAPER には、reaper-flake が Nix の profile の path を渡す。ほかの DAW で使っていなければ、消せる。
 - `flake.nix` の nix-agent は、後の revision で package のテストが落ちるので、古い revision に固定してある。一時的な措置なのに、期限がない。固定をやめ、落ちるテストを exception `nix-agent-timeouts` の `disabledTests` に足せば、期限が付く。
-- 使っていないもの 3 つを残すか：REAPER の theme `reaclassical`（選べるが、選んでいない）、`features/ai-tools/skills/`（中身は `.keep` だけ）、password manager を画面の取り込みに映さない Niri の rule（指している KeePassXC と GNOME の Secrets は、どこでも入れていない）。
 - `hosts/aarch64-linux-a/deployments/qemu/facter.json` は、仮想化を `parallels` と報告していて、Parallels の報告の写しに見える。このため、QEMU の deployment にも、Parallels 用の設定が入る。QEMU の上で取り直せば直る。

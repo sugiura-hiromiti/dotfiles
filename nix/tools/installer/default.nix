@@ -1,4 +1,8 @@
-# installer。Host の NixOS の構成 1 つを、ISO から空の disk に入れる。
+# installer。Host の NixOS の構成 1 つを、ISO から空の disk に入れる。ISO は、次の
+# command で、`result/iso/` にできる。新しい file は、先に `jj status` で取り込まない
+# と、入らない。
+#
+#   nix build .#installers.<platform>.<Host>--deployment-<deployment>--theme-<theme>
 {
   lib,
   config,
@@ -58,25 +62,7 @@ in
       };
     in
     {
-      # `nix run .#build-installer` は、NixOS の構成 1 つの ISO を build する。
-      # 材料は、実行した場所の checkout で version 管理されている file。
-      apps.build-installer = {
-        meta.description = "NixOS の構成 1 つを入れる ISO を build する";
-        program = toString (
-          import ./build-installer.nix {
-            inherit lib pkgs;
-            installers = lib.mapAttrsToList (name: one: {
-              inherit name;
-              inherit (one) system default;
-              inherit (one.identity) host deployment;
-            }) nixos;
-          }
-        );
-      };
-      checks = {
-        build-installer = import ./tests/build-installer.nix { inherit lib pkgs; };
-      }
-      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+      checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         # 機器の報告がある構成は、どの platform のものも、すべて installer で
         # 入れられること。`installerMetadata` を評価する出力は、ほかにない。
         installer-configurations = pkgs.writeText "installer-metadata.json" (

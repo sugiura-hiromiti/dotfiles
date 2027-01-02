@@ -1,11 +1,3 @@
-[general]
-import = [
-  # この file の directory から見た path。
-  "catppuccin-macchiato.toml",
-  # "newt-dark-normal.toml",
-  # "newt-light-normal.toml",
-]
-
 [window]
 decorations = "None"
 option_as_alt = "OnlyLeft"

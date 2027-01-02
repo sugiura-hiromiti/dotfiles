@@ -1,7 +1,6 @@
 # Firefox を元にした browser の Glide。
 {
   config,
-  identity,
   lib,
   pkgs,
   layers,
@@ -12,6 +11,7 @@
 let
   firefox = layers.programs.firefox.values;
   shared = firefox.shared pkgs;
+  inherit (config.catppuccin) flavor sources;
   # 設定は、store に写さず、リポジトリの working copy を使う。
   configDirectory = "${(library.directories.under config.home.homeDirectory).repository}/nix/layers/programs/glide/config";
   homeConfigDirectory = lib.removePrefix "${config.home.homeDirectory}/" configDirectory;
@@ -30,6 +30,9 @@ in
       target = "ESNext";
       module = "ESNext";
       moduleDetection = "force";
+      # `glide.ts` は、色の名前の型を、palette の JSON から取る。
+      moduleResolution = "bundler";
+      paths."catppuccin/*" = [ "${sources.palette}/*" ];
       lib = [
         "DOM"
         "DOM.Iterable"
@@ -58,7 +61,10 @@ in
       isDefault = true;
 
       settings = shared.settings // {
-        "dotfiles.glide.theme" = identity.theme;
+        # 色の名前から値を引く表。Home Manager が JSON の文字列にする。
+        "dotfiles.glide.palette" = lib.mapAttrs (
+          _: color: color.hex
+        ) (lib.importJSON "${sources.palette}/palette.json").${flavor}.colors;
       };
 
       extensions = {

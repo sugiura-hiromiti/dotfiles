@@ -1,5 +1,6 @@
 {
   programs = [
+    "catppuccin"
     "duti"
     "preservation"
   ];

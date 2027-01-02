@@ -29,9 +29,13 @@ in
       );
   };
 
-  home.packages = [ config.dotfiles.programs.terminal-exec.package ];
-  xdg.configFile."alacritty" = {
-    source = ./config;
-    recursive = true;
+  # Darwin では、Catppuccin の連携が自動では有効にならないので、
+  # ここで有効にする。
+  catppuccin.alacritty.enable = true;
+  programs.alacritty = {
+    # session が動かすものと同じ package。
+    inherit (config.dotfiles.programs.terminal-exec) package;
+    enable = true;
+    settings = lib.importTOML ./config/alacritty.toml;
   };
 }

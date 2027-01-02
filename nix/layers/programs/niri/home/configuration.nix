@@ -18,8 +18,8 @@ let
   sessionStartup = lib.concatMapStringsSep "\n" (item: "spawn-at-startup ${kdlArgs item.command}") (
     enabled cfg.startup
   );
-  sessionBinds = lib.concatMapStringsSep "\n" (
-    bind:
+  sessionBinds = lib.concatMapAttrsStringSep "\n" (
+    key: bind:
     let
       properties = lib.concatStrings [
         (lib.optionalString (bind.title != null) " hotkey-overlay-title=${kdlString bind.title}")
@@ -27,8 +27,8 @@ let
         (lib.optionalString bind.allowWhenLocked " allow-when-locked=true")
       ];
     in
-    "    ${bind.key}${properties} { spawn ${kdlArgs bind.command}; }"
-  ) (enabled cfg.binds);
+    "    ${key}${properties} { spawn ${kdlArgs bind.command}; }"
+  ) (tables.enabled cfg.binds);
   sessionWindowRules = lib.concatMapStringsSep "\n" (
     rule:
     lib.concatStringsSep "\n" (
@@ -80,15 +80,6 @@ let
   '';
 in
 {
-  # 1 つの key に 2 つ割り当てると、Niri は設定の全体を拒む。
-  assertions = [
-    (tables.uniqueField {
-      path = "dotfiles.programs.niri.binds";
-      field = "key";
-      table = cfg.binds;
-    })
-  ];
-
   # 既定の app は、それぞれの Program が書く。text console には、これを
   # 読む desktop がない。
   xdg.mimeApps.enable = true;

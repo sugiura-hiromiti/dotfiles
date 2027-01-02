@@ -17,12 +17,9 @@ in
     description = "session の始めに起動する program。";
   };
 
+  # 1 つの key に 2 つ割り当てると、Niri は設定の全体を拒むので、key で引く。
   binds = lib.mkOption {
     type = tableOf {
-      key = lib.mkOption {
-        type = lib.types.str;
-        description = "Niri の書き方の key（`Mod+T` など）。";
-      };
       inherit command;
       title = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
@@ -41,7 +38,7 @@ in
       };
     };
     default = { };
-    description = "command を割り当てる key。1 つの key に、有効な項目は 1 つだけ。";
+    description = "key に割り当てる command。Niri の書き方の key（`Mod+T` など）で引く。";
   };
 
   windowRules = lib.mkOption {

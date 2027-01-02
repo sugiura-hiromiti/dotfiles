@@ -10,8 +10,7 @@ in
 {
   programs.niri = {
     startup.terminal = { inherit command; };
-    binds.terminal = {
-      key = "Mod+T";
+    binds."Mod+T" = {
       title = "Open a Terminal";
       inherit command;
     };

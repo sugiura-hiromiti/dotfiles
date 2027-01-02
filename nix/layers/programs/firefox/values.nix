@@ -61,6 +61,7 @@ in
         "x-scheme-handler/http"
         "x-scheme-handler/https"
 
+        "application/pdf"
         "image/jpeg"
         "image/png"
         "video/matroska"

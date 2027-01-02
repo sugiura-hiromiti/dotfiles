@@ -16,7 +16,6 @@ in
     enable = true;
     loadAutoconfig = false;
     keyBindings.normal = {
-      ",m" = "spawn --detach mpv {url}";
       f = "hint all";
       F = "hint --rapid links tab-bg";
       g = "scroll top";

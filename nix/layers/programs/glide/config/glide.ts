@@ -665,28 +665,6 @@ slash_command_family({ name: 'org_capture', label_key: 'c', }, async ({ tab_id, 
 	await org_capture(url, title, body,);
 },);
 
-async function send_to_mpv(url: string,) {
-	try {
-		const proc = await glide.process.spawn('mpv', [url,],);
-		await proc.wait();
-	} catch (err) {
-		await browser.notifications.create({
-			type: 'basic',
-			title: 'glide: my mov command',
-			message: 'メディアファイルが見つからない!',
-		},);
-	}
-}
-
-slash_command_family({ name: 'mpv', label_key: 'm', }, async ({ tab_id, },) => {
-	const tab = await browser.tabs.get(tab_id,);
-	if (!tab.url) {
-		return;
-	}
-
-	await send_to_mpv(tab.url,);
-},);
-
 slash_command_family({ name: 'フレーム選択', label_key: 'n', }, async ({ tab_id, },) => {
 	const SCROLL_ATTR = 'data-glide-scrollable';
 	const markScrollableAreas = (attr: string,) => {
@@ -854,12 +832,6 @@ register_command_with_keybind({ name: 'actions_for_selection', label_key: 'F', }
 						label: `ダウンロード: ${href}`,
 						async execute() {
 							await browser.downloads.download({ url: href, },);
-						},
-					},
-					{
-						label: `mpvで開く: ${href}`,
-						async execute() {
-							await send_to_mpv(href,);
 						},
 					},
 					{

@@ -88,14 +88,6 @@ screenshot-path "~/Downloads/media/screenshots/Screenshot from %Y-%m-%d %H-%M-%S
 workspace "main"
 
 window-rule {
-    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
-    match app-id="^mpv$"
-    open-floating true
-    open-focused false
-    default-floating-position x=0 y=0 relative-to="bottom-left"
-}
-
-window-rule {
     match is-active=false
     opacity 0.7
 	 background-effect {
@@ -104,9 +96,15 @@ window-rule {
     }
 }
 
+// browser の小窓は、左下に浮かせて、透けさせず、focus も取らせない。Glide は
+// focus を自分で求めるので、`open-focused` だけでは止まらない。
 window-rule {
-	match app-id="^mpv$"
-	opacity 1.0
+    match title="^Picture-in-Picture$"
+    open-floating true
+    open-focused false
+    on-xdg-activate "ignore"
+    default-floating-position x=0 y=0 relative-to="bottom-left"
+    opacity 1.0
 }
 
 @sessionWindowRules@

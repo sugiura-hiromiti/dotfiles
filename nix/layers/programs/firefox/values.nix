@@ -52,12 +52,28 @@ in
         "sidebar.verticalTabs" = false;
       };
 
-      # 既定の browser として開く MIME type。
+      # 既定の app として開く MIME type。file のものは、Glide で開けると
+      # 確かめた形式だけにする（wav や avi は、開けない）。xdg-open は
+      # 別名をたどらないので、shared-mime-info が file に付ける名前を書く。
       mimeTypes = [
         "text/html"
         "application/xhtml+xml"
         "x-scheme-handler/http"
         "x-scheme-handler/https"
+
+        "image/jpeg"
+        "image/png"
+        "video/matroska"
+        "video/mp4"
+        "video/quicktime"
+        "video/webm"
+        "audio/aac"
+        "audio/flac"
+        "audio/matroska"
+        "audio/mp4"
+        "audio/mpeg"
+        "audio/x-opus+ogg"
+        "audio/x-vorbis+ogg"
       ];
 
       # macOS で、既定の browser として開く URL scheme。macOS は、http を

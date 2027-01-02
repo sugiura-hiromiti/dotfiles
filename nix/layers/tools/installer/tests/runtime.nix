@@ -221,7 +221,7 @@
 
       installer = config.layers.tools.installer.values.script pkgs {
         host = "test-host";
-        target = "test-host--deployment-qemu--theme-dark--session-tty";
+        target = "test-host--deployment-qemu--theme-dark";
         primaryAccount = "alice";
         source = fixtureSource;
         facterRelativePath = "nix/layers/hosts/test-host/deployments/qemu/facter.json";

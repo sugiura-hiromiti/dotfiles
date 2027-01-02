@@ -12,23 +12,18 @@
           deployment = "native";
         }
       );
-      # 偽の Host の構成。`test-host` の既定の session・theme・deployment は、
+      # 偽の Host の構成。`test-host` の既定の theme と deployment は、
       # 並んだ位置では見つけられないように、最初にも最後にも置かない。
       declared =
         host: system: deployments: defaultDeployment:
         map
           (
+            { deployment, theme }:
             {
-              deployment,
-              session,
-              theme,
-            }:
-            {
-              name = "${host}--deployment-${deployment}--session-${session}--theme-${theme}";
+              name = "${host}--deployment-${deployment}--theme-${theme}";
               inherit system host deployment;
               default = {
                 deployment = deployment == defaultDeployment;
-                session = session == "default";
                 theme = theme == "default";
               };
             }
@@ -36,11 +31,6 @@
           (
             lib.cartesianProduct {
               deployment = deployments;
-              session = [
-                "first"
-                "default"
-                "last"
-              ];
               theme = [
                 "first"
                 "default"

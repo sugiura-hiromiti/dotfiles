@@ -27,8 +27,6 @@ def main [
 	--deployment: string
 	--account: string
 	--theme: string
-	--session: string
-	--system-session: string
 ] {
 	let plan = open $PLAN
 	let account = $account | default (whoami | str trim)
@@ -56,25 +54,11 @@ def main [
 	let host_plan = $plan.hosts | key $host
 	let hour = date now | into record | get hour
 	let theme = $theme | default (if $hour in 6..17 { "light" } else { "dark" })
-	let mode = if (
-		 (($env.WAYLAND_DISPLAY? | default "") != "")
-		 or (($env.DISPLAY? | default "") != "")
-		 ) { "gui" } else { "tty" }
-	let session = $session | default ($host_plan.autoSession | get $mode)
 	let runtime_kind = if $nu.os-info.name == "macos" {
 		"darwin"
 	} else if $nu.os-info.name == "linux" and ("/etc/os-release" | path exists) and (open --raw /etc/os-release | str contains "ID=nixos") {
 		"nixos"
 	} else { null }
-	if $runtime_kind == "nixos" and $system_session != null {
-		error make "NixOS では、--system-session は使えない。--session を使う"
-	}
-	let system_session = $system_session | default $host_plan.defaultSession
-	let effective_system_session = if $runtime_kind == "nixos" {
-		$session
-	} else {
-		$system_session
-	}
 	let system = if $host_plan.system == null or $runtime_kind != $host_plan.system.kind {
 		null
 	} else {
@@ -102,9 +86,9 @@ def main [
 			}
 			error make $"($host) に宣言されていない deployment：($deployment)"
 		}
-		let target = $host_plan.system.targets | key $deployment $theme $effective_system_session
+		let target = $host_plan.system.targets | key $deployment $theme
 		if $target == null {
-			error make $"($host)/($deployment) に、この system の構成はない：kind=($host_plan.system.kind)、theme=($theme)、session=($effective_system_session)"
+			error make $"($host)/($deployment) に、この system の構成はない：kind=($host_plan.system.kind)、theme=($theme)"
 		}
 		if $host_plan.system.kind == "nixos" and not $target.ready {
 			error make $"まだ機器の報告がない deployment：($host)/($deployment)"
@@ -114,9 +98,9 @@ def main [
 	let home = if $runtime_kind == "nixos" and $system != null {
 		null
 	} else {
-		let target = $host_plan.home | key $account $theme $session
+		let target = $host_plan.home | key $account $theme
 		if $target == null {
-			error make $"($host) に、この Home の構成はない：account=($account)、theme=($theme)、session=($session)"
+			error make $"($host) に、この Home の構成はない：account=($account)、theme=($theme)"
 		}
 		$target
 	}

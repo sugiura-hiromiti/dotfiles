@@ -58,12 +58,7 @@ in
           hosts.test = {
             deployments = [ ];
             defaultDeployment = null;
-            autoSession = {
-              gui = "tty";
-              tty = "tty";
-            };
-            defaultSession = "tty";
-            home.tester.dark.tty = {
+            home.tester.dark = {
               name = "home-test";
               eval = "homeConfigurations.home-test.activationPackage.drvPath";
               authorize = [ (toString fixturePostPreflightBarrier) ];
@@ -86,9 +81,9 @@ in
         identityPath = "identity.json";
       };
 
-      fixtureSystemTarget = deployment: session: ready: {
-        name = "nixos-${deployment}-${session}-test";
-        eval = "nixosConfigurations.nixos-${deployment}-${session}-test.config.system.build.toplevel.drvPath";
+      fixtureSystemTarget = deployment: ready: {
+        name = "nixos-${deployment}-test";
+        eval = "nixosConfigurations.nixos-${deployment}-test.config.system.build.toplevel.drvPath";
         inherit ready;
         authorize = [ ];
         # 偽の activation をここでも使い、テストを動かす機器を切り替えずに、
@@ -109,20 +104,13 @@ in
           "pending"
         ];
         defaultDeployment = "parallels";
-        autoSession = {
-          gui = "tty";
-          tty = "tty";
-        };
-        defaultSession = "gui";
         # Home の target も置く。Home がないことの陰に、`ready` の扱いの誤りが
         # 隠れないようにするため。
-        home.tester.dark.tty = fixtureSystemTarget "home" "tty" true;
+        home.tester.dark = fixtureSystemTarget "home" true;
         system = {
           kind = "nixos";
           targets = lib.genAttrs [ "parallels" "qemu" "pending" ] (deployment: {
-            dark = lib.genAttrs [ "gui" "tty" ] (
-              session: fixtureSystemTarget deployment session (deployment != "pending")
-            );
+            dark = fixtureSystemTarget deployment (deployment != "pending");
           });
         };
       };

@@ -126,9 +126,9 @@ test "$(cat "$state/root-args")" = \
     "$post_source" \
     --add-root \
     "$root/run/post-facter-source")"
-grep -Fx -- "path:$post_source#installerMetadata.test-host--deployment-qemu--theme-dark--session-tty" "$state/eval-args"
-grep -Fx -- "path:$post_source#nixosConfigurations.test-host--deployment-qemu--theme-dark--session-tty.config.system.build.diskoScript" "$state/build-args"
-grep -Fx -- "path:$post_source#test-host--deployment-qemu--theme-dark--session-tty" "$state/install-args"
+grep -Fx -- "path:$post_source#installerMetadata.test-host--deployment-qemu--theme-dark" "$state/eval-args"
+grep -Fx -- "path:$post_source#nixosConfigurations.test-host--deployment-qemu--theme-dark.config.system.build.diskoScript" "$state/build-args"
+grep -Fx -- "path:$post_source#test-host--deployment-qemu--theme-dark" "$state/install-args"
 grep -Fx -- --no-update-lock-file "$state/eval-args"
 grep -Fx -- --no-update-lock-file "$state/build-args"
 grep -Fx -- --no-update-lock-file "$state/install-args"

@@ -28,7 +28,7 @@ def main [--target: string, --host: string, --deployment: string] {
 			} else {
 				$installer.deployment == $deployment
 			}
-			$installer.host == $host and $deployed and $installer.default.session and $installer.default.theme
+			$installer.host == $host and $deployed and $installer.default.theme
 		}
 	}
 	if ($found | is-empty) {

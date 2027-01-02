@@ -22,8 +22,7 @@ run_update() {
     env "$@" "$UPDATE_APP" \
       --host test \
       --account tester \
-      --theme dark \
-      --session tty \
+      --theme dark
   )
 }
 
@@ -35,8 +34,7 @@ run_nixos_update() {
     env "$@" "$UPDATE_NIXOS_APP" \
       --host test \
       --account tester \
-      --theme dark \
-      --session tty
+      --theme dark
   )
 }
 
@@ -88,7 +86,7 @@ check_selection() {
     cd "$repository"
     env TEST_STATE="$state" TEST_REPOSITORY="$repository" TEST_CANDIDATE=LA \
       DOTFILES_HOST=other "$UPDATE_NIXOS_APP" \
-      --account tester --theme dark --session tty "$@"
+      --account tester --theme dark "$@"
   ) >"$root/$case_name.log" 2>&1 || {
     cat "$root/$case_name.log" >&2
     printf '成功するはずの %s が失敗した\n' "$case_name" >&2
@@ -113,7 +111,7 @@ check_selection_error() {
     cd "$repository"
     env TEST_STATE="$state" TEST_REPOSITORY="$repository" TEST_CANDIDATE=LA \
       DOTFILES_HOST=test "$UPDATE_NIXOS_APP" \
-      --account tester --theme dark --session tty "$@"
+      --account tester --theme dark "$@"
   ) >"$root/$case_name.log" 2>&1
   then
     printf '失敗するはずの %s が成功した\n' "$case_name" >&2
@@ -126,21 +124,21 @@ check_selection_error() {
 }
 
 check_selection explicit-deployment '' \
-  'nixosConfigurations.nixos-qemu-tty-test.config.system.build.toplevel.drvPath' \
+  'nixosConfigurations.nixos-qemu-test.config.system.build.toplevel.drvPath' \
   --host test --deployment qemu
 check_selection installed-deployment '{"host":"test","deployment":"qemu"}' \
-  'nixosConfigurations.nixos-qemu-tty-test.config.system.build.toplevel.drvPath'
+  'nixosConfigurations.nixos-qemu-test.config.system.build.toplevel.drvPath'
 check_selection different-host '{"host":"test","deployment":"qemu"}' \
-  'nixosConfigurations.nixos-parallels-tty-test.config.system.build.toplevel.drvPath' \
+  'nixosConfigurations.nixos-parallels-test.config.system.build.toplevel.drvPath' \
   --host other
 check_selection logical-host '{"host":"logical-test","deployment":"qemu"}' \
-  'nixosConfigurations.nixos-qemu-tty-test.config.system.build.toplevel.drvPath' \
+  'nixosConfigurations.nixos-qemu-test.config.system.build.toplevel.drvPath' \
   --host test
 check_selection explicit-ignores-malformed '{broken' \
-  'nixosConfigurations.nixos-qemu-tty-test.config.system.build.toplevel.drvPath' \
+  'nixosConfigurations.nixos-qemu-test.config.system.build.toplevel.drvPath' \
   --host test --deployment qemu
 check_selection explicit-overrides-stale '{"host":"test","deployment":"removed"}' \
-  'nixosConfigurations.nixos-qemu-tty-test.config.system.build.toplevel.drvPath' \
+  'nixosConfigurations.nixos-qemu-test.config.system.build.toplevel.drvPath' \
   --host test --deployment qemu
 check_selection_error unknown-deployment '{"host":"test","deployment":"qemu"}' \
   'test に宣言されていない deployment：missing' --host test --deployment missing
@@ -317,33 +315,7 @@ run_nixos_update "$nixos_repo" \
   TEST_CANDIDATE=LA
 
 test "$(cat "$nixos_state/preflight-targets")" = \
-  'nixosConfigurations.nixos-parallels-tty-test.config.system.build.toplevel.drvPath'
-
-nixos_legacy_session_repo="$root/nixos-legacy-session-repo"
-nixos_legacy_session_state="$root/nixos-legacy-session-state"
-new_repository "$nixos_legacy_session_repo"
-
-if (
-  cd "$nixos_legacy_session_repo"
-  env \
-    TEST_STATE="$nixos_legacy_session_state" \
-    TEST_REPOSITORY="$nixos_legacy_session_repo" \
-    TEST_CANDIDATE=LA \
-    "$UPDATE_NIXOS_APP" \
-      --host test \
-      --account tester \
-      --theme dark \
-      --session tty \
-      --system-session gui
-) >"$root/nixos-legacy-session.log" 2>&1
-then
-  printf '%s\n' 'NixOS で、--system-session が通った' >&2
-  exit 1
-fi
-
-grep -F -- \
-  'NixOS では、--system-session は使えない。--session を使う' \
-  "$root/nixos-legacy-session.log"
+  'nixosConfigurations.nixos-parallels-test.config.system.build.toplevel.drvPath'
 
 grep -F 'ほかの update が動いている' "$root/b.log"
 test ! -e "$state_b/generated"

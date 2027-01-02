@@ -5,10 +5,10 @@ let
   # Host `host` の構成 1 つと、その名前。`rest` で変えない限り、評価できて、
   # どの値も Host の既定になる。`part` は、account か deployment。
   one =
-    class: system: host: part: session: rest:
+    class: system: host: part: rest:
     let
       home = class == "home";
-      name = "${host}--${part}--${session}";
+      name = "${host}--${part}";
     in
     lib.nameValuePair name (
       lib.recursiveUpdate {
@@ -17,10 +17,7 @@ let
           inherit name host;
           account = if home then part else "primary";
           deployment = if home then null else part;
-          runtime = {
-            inherit session;
-            theme = "dark";
-          };
+          runtime.theme = "dark";
         };
         ready = true;
         attrPath = [
@@ -31,41 +28,31 @@ let
         default = {
           ${if home then "account" else "deployment"} = true;
           theme = true;
-          session = true;
         };
       } rest
     );
-  # 名前の順に並べたとき、Host の既定の account・deployment・session は、
-  # 最初でも最後でもない。
+  # 名前の順に並べたとき、Host の既定の account と deployment は、最初でも
+  # 最後でもない。
   configurations = lib.mapAttrs (_: lib.listToAttrs) {
     home = [
-      (one "home" "here" "machine" "other" "gui" {
-        default = {
-          account = false;
-          session = false;
-        };
-      })
-      (one "home" "here" "machine" "primary" "gui" { default.session = false; })
-      (one "home" "here" "machine" "primary" "tty" { })
-      (one "home" "here" "account-only" "guest" "tty" { default.account = false; })
-      (one "home" "here" "account-only" "user" "tty" { })
-      (one "home" "here" "account-only" "visitor" "tty" { default.account = false; })
-      (one "home" "elsewhere" "mac" "primary" "gui" { })
+      (one "home" "here" "machine" "other" { default.account = false; })
+      (one "home" "here" "machine" "primary" { })
+      (one "home" "here" "machine" "visitor" { default.account = false; })
+      (one "home" "here" "account-only" "guest" { default.account = false; })
+      (one "home" "here" "account-only" "user" { })
+      (one "home" "here" "account-only" "visitor" { default.account = false; })
+      (one "home" "elsewhere" "mac" "primary" { })
     ];
     nixos = [
-      (one "nixos" "here" "machine" "installed" "gui" { default.session = false; })
-      (one "nixos" "here" "machine" "installed" "tty" { })
+      (one "nixos" "here" "machine" "installed" { })
     ]
     ++
       map
         (
           deployment:
-          one "nixos" "here" "machine" deployment "gui" {
+          one "nixos" "here" "machine" deployment {
             ready = false;
-            default = {
-              deployment = false;
-              session = false;
-            };
+            default.deployment = false;
           }
         )
         [
@@ -73,7 +60,7 @@ let
           "pending"
         ];
     darwin =
-      map (deployment: one "darwin" "elsewhere" "mac" deployment "gui" { default.deployment = false; })
+      map (deployment: one "darwin" "elsewhere" "mac" deployment { default.deployment = false; })
         [
           "a"
           "b"
@@ -128,42 +115,30 @@ in
         "system"
       ])
       {
-        autoSession = {
-          gui = "gui";
-          tty = "tty";
-        };
         defaultDeployment = "installed";
-        defaultSession = "tty";
         deployments = [
           "absent"
           "installed"
           "pending"
         ];
       };
-    assert expect "system がなく、session が 1 つの Host の既定" (removeAttrs here.hosts.account-only [ "home" ])
-      {
-        autoSession = {
-          gui = "tty";
-          tty = "tty";
-        };
-        defaultDeployment = null;
-        defaultSession = "tty";
-        deployments = [ ];
-        system = null;
-      };
+    assert expect "system がない Host の既定" (removeAttrs here.hosts.account-only [ "home" ]) {
+      defaultDeployment = null;
+      deployments = [ ];
+      system = null;
+    };
     assert expect "既定の deployment がない Host" elsewhere.hosts.mac.defaultDeployment null;
     # 構成を、それを見分ける値で引く。
-    assert expect "Home の構成" (target here.hosts.machine.home.primary.dark.tty) {
-      name = "machine--primary--tty";
-      eval = "homeConfigurations.machine--primary--tty.drv.drvPath";
+    assert expect "Home の構成" (target here.hosts.machine.home.primary.dark) {
+      name = "machine--primary";
+      eval = "homeConfigurations.machine--primary.drv.drvPath";
       ready = true;
     };
-    assert expect "まだ評価できない NixOS の system" (target here.hosts.machine.system.targets.pending.dark.gui)
-      {
-        name = "machine--pending--gui";
-        eval = "nixosConfigurations.machine--pending--gui.drv.drvPath";
-        ready = false;
-      };
+    assert expect "まだ評価できない NixOS の system" (target here.hosts.machine.system.targets.pending.dark) {
+      name = "machine--pending";
+      eval = "nixosConfigurations.machine--pending.drv.drvPath";
+      ready = false;
+    };
     assert expect "Host の system の class"
       (map (host: host.system.kind) [
         here.hosts.machine

@@ -63,7 +63,7 @@
       );
 
       # `ones`（1 つの Host の、`class` の構成）の target。`part`（account か
-      # deployment）、theme、session の順に引く。
+      # deployment）、theme の順に引く。
       targets =
         class: part: ones:
         lib.foldl' lib.recursiveUpdate { } (
@@ -79,7 +79,6 @@
               [
                 identity.${part}
                 identity.runtime.theme
-                identity.runtime.session
               ]
               (
                 policies.${class}
@@ -105,8 +104,6 @@
           systems = lib.optionals (kind != null) (lib.attrValues own.${kind});
           # `ones` のうち、`mark` の値が Host の既定である、最初のもの。
           marked = mark: ones: lib.findFirst (one: one.default.${mark}) null ones;
-          sessions = map (one: one.identity.runtime.session) (homes ++ systems);
-          defaultSession = (marked "session" (homes ++ systems)).identity.runtime.session;
           defaultSystem = marked "deployment" systems;
         in
         {
@@ -114,12 +111,6 @@
           primaryAccount =
             (if systems == [ ] then marked "account" homes else lib.head systems).identity.account;
           plan = {
-            inherit defaultSession;
-            # 機器の今の session に当てる session。Host にその構成があれば
-            # 同じもの、なければ Host の既定。
-            autoSession = lib.genAttrs [ "gui" "tty" ] (
-              session: if lib.elem session sessions then session else defaultSession
-            );
             deployments = lib.unique (map (one: one.identity.deployment) systems);
             defaultDeployment = if defaultSystem == null then null else defaultSystem.identity.deployment;
             home = targets "home" "account" own.home;

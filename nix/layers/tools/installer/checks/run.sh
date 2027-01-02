@@ -50,30 +50,30 @@ expect_refusal() {
   test ! -s "$BUILD_INSTALLER_TEST_BUILDS"
 }
 
-# deployment を名指さなければ、その Host の既定になる。session と theme は、
-# いつも既定になる。
+# deployment を名指さなければ、その Host の既定になる。theme は、いつも既定に
+# なる。
 expect_build \
-  x86_64-linux.test-host--deployment-parallels--session-default--theme-default \
+  x86_64-linux.test-host--deployment-parallels--theme-default \
   --host test-host
 expect_build \
-  x86_64-linux.test-host--deployment-qemu--session-default--theme-default \
+  x86_64-linux.test-host--deployment-qemu--theme-default \
   --host test-host --deployment qemu
 expect_build \
-  x86_64-linux.no-default--deployment-b--session-default--theme-default \
+  x86_64-linux.no-default--deployment-b--theme-default \
   --host no-default --deployment b
 expect_build \
-  x86_64-linux.test-host--deployment-native--session-last--theme-first \
-  --target test-host--deployment-native--session-last--theme-first
+  x86_64-linux.test-host--deployment-native--theme-first \
+  --target test-host--deployment-native--theme-first
 # platform は、build する機器のものではなく、Host のもの。
 expect_build \
-  aarch64-linux.arm-host--deployment-native--session-default--theme-default \
+  aarch64-linux.arm-host--deployment-native--theme-default \
   --host arm-host
 
 # 引数が足りなければ止まる。build する機器の Host にも installer があるが、
 # その identity から補うことはない。
 expect_refusal '--target か --host が要る'
 expect_refusal '--deployment には --host が要る' --deployment native
-target=test-host--deployment-qemu--session-default--theme-default
+target=test-host--deployment-qemu--theme-default
 expect_refusal '--target は、--host や --deployment と一緒には使えない' --target "$target" --host test-host
 expect_refusal '--target は、--host や --deployment と一緒には使えない' --target "$target" --deployment qemu
 expect_refusal '--host の値が空' --host ''

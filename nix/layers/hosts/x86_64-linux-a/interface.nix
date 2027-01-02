@@ -7,15 +7,9 @@
     ];
     accounts = [ "a" ];
     deployments = [ "native" ];
-    runtime = {
-      themes = [
-        "dark"
-        "light"
-      ];
-      sessions = [
-        "gui"
-        "tty"
-      ];
-    };
+    runtime.themes = [
+      "dark"
+      "light"
+    ];
   };
 }

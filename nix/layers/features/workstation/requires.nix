@@ -11,6 +11,7 @@
     "impermanence"
     "kmscon"
     "nix-ld"
+    "nixos-upgrade"
     "openssh"
     "pipewire"
     "power-profiles-daemon"

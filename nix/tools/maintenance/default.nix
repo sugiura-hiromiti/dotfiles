@@ -66,7 +66,6 @@
     in
     {
       treefmt = {
-        projectRootFile = ".git/config";
         # treefmt-nix の check は、新しい Git のリポジトリに source を commit し、
         # treefmt を動かし、変わった所を `git diff` で見つける。`path:` の flake は
         # `.git` も写すので、check は、そのリポジトリをそのまま使う。すると、

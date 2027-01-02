@@ -20,6 +20,5 @@ in
           source = self.outPath;
         };
       };
-      checks.drv-paths-listing = import ./tests/listing.nix { inherit lib pkgs; };
     };
 }

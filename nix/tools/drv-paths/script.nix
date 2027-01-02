@@ -6,7 +6,6 @@
   pkgs,
   source,
   configurations,
-  nixEvalJobs ? lib.getExe pkgs.nix-eval-jobs,
 }:
 let
   # 評価できる構成のそれぞれについての、`each class name one`。
@@ -34,6 +33,7 @@ pkgs.writeShellApplication {
   runtimeInputs = [
     pkgs.coreutils
     pkgs.jq
+    pkgs.nix-eval-jobs
   ];
   text = ''
     results=$(mktemp)
@@ -43,7 +43,7 @@ pkgs.writeShellApplication {
     # 新しい worker で、その構成を評価し直す。1 つだけで超える構成は
     # 失敗する。最も重い構成で、約 4.5 GiB。
     status=0
-    ${nixEvalJobs} --impure --force-recurse --workers 1 --max-memory-size 6144 \
+    nix-eval-jobs --impure --force-recurse --workers 1 --max-memory-size 6144 \
       --expr ${lib.escapeShellArg expression} >"$results" || status=$?
     if [ "$status" -ne 0 ]; then
       echo "drv-paths: nix-eval-jobs が、終了 status $status で失敗した" >&2

@@ -1,6 +1,6 @@
-# このリポジトリの file を手入れする道具。`nix fmt` と `nix run .#fix` が直し、
-# check が、直す所の残っていないことを確かめる。`nix develop` の shell には、
-# formatter と、editor がここの file に対して動かすものが入っている。
+# このリポジトリの file を手入れする道具。`nix fmt` が直し、check が、直す所の
+# 残っていないことを確かめる。`nix develop` の shell には、formatter と、editor が
+# ここの file に対して動かすものが入っている。
 { self, treefmt-nix, ... }:
 {
   imports = [ treefmt-nix.flakeModule ];
@@ -77,6 +77,13 @@
           filter = path: _type: baseNameOf path != ".git";
         };
         programs = {
+          deadnix.enable = true;
+          statix.enable = true;
+          nixfmt = {
+            enable = true;
+            # 上の 2 つが直した後の file を整える。
+            priority = 1;
+          };
           dprint = {
             enable = true;
             includes = [
@@ -87,32 +94,20 @@
             ];
             settings = dprint;
           };
-          nixfmt = {
-            enable = true;
-            package = pkgs.nixfmt;
-          };
           stylua = {
             enable = true;
             settings = stylua;
           };
+          tombi.enable = true;
         };
-        settings.formatter = {
-          tombi = {
-            command = lib.getExe pkgs.tombi;
-            options = [
-              "format"
-              "--offline"
-            ];
-            includes = [ "*.toml" ];
-          };
-          nufmt = {
-            command = lib.getExe pkgs.nufmt;
-            options = [
-              "--config"
-              "${pkgs.writeText "nufmt.nuon" (builtins.toJSON nufmt)}"
-            ];
-            includes = [ "*.nu" ];
-          };
+        # treefmt-nix には、nufmt の module がない。
+        settings.formatter.nufmt = {
+          command = lib.getExe pkgs.nufmt;
+          options = [
+            "--config"
+            "${pkgs.writeText "nufmt.nuon" (builtins.toJSON nufmt)}"
+          ];
+          includes = [ "*.nu" ];
         };
       };
 
@@ -135,28 +130,9 @@
             # `nix/layers/` の書き方のうち、option の形では止められないもの
             # （`lint/`）。
             ast-grep = "ast-grep scan";
-            deadnix = "deadnix --fail .";
+            # `nix fmt` では直せない指摘もある。
             statix = "statix check .";
           };
-
-      apps.fix = {
-        meta.description = "deadnix・statix・treefmt で、リポジトリの file を直す";
-        program = pkgs.writeShellApplication {
-          name = "dotfiles-fix";
-          text = ''
-            if ! root="$(${lib.getExe pkgs.jujutsu} root)"; then
-              echo "dotfiles-fix は、Jujutsu の workspace で動かす。" >&2
-              echo "この checkout を workspace にする command：jj git init --colocate" >&2
-              exit 1
-            fi
-            cd "$root"
-
-            ${lib.getExe pkgs.deadnix} --edit .
-            ${lib.getExe pkgs.statix} fix .
-            ${config.treefmt.build.wrapper}/bin/treefmt
-          '';
-        };
-      };
 
       devShells.default = pkgs.mkShell {
         name = "dotfiles-maintenance";
